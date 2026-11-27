@@ -1,4 +1,5 @@
 // Character Manager y Mech Roster (Lancer). Las reglas se ejecutan en el servidor: esta interfaz edita y muestra resultados.
+import { mountModuleHeader, withCampaign, toLogin } from './session.js'
 const $ = (s) => document.querySelector(s)
 const h = (tag, attrs = {}, ...kids) => {
   const e = document.createElement(tag)
@@ -13,6 +14,7 @@ const h = (tag, attrs = {}, ...kids) => {
 }
 const api = async (path, opts) => {
   const r = await fetch(path, opts && opts.body !== undefined ? { ...opts, headers: { 'content-type': 'application/json' }, body: JSON.stringify(opts.body) } : opts)
+  if (r.status === 401) { toLogin(); throw new Error('Sesión vencida') }
   if (r.status === 204) return null
   const j = await r.json().catch(() => ({}))
   if (!r.ok) throw Object.assign(new Error(j.error || `Error ${r.status}`), { details: j.errors })
@@ -335,12 +337,12 @@ function renderState() {
 
 // ---------- guardar / abrir / exportar / importar
 async function listPilots() {
-  S.list = await api('/api/pilots')
+  S.list = await api(withCampaign('/api/pilots'))
   const sel = $('#sel-open'); sel.replaceChildren(h('option', { value: '' }, 'Abrir piloto…'), ...S.list.map(p => h('option', { value: p.id, selected: p.id === S.id }, `${p.name} · LL${p.licenseLevel}${p.valid ? '' : ' · con errores'}`)))
 }
 async function save() {
   try {
-    const r = S.id ? await api('/api/pilots/' + S.id, { method: 'PUT', body: S.pilot }) : await api('/api/pilots', { method: 'POST', body: S.pilot })
+    const r = S.id ? await api('/api/pilots/' + S.id, { method: 'PUT', body: S.pilot }) : await api(withCampaign('/api/pilots'), { method: 'POST', body: S.pilot })
     S.id = r.id; await listPilots(); toast(`Guardado (v${r.version})`); status(r.validation.valid ? '' : 'Guardado con errores de reglas', !r.validation.valid)
   } catch (e) { status(e.message, true) }
 }
@@ -357,10 +359,10 @@ async function exportJson() {
   const blob = await r.blob(), a = h('a', { href: URL.createObjectURL(blob), download: `${(S.pilot.callsign || S.pilot.name || 'piloto').replace(/[^\w.-]+/g, '_')}.json` }); a.click(); URL.revokeObjectURL(a.href)
 }
 async function importJson(file) {
-  try { const json = JSON.parse(await file.text()); const r = await api('/api/pilots/import', { method: 'POST', body: json }); await open(r.id); await listPilots(); toast('Piloto importado') } catch (e) { status(`No se pudo importar: ${e.message}`, true) }
+  try { const json = JSON.parse(await file.text()); const r = await api(withCampaign('/api/pilots/import'), { method: 'POST', body: json }); await open(r.id); await listPilots(); toast('Piloto importado') } catch (e) { status(`No se pudo importar: ${e.message}`, true) }
 }
 async function showRoster() {
-  const rows = await api('/api/roster'), box = $('#roster'); box.replaceChildren()
+  const rows = await api(withCampaign('/api/roster')), box = $('#roster'); box.replaceChildren()
   $('#roster-msg').textContent = `${rows.length} mechas en ${new Set(rows.map(r => r.pilotId)).size} pilotos`
   if (!rows.length) box.append(h('p', { class: 'muted' }, 'No hay mechas guardados.'))
   else box.append(h('table', { class: 'roster' }, h('thead', {}, h('tr', {}, ...['Piloto', 'LL', 'Mecha', 'Frame', 'HP', 'Armor', 'Evasion', 'E-Def', 'Speed', 'Heat', 'SP', 'Estado'].map(x => h('th', {}, x)))),
@@ -373,6 +375,7 @@ async function showRoster() {
 
 // ---------- inicio
 async function init() {
+  await mountModuleHeader()
   const get = (k) => api(`/api/lancer/pc/${k}`)
   const [meta, frames, weapons, systems, mods, talents, cbs, skills, backgrounds, gear, reserves, licenses, tags] = await Promise.all([api('/api/lancer/pc/meta'), ...Object.values(KINDS).map(get), get('licenses'), get('tags')])
   S.meta = meta
@@ -385,5 +388,14 @@ async function init() {
   $('#btn-delete').onclick = async () => { if (!S.id || !confirm('¿Eliminar este piloto y sus mechas?')) return; await api('/api/pilots/' + S.id, { method: 'DELETE' }); S.id = null; S.pilot = newPilot(); await listPilots(); renderTab(); validate(); status('Eliminado') }
   $('#btn-roster').onclick = showRoster; $('#close-roster').onclick = () => $('#dlg-roster').close(); $('#close-item').onclick = () => $('#dlg-item').close(); $('#close-lic').onclick = () => $('#dlg-lic').close()
   renderTabs(); renderTab(); await Promise.all([listPilots(), validate()])
+  const qs = new URLSearchParams(location.search), toOpen = qs.get('open'), toView = qs.get('view')
+  if (toOpen) await open(toOpen)
+  else if (toView) {
+    // El GM mira el personaje de un jugador: solo lectura
+    const r = await api(`/api/campaigns/${encodeURIComponent(qs.get('campaign'))}/pilots/${encodeURIComponent(toView)}`)
+    S.id = null; S.pilot = r.data; S.mech = 0; renderTab(); await validate()
+    document.querySelectorAll('.bar > :not(#status)').forEach(e => e.hidden = true)
+    status('Solo lectura: personaje de un jugador. Los cambios no se guardan.')
+  }
 }
 init().catch(e => status(e.message, true))

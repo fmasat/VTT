@@ -4,7 +4,8 @@ import { createHash, randomUUID } from 'node:crypto'
 import { existsSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import type { Storage } from '@vtt/core'
-import { LocalAuth } from '@vtt/core'
+import { PasswordAuth } from '@vtt/core'
+import { registerAuthAndCampaigns } from './campaigns'
 import { validateEncounterExport, validatePilotExport } from '@vtt/schemas'
 import { DEFAULT_CONFIG, LancerCatalog, PcCatalog, THRESHOLDS, availableItems, exportUnit, importCompconEncounter, importCompconNpcs, createLancerRuleset, evaluateEncounter, exportPilot, importPilot, loadDataset, mergeConfig, normalizePilot, progression, validatePilot, type EncounterData, type PilotData, type Tier, type UnitInstance } from '@vtt/lancer'
 
@@ -57,14 +58,16 @@ function httpError(statusCode: number, message: string) { return Object.assign(n
 export async function buildApp(opts: AppOptions) {
   const { storage } = opts
   const app = Fastify({ logger: opts.logger ?? false })
-  const auth = new LocalAuth()
+  const auth = new PasswordAuth(storage.users, storage.sessions)
   ensureDataset(storage, opts.datasetDir ?? DEFAULT_DATASET_DIR)
   const catalog = new LancerCatalog(storage.content)
   const pc = new PcCatalog(storage.content)
   const ruleset = createLancerRuleset(catalog, pc)
-  const owner = (req: any) => auth.currentUser(req.headers).id
+  const owner = (req: any): string => req.user.id
 
   app.setErrorHandler((err: any, _req, reply) => { reply.status(err.statusCode ?? 500).send({ error: err.message }) })
+
+  const { campaignScope } = registerAuthAndCampaigns(app, { storage, auth, httpError })
 
   app.get('/api/health', async () => ({ ok: true, content: storage.content.count('lancer') }))
   app.post('/api/admin/reimport', async () => { const n = importDataset(storage, opts.datasetDir ?? DEFAULT_DATASET_DIR); catalog.reload(); pc.reload(); return { imported: n } })
@@ -94,10 +97,11 @@ export async function buildApp(opts: AppOptions) {
   app.post('/api/lancer/metrics', async (req) => evaluateEncounter(normalizeEncounter(req.body), catalog))
 
   // ---- encuentros
-  app.get('/api/encounters', async (req) => storage.encounters.list(owner(req), 'lancer').map(e => ({ id: e.id, name: e.name, updatedAt: e.updatedAt, version: e.version, units: e.data.units?.length ?? 0, licenseLevel: e.data.licenseLevel, playerCount: e.data.playerCount })))
+  app.get('/api/encounters', async (req) => storage.encounters.list(owner(req), 'lancer', campaignScope(req, 'gm')).map(e => ({ id: e.id, name: e.name, updatedAt: e.updatedAt, version: e.version, units: e.data.units?.length ?? 0, licenseLevel: e.data.licenseLevel, playerCount: e.data.playerCount })))
   app.post('/api/encounters', async (req, reply) => {
+    const campaignId = campaignScope(req, 'gm', 'lancer') ?? null
     const data = normalizeEncounter(req.body)
-    const rec = storage.encounters.create({ rulesetId: 'lancer', ownerId: owner(req), name: data.name, data })
+    const rec = storage.encounters.create({ rulesetId: 'lancer', ownerId: owner(req), name: data.name, data, campaignId })
     reply.status(201); return { ...rec, metrics: evaluateEncounter(rec.data, catalog) }
   })
   app.get('/api/encounters/:id', async (req) => {
@@ -124,9 +128,10 @@ export async function buildApp(opts: AppOptions) {
   app.post('/api/validate/encounter', async (req) => validateEncounterExport(req.body))
   // ---- COMP/CON: importar encuentros y NPC; exportar un NPC suelto
   app.post('/api/encounters/import', async (req, reply) => {
+    const campaignId = campaignScope(req, 'gm', 'lancer') ?? null
     const { encounter, warnings } = importCompconEncounter(req.body, catalog)
     const data = normalizeEncounter(encounter)
-    const rec = storage.encounters.create({ rulesetId: 'lancer', ownerId: owner(req), name: data.name, data })
+    const rec = storage.encounters.create({ rulesetId: 'lancer', ownerId: owner(req), name: data.name, data, campaignId })
     reply.status(201); return { ...rec, metrics: evaluateEncounter(rec.data, catalog), warnings }
   })
   app.post('/api/lancer/import/npc', async (req) => importCompconNpcs(req.body, catalog))
@@ -166,15 +171,19 @@ export async function buildApp(opts: AppOptions) {
     return { id: r.id, name: r.name, callsign: r.data.callsign, licenseLevel: r.data.licenseLevel, mechs: r.data.mechs?.length ?? 0, updatedAt: r.updatedAt, version: r.version, valid: v.valid, complete: v.complete }
   }
   const pilotName = (p: PilotData) => p.callsign || p.name || 'Piloto sin nombre'
-  app.get('/api/pilots', async (req) => storage.pilots.list(owner(req), 'lancer').map(pilotSummary))
+  app.get('/api/pilots', async (req) => storage.pilots.list(owner(req), 'lancer', campaignScope(req, 'member')).map(pilotSummary))
   app.post('/api/pilots', async (req, reply) => {
+    const campaignId = campaignScope(req, 'member', 'lancer') ?? null
     const data = normalizePilot(req.body)
-    const rec = storage.pilots.create({ rulesetId: 'lancer', ownerId: owner(req), name: pilotName(data), data })
+    // Lo que crea el GM dentro de su campaña es un pregenerado
+    const pregenState = campaignId && storage.campaigns.role(campaignId, owner(req)) === 'gm' ? 'available' as const : null
+    const rec = storage.pilots.create({ rulesetId: 'lancer', ownerId: owner(req), name: pilotName(data), data, campaignId, pregenState })
     reply.status(201); return { ...rec, validation: validatePilot(rec.data, pc) }
   })
   app.post('/api/pilots/import', async (req, reply) => {
+    const campaignId = campaignScope(req, 'member', 'lancer') ?? null
     const data = importPilot(req.body, pc)
-    const rec = storage.pilots.create({ rulesetId: 'lancer', ownerId: owner(req), name: pilotName(data), data })
+    const rec = storage.pilots.create({ rulesetId: 'lancer', ownerId: owner(req), name: pilotName(data), data, campaignId })
     reply.status(201); return { ...rec, validation: validatePilot(rec.data, pc) }
   })
   app.get('/api/pilots/:id', async (req) => {
@@ -201,7 +210,46 @@ export async function buildApp(opts: AppOptions) {
     return out
   })
   app.post('/api/validate/pilot', async (req) => validatePilotExport(req.body))
-  app.get('/api/roster', async (req) => storage.pilots.list(owner(req), 'lancer').flatMap(r => {
+  // Vista del GM: pilotos de todos los jugadores de la campaña (solo resumen)
+  app.get('/api/campaigns/:id/pilots', async (req) => {
+    const id = (req.params as any).id
+    if (storage.campaigns.role(id, owner(req)) !== 'gm') throw httpError(403, 'Solo el GM de la campaña puede ver los pilotos del grupo')
+    const names = new Map(storage.campaigns.members(id).map(m => [m.userId, m.displayName]))
+    return storage.pilots.listByCampaign(id).map(r => ({ ...pilotSummary(r), player: names.get(r.ownerId) ?? '—', mine: r.ownerId === owner(req), pregenState: r.pregenState }))
+  })
+  // El GM abre (solo lectura) un piloto de su campaña
+  app.get('/api/campaigns/:id/pilots/:pilotId', async (req) => {
+    const { id, pilotId } = req.params as any
+    if (storage.campaigns.role(id, owner(req)) !== 'gm') throw httpError(403, 'Solo el GM de la campaña puede ver los pilotos del grupo')
+    const rec = storage.pilots.getAny(pilotId); if (!rec || rec.campaignId !== id) throw httpError(404, 'Piloto no encontrado')
+    return { ...rec, validation: validatePilot(rec.data, pc) }
+  })
+  // Pregenerados disponibles para los miembros
+  app.get('/api/campaigns/:id/pregens', async (req) => {
+    const id = (req.params as any).id
+    if (!storage.campaigns.role(id, owner(req))) throw httpError(404, 'Campaña no encontrada')
+    return storage.pilots.listByCampaign(id).filter(r => r.pregenState === 'available').map(pilotSummary)
+  })
+  // El jugador lleva a la campaña un personaje suyo que no tenga campaña
+  app.post('/api/campaigns/:id/assign-pilot', async (req) => {
+    const id = (req.params as any).id, pilotId = String((req.body as any)?.pilotId ?? '')
+    const c = storage.campaigns.get(id); if (!c || !storage.campaigns.role(id, owner(req))) throw httpError(404, 'Campaña no encontrada')
+    const rec = storage.pilots.get(pilotId, owner(req)); if (!rec) throw httpError(404, 'Piloto no encontrado')
+    if (rec.rulesetId !== c.rulesetId) throw httpError(400, `La campaña usa el ruleset ${c.rulesetId}`)
+    if (!storage.pilots.assignCampaign(pilotId, owner(req), id)) throw httpError(409, 'Ese piloto ya está en una campaña')
+    return { id: pilotId, campaignId: id }
+  })
+  // El jugador toma un pregenerado: recibe una copia propia y el original queda desactivado
+  app.post('/api/campaigns/:id/claim-pregen', async (req, reply) => {
+    const id = (req.params as any).id, pilotId = String((req.body as any)?.pilotId ?? '')
+    if (storage.campaigns.role(id, owner(req)) !== 'player') throw httpError(403, 'Solo los jugadores toman pregenerados')
+    const src = storage.pilots.getAny(pilotId)
+    if (!src || src.campaignId !== id || src.pregenState !== 'available') throw httpError(404, 'Pregenerado no disponible')
+    if (!storage.pilots.setPregenState(pilotId, 'available', 'claimed')) throw httpError(409, 'Otro jugador ya tomó ese pregenerado')
+    const rec = storage.pilots.create({ rulesetId: src.rulesetId, ownerId: owner(req), name: src.name, data: structuredClone(src.data), campaignId: id })
+    reply.status(201); return { id: rec.id, campaignId: id }
+  })
+  app.get('/api/roster', async (req) => storage.pilots.list(owner(req), 'lancer', campaignScope(req, 'member')).flatMap(r => {
     const v = validatePilot(r.data as PilotData, pc)
     return v.mechs.map((m: any) => ({
       pilotId: r.id, pilot: pilotName(r.data), licenseLevel: r.data.licenseLevel, mechId: m.mechId, name: m.name, active: r.data.activeMechId === m.mechId,
@@ -211,6 +259,8 @@ export async function buildApp(opts: AppOptions) {
   }))
 
   const publicDir = fileURLToPath(new URL('../public', import.meta.url))
-  if (existsSync(publicDir)) await app.register(fastifyStatic, { root: publicDir })
+  // La raíz lleva al inicio (que a su vez manda al login si no hay sesión)
+  app.get('/', async (_req, reply) => reply.redirect('/home.html'))
+  if (existsSync(publicDir)) await app.register(fastifyStatic, { root: publicDir, index: false })
   return { app, catalog }
 }

@@ -5,6 +5,7 @@ import { afterAll, describe, expect, it } from 'vitest'
 import { createSqliteStorage } from '@vtt/adapter-sqlite'
 import { validateEncounterExport } from '@vtt/schemas'
 import { buildApp } from '../src/app'
+import { authed } from './helpers'
 
 const dir = mkdtempSync(join(tmpdir(), 'vtt-acc-'))
 const dbPath = join(dir, 'vtt.sqlite')
@@ -15,10 +16,10 @@ describe('criterio de aceptación del MVP', () => {
   let id = ''
   it('pasos 1-9: abrir, consultar NPC DB, ficha, template, instancias, configurar, métricas y guardar', async () => {
     const storage = createSqliteStorage(dbPath)
-    const { app } = await buildApp({ storage })
+    const app = await authed(await buildApp({ storage }))
     // 1. abrir la aplicación
     expect((await app.inject('/api/health')).json().ok).toBe(true)
-    const page = await app.inject('/'); expect(page.statusCode).toBe(200); expect(page.body).toContain('Encounter Builder')
+    const page = await app.inject('/index.html'); expect(page.statusCode).toBe(200); expect(page.body).toContain('Encounter Builder')
     // 2. NPC Database funcional
     const all = (await app.inject('/api/lancer/classes')).json(); expect(all.length).toBeGreaterThan(50)
     // 3. buscar y seleccionar
@@ -47,7 +48,7 @@ describe('criterio de aceptación del MVP', () => {
   it('pasos 10-13: cerrar y reabrir, recuperar y editar, exportar y validar contra el esquema', async () => {
     // 10. cerrar y volver a abrir la aplicación (nuevo proceso lógico, misma base de datos)
     const storage = createSqliteStorage(dbPath)
-    const { app } = await buildApp({ storage })
+    const app = await authed(await buildApp({ storage }))
     // 11. recuperar y editar
     const rec = (await app.inject(`/api/encounters/${id}`)).json()
     expect(rec.name).toBe('Emboscada'); expect(rec.data.units).toHaveLength(4); expect(rec.data.gmNotes).toBe('privado')
@@ -64,7 +65,7 @@ describe('criterio de aceptación del MVP', () => {
     await app.close(); storage.close()
   })
   it('valida entradas y devuelve errores claros', async () => {
-    const storage = createSqliteStorage(':memory:'); const { app } = await buildApp({ storage })
+    const storage = createSqliteStorage(':memory:'); const app = await authed(await buildApp({ storage }))
     expect((await app.inject({ method: 'POST', url: '/api/encounters', payload: { licenseLevel: 99 } })).statusCode).toBe(400)
     expect((await app.inject({ method: 'POST', url: '/api/encounters', payload: { playerCount: 0 } })).statusCode).toBe(400)
     expect((await app.inject('/api/encounters/no-existe')).statusCode).toBe(404)
@@ -75,10 +76,12 @@ describe('criterio de aceptación del MVP', () => {
     const storage = createSqliteStorage(':memory:')
     storage.content.upsertMany([{ rulesetId: 'lancer', kind: 'sitrep', id: 'viejo', name: 'Viejo', source: 'x', data: {} }])
     const enc = storage.encounters.create({ rulesetId: 'lancer', ownerId: 'local', name: 'Guardado', data: { units: [] } })
-    const { app } = await buildApp({ storage })
+    const app = await authed(await buildApp({ storage }))
     expect(storage.content.get('lancer', 'sitrep', 'viejo')).toBeUndefined()
     expect(storage.content.get('lancer', 'sitrep', 'core_sitrep_06_recon')).toBeDefined()
-    expect(storage.encounters.get(enc.id, 'local')?.name).toBe('Guardado')
+    // el primer usuario registrado hereda lo guardado antes del login (dueño 'local')
+    expect(storage.encounters.get(enc.id, 'local')).toBeUndefined()
+    expect(storage.encounters.get(enc.id, app.user.id)?.name).toBe('Guardado')
     await app.close(); storage.close()
   })
 })

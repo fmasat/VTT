@@ -5,6 +5,7 @@ import { afterAll, describe, expect, it } from 'vitest'
 import { createSqliteStorage } from '@vtt/adapter-sqlite'
 import { validatePilotExport } from '@vtt/schemas'
 import { buildApp } from '../src/app'
+import { authed } from './helpers'
 
 const dir = mkdtempSync(join(tmpdir(), 'vtt-pc-'))
 const dbPath = join(dir, 'vtt.sqlite')
@@ -25,7 +26,7 @@ describe('Character Manager y Mech Roster (API)', () => {
   let id = ''
   it('consulta el contenido de PJ', async () => {
     const storage = createSqliteStorage(dbPath)
-    const { app } = await buildApp({ storage })
+    const app = await authed(await buildApp({ storage }))
     const meta = (await app.inject('/api/lancer/pc/meta')).json()
     expect(meta.counts.frame).toBeGreaterThan(40); expect(meta.progression[3]).toMatchObject({ ll: 3, grit: 2, coreBonuses: 1 })
     const frames = (await app.inject('/api/lancer/pc/frames')).json(); expect(frames.find((f: any) => f.id === 'mf_raleigh').mounts).toEqual(['Aux/Aux', 'Flex', 'Heavy'])
@@ -36,7 +37,7 @@ describe('Character Manager y Mech Roster (API)', () => {
   })
   it('crea, valida, guarda y lista el roster', async () => {
     const storage = createSqliteStorage(dbPath)
-    const { app } = await buildApp({ storage })
+    const app = await authed(await buildApp({ storage }))
     const v = (await app.inject({ method: 'POST', url: '/api/lancer/pc/validate', payload: pilot })).json()
     expect(v.valid).toBe(true); expect(v.mechs[0].stats.hp).toBe(14)
     const r = await app.inject({ method: 'POST', url: '/api/pilots', payload: pilot }); expect(r.statusCode).toBe(201)
@@ -47,7 +48,7 @@ describe('Character Manager y Mech Roster (API)', () => {
   })
   it('tras reiniciar: recupera, edita (sube de LL), exporta según esquema e importa', async () => {
     const storage = createSqliteStorage(dbPath)
-    const { app } = await buildApp({ storage })
+    const app = await authed(await buildApp({ storage }))
     const rec = (await app.inject(`/api/pilots/${id}`)).json(); expect(rec.data.mechs[0].name).toBe('Raijin')
     const up = { ...rec.data, licenseLevel: 1, licenses: [{ id: 'mf_raleigh', rank: 1 }] }
     const put = (await app.inject({ method: 'PUT', url: `/api/pilots/${id}`, payload: up })).json()
@@ -63,7 +64,7 @@ describe('Character Manager y Mech Roster (API)', () => {
   })
   it('rechaza entradas inválidas y bloquea exportar pilotos que incumplen reglas', async () => {
     const storage = createSqliteStorage(dbPath)
-    const { app } = await buildApp({ storage })
+    const app = await authed(await buildApp({ storage }))
     expect((await app.inject({ method: 'POST', url: '/api/pilots', payload: { licenseLevel: 40 } })).statusCode).toBe(400)
     expect((await app.inject({ method: 'POST', url: '/api/pilots/import', payload: { EXPORT_TYPE: 'Save Encounter', data: {} } })).statusCode).toBe(400)
     const bad = (await app.inject({ method: 'POST', url: '/api/pilots', payload: { ...pilot, mechSkills: { hull: 6, agi: 0, sys: 0, eng: 0 } } })).json()

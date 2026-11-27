@@ -1,0 +1,140 @@
+/**
+ * Autenticación (usuario y contraseña) y Campaign Management.
+ * - Sesión en cookie HttpOnly; el servidor guarda solo el hash del token.
+ * - Todas las rutas /api/* exigen sesión salvo /api/auth/* y /api/health.
+ * - Permisos de campaña (GM / jugador) se verifican aquí, en el servidor.
+ */
+import type { FastifyInstance, FastifyRequest } from 'fastify'
+import { AuthError, generateJoinCode, normalizeJoinCode, type AuthProvider, type AuthSession, type AuthUser, type CampaignRole, type Storage } from '@vtt/core'
+
+declare module 'fastify' { interface FastifyRequest { user: AuthUser } }
+
+/** Rulesets disponibles y la pantalla de cada módulo dentro del ruleset. El Core no los conoce: se registran acá. */
+export const RULESETS = [
+  { id: 'lancer', name: 'Lancer', routes: { characterCreation: '/pilots.html', encounters: '/index.html' } }
+] as const
+export const rulesetInfo = (id: string) => RULESETS.find(r => r.id === id)
+
+const COOKIE = 'vtt_session'
+const PUBLIC_API = ['/api/auth/', '/api/health']
+
+function readCookie(header: string | undefined, name: string) {
+  for (const part of (header ?? '').split(';')) {
+    const i = part.indexOf('='); if (i < 0) continue
+    if (part.slice(0, i).trim() === name) { try { return decodeURIComponent(part.slice(i + 1).trim()) } catch { return undefined } }
+  }
+  return undefined
+}
+
+/** Límite simple de intentos fallidos de login (en memoria): 10 cada 15 minutos por IP+usuario. */
+const MAX_FAILS = 10, WINDOW_MS = 15 * 60_000
+function loginLimiter() {
+  const fails = new Map<string, { n: number; since: number }>()
+  return {
+    check(key: string) {
+      const f = fails.get(key)
+      if (f && Date.now() - f.since > WINDOW_MS) fails.delete(key)
+      else if (f && f.n >= MAX_FAILS) throw new AuthError(429, 'Demasiados intentos fallidos. Probá de nuevo en unos minutos.')
+    },
+    fail(key: string) { const f = fails.get(key); if (f) f.n++; else fails.set(key, { n: 1, since: Date.now() }) },
+    ok(key: string) { fails.delete(key) }
+  }
+}
+
+export function registerAuthAndCampaigns(app: FastifyInstance, deps: { storage: Storage; auth: AuthProvider; httpError: (code: number, msg: string) => Error }) {
+  const { storage, auth, httpError } = deps
+  const limiter = loginLimiter()
+
+  const setSession = (req: FastifyRequest, reply: any, s: AuthSession) => {
+    const secure = req.protocol === 'https' ? '; Secure' : ''
+    reply.header('Set-Cookie', `${COOKIE}=${encodeURIComponent(s.token)}; Path=/; HttpOnly; SameSite=Lax; Expires=${new Date(s.expiresAt).toUTCString()}${secure}`)
+  }
+  const clearSession = (reply: any) => reply.header('Set-Cookie', `${COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0`)
+
+  // ---- guardia: resuelve el usuario de la sesión
+  app.decorateRequest('user', null as any)
+  app.addHook('onRequest', async (req, reply) => {
+    const path = req.url.split('?')[0]
+    if (!path.startsWith('/api/') || PUBLIC_API.some(p => path.startsWith(p))) return
+    const user = auth.authenticate(readCookie(req.headers.cookie, COOKIE))
+    if (!user) { reply.status(401).send({ error: 'Necesitás iniciar sesión' }); return reply }
+    req.user = user
+  })
+
+  // ---- auth
+  app.post('/api/auth/register', async (req, reply) => {
+    const b: any = req.body ?? {}
+    const firstUser = storage.users.count() === 0
+    const s = auth.register({ username: b.username, password: b.password, displayName: b.displayName })
+    // El primer usuario hereda lo guardado antes del login (dueño 'local')
+    if (firstUser) { storage.encounters.reassignOwner('local', s.user.id); storage.pilots.reassignOwner('local', s.user.id) }
+    setSession(req, reply, s); reply.status(201); return { user: s.user }
+  })
+  app.post('/api/auth/login', async (req, reply) => {
+    const b: any = req.body ?? {}
+    const key = `${req.ip}|${String(b.username ?? '').toLowerCase()}`
+    limiter.check(key)
+    try { const s = auth.login(b.username, b.password); limiter.ok(key); setSession(req, reply, s); return { user: s.user } }
+    catch (e) { if (e instanceof AuthError && e.statusCode === 401) limiter.fail(key); throw e }
+  })
+  app.post('/api/auth/logout', async (req, reply) => { auth.logout(readCookie(req.headers.cookie, COOKIE)); clearSession(reply); reply.status(204).send() })
+  app.get('/api/auth/me', async (req, reply) => {
+    const user = auth.authenticate(readCookie(req.headers.cookie, COOKIE))
+    if (!user) { reply.status(401); return { error: 'Sin sesión' } }
+    return { user }
+  })
+
+  // ---- rulesets y campañas
+  app.get('/api/rulesets', async () => RULESETS)
+
+  const view = (c: any, role: CampaignRole) => ({
+    id: c.id, name: c.name, rulesetId: c.rulesetId, ruleset: rulesetInfo(c.rulesetId) ?? null, role, createdAt: c.createdAt,
+    ...(role === 'gm' ? { joinCode: c.joinCode } : {})
+  })
+  const uniqueCode = () => { for (let i = 0; i < 20; i++) { const c = generateJoinCode(); if (!storage.campaigns.findByCode(c)) return c } throw httpError(500, 'No se pudo generar un código único') }
+
+  app.get('/api/campaigns', async (req) => storage.campaigns.listForUser(req.user.id).map(c => view(c, c.role)))
+  app.post('/api/campaigns', async (req, reply) => {
+    const b: any = req.body ?? {}
+    const name = String(b.name ?? '').trim().slice(0, 80)
+    if (!name) throw httpError(400, 'La campaña necesita un nombre')
+    if (!rulesetInfo(b.rulesetId)) throw httpError(400, 'Ruleset desconocido')
+    const c = storage.campaigns.create({ name, rulesetId: b.rulesetId, ownerId: req.user.id, joinCode: uniqueCode() })
+    reply.status(201); return view(c, 'gm')
+  })
+  app.post('/api/campaigns/join', async (req) => {
+    const code = normalizeJoinCode((req.body as any)?.code)
+    const c = code.length === 6 ? storage.campaigns.findByCode(code) : undefined
+    if (!c) throw httpError(404, 'No existe una campaña con ese código')
+    const current = storage.campaigns.role(c.id, req.user.id)
+    if (!current) storage.campaigns.addMember(c.id, req.user.id, 'player')
+    const role = current ?? 'player'
+    // El jugador elige personaje (nuevo, uno suyo sin campaña o un pregenerado); el GM va a su campaña
+    const redirect = role === 'gm' ? `/campaign.html?id=${c.id}` : `/campaign.html?id=${c.id}&choose=1`
+    return { campaign: view(c, role), alreadyMember: !!current, redirect }
+  })
+  app.get('/api/campaigns/:id', async (req) => {
+    const c = storage.campaigns.get((req.params as any).id)
+    const role = c && storage.campaigns.role(c.id, req.user.id)
+    if (!c || !role) throw httpError(404, 'Campaña no encontrada')
+    return { ...view(c, role), members: storage.campaigns.members(c.id).map(m => ({ displayName: m.displayName, username: m.username, role: m.role, joinedAt: m.joinedAt })) }
+  })
+
+  /**
+   * Alcance de campaña para documentos (encuentros, pilotos) desde `?campaign=`.
+   * Devuelve undefined si no se pidió campaña y null con `?campaign=none` (solo documentos sueltos).
+   * Verifica membresía, rol y que el ruleset coincida.
+   */
+  function campaignScope(req: FastifyRequest, need: 'gm' | 'member', rulesetId?: string): string | null | undefined {
+    const id = (req.query as any)?.campaign
+    if (!id) return undefined
+    if (id === 'none') return null
+    const c = storage.campaigns.get(String(id)), role = c && storage.campaigns.role(c.id, req.user.id)
+    if (!c || !role) throw httpError(404, 'Campaña no encontrada')
+    if (need === 'gm' && role !== 'gm') throw httpError(403, 'Solo el GM de la campaña puede hacer esto')
+    if (rulesetId && c.rulesetId !== rulesetId) throw httpError(400, `La campaña usa el ruleset ${c.rulesetId}`)
+    return c.id
+  }
+
+  return { campaignScope }
+}
