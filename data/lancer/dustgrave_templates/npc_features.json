@@ -1,0 +1,732 @@
+[
+ {
+  "id": "dustgrave_construction_tools_industrial",
+  "name": "Construction Tools",
+  "origin": {
+   "type": "Template",
+   "name": "INDUSTRIAL",
+   "base": true
+  },
+  "locked": false,
+  "type": "Trait",
+  "effect": "The Industrial may pick a weapon from the INDUSTRIAL WEAPONS list. They may take a second but must replace one of their base weapons when doing so.",
+  "tags": []
+ },
+ {
+  "id": "dustgrave_civilian_machine_industrial",
+  "name": "Civilian Machine",
+  "origin": {
+   "type": "Template",
+   "name": "INDUSTRIAL",
+   "base": true
+  },
+  "locked": false,
+  "type": "Trait",
+  "effect": "The Industrial receives +1 Difficulty on saves and checks. Tech attacks gain +1 Accuracy against the Industrial.",
+  "tags": []
+ },
+ {
+  "id": "dustgrave_bulky_construction_industrial",
+  "name": "Bulky Construction",
+  "origin": {
+   "type": "Template",
+   "name": "INDUSTRIAL",
+   "base": true
+  },
+  "locked": false,
+  "type": "Trait",
+  "effect": "The Industrial gains +1 Armor but Boost becomes a full action instead of a quick action.",
+  "tags": []
+ },
+ {
+  "id": "dustgrave_rock_drill_industrial",
+  "name": "Rock Drill",
+  "origin": {
+   "type": "Template",
+   "name": "INDUSTRIAL",
+   "base": false
+  },
+  "locked": false,
+  "type": "Weapon",
+  "effect": "",
+  "tags": [
+   {
+    "id": "tg_ap"
+   }
+  ],
+  "weapon_type": "Superheavy Melee",
+  "attack_bonus": [
+   1,
+   2,
+   3
+  ],
+  "damage": [
+   {
+    "type": "Kinetic",
+    "damage": [
+     8,
+     10,
+     12
+    ]
+   }
+  ],
+  "range": [
+   {
+    "type": "Threat",
+    "val": 2
+   }
+  ],
+  "on_hit": "The target is knocked Prone."
+ },
+ {
+  "id": "dustgrave_fusion_cutter_industrial",
+  "name": "Fusion Cutter",
+  "origin": {
+   "type": "Template",
+   "name": "INDUSTRIAL",
+   "base": false
+  },
+  "locked": false,
+  "type": "Weapon",
+  "effect": "",
+  "tags": [],
+  "weapon_type": "Heavy Melee",
+  "attack_bonus": [
+   1,
+   2,
+   3
+  ],
+  "damage": [
+   {
+    "type": "Energy",
+    "damage": [
+     3,
+     4,
+     5
+    ]
+   },
+   {
+    "type": "Burn",
+    "damage": [
+     2,
+     3,
+     4
+    ]
+   },
+   {
+    "type": "Heat",
+    "damage": [
+     2,
+     3,
+     4
+    ]
+   }
+  ],
+  "range": [
+   {
+    "type": "Threat",
+    "val": 1
+   }
+  ],
+  "on_hit": ""
+ },
+ {
+  "id": "dustgrave_rivet_cannon_industrial",
+  "name": "Rivet Cannon",
+  "origin": {
+   "type": "Template",
+   "name": "INDUSTRIAL",
+   "base": false
+  },
+  "locked": false,
+  "type": "Weapon",
+  "effect": "This weapon can make 1/2/3 attacks. If one of these attacks knocks a character back into a piece of terrain that stops their movement, they become Immobilized until the end of their next turn.",
+  "tags": [
+   {
+    "id": "tg_knockback",
+    "val": 1
+   }
+  ],
+  "weapon_type": "Main Cannon",
+  "attack_bonus": [
+   1,
+   2,
+   3
+  ],
+  "damage": [
+   {
+    "type": "Kinetic",
+    "damage": [
+     3,
+     3,
+     3
+    ]
+   }
+  ],
+  "range": [
+   {
+    "type": "Range",
+    "val": 3
+   },
+   {
+    "type": "Threat",
+    "val": 3
+   }
+  ],
+  "on_hit": ""
+ },
+ {
+  "id": "dustgrave_buzzsaw_industrial",
+  "name": "Buzzsaw",
+  "origin": {
+   "type": "Template",
+   "name": "INDUSTRIAL",
+   "base": false
+  },
+  "locked": false,
+  "type": "Weapon",
+  "effect": "On critical hit: This weapon's base damage is doubled.",
+  "tags": [],
+  "weapon_type": "Main Melee",
+  "attack_bonus": [
+   2,
+   4,
+   6
+  ],
+  "damage": [
+   {
+    "type": "Kinetic",
+    "damage": [
+     4,
+     5,
+     6
+    ]
+   }
+  ],
+  "range": [
+   {
+    "type": "Threat",
+    "val": 1
+   }
+  ],
+  "on_hit": "",
+  "accuracy": [
+   1,
+   1,
+   1
+  ]
+ },
+ {
+  "id": "dustgrave_wrecker_industrial",
+  "name": "Wrecker",
+  "origin": {
+   "type": "Template",
+   "name": "INDUSTRIAL",
+   "base": false
+  },
+  "locked": false,
+  "type": "Weapon",
+  "effect": "Whenever this weapon is used to attack it attacks all characters within Threat.",
+  "tags": [],
+  "weapon_type": "Heavy Melee",
+  "attack_bonus": [
+   1,
+   2,
+   3
+  ],
+  "damage": [
+   {
+    "type": "Kinetic",
+    "damage": [
+     5,
+     7,
+     9
+    ]
+   }
+  ],
+  "range": [
+   {
+    "type": "Threat",
+    "val": 3
+   }
+  ],
+  "on_hit": "",
+  "accuracy": [
+   -1,
+   -1,
+   -1
+  ]
+ },
+ {
+  "id": "dustgrave_industrial_clamps_industrial",
+  "name": "Industrial Clamps",
+  "origin": {
+   "type": "Template",
+   "name": "INDUSTRIAL",
+   "base": false
+  },
+  "locked": false,
+  "type": "Weapon",
+  "effect": "The Industrial gains +1 Accuracy to Grapple. This weapon automatically hits Grappled characters.",
+  "tags": [],
+  "weapon_type": "Main Melee",
+  "attack_bonus": [
+   1,
+   2,
+   3
+  ],
+  "damage": [
+   {
+    "type": "Kinetic",
+    "damage": [
+     5,
+     7,
+     9
+    ]
+   }
+  ],
+  "range": [
+   {
+    "type": "Threat",
+    "val": 1
+   }
+  ],
+  "on_hit": ""
+ },
+ {
+  "id": "dustgrave_operatives_spec_ops",
+  "name": "Operatives",
+  "origin": {
+   "type": "Template",
+   "name": "SPEC OPS",
+   "base": true
+  },
+  "locked": false,
+  "type": "Trait",
+  "effect": "When choosing optional systems and traits, the Spec Ops can also choose from the Spec Ops Systems and Traits list. Additionally, the Spec Ops can't take the Grunt, Elite, or Ultra templates.",
+  "tags": []
+ },
+ {
+  "id": "dustgrave_deadly_precision_spec_ops",
+  "name": "Deadly Precision",
+  "origin": {
+   "type": "Template",
+   "name": "SPEC OPS",
+   "base": true
+  },
+  "locked": false,
+  "type": "Trait",
+  "effect": "The Spec Ops deals +2/3/3 bonus damage on critical hits.",
+  "tags": []
+ },
+ {
+  "id": "dustgrave_coordinated_carnage_spec_ops",
+  "name": "Coordinated Carnage",
+  "origin": {
+   "type": "Template",
+   "name": "SPEC OPS",
+   "base": true
+  },
+  "locked": false,
+  "type": "Trait",
+  "effect": "After all Spec Ops characters have taken their turns in a round, a single Spec Ops character may take an additional turn in the usual turn order.",
+  "tags": []
+ },
+ {
+  "id": "dustgrave_active_camo_spec_ops",
+  "name": "Active Camo",
+  "origin": {
+   "type": "Template",
+   "name": "SPEC OPS",
+   "base": true
+  },
+  "locked": false,
+  "type": "System",
+  "effect": "As a protocol, the Spec Ops may expend a charge to become Invisible until the end of their next turn. For the duration of this effect, the Spec Ops' next melee or ranged attack becomes a critical hit if it hits.",
+  "tags": [
+   {
+    "id": "tg_limited",
+    "val": 1
+   },
+   {
+    "id": "tg_protocol"
+   }
+  ]
+ },
+ {
+  "id": "dustgrave_gyro_jet_cannon_spec_ops",
+  "name": "Gyro-Jet Cannon",
+  "origin": {
+   "type": "Template",
+   "name": "SPEC OPS",
+   "base": false
+  },
+  "locked": false,
+  "type": "Weapon",
+  "effect": "",
+  "tags": [
+   {
+    "id": "tg_knockback",
+    "val": 2
+   },
+   {
+    "id": "tg_loading"
+   }
+  ],
+  "weapon_type": "Main Launcher",
+  "attack_bonus": [
+   2,
+   4,
+   6
+  ],
+  "damage": [
+   {
+    "type": "Explosive",
+    "damage": [
+     6,
+     8,
+     10
+    ]
+   }
+  ],
+  "range": [
+   {
+    "type": "Range",
+    "val": 8
+   }
+  ],
+  "on_hit": ""
+ },
+ {
+  "id": "dustgrave_serrated_machete_spec_ops",
+  "name": "Serrated Machete",
+  "origin": {
+   "type": "Template",
+   "name": "SPEC OPS",
+   "base": false
+  },
+  "locked": false,
+  "type": "Weapon",
+  "effect": "On critical hit: The target becomes Shredded until the end of their next turn.",
+  "tags": [
+   {
+    "id": "tg_thrown",
+    "val": 5
+   }
+  ],
+  "weapon_type": "Main Melee",
+  "attack_bonus": [
+   2,
+   4,
+   6
+  ],
+  "damage": [
+   {
+    "type": "Kinetic",
+    "damage": [
+     4,
+     5,
+     6
+    ]
+   }
+  ],
+  "range": [
+   {
+    "type": "Threat",
+    "val": 1
+   }
+  ],
+  "on_hit": ""
+ },
+ {
+  "id": "dustgrave_bulwark_mods_spec_ops",
+  "name": "Bulwark Mods",
+  "origin": {
+   "type": "Template",
+   "name": "SPEC OPS",
+   "base": false
+  },
+  "locked": false,
+  "type": "Trait",
+  "effect": "The Spec Ops ignores difficult and dangerous terrain.",
+  "tags": []
+ },
+ {
+  "id": "dustgrave_special_munitions_spec_ops",
+  "name": "Special Munitions",
+  "origin": {
+   "type": "Template",
+   "name": "SPEC OPS",
+   "base": false
+  },
+  "locked": false,
+  "type": "Trait",
+  "effect": "The Spec Ops' ranged attacks gain the following: \"On critical hit: The target is knocked Prone.\" Additionally, before making a ranged attack that deals kinetic, energy, or explosive damage, the Spec Ops may swap that damage type for one of the other two.",
+  "tags": []
+ },
+ {
+  "id": "dustgrave_null_perception_coating_spec_ops",
+  "name": "Null-Perception Coating",
+  "origin": {
+   "type": "Template",
+   "name": "SPEC OPS",
+   "base": false
+  },
+  "locked": false,
+  "type": "Trait",
+  "effect": "The Spec Ops gains Immunity to Lock On.",
+  "tags": []
+ },
+ {
+  "id": "dustgrave_automated_battlefield_awareness_node_spec_ops",
+  "name": "Automated Battlefield Awareness Node",
+  "origin": {
+   "type": "Template",
+   "name": "SPEC OPS",
+   "base": false
+  },
+  "locked": false,
+  "type": "System",
+  "effect": "This system can only be taken by one Spec Ops per combat. Effect: They automatically succeed on the save before rolling any dice.",
+  "tags": [
+   {
+    "id": "tg_reaction"
+   },
+   {
+    "id": "tg_unlimited"
+   }
+  ],
+  "trigger": "An allied Spec Ops character within Range 8 and line of sight would roll a save."
+ },
+ {
+  "id": "dustgrave_jump_packs_spec_ops",
+  "name": "Jump Packs",
+  "origin": {
+   "type": "Template",
+   "name": "SPEC OPS",
+   "base": false
+  },
+  "locked": false,
+  "type": "System",
+  "effect": "The Spec Ops can fly whenever it Boosts. It must end this movement on a solid surface or begin falling.",
+  "tags": []
+ },
+ {
+  "id": "dustgrave_full_spectrum_sensor_suite_spec_ops",
+  "name": "Full-Spectrum Sensor Suite",
+  "origin": {
+   "type": "Template",
+   "name": "SPEC OPS",
+   "base": false
+  },
+  "locked": false,
+  "type": "System",
+  "effect": "The Spec Ops may Lock On as a protocol. Whenever an allied Spec Ops character within Range 10 consumes any Lock On, their attack is not affected by cover. This system can only be taken by one Spec Ops per combat.",
+  "tags": [
+   {
+    "id": "tg_protocol"
+   }
+  ]
+ },
+ {
+  "id": "dustgrave_mutations_horror",
+  "name": "Mutations",
+  "origin": {
+   "type": "Template",
+   "name": "HORROR",
+   "base": true
+  },
+  "locked": false,
+  "type": "Trait",
+  "effect": "The Horror may choose 1 option from the Horror Mutations list plus an additional option per tier.",
+  "tags": []
+ },
+ {
+  "id": "dustgrave_assimilation_maw_horror",
+  "name": "Assimilation Maw",
+  "origin": {
+   "type": "Template",
+   "name": "HORROR",
+   "base": false
+  },
+  "locked": false,
+  "type": "Weapon",
+  "effect": "Additionally, if the Horror destroys another character with this weapon, allied or hostile, or hits a wreck, they regain 10/15/20 HP. Wrecks and allies are automatically hit by this weapon. Wrecks hit by this weapon are automatically destroyed.",
+  "tags": [],
+  "weapon_type": "Superheavy Melee",
+  "attack_bonus": [
+   1,
+   2,
+   3
+  ],
+  "damage": [
+   {
+    "type": "Kinetic",
+    "damage": [
+     8,
+     10,
+     12
+    ]
+   }
+  ],
+  "range": [
+   {
+    "type": "Threat",
+    "val": 1
+   }
+  ],
+  "on_hit": "If the target is at half or less HP after this attack is resolved, they must succeed on a Hull save or be reduced to 0 HP."
+ },
+ {
+  "id": "dustgrave_disruptor_whip_horror",
+  "name": "Disruptor Whip",
+  "origin": {
+   "type": "Template",
+   "name": "HORROR",
+   "base": false
+  },
+  "locked": false,
+  "type": "Weapon",
+  "effect": "",
+  "tags": [],
+  "weapon_type": "Main Melee",
+  "attack_bonus": [
+   2,
+   4,
+   6
+  ],
+  "damage": [],
+  "range": [
+   {
+    "type": "Threat",
+    "val": 3
+   }
+  ],
+  "on_hit": "The target loses all Overshield.",
+  "accuracy": [
+   1,
+   1,
+   1
+  ]
+ },
+ {
+  "id": "dustgrave_superfluous_extremities_horror",
+  "name": "Superfluous Extremities",
+  "origin": {
+   "type": "Template",
+   "name": "HORROR",
+   "base": false
+  },
+  "locked": false,
+  "type": "System",
+  "effect": "The Horror gains +1 Accuracy to Grapple and may perform Improvised Attack as a quick action.",
+  "tags": []
+ },
+ {
+  "id": "dustgrave_phase_shift_generator_horror",
+  "name": "Phase-Shift Generator",
+  "origin": {
+   "type": "Template",
+   "name": "HORROR",
+   "base": false
+  },
+  "locked": false,
+  "type": "System",
+  "effect": "As a protocol, the Horror may become Intangible until the start of their next turn. Alternatively they may clear Intangible. The Horror may not become Intangible if they used this system on their last turn.",
+  "tags": [
+   {
+    "id": "tg_protocol"
+   },
+   {
+    "id": "tg_recharge",
+    "val": 4
+   }
+  ]
+ },
+ {
+  "id": "dustgrave_abominable_horror",
+  "name": "Abominable",
+  "origin": {
+   "type": "Template",
+   "name": "HORROR",
+   "base": false
+  },
+  "locked": false,
+  "type": "Trait",
+  "effect": "Scan doesn't reveal any information about the Horror except that they are a Horror.",
+  "tags": []
+ },
+ {
+  "id": "dustgrave_abhorrent_redundancies_horror",
+  "name": "Abhorrent Redundancies",
+  "origin": {
+   "type": "Template",
+   "name": "HORROR",
+   "base": false
+  },
+  "locked": false,
+  "type": "Trait",
+  "effect": "Whenever the Horror is reduced to 0 HP, they may roll 1d6. On a 5+, they return to 1 HP and gain 3/4/5 Overshield. After this trait triggers once, it only triggers again on a 6+.",
+  "tags": []
+ },
+ {
+  "id": "dustgrave_artificial_horror",
+  "name": "Artificial",
+  "origin": {
+   "type": "Template",
+   "name": "HORROR",
+   "base": false
+  },
+  "locked": false,
+  "type": "Trait",
+  "effect": "This trait can only be applied if the Horror is Biological. The Horror is no longer Biological and gains Heat Cap 6.",
+  "tags": []
+ },
+ {
+  "id": "dustgrave_quadruped_horror",
+  "name": "Quadruped",
+  "origin": {
+   "type": "Template",
+   "name": "HORROR",
+   "base": false
+  },
+  "locked": false,
+  "type": "Trait",
+  "effect": "The Horror gains Immunity to Prone and may move up to 4 spaces as a protocol.",
+  "tags": [
+   {
+    "id": "tg_protocol"
+   }
+  ]
+ },
+ {
+  "id": "dustgrave_terrifying_horror",
+  "name": "Terrifying",
+  "origin": {
+   "type": "Template",
+   "name": "HORROR",
+   "base": false
+  },
+  "locked": false,
+  "type": "Trait",
+  "effect": "Attacks against the Horror suffer +1 Difficulty if the attacker has line of sight to the target.",
+  "tags": []
+ },
+ {
+  "id": "dustgrave_rock_drill_terrain_damage_industrial",
+  "name": "Rock Drill: Terrain Damage",
+  "origin": {
+   "type": "Template",
+   "name": "INDUSTRIAL",
+   "base": false
+  },
+  "locked": false,
+  "type": "Trait",
+  "effect": "The Industrial may automatically deal 50 AP kinetic damage to an adjacent piece of terrain as a quick action.",
+  "tags": [
+   {
+    "id": "tg_quick_action"
+   }
+  ]
+ }
+]

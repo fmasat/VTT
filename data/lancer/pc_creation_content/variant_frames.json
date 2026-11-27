@@ -1,0 +1,361 @@
+{
+ "_meta": {
+  "source": {
+   "pdf": "EnCombat.pdf (Drive: Lancer Ruleset/Core Rules/EnCombat.pdf)",
+   "book": "Lancer: Enhanced Combat (EnCombat)"
+  },
+  "acquisition": {
+   "rank_required": "II",
+   "exclusive_with_base_frame": true,
+   "other_gear_unchanged": true,
+   "swap_on_ll_increase": true,
+   "text": "This section of the book includes player-facing content, specifically 4 variant frames (one for each Manufacturer). ACQUIRING VARIANT FRAMES If players want their characters to acquire these variant FRAMES, they can be taken as alternatives to the original FRAMES when a pilot reaches rank II in the license for that mech. They function as usual but with slightly different traits and CORE SYSTEMS. When a character reaches rank II in the relevant license, they can choose to retain the standard FRAME or swap to the variant version. The two are mutually exclusive - if you take the HA Habsburg cannot use the standard Saladin. Only the Frame changes, all other gear for the license remains the same, including the gear for rank II. Whenever a character increases their LL, they can swap out one variant Frame for the base version, or vice versa. They can do this multiple times for the same license if their LL keeps increasing. New Variant Frames: TAG: EFFICIENT Efficient: At the end of any scene in which this system is used, you regain 1 CP. BLIGH (KIDD VARIANT) The Kidd can be found in the supplement “No Room For A Wallflower (Part 1)”. The Bligh is a sturdy IPS-N drone controller deploying its armed SWABBER Drones at a steady pace. These drones can be used to swarm and overwhelm the enemy while the Bligh hangs back and supports its drones or allies. Support talents such as Spotter, Drone Commander and Field Analysis go very well with the Bligh as it can use these abilities on its drones and allied mechs alike. The Kidd and Hydra license meanwhile sport a plethora of systems that make the Bligh shine. Omnibus plates can be used to increase the Blast of Cannon Swabbers, while the Blackspot Targeting Laser is a great addition to set targets up for your drones to tear into. OLEANDER (DEATH’S HEAD VARIANT) The Death’s Head can be found in the “Lancer Core Rulebook”. The Oleander is a high-tech sniper mech that specializes in high accuracy and outfitting its heavy and superheavy weapons with unique properties. The draw of the Oleander is the amount of interesting weapon interactions it brings to the table. It could, for example, create a Railgun without Ordnance or Heat cost, making the weapon very appealing to use. Such combinations make the Oleander a very unique weapons platform. HABSBURG (SALADIN VARIANT) The Saladin can be found in the “Lancer Core Rulebook”. The Habsburg is the Saladin’s predecessor, an",
+   "provenance": "oficial (EnCombat p. 77)"
+  },
+  "tags": {
+   "Efficient": "At the end of any scene in which this system is used, you regain 1 CP."
+  },
+  "player_facing": true
+ },
+ "frames": [
+  {
+   "id": "encombat_variantframe_ips_n_bligh",
+   "manufacturer": "IPS-N",
+   "name": "Bligh",
+   "base_frame": "Kidd",
+   "role": "Support / Striker",
+   "variant_note": "Kidd variant - can be taken at rank II of the Kidd license instead of the base Frame.",
+   "flavor": "The Bligh didn’t originally start its life as a mechanized chassis but as an autonomous drone control and print platform installed on ships to control the swarms of SWABBER Drones working the decks. It is only in recent times, with the advent of the Kidd that these independent support systems were married on a mobile frame to give them mobility and be deployed in the field.",
+   "core_stats": {
+    "Size": 2,
+    "Save Target": 10,
+    "Armor": 1,
+    "Sensors": 8,
+    "HP": 8,
+    "E-Defense": 8,
+    "Repair Cap": 6,
+    "Tech Attack": 0,
+    "SP": 8,
+    "Evasion": 8,
+    "Speed": 4,
+    "Heat Cap": 6
+   },
+   "traits": [
+    {
+     "name": "Shepherd Field",
+     "text": "Drones, Deployables and Objects adjacent to the Bligh have Resistance to all damage."
+    },
+    {
+     "name": "No Quarter",
+     "text": "During its turn, when the Bligh performs a Tech Action that targets an allied character or deploys a non-Drone Deployable it may choose up to two Swabber Drones in sensors. They immediately attack with one of their equipped weapons. The Drones count as the attacker for all intents and purposes but add your Grit to the attack roll. Each Swabber Drone may only attack 1/round."
+    },
+    {
+     "name": "Swabber Weapons",
+     "text": "(The Bligh may not use these weapons) Swabber Sword Drone Melee Weapon, AP Threat 1, 3 Energy Swabber Rifle Drone Ranged Weapon, Reliable 1 Range 8, 3 Kinetic Swabber Cannon Drone Ranged Weapon, Arcing, Knockback 1 Range 8, Blast 1, 2 Explosive"
+    }
+   ],
+   "mounts": [
+    "Main"
+   ],
+   "core_system": {
+    "name": "Schedule-3 C.R.E.W. Printer",
+    "entries": [
+     {
+      "name": "SWABBER Drones",
+      "type_line": "System, Drone",
+      "text": "Your mech comes with an integrated printer capable of deploying Swabber Drones. At the end of your turn, as a Free Action, you may deploy one Swabber Drone in a free adjacent space. You may have up to 4 Swabber drones at a time. You may recall any Swabber drone in sensors as a Quick Action, removing it from the battlefied. Swabber Drones come equipped with all three Swabber Weapons. Swabber Drones are Size 1/2 and have 5 HP, 1 Armor and integrated EVA Modules. They share your Speed, Evasion and E-Defense. Swabber Drones are capable of independently moving up to their speed during your turn. Swabber Drones may not perform Reactions. Swabber Drones disintegrate at the end of each combat."
+     },
+     {
+      "name": "All Hands on Deck!",
+      "type_line": "Active (1CP), Protocol, Efficient",
+      "text": "You may immediately deploy up to two Swabber Drones."
+     }
+    ]
+   },
+   "source": {
+    "pdf": "EnCombat.pdf (Drive: Lancer Ruleset/Core Rules/EnCombat.pdf)",
+    "book": "Lancer: Enhanced Combat (EnCombat)",
+    "printed_pages": "78",
+    "verification": "Texto verbatim del PDF (Drive); stats estructurados desde el texto; se omitió la cita narrativa del core system",
+    "note": "Página de texto del frame; la siguiente es arte a página completa"
+   },
+   "drone_weapons": [
+    {
+     "name": "Swabber Sword",
+     "type": "Drone Melee Weapon",
+     "tags": [
+      {
+       "id": "tg_ap"
+      }
+     ],
+     "range": [
+      {
+       "type": "Threat",
+       "val": 1
+      }
+     ],
+     "damage": [
+      {
+       "type": "Energy",
+       "damage": [
+        3,
+        3,
+        3
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Swabber Rifle",
+     "type": "Drone Ranged Weapon",
+     "tags": [
+      {
+       "id": "tg_reliable",
+       "val": 1
+      }
+     ],
+     "range": [
+      {
+       "type": "Range",
+       "val": 8
+      }
+     ],
+     "damage": [
+      {
+       "type": "Kinetic",
+       "damage": [
+        3,
+        3,
+        3
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Swabber Cannon",
+     "type": "Drone Ranged Weapon",
+     "tags": [
+      {
+       "id": "tg_arcing"
+      },
+      {
+       "id": "tg_knockback",
+       "val": 1
+      }
+     ],
+     "range": [
+      {
+       "type": "Range",
+       "val": 8
+      },
+      {
+       "type": "Blast",
+       "val": 1
+      }
+     ],
+     "damage": [
+      {
+       "type": "Explosive",
+       "damage": [
+        2,
+        2,
+        2
+       ]
+      }
+     ]
+    }
+   ],
+   "_notes": [
+    "drone_weapons estructurados a mano desde el trait Swabber Weapons (el Bligh no puede usarlos; los usan sus Swabber Drones)"
+   ]
+  },
+  {
+   "id": "encombat_variantframe_ssc_oleander",
+   "manufacturer": "SSC",
+   "name": "Oleander",
+   "base_frame": "Death's Head",
+   "role": "Artillery",
+   "variant_note": "Death’s Head variant - can be taken at rank II of the Death’s Head license instead of the",
+   "flavor": "base Frame. The Oleander is not readily available for open licensing. It is an active-field test prototype frame / hybridized chassis, halfway between the Lux Iconic and Bella Ciao line. Cutting edge and difficult to control, the Oleander is meant to become SSC’s next-generation product. Lancers in the position to pilot these advanced frames are few and far between, hand-chosen by SSC administrators. While initial experience reports are promising, much work is yet to be done before the Noctis-Plus line will bear fruit for the company.",
+   "core_stats": {
+    "Size": 1,
+    "Save Target": 10,
+    "Armor": 0,
+    "Sensors": 15,
+    "HP": 8,
+    "E-Defense": 8,
+    "Repair Cap": 2,
+    "Tech Attack": 1,
+    "SP": 6,
+    "Evasion": 10,
+    "Speed": 5,
+    "Heat Cap": 6
+   },
+   "traits": [
+    {
+     "name": "Killshot",
+     "text": "1/round as a Quick Action the Oleander may gain \\+5 on its next ranged attack roll before the end of the turn."
+    },
+    {
+     "name": "Chassis Integration",
+     "text": "The Oleander ignores the Ordnance tag."
+    },
+    {
+     "name": "Precision Instrument",
+     "text": "The Oleander’s Heavy ranged weapon can’t be fired more than 1/turn."
+    }
+   ],
+   "mounts": [
+    "Main",
+    "Heavy"
+   ],
+   "core_system": {
+    "name": "Modular Armament Assembly",
+    "entries": [
+     {
+      "name": null,
+      "type_line": null,
+      "text": "PERFECTED ASSEMBLY Your Heavy ranged weapon gains one of the following effects. You may choose a different effect when you Rest: Auxiliary-Rails Knockback 2 and “On Crit: Target is knocked Prone.” Clairvoyant-Targeting Seeking. Absolute-0-Module After the attack is resolved you clear 2 Heat. Recoil-Stabilizers Critical Hits apply on attack rolls of 18 or higher instead of 20. Penetrator-Subroutines “On Crit: This attack’s damage can’t be reduced in any way.”"
+     },
+     {
+      "name": "ALL SYSTEMS GO! FIRE!",
+      "type_line": "Active (1CP), Protocol, Efficient",
+      "text": "Until the end of the turn your Heavy ranged weapon has all effects of Perfected Assembly applied to it."
+     }
+    ]
+   },
+   "source": {
+    "pdf": "EnCombat.pdf (Drive: Lancer Ruleset/Core Rules/EnCombat.pdf)",
+    "book": "Lancer: Enhanced Combat (EnCombat)",
+    "printed_pages": "80",
+    "verification": "Texto verbatim del PDF (Drive); stats estructurados desde el texto; se omitió la cita narrativa del core system",
+    "note": "Página de texto del frame; la siguiente es arte a página completa"
+   }
+  },
+  {
+   "id": "encombat_variantframe_ha_habsburg",
+   "manufacturer": "HA",
+   "name": "Habsburg",
+   "base_frame": "Saladin",
+   "role": "Defender",
+   "variant_note": "Saladin variant - can be taken at rank II of the Saladin license instead of the base Frame.",
+   "flavor": "The Habsburg is a somewhat obscure Harrison Armory frame, often forgotten by most Lancers. An older frame, only slightly younger than the Mk1 “Worldkiller”, the Habsburg was the line of mechanized chassis that eventually developed into the famous “Saladin”. Though it sports many similar defensive systems to the Saladin, the technology utilized in the Habsburg is much more crude and unrefined than one would expect from a contemporary Harrison Armory frame.",
+   "core_stats": {
+    "Size": 2,
+    "Save Target": 10,
+    "Armor": 2,
+    "Sensors": 8,
+    "HP": 8,
+    "E-Defense": 8,
+    "Repair Cap": 4,
+    "Tech Attack": -2,
+    "SP": 7,
+    "Evasion": 6,
+    "Speed": 3,
+    "Heat Cap": 8
+   },
+   "traits": [
+    {
+     "name": "Eisen Shield",
+     "text": "The Habsburg reduces all damage from hostile sources by 1. Allied characters adjacent to either it or its E-R-Pylons also benefit from this effect."
+    },
+    {
+     "name": "Heavy Frame",
+     "text": "The Habsburg can’t be pushed, pulled, knocked Prone, or knocked back by smaller characters."
+    },
+    {
+     "name": "Guardian",
+     "text": "Adjacent allied characters can use this mech as Hard Cover."
+    }
+   ],
+   "mounts": [
+    "Main"
+   ],
+   "core_system": {
+    "name": "Eisen-Relay-Emitters",
+    "entries": [
+     {
+      "name": "E-R-Pylons",
+      "type_line": "System, Deployable, Limited 3",
+      "text": "Pylon (Size 1, 10 HP, Armor 2, Evasion 5, Tags: Deployable) As a Quick Action you may expend a charge to deploy an E-R-Pylon to any free and valid space within sensors. The pylon anchors to the ground and becomes unable to be moved by any means. Whenever you activate a system with the Shield tag, that does not cause you to become Slowed, you may measure its range from any pylon within sensors instead. If a shield deployed via the pylon would cause you to become Immobilized you do not become Immobilized. Shields with a duration (such as until the end of next turn or until deactivated) deployed via a pylon immediately deactivate when the pylon is destroyed. The Situation is Catastrophic but not"
+     },
+     {
+      "name": "Serious",
+      "type_line": "Active (1CP), Protocol, Efficient",
+      "text": "Until the end of your next turn Eisen Shield reduces all damage from hostile sources by 2 instead."
+     }
+    ]
+   },
+   "source": {
+    "pdf": "EnCombat.pdf (Drive: Lancer Ruleset/Core Rules/EnCombat.pdf)",
+    "book": "Lancer: Enhanced Combat (EnCombat)",
+    "printed_pages": "82",
+    "verification": "Texto verbatim del PDF (Drive); stats estructurados desde el texto; se omitió la cita narrativa del core system",
+    "note": "Página de texto del frame; la siguiente es arte a página completa"
+   }
+  },
+  {
+   "id": "encombat_variantframe_horus_salamander",
+   "manufacturer": "HORUS",
+   "name": "Salamander",
+   "base_frame": "Kobold",
+   "role": "Controller",
+   "variant_note": "Kobold variant - can be taken at rank II of the Kobold license instead of the base Frame.",
+   "flavor": "A close relative and mutation of the K-PG, the S-PG was born in the same environment that birthed the Kobold. Considerably larger than its cousin, this guerilla specialist excels in creating I.E.D.s from nearly any fissile materials commonly found in the mines, forges and printers, even capable of re-constituting a mech’s reactor waste material into powerful explosive charges. Easily hidden, these “Slag Bombs”, as Karrakin security forces were soon to call them, are capable of incinerating their close surroundings in an instant. When properly supported by a group of K-PG frames the Salamander becomes a terrifying force multiplier as it sets up Slag Bombs that are easily detonated by the smaller mechs. While the exact mechanisms behind the mutation of a K-PG into a S-PG are unknown, experts in the field of Pattern Group research suggest that the Salamander represents an evolved, mature form that all K-PGs reach given time. While verification of this theory remains outstanding, it may have staggering implications regarding the underlying nature of the liturgicode responsible for the K-PG.",
+   "core_stats": {
+    "Size": 1,
+    "Save Target": 11,
+    "Armor": 1,
+    "Sensors": 8,
+    "HP": 8,
+    "E-Defense": 10,
+    "Repair Cap": 3,
+    "Tech Attack": 1,
+    "SP": 6,
+    "Evasion": 7,
+    "Speed": 4,
+    "Heat Cap": 5
+   },
+   "traits": [
+    {
+     "name": "Reactor Waste Extraction",
+     "text": "1/round when the Salamander successfully hits a hostile character with a Tech Attack it may place a Slag Bomb in a free and valid space within range 3 of the target."
+    },
+    {
+     "name": "Emergency Slag Ejection",
+     "text": "Whenever the Salamander loses Structure or Stress, it may place a Slag Bomb in a free and valid space within range 3."
+    },
+    {
+     "name": "Insulated",
+     "text": "The Salamander has Immunity to Burn."
+    }
+   ],
+   "mounts": [
+    "Flex",
+    "Main"
+   ],
+   "core_system": {
+    "name": "Volatile Polymers",
+    "entries": [
+     {
+      "name": null,
+      "type_line": null,
+      "text": "SLAG BOMBS Slag Bombs are Size 1 Terrain Objects with Evasion 5 and 10 HP. Slag Bombs arm at the end of the turn in which they are created. When an armed Slag Bomb is destroyed, it detonates in a Burst 2 explosion dealing 4 Burn to characters caught in the area or half as much on a successful Engineering save."
+     },
+     {
+      "name": "Slag Breath",
+      "type_line": "Active (1CP), Full Action, Efficient",
+      "text": "You expel a large amount of volatile slag causing a Blast 2 explosion within range 8. Characters in the area take 6 Burn or half as much on a successful Engineering save. Objects and Terrain in the area automatically take 10 AP Energy damage. After this action has been resolved you may place 3 Slag Bombs in free and valid spaces in the affected area."
+     }
+    ]
+   },
+   "source": {
+    "pdf": "EnCombat.pdf (Drive: Lancer Ruleset/Core Rules/EnCombat.pdf)",
+    "book": "Lancer: Enhanced Combat (EnCombat)",
+    "printed_pages": "84",
+    "verification": "Texto verbatim del PDF (Drive); stats estructurados desde el texto; se omitió la cita narrativa del core system",
+    "note": "Página de texto del frame; la siguiente es arte a página completa"
+   }
+  }
+ ]
+}

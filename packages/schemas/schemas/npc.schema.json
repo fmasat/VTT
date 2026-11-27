@@ -1,0 +1,424 @@
+{
+  "type": "object",
+  "properties": {
+    "npcType": {
+      "type": "string"
+    },
+    "id": {
+      "type": "string"
+    },
+    "is_instance": {
+      "type": "boolean"
+    },
+    "instanceId": {
+      "type": "string"
+    },
+    "originId": {
+      "type": "string"
+    },
+    "name": {
+      "type": "string"
+    },
+    "tag": {
+      "type": "string"
+    },
+    "note": {
+      "type": "string"
+    },
+    "description": {
+      "type": "string"
+    },
+    "gmDescription": {
+      "type": "string"
+    },
+    "combat_data": {
+      "type": "object",
+      "properties": {
+        "stats": {
+          "type": "object",
+          "required": [
+            "max",
+            "current"
+          ],
+          "properties": {
+            "max": {
+              "type": "object",
+              "additionalProperties": true
+            },
+            "current": {
+              "type": "object",
+              "additionalProperties": true
+            }
+          },
+          "additionalProperties": true
+        },
+        "counters": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "statuses": {
+          "type": "array"
+        },
+        "customStatuses": {
+          "type": "array"
+        },
+        "resistances": {
+          "type": "array"
+        },
+        "isInSelfDestruct": {
+          "type": "boolean"
+        },
+        "reactorDestroyed": {
+          "type": "boolean"
+        },
+        "isDead": {
+          "type": "boolean"
+        },
+        "reactionsUsed": {
+          "type": "array"
+        },
+        "extraActionsUsed": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "combatActions": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "actionUses": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "usedActions": {
+          "type": "array"
+        },
+        "cover": {
+          "type": "string"
+        },
+        "mounted": {
+          "type": "boolean"
+        },
+        "overwatch": {
+          "type": "boolean"
+        },
+        "braced": {
+          "type": "boolean"
+        },
+        "braceGranted": {
+          "type": "array"
+        },
+        "prepared": {
+          "type": "boolean"
+        },
+        "disengaged": {
+          "type": "boolean"
+        },
+        "boostBonus": {
+          "type": "integer"
+        },
+        "carrying": {
+          "type": "string"
+        },
+        "coreActive": {
+          "type": "boolean"
+        },
+        "corePower": {
+          "type": "boolean"
+        },
+        "aiControl": {
+          "type": "boolean"
+        },
+        "rechargeRolledRound": {
+          "type": "integer"
+        },
+        "combat_log": {
+          "type": "object",
+          "properties": {
+            "encounterId": {
+              "type": "string"
+            },
+            "source": {
+              "type": "string"
+            },
+            "seq": {
+              "type": "integer"
+            },
+            "events": {
+              "type": "array"
+            }
+          },
+          "required": [
+            "encounterId",
+            "source",
+            "seq",
+            "events"
+          ],
+          "additionalProperties": true
+        },
+        "round": {
+          "type": "integer"
+        },
+        "turn": {
+          "type": "integer"
+        },
+        "pending_checks": {
+          "type": "array"
+        },
+        "timed_effects": {
+          "type": "array"
+        }
+      },
+      "required": [
+        "stats",
+        "counters",
+        "statuses",
+        "customStatuses",
+        "resistances",
+        "isInSelfDestruct",
+        "reactorDestroyed",
+        "isDead",
+        "reactionsUsed",
+        "extraActionsUsed",
+        "combatActions",
+        "actionUses",
+        "usedActions",
+        "cover",
+        "mounted",
+        "overwatch",
+        "braced",
+        "braceGranted",
+        "prepared",
+        "disengaged",
+        "boostBonus",
+        "carrying",
+        "coreActive",
+        "corePower",
+        "aiControl",
+        "rechargeRolledRound",
+        "combat_log",
+        "round",
+        "turn",
+        "pending_checks",
+        "timed_effects"
+      ],
+      "additionalProperties": true
+    },
+    "config": {
+      "type": [
+        "object",
+        "null"
+      ]
+    },
+    "save": {
+      "type": "object",
+      "properties": {
+        "lastModified": {
+          "type": "integer"
+        },
+        "deleteTime": {
+          "type": "integer"
+        },
+        "created": {
+          "type": "integer"
+        },
+        "remote_code": {
+          "type": "string"
+        },
+        "remote_author": {
+          "type": "string"
+        },
+        "remote_collection": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "lastModified",
+        "deleteTime",
+        "created",
+        "remote_code",
+        "remote_author",
+        "remote_collection"
+      ],
+      "additionalProperties": true
+    },
+    "cloud": {
+      "type": "object",
+      "additionalProperties": true
+    },
+    "img": {
+      "type": "object",
+      "properties": {
+        "portrait": {
+          "type": "string"
+        },
+        "cloud_portrait": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "portrait",
+        "cloud_portrait"
+      ],
+      "additionalProperties": true
+    },
+    "templates": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "data": {
+            "type": "object",
+            "required": [
+              "id",
+              "name"
+            ],
+            "additionalProperties": true
+          }
+        },
+        "required": [
+          "id",
+          "data"
+        ],
+        "additionalProperties": true
+      }
+    },
+    "features": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "instanceId": {
+            "type": "string"
+          },
+          "data": {
+            "type": "object",
+            "required": [
+              "id",
+              "name"
+            ],
+            "additionalProperties": true
+          }
+        },
+        "required": [
+          "id",
+          "instanceId",
+          "data"
+        ],
+        "additionalProperties": true
+      }
+    },
+    "class": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "data": {
+          "type": "object",
+          "required": [
+            "id",
+            "name"
+          ],
+          "additionalProperties": true
+        }
+      },
+      "required": [
+        "id",
+        "data"
+      ],
+      "additionalProperties": true
+    },
+    "tier": {
+      "type": "integer"
+    },
+    "narrative": {
+      "type": "object",
+      "properties": {
+        "textItems": {
+          "type": "array"
+        },
+        "labels": {
+          "type": "array"
+        },
+        "relationships": {
+          "type": "array"
+        },
+        "clocks": {
+          "type": "array"
+        },
+        "tables": {
+          "type": "array"
+        }
+      },
+      "required": [
+        "textItems",
+        "labels",
+        "relationships",
+        "clocks",
+        "tables"
+      ],
+      "additionalProperties": true
+    },
+    "folder": {
+      "type": "object",
+      "properties": {
+        "folder": {
+          "type": "string"
+        },
+        "sortIndex": {
+          "type": "integer"
+        },
+        "folderIndex": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "folder",
+        "sortIndex",
+        "folderIndex"
+      ],
+      "additionalProperties": true
+    },
+    "brews": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": true
+      }
+    }
+  },
+  "required": [
+    "npcType",
+    "id",
+    "is_instance",
+    "instanceId",
+    "originId",
+    "name",
+    "tag",
+    "note",
+    "description",
+    "gmDescription",
+    "combat_data",
+    "config",
+    "save",
+    "cloud",
+    "img",
+    "templates",
+    "features",
+    "class",
+    "tier",
+    "narrative",
+    "folder",
+    "brews"
+  ],
+  "additionalProperties": true,
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://vtt.local/schemas/npc.schema.json",
+  "title": "NPC export (derivado del ejemplo)"
+}

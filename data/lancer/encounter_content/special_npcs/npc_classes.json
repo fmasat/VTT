@@ -1,0 +1,802 @@
+[
+ {
+  "id": "encombat_special_npcc_demolition_target",
+  "name": "DEMOLITION TARGET",
+  "role": "defender",
+  "info": {
+   "flavor": "The Demolition Target is part of the Demolition Sitrep described on page 11.",
+   "tactics": ""
+  },
+  "stats": {
+   "armor": [
+    0,
+    0,
+    0
+   ],
+   "hp": [
+    15,
+    20,
+    25
+   ],
+   "evade": [
+    5,
+    5,
+    5
+   ],
+   "edef": [
+    5,
+    5,
+    5
+   ],
+   "heatcap": [
+    null,
+    null,
+    null
+   ],
+   "speed": [
+    0,
+    0,
+    0
+   ],
+   "sensor": [
+    0,
+    0,
+    0
+   ],
+   "save": [
+    0,
+    0,
+    0
+   ],
+   "hull": [
+    0,
+    0,
+    0
+   ],
+   "agility": [
+    0,
+    0,
+    0
+   ],
+   "systems": [
+    0,
+    0,
+    0
+   ],
+   "engineering": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    [
+     3
+    ],
+    [
+     3
+    ],
+    [
+     3
+    ]
+   ],
+   "activations": [
+    1,
+    1,
+    1
+   ]
+  },
+  "base_features": [
+   "encombat_special_inert_demolition_target",
+   "encombat_special_inflammable_demolition_target"
+  ],
+  "optional_features": [
+   "encombat_special_fortified_demolition_target",
+   "encombat_special_impenetrable_demolition_target",
+   "encombat_special_siege_armor_demolition_target",
+   "encombat_special_watchpost_demolition_target",
+   "encombat_special_command_center_demolition_target"
+  ],
+  "power": 100,
+  "_source": {
+   "pdf": "EnCombat.pdf (Drive: Lancer Ruleset/Core Rules/EnCombat.pdf)",
+   "book": "Lancer: Enhanced Combat (EnCombat)",
+   "verification": "Texto de Drive con tipos de daño y alcance explícitos; estadísticas por tier contrastadas por parser"
+  },
+  "restricted_use": {
+   "type": "sitrep",
+   "note": "NPC específico; no usar fuera de su Sitrep u objetivo"
+  },
+  "_raw_stats": {
+   "heatcap": [
+    null,
+    null,
+    null
+   ]
+  }
+ },
+ {
+  "id": "encombat_special_npcc_behemoth",
+  "name": "BEHEMOTH",
+  "role": "artillery",
+  "info": {
+   "flavor": "Lumbering mountains of interlocking titanium plates shaking the earth with each thunderous step and spewing fire and death in every direction. The Behemoth is one of the largest self-propelled land units one can encounter on a battlefield, and the rarest, for the construction costs of such a frame are tremendous. These mechs, cyclopean and monolithic, are usually crewed by multiple personnel, a necessity to keep its various upscaled systems monitored. Behemoths are well armed, usually equipped with hull mounted Auxiliary Nodes that enhance the effectiveness of the Behemoth exponentially, covering its blindspots with overlapping fields of fire or providing valuable support systems. While it is true that oversized mechs can come in various shapes and forms, only the largest deserve the title \"Behemoth\".",
+   "tactics": "Behemoths are designed to be threatening single NPCs that an entire scene is built around. Behemoths provide a powerful \"boss\" enemy that can present a challenging encounter for a whole group of Lancers. The Behemoth should only be used in the “Behemoth Brawl” Sitrep. (page 7)"
+  },
+  "stats": {
+   "armor": [
+    1,
+    1,
+    1
+   ],
+   "hp": [
+    30,
+    35,
+    40
+   ],
+   "evade": [
+    6,
+    6,
+    6
+   ],
+   "edef": [
+    10,
+    12,
+    14
+   ],
+   "heatcap": [
+    10,
+    10,
+    10
+   ],
+   "speed": [
+    3,
+    5,
+    5
+   ],
+   "sensor": [
+    15,
+    15,
+    15
+   ],
+   "save": [
+    11,
+    13,
+    15
+   ],
+   "hull": [
+    4,
+    5,
+    6
+   ],
+   "agility": [
+    -3,
+    -3,
+    -3
+   ],
+   "systems": [
+    1,
+    2,
+    3
+   ],
+   "engineering": [
+    5,
+    5,
+    5
+   ],
+   "size": [
+    [
+     5
+    ],
+    [
+     5
+    ],
+    [
+     5
+    ]
+   ],
+   "activations": [
+    1,
+    1,
+    1
+   ]
+  },
+  "base_features": [
+   "encombat_special_integrated_launch_tubes_behemoth",
+   "encombat_special_titanic_stomping_behemoth",
+   "encombat_special_ultra_behemoth",
+   "encombat_special_behemoth_behemoth",
+   "encombat_special_hardpoints_behemoth",
+   "encombat_special_auxiliary_nodes_behemoth",
+   "encombat_special_integrated_auto_repair_behemoth",
+   "encombat_special_redundant_systems_behemoth"
+  ],
+  "optional_features": [
+   "encombat_special_doomsday_missile_behemoth",
+   "encombat_special_tractor_shredder_behemoth",
+   "encombat_special_ship_class_projected_shield_behemoth",
+   "encombat_special_multi_scanner_behemoth",
+   "encombat_special_supreme_lord_of_war_behemoth"
+  ],
+  "power": 400,
+  "_source": {
+   "pdf": "EnCombat.pdf (Drive: Lancer Ruleset/Core Rules/EnCombat.pdf)",
+   "book": "Lancer: Enhanced Combat (EnCombat)",
+   "verification": "Texto de Drive con tipos de daño y alcance explícitos; estadísticas por tier contrastadas por parser"
+  },
+  "restricted_use": {
+   "type": "sitrep",
+   "note": "NPC específico; no usar fuera de su Sitrep u objetivo"
+  },
+  "auxiliary_node_features": [
+   "encombat_special_gun_emplacement_behemoth",
+   "encombat_special_point_defense_behemoth",
+   "encombat_special_hunter_killer_missile_launcher_behemoth",
+   "encombat_special_artillery_emplacement_behemoth",
+   "encombat_special_hacking_node_behemoth",
+   "encombat_special_flight_deck_behemoth",
+   "encombat_special_shield_generator_behemoth"
+  ],
+  "_notes": [
+   "HP impreso \"25(+5)\", \"30(+5)\", \"35(+5)\": el +5 es parte de los stats por tener aplicado el template Ultra; HP total T1/T2/T3 = 30/35/40 (confirmado por el usuario)",
+   "power 400 = clase 100 + template Ultra 300; valor inferido, sin confirmar"
+  ]
+ },
+ {
+  "id": "encombat_special_npcc_train",
+  "name": "TRAIN",
+  "role": "defender",
+  "info": {
+   "flavor": "The Train is the central part of the Trainheist Sitrep described on page 26.",
+   "tactics": ""
+  },
+  "stats": {
+   "armor": [
+    0,
+    0,
+    0
+   ],
+   "hp": [
+    25,
+    30,
+    35
+   ],
+   "evade": [
+    6,
+    6,
+    6
+   ],
+   "edef": [
+    6,
+    6,
+    6
+   ],
+   "heatcap": [
+    10,
+    10,
+    10
+   ],
+   "speed": [
+    null,
+    null,
+    null
+   ],
+   "sensor": [
+    15,
+    15,
+    15
+   ],
+   "save": [
+    10,
+    12,
+    14
+   ],
+   "hull": [
+    4,
+    5,
+    6
+   ],
+   "agility": [
+    -2,
+    -2,
+    -2
+   ],
+   "systems": [
+    1,
+    1,
+    1
+   ],
+   "engineering": [
+    0,
+    1,
+    2
+   ],
+   "size": [
+    [
+     3
+    ],
+    [
+     3
+    ],
+    [
+     3
+    ]
+   ],
+   "activations": [
+    1,
+    1,
+    1
+   ]
+  },
+  "base_features": [
+   "encombat_special_slinger_cannon_train",
+   "encombat_special_emergency_shield_generator_train",
+   "encombat_special_engine_of_death_train",
+   "encombat_special_on_rails_train",
+   "encombat_special_crushing_speed_train"
+  ],
+  "optional_features": [],
+  "power": 100,
+  "_source": {
+   "pdf": "EnCombat.pdf (Drive: Lancer Ruleset/Core Rules/EnCombat.pdf)",
+   "book": "Lancer: Enhanced Combat (EnCombat)",
+   "verification": "Texto de Drive con tipos de daño y alcance explícitos; estadísticas por tier contrastadas por parser"
+  },
+  "restricted_use": {
+   "type": "sitrep",
+   "note": "NPC específico; no usar fuera de su Sitrep u objetivo"
+  },
+  "_raw_stats": {
+   "speed": [
+    "X",
+    "X",
+    "X"
+   ]
+  },
+  "_notes": [
+   "Engine of Death: +3 Structure y Stress, dos turnos por ronda, sin templates; power sin definir (100 provisional)",
+   "Speed \"X\": se mueve solo por Crushing Speed (ruta fija)"
+  ]
+ },
+ {
+  "id": "encombat_special_npcc_scout_craft",
+  "name": "SCOUT CRAFT",
+  "role": "support",
+  "info": {
+   "flavor": "The Scout Craft is part of the “Scout Craft” Bonus Objective described on page 28",
+   "tactics": ""
+  },
+  "stats": {
+   "armor": [
+    0,
+    0,
+    0
+   ],
+   "hp": [
+    8,
+    8,
+    8
+   ],
+   "evade": [
+    12,
+    15,
+    18
+   ],
+   "edef": [
+    12,
+    15,
+    18
+   ],
+   "heatcap": [
+    6,
+    6,
+    6
+   ],
+   "speed": [
+    null,
+    null,
+    null
+   ],
+   "sensor": [
+    20,
+    20,
+    20
+   ],
+   "save": [
+    10,
+    12,
+    14
+   ],
+   "hull": [
+    -2,
+    -2,
+    -2
+   ],
+   "agility": [
+    3,
+    3,
+    3
+   ],
+   "systems": [
+    3,
+    3,
+    3
+   ],
+   "engineering": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    [
+     0.5
+    ],
+    [
+     0.5
+    ],
+    [
+     0.5
+    ]
+   ],
+   "activations": [
+    1,
+    1,
+    1
+   ]
+  },
+  "base_features": [
+   "encombat_special_scout_craft_scout_craft",
+   "encombat_special_airborne_scout_craft",
+   "encombat_special_stealthy_scout_craft"
+  ],
+  "optional_features": [],
+  "power": 100,
+  "_source": {
+   "pdf": "EnCombat.pdf (Drive: Lancer Ruleset/Core Rules/EnCombat.pdf)",
+   "book": "Lancer: Enhanced Combat (EnCombat)",
+   "verification": "Texto de Drive con tipos de daño y alcance explícitos; estadísticas por tier contrastadas por parser"
+  },
+  "restricted_use": {
+   "type": "bonus_objective",
+   "note": "NPC específico; no usar fuera de su Sitrep u objetivo"
+  },
+  "_raw_stats": {
+   "speed": [
+    "X",
+    "X",
+    "X"
+   ],
+   "size": [
+    "1/2",
+    "1/2",
+    "1/2"
+   ]
+  },
+  "_notes": [
+   "Speed \"X\": no toma turnos; se mueve por las reglas del objetivo Scout Craft"
+  ]
+ },
+ {
+  "id": "encombat_special_npcc_contract_killer",
+  "name": "CONTRACT KILLER",
+  "role": "striker",
+  "info": {
+   "flavor": "The Contract Killer is part of the “Contract Killer” Bonus Objective described on page 32.",
+   "tactics": ""
+  },
+  "stats": {
+   "armor": [
+    1,
+    1,
+    1
+   ],
+   "hp": [
+    15,
+    18,
+    21
+   ],
+   "evade": [
+    8,
+    10,
+    12
+   ],
+   "edef": [
+    8,
+    10,
+    12
+   ],
+   "heatcap": [
+    8,
+    8,
+    8
+   ],
+   "speed": [
+    5,
+    5,
+    5
+   ],
+   "sensor": [
+    10,
+    10,
+    10
+   ],
+   "save": [
+    11,
+    13,
+    15
+   ],
+   "hull": [
+    1,
+    2,
+    3
+   ],
+   "agility": [
+    1,
+    2,
+    3
+   ],
+   "systems": [
+    1,
+    2,
+    3
+   ],
+   "engineering": [
+    1,
+    2,
+    3
+   ],
+   "size": [
+    [
+     1
+    ],
+    [
+     1
+    ],
+    [
+     1
+    ]
+   ],
+   "activations": [
+    1,
+    1,
+    1
+   ]
+  },
+  "base_features": [
+   "encombat_special_mauler_carbine_contract_killer",
+   "encombat_special_hunting_knife_contract_killer",
+   "encombat_special_come_to_collect_contract_killer",
+   "encombat_special_apex_predator_contract_killer",
+   "encombat_special_shrug_it_off_contract_killer",
+   "encombat_special_devana_class_nhp_contract_killer",
+   "encombat_special_specter_charges_contract_killer",
+   "encombat_special_disruptor_grenade_contract_killer",
+   "encombat_special_mutilator_missiles_contract_killer"
+  ],
+  "optional_features": [],
+  "power": 100,
+  "_source": {
+   "pdf": "EnCombat.pdf (Drive: Lancer Ruleset/Core Rules/EnCombat.pdf)",
+   "book": "Lancer: Enhanced Combat (EnCombat)",
+   "verification": "Texto de Drive con tipos de daño y alcance explícitos; estadísticas por tier contrastadas por parser"
+  },
+  "restricted_use": {
+   "type": "bonus_objective",
+   "note": "NPC específico; no usar fuera de su Sitrep u objetivo"
+  }
+ },
+ {
+  "id": "encombat_special_npcc_supreme_leader",
+  "name": "SUPREME LEADER",
+  "role": "support",
+  "info": {
+   "flavor": "The Supreme Leader is part of the “Decapitation Move” Bonus Objective described on page 37.",
+   "tactics": ""
+  },
+  "stats": {
+   "armor": [
+    1,
+    1,
+    1
+   ],
+   "hp": [
+    50,
+    55,
+    60
+   ],
+   "evade": [
+    8,
+    10,
+    12
+   ],
+   "edef": [
+    8,
+    10,
+    12
+   ],
+   "heatcap": [
+    8,
+    8,
+    8
+   ],
+   "speed": [
+    4,
+    4,
+    4
+   ],
+   "sensor": [
+    10,
+    10,
+    10
+   ],
+   "save": [
+    10,
+    12,
+    14
+   ],
+   "hull": [
+    1,
+    2,
+    3
+   ],
+   "agility": [
+    1,
+    2,
+    3
+   ],
+   "systems": [
+    1,
+    2,
+    3
+   ],
+   "engineering": [
+    1,
+    2,
+    3
+   ],
+   "size": [
+    [
+     1
+    ],
+    [
+     1
+    ],
+    [
+     1
+    ]
+   ],
+   "activations": [
+    1,
+    1,
+    1
+   ]
+  },
+  "base_features": [
+   "encombat_special_supreme_leader_supreme_leader",
+   "encombat_special_shrug_it_off_supreme_leader",
+   "encombat_special_above_such_trivial_matters_supreme_leader",
+   "encombat_special_onwards_supreme_leader",
+   "encombat_special_to_victory_supreme_leader"
+  ],
+  "optional_features": [],
+  "power": 100,
+  "_source": {
+   "pdf": "EnCombat.pdf (Drive: Lancer Ruleset/Core Rules/EnCombat.pdf)",
+   "book": "Lancer: Enhanced Combat (EnCombat)",
+   "verification": "Texto de Drive con tipos de daño y alcance explícitos; estadísticas por tier contrastadas por parser"
+  },
+  "restricted_use": {
+   "type": "bonus_objective",
+   "note": "NPC específico; no usar fuera de su Sitrep u objetivo"
+  }
+ },
+ {
+  "id": "encombat_special_npcc_artillery_emplacement",
+  "name": "ARTILLERY EMPLACEMENT",
+  "role": "artillery",
+  "info": {
+   "flavor": "The Artillery Emplacement is part of the “Tireless Bombardment” Bonus Objective described on page 33.",
+   "tactics": ""
+  },
+  "stats": {
+   "armor": [
+    0,
+    0,
+    0
+   ],
+   "hp": [
+    40,
+    50,
+    60
+   ],
+   "evade": [
+    5,
+    5,
+    5
+   ],
+   "edef": [
+    5,
+    5,
+    5
+   ],
+   "heatcap": [
+    null,
+    0,
+    0
+   ],
+   "speed": [
+    0,
+    0,
+    0
+   ],
+   "sensor": [
+    0,
+    0,
+    0
+   ],
+   "save": [
+    0,
+    0,
+    0
+   ],
+   "hull": [
+    0,
+    0,
+    0
+   ],
+   "agility": [
+    0,
+    0,
+    0
+   ],
+   "systems": [
+    0,
+    0,
+    0
+   ],
+   "engineering": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    [
+     3
+    ],
+    [
+     3
+    ],
+    [
+     3
+    ]
+   ],
+   "activations": [
+    1,
+    1,
+    1
+   ]
+  },
+  "base_features": [
+   "encombat_special_inert_artillery_emplacement",
+   "encombat_special_flame_retardant_artillery_emplacement",
+   "encombat_special_fire_artillery_emplacement"
+  ],
+  "optional_features": [],
+  "power": 100,
+  "_source": {
+   "pdf": "EnCombat.pdf (Drive: Lancer Ruleset/Core Rules/EnCombat.pdf)",
+   "book": "Lancer: Enhanced Combat (EnCombat)",
+   "verification": "Texto de Drive con tipos de daño y alcance explícitos; estadísticas por tier contrastadas por parser"
+  },
+  "restricted_use": {
+   "type": "bonus_objective",
+   "note": "NPC específico; no usar fuera de su Sitrep u objetivo"
+  },
+  "_raw_stats": {
+   "heatcap": [
+    null,
+    null,
+    null
+   ]
+  }
+ }
+]

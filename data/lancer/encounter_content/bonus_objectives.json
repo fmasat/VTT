@@ -1,0 +1,390 @@
+{
+ "_meta": {
+  "roll_table_d20": {
+   "1": "Scout Craft",
+   "2": "Ready for Pickup",
+   "3": "Terminals",
+   "4": "Power Surge",
+   "5": "Down to the Wire",
+   "6": "Extraction Beacon",
+   "7": "Faint Trace",
+   "8": "Running Mech",
+   "9": "Contract Killer",
+   "10": "Quadrants",
+   "11": "Scrambling Beacons",
+   "12": "Tireless Bombardment",
+   "13": "Graviton Engine",
+   "14": "Tip of the Spear",
+   "15": "Thermal Scan",
+   "16": "Thrill of the Kill",
+   "17": "Trailblazers",
+   "18": "Stand Defiant",
+   "19": "Detour",
+   "20": "Decapitation Move"
+  },
+  "source": {
+   "pdf": "EnCombat.pdf (Drive: Lancer Ruleset/Core Rules/EnCombat.pdf)",
+   "book": "Lancer: Enhanced Combat (EnCombat)"
+  },
+  "guidance": {
+   "optional": true,
+   "reward_on_success": true,
+   "penalty_on_failure": false,
+   "suggested_frequency": "Uno por cada dos o tres escenas de combate de una misión",
+   "text": "Los objetivos secundarios son opcionales y se aplican además de un Sitrep. Si los PJ lo completan reciben una recompensa; si fallan no deben sufrir consecuencias.",
+   "provenance": "oficial (EnCombat p. 27)"
+  }
+ },
+ "objectives": [
+  {
+   "id": "encombat_objective_01_scout_craft",
+   "number": 1,
+   "name": "Scout Craft",
+   "source": {
+    "pdf": "EnCombat.pdf (Drive: Lancer Ruleset/Core Rules/EnCombat.pdf)",
+    "book": "Lancer: Enhanced Combat (EnCombat)",
+    "printed_pages": "28",
+    "verification": "Texto verbatim del PDF (Drive)"
+   },
+   "narrative_integration": "The Scout Craft Objective can represent a surprise reconnaissance flight that aims to collect information on PCs movements and actions. It rewards PCs that are able to get past Hidden and Invisibility; be that via a high Systems stat, area of effect attacks or other means. While melee-oriented PCs may not be able to interact much with this Objective, it gives the ranged elements of the group time to shine. Consider keeping this Bonus Objective secret until the Scout Craft appears on the battlefield to really surprise the PCs. Destroying the Scout Craft could grant several benefits for the PCs. Perhaps they can retrieve the craft’s memory core, gaining information on the enemy’s movements in the area. Alternatively, destroying the craft could make the enemies more susceptible to an ambush in the upcoming encounters, be they narrative or combat. As with all Bonus Objectives, you should try to avoid attaching a penalty to not shooting down the Scout Craft, as doing so could turn the Objective from a fun optional endeavor into a hectic chore for the players.",
+   "rules": "A Scout Craft NPC (page 56) arrives and begins to scan the battlefield. At the end of round 2, it appears from the center of a battlefield edge chosen by the GM. At the end of each round, including the round it appeared, it moves towards the opposite table edge on the most direct route possible. It moves a number of spaces equal to the amount it needs to reach the opposite edge at the end of round 4. Whenever the Scout Craft completes a movement, it automatically Hides.",
+   "success": "The scout craft is destroyed before it escapes.",
+   "failure": "The scout craft reaches the opposite table edge at the end of round 4 and escapes. Echo squad was undertaking a covert demolition mission behind enemy lines with the express objective of taking out the Baron’s printing facilities and creating a diversion for the main force, allowing it to strike at the heart of the enemies’ encampment. While their approach had not been noticed by the outpost’s watch towers a chance encounter with a remote-controlled scout drone would end up jeopardizing Echo squad’s mission, sending the operatives into a hasty scramble to eliminate the craft before it could relay important positional data to the Baron.",
+   "other_sections": {},
+   "related_npc_ids": [
+    "encombat_special_npcc_scout_craft"
+   ]
+  },
+  {
+   "id": "encombat_objective_02_ready_for_pickup",
+   "number": 2,
+   "name": "Ready for Pickup",
+   "source": {
+    "pdf": "EnCombat.pdf (Drive: Lancer Ruleset/Core Rules/EnCombat.pdf)",
+    "book": "Lancer: Enhanced Combat (EnCombat)",
+    "printed_pages": "28",
+    "verification": "Texto verbatim del PDF (Drive)"
+   },
+   "narrative_integration": "Ready for Pickup is a straightforward Bonus Objective which involves moving Payloads to their designated extraction zones. To make the objective more interesting and challenging consider placing the Extraction Zones closer to the PCs deployment zone than the Payloads, requiring the PCs to backtrack to extract them. Rewards for completing this objective can be very straightforward as well. Perhaps the Payloads contain additional gear or other resources for the PCs to collect for themselves or whoever tasked them with retrieving them.",
+   "rules": "The GM places Blast 1 Extraction Zones equal to half the number of PCs on the Battlefield. Place a Payload 8 spaces away from each zone's center. Once a Payload enters the Extraction Zone it is safely extracted, and the Extraction Zone disappears.",
+   "success": "All Payloads are safely extracted before the end of round 6.",
+   "failure": "One or more Payloads are not extracted by the end of round 6. Evacuating the medical supplies was a difficult task considering the state of New Lorenza, with high velocity shells flying everywhere and the dull thud of explosions providing a constant reminder of just how hot this conflict had become. While Raul’s squad was nominally tasked with holding the fortified position, he would be damned if he wasn’t extracting the medical supplies that had been left behind when the civilians had fled the city. His Saladin’s shield sprayed sparks as he deflected yet another shell aimed at him and his prize, things would get a lot worse before they got better, both for Raul’s squad and New Lorenza.",
+   "other_sections": {},
+   "related_npc_ids": []
+  },
+  {
+   "id": "encombat_objective_03_terminals",
+   "number": 3,
+   "name": "Terminals",
+   "source": {
+    "pdf": "EnCombat.pdf (Drive: Lancer Ruleset/Core Rules/EnCombat.pdf)",
+    "book": "Lancer: Enhanced Combat (EnCombat)",
+    "printed_pages": "29",
+    "verification": "Texto verbatim del PDF (Drive)"
+   },
+   "narrative_integration": "Terminals reward PCs with high mobility and mechs with the Manipulator system. Straightforward in nature, activating the terminals shouldn’t be too hard but will make the PCs juggle their limited action pool between attacking the enemy and completing this objective. Consider placing terminals in inconvenient spots to make things more challenging for the PCs, i.e. out in the open to deny anyone who activates a terminal cover or on top of large structures, requiring climbing or flying to reach them.",
+   "rules": "The GM places terminals equal to the number of players anywhere on the battlefield, at least 6 spaces away from each other and at least 10 spaces away from the PCs deployment zone. Terminals are size 1/2 Mission Critical Entities. Unless there is a hostile character adjacent to a terminal they can be activated as a Quick Action while adjacent. Mechs with the Manipulator system may activate a Terminal as a Free Action. Each Character may only activate 1 Terminal per round.",
+   "success": "All terminals are activated by the end of round 6.",
+   "failure": "One or more terminals are not activated by the end of round 6. The vault itself was well protected and, disconnected from the local Omninet, unhackable. Loraine Deacon and her “Maulers” were determined to not leave its contents behind. The Luxor Museum was renowned for its prized artifacts and presented a prime target for the mercenaries. All the Maulers had to do was to get past the meter-thick titanium bulkhead. While the museum was in no position to defend itself against a coordinated attack by mechanized chassis the vault’s door nevertheless had to be accessed via the security terminals located on the premises.",
+   "other_sections": {},
+   "related_npc_ids": []
+  },
+  {
+   "id": "encombat_objective_04_power_surge",
+   "number": 4,
+   "name": "Power Surge",
+   "source": {
+    "pdf": "EnCombat.pdf (Drive: Lancer Ruleset/Core Rules/EnCombat.pdf)",
+    "book": "Lancer: Enhanced Combat (EnCombat)",
+    "printed_pages": "29",
+    "verification": "Texto verbatim del PDF (Drive)"
+   },
+   "narrative_integration": "Power Surge encourages PCs to Overcharge, so this Bonus objective becomes more risky the later in a mission it is placed, as PCs are likely to have overcharged several times by that point. Narratively, the objective could represent machinery that the PCs must activate by diverting some of their mech’s power into them. Or maybe they are thermal detectors that can pick up on power spikes occurring in the vicinity. Having something “activate” that will help the PCs in future endeavors can be a good way to include this Bonus Objective in games.",
+   "rules": "The GM places a number of Blast 1 Zones equal to the number of players plus one anywhere on the battlefield. Each zone must be at least 8 spaces away from all other zones. The zones are power conduits that are activated whenever a PC performs an Overcharge while occupying the zone.",
+   "success": "All power conduits are activated by the end of round 6.",
+   "failure": "One or more power conduits are not activated by the end of round 6. “Get in, kickstart the generators, get rid of the opposition, get out. No heroics this time.” - General Manson, Briefing 254-8",
+   "other_sections": {},
+   "related_npc_ids": []
+  },
+  {
+   "id": "encombat_objective_05_down_to_the_wire",
+   "number": 5,
+   "name": "Down to the Wire",
+   "source": {
+    "pdf": "EnCombat.pdf (Drive: Lancer Ruleset/Core Rules/EnCombat.pdf)",
+    "book": "Lancer: Enhanced Combat (EnCombat)",
+    "printed_pages": "30",
+    "verification": "Texto verbatim del PDF (Drive)"
+   },
+   "narrative_integration": "Down to the wire is a very evocative Bonus Objective. Narratively, there can be a myriad of reasons for the PCs having to defuse a bomb while also concentrating on their main Objective. Perhaps terrorists or ruthless military elements are involved? The exploding bomb deals a good amount of damage, so PCs that fail to defuse the bomb should not stick around for too long. Should the bomb go off, the PCs may be able to use it to their advantage by forcing hostiles into the blast zone. When it comes to rewards for defusing the bomb, perhaps the PCs are saving supplies that were about to be blown up or maybe they are saving the lives of VIPs that will help them going forward in their campaign?",
+   "rules": "The GM places a bomb anywhere exactly 14 spaces away from the Player deployment zone. The bomb is a Size 1 Mission Critical Entity. A character adjacent to the bomb may spend a Quick Action to attempt to defuse it. They then roll 1d6. First defusal attempt: Bomb is defused on a result of 6 or higher. Second defusal attempt: Bomb is defused on a result of 5 or higher. Third defusal attempt: Bomb is automatically defused. Only 1 defusal attempt can be made each round, regardless of which character attempts it.. At the end of round 4, the bomb explodes in a Burst 3 explosion dealing 3d6 Explosive damage and automatically destroying all terrain in the area.",
+   "success": "The bomb is safely defused.",
+   "failure": "The bomb exploded. Delta Four: “Command, the device has three wires, I repeat, THREE wires.” Loyalist Command: “Affirmative Delta Four, cut the one leading to the deuterium core.” Delta Four: “Command, the device has two cores, set in tandem, what do I do?” Loyalist Command: “…you pray, Elaine.” - Recorded communication in the aftermath of the Delarosa incident.",
+   "other_sections": {},
+   "related_npc_ids": []
+  },
+  {
+   "id": "encombat_objective_06_extraction_beacon",
+   "number": 6,
+   "name": "Extraction Beacon",
+   "source": {
+    "pdf": "EnCombat.pdf (Drive: Lancer Ruleset/Core Rules/EnCombat.pdf)",
+    "book": "Lancer: Enhanced Combat (EnCombat)",
+    "printed_pages": "30",
+    "verification": "Texto verbatim del PDF (Drive)"
+   },
+   "narrative_integration": "Extraction Beacon puts a strong emphasis on teamwork and coordination. The PC designated to carry the beacon will have very serious penalties attached to them while they are carrying it. The carrier will have to weigh covering the distance to the Objectives against their ability to participate in the combat. Other PCs can help the carrier out by using abilities that force involuntary movement. Potential rewards for completing the objective are wide-ranging. Perhaps the PCs are extracting military equipment or valuable goods for their clients.",
+   "rules": "The GM places a Payload in the enemy Deployment Zone. One of the PCs starts the combat with an Extraction Beacon, PCs may choose which of them carries the Beacon. While carrying the Extraction Beacon they are Slowed and may only perform a single Quick Action and not Overcharge. As a Protocol the PC that carries the Extraction Beacon may place it in a Free Adjacent space. It is a size 1 Mission Critical Entity. Whenever the Payload is placed adjacent to the Beacon it is safely extracted. It and the Beacon are removed from the battlefield.",
+   "success": "The Payload is safely extracted before the end of round 6.",
+   "failure": "The Payload is not extracted by the end of round 6. The client had paid them to smash through the enemy lines, but he had also promised them extra for the recovery of a certain container full of… “something”. At first, Aaron Dawson had wondered what was so important that their client would alter their mission parameters and send them after it. After seeing his Everest weighed down by the large extraction drone the client had provided Aaron had stopped wondering about that. Instead, he was now wondering how he would make it through the day in one piece.",
+   "other_sections": {},
+   "related_npc_ids": []
+  },
+  {
+   "id": "encombat_objective_07_faint_trace",
+   "number": 7,
+   "name": "Faint Trace",
+   "source": {
+    "pdf": "EnCombat.pdf (Drive: Lancer Ruleset/Core Rules/EnCombat.pdf)",
+    "book": "Lancer: Enhanced Combat (EnCombat)",
+    "printed_pages": "31",
+    "verification": "Texto verbatim del PDF (Drive)"
+   },
+   "narrative_integration": "Faint Trace is an ideal way to allow your PCs to gather some additional resources. Perhaps they are fighting in a spaceport with multiple cargo containers they can open? Maybe they are boarding a ship that is carrying something valuable? Your imagination is the limit here. The Bonus Objective itself is straightforward, the PCs will have to maneuver across the battlefield and use their bare hands or sensors to find the correct container that holds their prize. If you like, you could even fill every container with something that the PCs can use, perhaps lesser versions of what they are looking for.",
+   "rules": "The GM places a number of containers anywhere on the battlefield equal to the number of PCs plus two. Place them at least 5 spaces away from another container and at least 10 spaces away from the player deployment zone. Containers are size 1 Mission Critical Entities. Secretly note down which container holds what the PCs are looking for. While adjacent to a container a PC may take a Quick Action to open it. The container either contains what they are looking for or is empty. Players may Scan containers, revealing whether the container is holding what they are looking for or not.",
+   "success": "The PCs open the container that holds what they are looking for before the end of round 6.",
+   "failure": "The PCs do not open the correct container before the end of round 6. The carrier had been shot down over the southern desert. Now it was their job to sift through the wreckage. Needle in a haystack was easy enough. The real problem was, they weren’t the only ones looking.",
+   "other_sections": {},
+   "related_npc_ids": []
+  },
+  {
+   "id": "encombat_objective_08_running_mech",
+   "number": 8,
+   "name": "Running Mech",
+   "source": {
+    "pdf": "EnCombat.pdf (Drive: Lancer Ruleset/Core Rules/EnCombat.pdf)",
+    "book": "Lancer: Enhanced Combat (EnCombat)",
+    "printed_pages": "31",
+    "verification": "Texto verbatim del PDF (Drive)"
+   },
+   "narrative_integration": "Running mech is a Bonus Objective that lets one of the PCs shine and feel special. It rewards the PC with the most mobility in its build. The designated runner should be protected by their team, and they should cover them while they undertake their journey through all the waypoints. Narratively, the PCs could be attempting to smuggle something past enemy lines, they could be engaged in a deadly race or time trial for a gladiatorial bout. Maybe the runner is equipped with additional scanning equipment and must collect readings of designated areas on the battlefield.",
+   "rules": "The GM places 4 Blast 1 zones labeled 1-4 on the battlefield, they are waypoints. Waypoint 1 must be placed exactly 6 spaces away from the player deployment zone. Waypoint 2 must be placed exactly 6 spaces away from waypoint 1. Waypoint 3 must be placed exactly 6 spaces away from waypoint 2. Waypoint 4 must be placed exactly 6 spaces away from waypoint 3. The PCs designate one player as the \"runner\". If the runner ends their turn occupying a waypoint, it is cleared. The runner must do this in order i.e., they must clear waypoint 1 before waypoint 2.",
+   "success": "The runner has cleared all waypoints by the end of round 6.",
+   "failure": "The runner has not cleared all waypoints by the end of round 6. Smuggling is a dangerous job in the sublevels of the Helena Spires, yet daring mech pilots are willing to give it their all to transport their less-than-legal packages from one gang to the other. Always seeking to evade high-spire law enforcement patrols, these daredevils rely on speed and mobility to accomplish their tasks. Combined with their intimate knowledge of the spire this has led to high-octane chases where any wrong step could be the last one.",
+   "other_sections": {},
+   "related_npc_ids": []
+  },
+  {
+   "id": "encombat_objective_09_contract_killer",
+   "number": 9,
+   "name": "Contract Killer",
+   "source": {
+    "pdf": "EnCombat.pdf (Drive: Lancer Ruleset/Core Rules/EnCombat.pdf)",
+    "book": "Lancer: Enhanced Combat (EnCombat)",
+    "printed_pages": "32",
+    "verification": "Texto verbatim del PDF (Drive)"
+   },
+   "narrative_integration": "One of the PCs is being hunted by an incredibly skilled mech-killer. Perhaps they have made the wrong enemies, perhaps the opposition is just stepping up their game with outside help. This Bonus Objective can be tackled in many ways, the PCs can overwhelm and destroy the contract killer, or the target can do its best to run and hide until the end of round 3 at which point the killer will escape the scene. Alternatively, the target could “fall on the sword” and quickly take the structure damage to get the contract killer off the board. Succeeding in this Bonus Objective could give the PCs intel on their enemies, thanks to information gained from the killer’s mech. Perhaps they could acquire some exotic gear should they manage to destroy this dangerous adversary. Maybe the killer adheres to a chivalrous code and will support the PCs in an upcoming encounter should their quarry survive their initial engagement.",
+   "rules": "The hostile force contains a Contract Killer NPC (page 57), who should replace one of the other NPCs. They have been hired to hunt down one of the players, randomly chosen after deployment but before the first round. While the contract killer is on the battlefield their target is Immune to all damage, heat and effects from hostile characters that aren’t the contract killer. The hunt ends at the end of round 3, when the contract killer is destroyed or when their target loses a structure. Whenever the hunt ends the contract killer is removed from the battlefield, they escape back into the shadows.",
+   "success": "The contract killer is destroyed, or the killer’s target has not lost a Structure by the end of round 3.",
+   "failure": "The contract killer’s target has lost a Structure before the end of round 3. “Why are you after me? How did you find me?” “Because someone paid me to. And I’m the best at what I do.” - Laura “Turnip” McKellen to Marcus “Bloodhound” Marakov",
+   "other_sections": {},
+   "related_npc_ids": [
+    "encombat_special_npcc_contract_killer"
+   ]
+  },
+  {
+   "id": "encombat_objective_10_quadrants",
+   "number": 10,
+   "name": "Quadrants",
+   "source": {
+    "pdf": "EnCombat.pdf (Drive: Lancer Ruleset/Core Rules/EnCombat.pdf)",
+    "book": "Lancer: Enhanced Combat (EnCombat)",
+    "printed_pages": "32",
+    "verification": "Texto verbatim del PDF (Drive)"
+   },
+   "narrative_integration": "The Quadrants Objective is designed to keep the PCs on their toes as they have to keep mobile and flexible if they wish to complete the Objective. PCs are merely required to end one of their turns inside the correct zone, which means that the opposition will have less opportunity to stop the PCs. Depending on the sitrep played, this Bonus Objective can be quite difficult to accomplish, so make sure PCs know that there is no shame in abandoning a Bonus Objective if circumstances make it too difficult. Narratively, the Objectives could represent a sudden shift in the tide of battle. Perhaps command has called in and requires the PCs to regroup? Perhaps a dropship has landed in one of the quadrants and the PCs need to get to it?",
+   "rules": "The GM evenly divides the battlefield into 4 quadrants. Place a Blast 3 Zone centered in each quadrant. randomly determine a zone at the start of round 3.",
+   "success": "At the end of round 4 all PCs have ended at least one of their turns inside the determined zone.",
+   "failure": "At the end of round 4 one or more PCs have not ended one of their turns inside the determined zone. “Command should make up its damn mind.” – Theodore “River King” Palmer",
+   "other_sections": {},
+   "related_npc_ids": []
+  },
+  {
+   "id": "encombat_objective_11_scrambling_beacons",
+   "number": 11,
+   "name": "Scrambling Beacons",
+   "source": {
+    "pdf": "EnCombat.pdf (Drive: Lancer Ruleset/Core Rules/EnCombat.pdf)",
+    "book": "Lancer: Enhanced Combat (EnCombat)",
+    "printed_pages": "33",
+    "verification": "Texto verbatim del PDF (Drive)"
+   },
+   "narrative_integration": "Scrambling Beacons is a Bonus Objective which restricts the PCs ability to operate. PCs will have to decide whether they want to divide their attention between the hostiles and the beacons or whether they wish to outmaneuver them. PCs specialized in melee combat may have more difficulties with the beacons and this could promote a greater degree of teamwork as ranged elements take out beacons so that melee elements can do their job. Narratively, it could be that the enemy is bringing out these beacons to disrupt communications in the area. Should the PCs succeed in completing this Objective they could clear these communication jams out, granting them intel-based benefits for upcoming scenes.",
+   "rules": "The GM places a number of Scrambling Beacons equal to the number of PCs +2 anywhere on the map, at least 5 spaces away from another beacon. Beacons are Size 1 Objects with Evasion and E-Defense 5 and 10 HP. Beacons project a Burst 2 aura of static. PCs in the area gain +1 Difficulty on attacks, saves, and checks. Hostile characters are not affected.",
+   "success": "All beacons are destroyed by the end of round 6.",
+   "failure": "At least 1 beacon remains intact by the end of round 6. “…approaching!” BZZT “Repeat, we’re being…” CHHHHHHH “… come in we’re in need of …” BRRRRRRRRRRrrrrrrrrrr “… no no no nO NO!” ZZzzzzzzzzzTTTTTT",
+   "other_sections": {},
+   "related_npc_ids": []
+  },
+  {
+   "id": "encombat_objective_12_tireless_bombardment",
+   "number": 12,
+   "name": "Tireless Bombardment",
+   "source": {
+    "pdf": "EnCombat.pdf (Drive: Lancer Ruleset/Core Rules/EnCombat.pdf)",
+    "book": "Lancer: Enhanced Combat (EnCombat)",
+    "printed_pages": "33",
+    "verification": "Texto verbatim del PDF (Drive)"
+   },
+   "narrative_integration": "Warfare is dangerous, bullets fly at high speeds, the clash of swords and, of course, the rumbling blasts of artillery impact all around. Tireless Bombardment puts the PCs directly into that situation with a high-caliber artillery piece shelling them relentlessly on the approach. The artillery emplacement is an evocative set piece that the PCs can rally around demolishing in creative ways. Destroying the artillery emplacement could make things easier for the PCs allies in the region who now no longer have to fear being bombarded. Perhaps the PCs can repair the emplacement and receive artillery support in one of their upcoming combats.",
+   "rules": "Place an Artillery Emplacement (page 60) in the Hostile deployment zone.",
+   "success": "The Artillery Emplacement is destroyed by the end of round 6.",
+   "failure": "The Artillery Emplacement is not destroyed by the end of round 6. “We could see the thing from a mile away, spewing smoke and hatred in our direction. We had started calling it “Thor” a week ago, when we were first deployed in the theater. Employing an evasive pattern epsilon, we approached Thor with afterburners engaged, evading the heated plasma explosions that it sent our way. We were 1 click away when Thor got Charlie, he disappeared in a flash, no chance to eject. We paid Thor back for Charlie approximately 10 minutes later, and didn't give the bastards that crewed it a chance to eject either.” - Agatha “Tomahawk” Brown, from her memoirs “A Merc’s Life for Me”.",
+   "other_sections": {},
+   "related_npc_ids": [
+    "encombat_special_npcc_artillery_emplacement"
+   ]
+  },
+  {
+   "id": "encombat_objective_13_graviton_engine",
+   "number": 13,
+   "name": "Graviton Engine",
+   "source": {
+    "pdf": "EnCombat.pdf (Drive: Lancer Ruleset/Core Rules/EnCombat.pdf)",
+    "book": "Lancer: Enhanced Combat (EnCombat)",
+    "printed_pages": "34",
+    "verification": "Texto verbatim del PDF (Drive)"
+   },
+   "narrative_integration": "The enemy is deploying a graviton engine, an advanced device of immense power used to deny a large area from any assailants. The graviton engine slows advancing PCs to a crawl, making it harder for them to move up the field. Deactivating the engine, which only affects the PCs and their allies, can be a difficult task that will force the PCs to become creative. Involuntary Movement, Ignoring Difficult Terrain, high base Speed or even Flight can all be used to get to the engine in time. Shutting off the device could have wide-ranging implications for the surrounding area, making movements easier and perhaps allowing incoming supplies to be moved faster.",
+   "rules": "The GM deploys a Size 3 Mission Critical Entity, the graviton engine, at least 10 Spaces away from the PC’s deployment zone. While within range 5 of the Graviton Engine, PCs and their allies: ● Have the Slowed condition. ● Treat all spaces as Difficult Terrain. ● Are pushed 2 spaces directly away from the graviton engine at the end of their turn, ignoring Difficult Terrain. The graviton engine can be shut down as a Full Action while adjacent, immediately ending the above effects.",
+   "success": "The graviton engine is shut down by the end of round 6.",
+   "failure": "The graviton engine is not shut down by the end of round 6. Jack sipped from his can of beer as he leaned back against the leg of his mech, glancing at the crate being loaded onto the APC’s flatbed. “I have no idea who supplied the thing, boss just wants us to deploy it in the canyon and defend it, it's ‘sposed to keep the enemy out. Things a GRAVITON ENGINE or some such, increases local g times a hundred, ‘s selective, so we shouldn’t be affected. Those Alterian dogs however…” Jack showed a dirty smile as he crushed the beer can slowly with his fist, before letting it fall to the ground of the hangar bay.",
+   "other_sections": {},
+   "related_npc_ids": []
+  },
+  {
+   "id": "encombat_objective_14_tip_of_the_spear",
+   "number": 14,
+   "name": "Tip of the Spear",
+   "source": {
+    "pdf": "EnCombat.pdf (Drive: Lancer Ruleset/Core Rules/EnCombat.pdf)",
+    "book": "Lancer: Enhanced Combat (EnCombat)",
+    "printed_pages": "34",
+    "verification": "Texto verbatim del PDF (Drive)"
+   },
+   "narrative_integration": "Tip of the Spear requires the PCs to stick close together and advance as one cohesive unit, evoking a sense of a close-knit military squad on the prowl. PCs will have to adjust their speed to their slowest member or otherwise help them out with additional movement. This Bonus Objective leaves the PCs especially vulnerable to area of effect attacks, so if you want to make it harder on them consider adding something like a Bombard to keep the PCs sweating. Narratively it is not hard to imagine the PCs being required to advance as a cohesive unit through hostile territory, smashing through the opposition and creating an opening for other forces to follow. Rewards could range from access to abilities that emphasize teamwork to support from units that follow in the PC's wake.",
+   "rules": "At the start of each round the PCs collectively place a Blast 3 waypoint anywhere on the battlefield. It may not overlap with the previous waypoint. The previous waypoint then disappears. If any PC does not end their turn at least partially occupying the waypoint no further waypoints are placed for the rest of the scene.",
+   "success": "There is a waypoint at the end of round 6. Remove it, no further waypoints are placed.",
+   "failure": "There is no waypoint at the end of round 6. The Baron’s Personal Guard is drawn from the best of the realm’s pilots, and they are rightfully respected and feared amongst the lord’s subjects. Advancing as one in their fierce red livery, they smash through any opposition like a cannon through a wet paper bag. Acting as one, the Guard has left countless adversaries in their wake, ensuring the continued stability of the Baron’s holdings despite those who would oppose him.",
+   "other_sections": {},
+   "related_npc_ids": []
+  },
+  {
+   "id": "encombat_objective_15_thermal_scan",
+   "number": 15,
+   "name": "Thermal Scan",
+   "source": {
+    "pdf": "EnCombat.pdf (Drive: Lancer Ruleset/Core Rules/EnCombat.pdf)",
+    "book": "Lancer: Enhanced Combat (EnCombat)",
+    "printed_pages": "35",
+    "verification": "Texto verbatim del PDF (Drive)"
+   },
+   "narrative_integration": "Thermal Scan restricts when PCs can and cannot Overcharge. They must, at times, weigh the optimal play against completing the Bonus Objective. Staying stealthy can be important at many points during a mission and doing so could have several benefits. The PCs could sneak past the enemy in the next combat or gain a different bonus because they remained undetected on the approach.",
+   "rules": "At the start of each round the GM rolls 1d6. 1-3 The battlefield is under surveillance by a powerful thermo-optic satellite or similar device. 4-6 The coast is clear. The PCs are aware of this.",
+   "success": "At the end of round 6 the PCs never performed an Overcharge while under surveillance.",
+   "failure": "At the end of round 6 one or more PCs Overcharged during a round in which they were under surveillance. While Echo squad had managed to dispose of the scout craft that had nearly spoiled their assignment, they had not yet made it past all of the Baron’s surveillance devices. The Baleful Eye, the Baron’s supreme intelligence satellite, had become aware of the unaccounted-for scout and was now pointing its heat-sensitive scanner arrays at Echo squad’s location. With a semi-regular imaging refresh rate of 15 seconds the operatives could only exert their mechs sporadically, lest the Baleful Eye relay their position to the Baron’s forces.",
+   "other_sections": {},
+   "related_npc_ids": [
+    "encombat_special_npcc_scout_craft"
+   ]
+  },
+  {
+   "id": "encombat_objective_16_thrill_of_the_kill",
+   "number": 16,
+   "name": "Thrill of the Kill",
+   "source": {
+    "pdf": "EnCombat.pdf (Drive: Lancer Ruleset/Core Rules/EnCombat.pdf)",
+    "book": "Lancer: Enhanced Combat (EnCombat)",
+    "printed_pages": "35",
+    "verification": "Texto verbatim del PDF (Drive)"
+   },
+   "narrative_integration": "Thrill of the Kill tests PCs ability to focus fire and to formulate a coherent battleplan when engaging the enemy. To make things easier on them, the designated NPC becomes unable to run away from the fight, though they may still take the Hide action. If you wish to increase the difficulty of this Objective, consider including multiple multi-Structure NPCs in the opfor, making it more likely for one of these sturdier NPCs to be chosen as the next target. Successfully carrying out this Objective means that the PCs have managed to take down quite a few priority targets. This could mean that the enemy in the area will be weakened because some of their key elements have been destroyed.",
+   "rules": "At the start of round 1, randomly determine a hostile non-Grunt NPC. If the designated NPC is destroyed, a new NPC is randomly designated at the start of the next round. This repeats until 4 NPCs have been designated. Designated NPCs are unable to move away from the PC closest to them but may still move towards them.",
+   "success": "At the end of round 6 all 4 designated NPCs have been destroyed.",
+   "failure": "At the end of round 6 less than 4 designated NPCs have been destroyed. “Command suspects that the following targets are in your operational theater. We will mark them on your mech’s HUD should they show up. Terminating these key elements is designated objective BETA, don’t go out of your way to pursue them, objective ALPHA has priority. Despite that, each confirmed kill on targets here will save us a headache later. Do your best.” – Briefing 248-K-Pine Haven Insurgency",
+   "other_sections": {},
+   "related_npc_ids": []
+  },
+  {
+   "id": "encombat_objective_17_trailblazers",
+   "number": 17,
+   "name": "Trailblazers",
+   "source": {
+    "pdf": "EnCombat.pdf (Drive: Lancer Ruleset/Core Rules/EnCombat.pdf)",
+    "book": "Lancer: Enhanced Combat (EnCombat)",
+    "printed_pages": "36",
+    "verification": "Texto verbatim del PDF (Drive)"
+   },
+   "narrative_integration": "Trailblazers is an objective that requires the PCs to mind their positioning as they advance up the field. The objective allows for the team to split up and tackle the sitrep as they see fit, giving them freedom and flexibility while still putting serious restrictions on the team’s movements. Like the objective “Tip of the Spear”, Trailblazers will cause the PCs to advance in an orderly and coordinated fashion. The PCs may wish to stick to pre-arranged teams when tackling the objective. As a reward for completing the objective, the PCs could receive reserves that emphasize teamwork.",
+   "rules": "Each round, the first half of the PCs that take their turn in the round automatically become trailblazers. The other half of the PCs must attempt to end their turn in range 2 of any trailblazer. PCs are in formation at the end of a round if all non-trailblazers have ended their turn within range 2 of any trailblazer.",
+   "success": "At the end of round 6 the PCs have kept Formation during each round.",
+   "failure": "At the end of round 6 the PCs have not kept formation each round. Gold-8: “Gold-9, falling in on your position. In 3…2…1… CLEAR! Go, go, go!” Gold-9: “Gold-8, I got your back, CLEAR! Six o’clock, CLEAR! Hostiles located on therm-scan. Sublevel C, deploy charges in 600, MARK.” Gold-8: “Punching through. BRACE! Detonating!” – Static – “Cover me, deploying RPG.” Gold-9: “Roger, deploying enclave, gathering targeting data, gathering, gathering, FIRE! RPG GO!” - Members of Union-Gold during the coordinated attack on Irving’s Mire.",
+   "other_sections": {},
+   "related_npc_ids": []
+  },
+  {
+   "id": "encombat_objective_18_stand_defiant",
+   "number": 18,
+   "name": "Stand Defiant",
+   "source": {
+    "pdf": "EnCombat.pdf (Drive: Lancer Ruleset/Core Rules/EnCombat.pdf)",
+    "book": "Lancer: Enhanced Combat (EnCombat)",
+    "printed_pages": "36",
+    "verification": "Texto verbatim del PDF (Drive)"
+   },
+   "narrative_integration": "Stand Defiant puts the spotlight on a single PC in the group. This Objective rewards PCs that have sturdy and tanky builds. The objective can also be used to force the attention of all hostiles away from allies. Teams with a lot of control options will have an easier time completing this objective as shutting down the hostiles will make it easier on the PC that is standing defiant. Narratively, Stand Defiant can be a potent distraction maneuver that focuses the enemy’s attention on a single entity. Successfully completing the Objectives could give the PCs an edge by having the enemy distracted in future encounters. Alternatively, the enemy’s morale could be seriously affected after attempting, and failing, to bring down a single hostile mech.",
+   "rules": "The GM places a Blast 1 zone in the center of the battlefield. Whenever the PC going first in a round at least partially occupies this area, they may activate it as a Free Action at the end of their turn to stand defiant. A PC may only stand defiant on rounds 2 and 3. While standing defiant the character loses and can't benefit from Hidden, Invisible, and Intangible. While standing defiant they can't move or be moved for any reason. Standing defiant ends when the PC takes Structure damage or at the end of the current round.",
+   "success": "A PC stood defiant and did not lose any structure.",
+   "failure": "No PC stood defiant, or a PC stood defiant and lost structure. The Barbarossa dragged itself into position, right in front of the encampment. Its Apocalypse Rail was damaged beyond repair, and this was the best use for the mech now. It stood tall, arms outstretched as if to invite them to take their best shot, blaring a horn to ensure that it had everyone’s undivided attention. The shells came soon after, sparking harmlessly off the mech’s armored plating. They were still shooting when the saboteurs blew the encampment’s main reactor, having made use of the distraction. The Barbarossa still stood, bathed in the orange light of the fires, arms outstretched as if to mock them.",
+   "other_sections": {},
+   "related_npc_ids": []
+  },
+  {
+   "id": "encombat_objective_19_detour",
+   "number": 19,
+   "name": "Detour",
+   "source": {
+    "pdf": "EnCombat.pdf (Drive: Lancer Ruleset/Core Rules/EnCombat.pdf)",
+    "book": "Lancer: Enhanced Combat (EnCombat)",
+    "printed_pages": "37",
+    "verification": "Texto verbatim del PDF (Drive)"
+   },
+   "narrative_integration": "Detour represents a mini-Escort sitrep integrated into a different sitrep and gives the PCs something to rally around while they advance up the field. If combined with a regular Escort or Extraction sitrep the Bonus Objective acts as “checkpoints” to pass the Payload through. Narratively these could be zones the Payload needs to interact with, perhaps areas to scan. Potential rewards for completing this objective could have to do with gathered data or the cargo PCs are transporting could be useful to them down the line.",
+   "rules": "The GM places a Payload in the player deployment zone and places 2 Blast 1 checkpoints on the battlefield, one exactly 15 spaces from the player's deployment zone, the other exactly 15 spaces away from the first checkpoint. Whenever the Payload is placed inside a checkpoint by the PCs, the checkpoint is cleared and disappears. The GM may decide that the checkpoints must be cleared in a specific order. If the current Sitrep is Escort or Extraction, the GM may choose to have that sitrep’s Payload clear waypoints. In that case, no additional Payload is placed.",
+   "success": "At the end of round 6 both checkpoints have been cleared.",
+   "failure": "At the end of round 6 at least one checkpoint has not been cleared. They had been lugging around the scanning equipment for three days now. This was going to be their last stop. The swamps were calm, a mild breeze shaking the reeds. Murdock didn’t mind an easy job for a change, taking readings from gaseous anomalies. The eggheads he was hired to protect were still nervous about the “Crokodon” a ferocious aquatic predator native to these swamps. So far Murdock hadn’t spotted any and even if one should show up, his trusty Decksweeper shotgun would take care of it…",
+   "other_sections": {},
+   "related_npc_ids": []
+  },
+  {
+   "id": "encombat_objective_20_decapitation_move",
+   "number": 20,
+   "name": "Decapitation Move",
+   "source": {
+    "pdf": "EnCombat.pdf (Drive: Lancer Ruleset/Core Rules/EnCombat.pdf)",
+    "book": "Lancer: Enhanced Combat (EnCombat)",
+    "printed_pages": "37",
+    "verification": "Texto verbatim del PDF (Drive)"
+   },
+   "narrative_integration": "Decapitation Move is incredibly straightforward and represents the PCs going after the enemy’s leadership. This commander prefers to lead from the back and isn’t much of a fighter, choosing to direct forces from a safe distance. While the Commander is unable to take the hide action, nothing is stopping it from keeping its distance, forcing the PCs to hunt it down. If you want to make it harder on the PCs you could consider giving the commander a bodyguard of sorts. Bastions are ideal for this. Completing this Bonus Objective could seriously harm the enemy’s morale or send their command structure into disarray, making them more susceptible to attacks in the future.",
+   "rules": "The Enemy force contains a single Supreme Leader NPC. See (page 58)",
+   "success": "The supreme leader has been destroyed by the end of round 6.",
+   "failure": "The supreme leader has not been destroyed by the end of round 6. This was their chance to win this war. The Baron’s right-hand man, General Tanzito had been seen on the southern front amongst the Baron’s Own, directing the defense of the outer palace. Echo squad was ready to turn the tide of this battle in one swift decapitating strike.",
+   "other_sections": {},
+   "related_npc_ids": [
+    "encombat_special_npcc_supreme_leader"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,1759 @@
+[
+ {
+  "id": "encombat_drain_beam_amplifier",
+  "name": "Drain Beam",
+  "origin": {
+   "type": "Class",
+   "name": "Amplifier",
+   "base": true
+  },
+  "locked": false,
+  "type": "Weapon",
+  "effect": "After successfully attacking a hostile character this character gains 4/5/6 Overshield.",
+  "tags": [],
+  "weapon_type": "Main CQB",
+  "attack_bonus": [
+   2,
+   4,
+   6
+  ],
+  "damage": [
+   {
+    "type": "Energy",
+    "damage": [
+     1,
+     2,
+     3
+    ]
+   }
+  ],
+  "range": [
+   {
+    "type": "Range",
+    "val": 5
+   }
+  ],
+  "on_hit": "",
+  "accuracy": [
+   1,
+   1,
+   1
+  ]
+ },
+ {
+  "id": "encombat_amplify_amplifier",
+  "name": "Amplify",
+  "origin": {
+   "type": "Class",
+   "name": "Amplifier",
+   "base": true
+  },
+  "locked": false,
+  "type": "System",
+  "effect": "The Amplifier may only take this action if it currently has Overshield. Target an allied character in Sensors. The Amplifier is removed from the battlefield, permanently combining with the target for the rest of the scene. The target receives Overshield equal to the Overshield on the Amplifier and gains +1 Accuracy on all Attacks, Saves and Checks while it has any Overshield. Additionally, it gains the \"Drain Beam\" Weapon. A character may only be amplified 1/scene.",
+  "tags": [
+   {
+    "id": "tg_full_action"
+   }
+  ]
+ },
+ {
+  "id": "encombat_ssc_half_suite_amplifier",
+  "name": "SSC Half-Suite",
+  "origin": {
+   "type": "Class",
+   "name": "Amplifier",
+   "base": true
+  },
+  "locked": false,
+  "type": "System",
+  "effect": "The Amplifier may Hover, but never more than 3 spaces above any surface.",
+  "tags": []
+ },
+ {
+  "id": "encombat_enhance_amplifier",
+  "name": "Enhance",
+  "origin": {
+   "type": "Class",
+   "name": "Amplifier",
+   "base": true
+  },
+  "locked": false,
+  "type": "System",
+  "effect": "An allied character within Sensors gains Overshield in the same amount as the current Overshield of the Amplifier. The Amplifier loses all Overshield.",
+  "tags": [
+   {
+    "id": "tg_quick_action"
+   }
+  ]
+ },
+ {
+  "id": "encombat_improved_enhance_amplifier",
+  "name": "Improved Enhance",
+  "origin": {
+   "type": "Class",
+   "name": "Amplifier",
+   "base": false
+  },
+  "locked": false,
+  "type": "Trait",
+  "effect": "The Amplifier may target two allies with Enhance instead of one.",
+  "tags": []
+ },
+ {
+  "id": "encombat_invigorating_amplification_amplifier",
+  "name": "Invigorating Amplification",
+  "origin": {
+   "type": "Class",
+   "name": "Amplifier",
+   "base": false
+  },
+  "locked": false,
+  "type": "Trait",
+  "effect": "When the Amplifier uses Amplify, the targeted character may immediately take an additional turn in that round.",
+  "tags": []
+ },
+ {
+  "id": "encombat_cqb_expert_amplifier",
+  "name": "CQB Expert",
+  "origin": {
+   "type": "Class",
+   "name": "Amplifier",
+   "base": false
+  },
+  "locked": false,
+  "type": "Trait",
+  "effect": "The Drain Beam becomes Threat 3.",
+  "tags": []
+ },
+ {
+  "id": "encombat_increase_output_amplifier",
+  "name": "Increase Output",
+  "origin": {
+   "type": "Class",
+   "name": "Amplifier",
+   "base": false
+  },
+  "locked": false,
+  "type": "System",
+  "effect": "The Amplifier doubles its current Overshield. It may not exceed 8/10/12 Overshield.",
+  "tags": [
+   {
+    "id": "tg_quick_action"
+   },
+   {
+    "id": "tg_recharge",
+    "val": 5
+   }
+  ]
+ },
+ {
+  "id": "encombat_evasive_action_amplifier",
+  "name": "Evasive Action",
+  "origin": {
+   "type": "Class",
+   "name": "Amplifier",
+   "base": false
+  },
+  "locked": false,
+  "type": "Reaction",
+  "effect": "The Amplifier may immediately move up to its speed, ignoring Engagement and Reactions.",
+  "tags": [
+   {
+    "id": "tg_reaction"
+   },
+   {
+    "id": "tg_round",
+    "val": 1
+   }
+  ],
+  "trigger": "The Amplifier loses all Overshield."
+ },
+ {
+  "id": "encombat_meaty_fist_brute",
+  "name": "Meaty Fist",
+  "origin": {
+   "type": "Class",
+   "name": "Brute",
+   "base": true
+  },
+  "locked": false,
+  "type": "Weapon",
+  "effect": "",
+  "tags": [],
+  "weapon_type": "Heavy Melee",
+  "attack_bonus": [
+   1,
+   2,
+   3
+  ],
+  "damage": [
+   {
+    "type": "Kinetic",
+    "damage": [
+     6,
+     8,
+     10
+    ]
+   }
+  ],
+  "range": [
+   {
+    "type": "Threat",
+    "val": 1
+   }
+  ],
+  "on_hit": "Target becomes Grappled."
+ },
+ {
+  "id": "encombat_hurl_brute",
+  "name": "Hurl",
+  "origin": {
+   "type": "Class",
+   "name": "Brute",
+   "base": true
+  },
+  "locked": false,
+  "type": "Trait",
+  "effect": "The Brute may only take this action if it is Grappling a character its own size or smaller. The character is pushed 5 spaces away from the Brute. If it collides with another character or piece of terrain it is knocked Prone.",
+  "tags": [
+   {
+    "id": "tg_quick_action"
+   }
+  ]
+ },
+ {
+  "id": "encombat_pain_response_brute",
+  "name": "Pain Response",
+  "origin": {
+   "type": "Class",
+   "name": "Brute",
+   "base": true
+  },
+  "locked": false,
+  "type": "Trait",
+  "effect": "The first time each round the Brute takes damage insufficient to destroy it, it may immediately perform any Quick Action, even if it is not its turn and ignoring the restriction against taking duplicate actions.",
+  "tags": []
+ },
+ {
+  "id": "encombat_inhibitor_chip_brute",
+  "name": "Inhibitor Chip",
+  "origin": {
+   "type": "Class",
+   "name": "Brute",
+   "base": true
+  },
+  "locked": false,
+  "type": "Trait",
+  "effect": "The Brute is not immune to Tech Actions and Attacks despite being Biological. When the Brute is destroyed it first moves up to 5 spaces and performs a single attack using its Meaty Fist. It is Immune to damage during this time and all grapples affecting it end. The direction and target are chosen by the closest player character.",
+  "tags": []
+ },
+ {
+  "id": "encombat_overhead_smash_brute",
+  "name": "Overhead Smash",
+  "origin": {
+   "type": "Class",
+   "name": "Brute",
+   "base": false
+  },
+  "locked": false,
+  "type": "System",
+  "effect": "Adjacent Character must perform a Hull save or take 10/14/18 Kinetic damage and be knocked Prone. On a success, they take half damage and remain standing.",
+  "tags": [
+   {
+    "id": "tg_full_action"
+   },
+   {
+    "id": "tg_recharge",
+    "val": 5
+   }
+  ]
+ },
+ {
+  "id": "encombat_grafted_weapon_brute",
+  "name": "Grafted Weapon",
+  "origin": {
+   "type": "Class",
+   "name": "Brute",
+   "base": false
+  },
+  "locked": false,
+  "type": "Weapon",
+  "effect": "When it is not the Brute's turn, this weapon gains +1 Accuracy.",
+  "tags": [],
+  "weapon_type": "Heavy CQB",
+  "attack_bonus": [
+   1,
+   2,
+   3
+  ],
+  "damage": [
+   {
+    "type": "Kinetic",
+    "damage": [
+     4,
+     6,
+     8
+    ]
+   }
+  ],
+  "range": [
+   {
+    "type": "Range",
+    "val": 8
+   },
+   {
+    "type": "Threat",
+    "val": 3
+   }
+  ],
+  "on_hit": ""
+ },
+ {
+  "id": "encombat_stim_pump_brute",
+  "name": "Stim Pump",
+  "origin": {
+   "type": "Class",
+   "name": "Brute",
+   "base": false
+  },
+  "locked": false,
+  "type": "System",
+  "effect": "As a Protocol, the Brute may choose one of the following bonuses, they last until the start of its next turn. AGGRON: The Brute may Barrage using its Meaty Fists, making two attacks instead of one. TANKIN: Whenever the Brute is hit by an attack, roll a d6. On a 5+ the Brute gains Resistance to all resulting damage. FERALAN: The Brute's Speed is doubled.",
+  "tags": [
+   {
+    "id": "tg_protocol"
+   },
+   {
+    "id": "tg_recharge",
+    "val": 4
+   }
+  ]
+ },
+ {
+  "id": "encombat_retribution_brute",
+  "name": "Retribution",
+  "origin": {
+   "type": "Class",
+   "name": "Brute",
+   "base": false
+  },
+  "locked": false,
+  "type": "Trait",
+  "effect": "Whenever the Brute takes damage, their next attack deals +2/3/4 bonus damage. This bonus stacks up to +8. Bonuses are lost when the Brute attacks, or at the end of their next turn.",
+  "tags": []
+ },
+ {
+  "id": "encombat_savage_brute",
+  "name": "Savage",
+  "origin": {
+   "type": "Class",
+   "name": "Brute",
+   "base": false
+  },
+  "locked": false,
+  "type": "Trait",
+  "effect": "When the Brute is destroyed it may perform a System Check. On a success, the Brute moves and chooses targets as per \"Inhibitor Chip\" instead of the closest player character.",
+  "tags": []
+ },
+ {
+  "id": "encombat_longsword_crusader",
+  "name": "Longsword",
+  "origin": {
+   "type": "Class",
+   "name": "Crusader",
+   "base": true
+  },
+  "locked": false,
+  "type": "Weapon",
+  "effect": "Whenever this weapon is used to attack it may make a secondary attack against a different character within Threat.",
+  "tags": [],
+  "weapon_type": "Heavy Melee",
+  "attack_bonus": [
+   2,
+   4,
+   6
+  ],
+  "damage": [
+   {
+    "type": "Kinetic",
+    "damage": [
+     5,
+     6,
+     7
+    ]
+   }
+  ],
+  "range": [
+   {
+    "type": "Threat",
+    "val": 3
+   }
+  ],
+  "on_hit": ""
+ },
+ {
+  "id": "encombat_inspiring_aura_crusader",
+  "name": "Inspiring Aura",
+  "origin": {
+   "type": "Class",
+   "name": "Crusader",
+   "base": true
+  },
+  "locked": false,
+  "type": "System",
+  "effect": "The Crusader may activate Inspiring Aura as a Quick Action. While within the Crusader's Sensor Range, allied characters become Immune to Prone, Slowed, Immobilized, Impaired, Jammed and Stunned and immediately clear these effects so long as they aren't self-inflicted. Inspiring Aura lasts until the end of the Crusaders next turn.",
+  "tags": [
+   {
+    "id": "tg_quick_action"
+   }
+  ]
+ },
+ {
+  "id": "encombat_rallying_cry_crusader",
+  "name": "Rallying Cry",
+  "origin": {
+   "type": "Class",
+   "name": "Crusader",
+   "base": true
+  },
+  "locked": false,
+  "type": "Trait",
+  "effect": "This Quick Action can only be used while Inspiring Aura is active, allied characters also gain Resistance to all damage while affected by Inspiring Aura.",
+  "tags": [
+   {
+    "id": "tg_quick_action"
+   },
+   {
+    "id": "tg_recharge",
+    "val": 6
+   }
+  ]
+ },
+ {
+  "id": "encombat_heroic_charge_crusader",
+  "name": "Heroic Charge",
+  "origin": {
+   "type": "Class",
+   "name": "Crusader",
+   "base": false
+  },
+  "locked": false,
+  "type": "Trait",
+  "effect": "When the Crusader activates Inspiring Aura it and affected allied characters may immediately Boost towards the enemy character closest to them.",
+  "tags": [
+   {
+    "id": "tg_recharge",
+    "val": 6
+   }
+  ]
+ },
+ {
+  "id": "encombat_shaking_bellow_crusader",
+  "name": "Shaking Bellow",
+  "origin": {
+   "type": "Class",
+   "name": "Crusader",
+   "base": false
+  },
+  "locked": false,
+  "type": "Trait",
+  "effect": "When the Crusader uses Inspiring Aura hostile characters in the Crusader's Sensor Range must perform a Hull save or be knocked Prone.",
+  "tags": [
+   {
+    "id": "tg_recharge",
+    "val": 6
+   }
+  ]
+ },
+ {
+  "id": "encombat_entrenched_crusader",
+  "name": "Entrenched",
+  "origin": {
+   "type": "Class",
+   "name": "Crusader",
+   "base": false
+  },
+  "locked": false,
+  "type": "Trait",
+  "effect": "The Crusader has Immunity to involuntary movement forced by hostile characters.",
+  "tags": []
+ },
+ {
+  "id": "encombat_deathcounter_crusader",
+  "name": "Deathcounter",
+  "origin": {
+   "type": "Class",
+   "name": "Crusader",
+   "base": false
+  },
+  "locked": false,
+  "type": "System",
+  "effect": "The first time the Crusader is successfully hit by a ranged or melee attack each round, all damage is reduced to 0.",
+  "tags": [
+   {
+    "id": "tg_shield"
+   }
+  ]
+ },
+ {
+  "id": "encombat_tower_shield_crusader",
+  "name": "Tower Shield",
+  "origin": {
+   "type": "Class",
+   "name": "Crusader",
+   "base": false
+  },
+  "locked": false,
+  "type": "Weapon",
+  "effect": "While this weapon is not destroyed the Crusader gains +1 Armor and adjacent allied characters may use the Crusader for Hardcover.",
+  "tags": [],
+  "weapon_type": "Heavy Melee",
+  "attack_bonus": [
+   1,
+   2,
+   3
+  ],
+  "damage": [
+   {
+    "type": "Kinetic",
+    "damage": [
+     3,
+     4,
+     5
+    ]
+   }
+  ],
+  "range": [
+   {
+    "type": "Threat",
+    "val": 1
+   }
+  ],
+  "on_hit": ""
+ },
+ {
+  "id": "encombat_executioner_s_blade_executioner",
+  "name": "Executioner's Blade",
+  "origin": {
+   "type": "Class",
+   "name": "Executioner",
+   "base": true
+  },
+  "locked": false,
+  "type": "Weapon",
+  "effect": "This weapon can only attack characters grappled by the Executioner and only if the Executioner is in control of the grapple. It deals damage equal to half the target's maximum HP.",
+  "tags": [
+   {
+    "id": "tg_ap"
+   }
+  ],
+  "weapon_type": "Superheavy Melee",
+  "attack_bonus": [
+   2,
+   4,
+   6
+  ],
+  "damage": [
+   {
+    "type": "Kinetic",
+    "damage": [
+     null,
+     null,
+     null
+    ],
+    "formula": "mitad del HP máximo del objetivo",
+    "rounding": "up"
+   }
+  ],
+  "range": [
+   {
+    "type": "Threat",
+    "val": 1
+   }
+  ],
+  "on_hit": ""
+ },
+ {
+  "id": "encombat_mech_catcher_executioner",
+  "name": "Mech Catcher",
+  "origin": {
+   "type": "Class",
+   "name": "Executioner",
+   "base": true
+  },
+  "locked": false,
+  "type": "Trait",
+  "effect": "The Executioner gains +1 Accuracy to Grapple and +1 Accuracy when attacking targets Grappled by it. It counts as Size 3 while Grappling.",
+  "tags": []
+ },
+ {
+  "id": "encombat_onto_the_scaffold_executioner",
+  "name": "Onto the Scaffold",
+  "origin": {
+   "type": "Class",
+   "name": "Executioner",
+   "base": true
+  },
+  "locked": false,
+  "type": "Trait",
+  "effect": "While the Executioner is in control of a Grapple: It gains Hard Cover. While within the Executioner's sensors, hostile characters are Slowed. The grappled character becomes Immune to all involuntary movement not caused by the Executioner.",
+  "tags": []
+ },
+ {
+  "id": "encombat_meathook_executioner",
+  "name": "Meathook",
+  "origin": {
+   "type": "Class",
+   "name": "Executioner",
+   "base": false
+  },
+  "locked": false,
+  "type": "Weapon",
+  "effect": "",
+  "tags": [],
+  "weapon_type": "Main Cannon",
+  "attack_bonus": [
+   1,
+   2,
+   3
+  ],
+  "damage": [
+   {
+    "type": "Kinetic",
+    "damage": [
+     3,
+     4,
+     5
+    ]
+   }
+  ],
+  "range": [
+   {
+    "type": "Range",
+    "val": 5
+   }
+  ],
+  "on_hit": "Target must perform a contested Hull check. If the Executioner wins, they are pulled adjacent to the Executioner (or as close as possible). If they are pulled adjacent to the Executioner they become grappled."
+ },
+ {
+  "id": "encombat_gutpunch_executioner",
+  "name": "Gutpunch",
+  "origin": {
+   "type": "Class",
+   "name": "Executioner",
+   "base": false
+  },
+  "locked": false,
+  "type": "Weapon",
+  "effect": "This weapon can only be used against characters the Executioner is grappling.",
+  "tags": [],
+  "weapon_type": "Main Melee",
+  "attack_bonus": [
+   0,
+   0,
+   0
+  ],
+  "damage": [],
+  "range": [
+   {
+    "type": "Threat",
+    "val": 1
+   }
+  ],
+  "on_hit": "Target becomes Jammed until the end of their next turn."
+ },
+ {
+  "id": "encombat_frozen_in_fear_executioner",
+  "name": "Frozen in Fear",
+  "origin": {
+   "type": "Class",
+   "name": "Executioner",
+   "base": false
+  },
+  "locked": false,
+  "type": "Trait",
+  "effect": "Whenever the Executioner causes a hostile character to receive Structure damage all hostile characters in Line of Sight must perform a Systems save. On a failure, they become Immobilized until the end of their next turn.",
+  "tags": []
+ },
+ {
+  "id": "encombat_execution_at_all_costs_executioner",
+  "name": "Execution At All Costs",
+  "origin": {
+   "type": "Class",
+   "name": "Executioner",
+   "base": false
+  },
+  "locked": false,
+  "type": "System",
+  "effect": "While grappling, the Executioner gains Resistance to all damage.",
+  "tags": [
+   {
+    "id": "tg_shield"
+   }
+  ]
+ },
+ {
+  "id": "encombat_cast_in_the_name_of_god_executioner",
+  "name": "Cast In The Name Of God",
+  "origin": {
+   "type": "Class",
+   "name": "Executioner",
+   "base": false
+  },
+  "locked": false,
+  "type": "System",
+  "effect": "The Executioner's Blade deals damage equal to the target's maximum HP instead.",
+  "tags": [],
+  "damage_formula": "HP máximo del objetivo (reemplaza la fórmula del Executioner's Blade)"
+ },
+ {
+  "id": "encombat_mortar_array_fortress",
+  "name": "Mortar Array",
+  "origin": {
+   "type": "Class",
+   "name": "Fortress",
+   "base": true
+  },
+  "locked": false,
+  "type": "Weapon",
+  "effect": "Allied adjacent characters may use a Quick Action to Reload this weapon.",
+  "tags": [
+   {
+    "id": "tg_arcing"
+   },
+   {
+    "id": "tg_loading"
+   },
+   {
+    "id": "tg_knockback",
+    "val": 2
+   }
+  ],
+  "weapon_type": "Main Cannon",
+  "attack_bonus": [
+   1,
+   2,
+   3
+  ],
+  "damage": [
+   {
+    "type": "Explosive",
+    "damage": [
+     3,
+     5,
+     7
+    ]
+   }
+  ],
+  "range": [
+   {
+    "type": "Range",
+    "val": 20
+   },
+   {
+    "type": "Blast",
+    "val": 2
+   }
+  ],
+  "on_hit": ""
+ },
+ {
+  "id": "encombat_deployment_fortress",
+  "name": "Deployment",
+  "origin": {
+   "type": "Class",
+   "name": "Fortress",
+   "base": true
+  },
+  "locked": false,
+  "type": "Trait",
+  "effect": "The Fortress gains +2/3/4 Armor. It becomes Immobilized for the rest of the scene and immune to Prone and involuntary movement. Deploy 2 indestructible Line 3 sections of Size 1 Hard Cover anywhere in free and valid spaces completely in range 3. They persist until the Fortress is destroyed. Once deployed the Fortress remains deployed for the rest of the scene and it cannot take this action again.",
+  "tags": [
+   {
+    "id": "tg_quick_action"
+   }
+  ]
+ },
+ {
+  "id": "encombat_ramparts_fortress",
+  "name": "Ramparts",
+  "origin": {
+   "type": "Class",
+   "name": "Fortress",
+   "base": true
+  },
+  "locked": false,
+  "type": "Trait",
+  "effect": "The Fortress is able to contain a single allied character of smaller size. An adjacent allied character may spend a Quick Action to enter the Fortress. Once inside they share the Fortress' spaces and benefit from Hard Cover, gain Resistance to all damage and become Immune to all Involuntary Movement. They may leave the Fortress as a Protocol, placing themselves in a free adjacent space. If the fortress is destroyed they are placed adjacent to the wreck. An allied character may begin combat inside the fortress.",
+  "tags": []
+ },
+ {
+  "id": "encombat_siege_armor_fortress",
+  "name": "Siege Armor",
+  "origin": {
+   "type": "Class",
+   "name": "Fortress",
+   "base": true
+  },
+  "locked": false,
+  "type": "Trait",
+  "effect": "The Fortress has Resistance to all damage from attacks that originate beyond range 3.",
+  "tags": []
+ },
+ {
+  "id": "encombat_launch_deck_fortress",
+  "name": "Launch Deck",
+  "origin": {
+   "type": "Class",
+   "name": "Fortress",
+   "base": false
+  },
+  "locked": false,
+  "type": "System",
+  "effect": "When a character leaves the Fortress as a Protocol they may Fly 6 spaces. They must end this movement on a solid surface or begin falling.",
+  "tags": []
+ },
+ {
+  "id": "encombat_magna_fortifications_fortress",
+  "name": "Magna Fortifications",
+  "origin": {
+   "type": "Class",
+   "name": "Fortress",
+   "base": false
+  },
+  "locked": false,
+  "type": "Trait",
+  "effect": "Deployment creates 4 sections of Hard Cover instead of 2.",
+  "tags": []
+ },
+ {
+  "id": "encombat_targeting_array_fortress",
+  "name": "Targeting Array",
+  "origin": {
+   "type": "Class",
+   "name": "Fortress",
+   "base": false
+  },
+  "locked": false,
+  "type": "System",
+  "effect": "Characters occupying the Ramparts gain +1 Accuracy on attacks.",
+  "tags": []
+ },
+ {
+  "id": "encombat_integrated_auto_loaders_fortress",
+  "name": "Integrated Auto Loaders",
+  "origin": {
+   "type": "Class",
+   "name": "Fortress",
+   "base": false
+  },
+  "locked": false,
+  "type": "System",
+  "effect": "An adjacent allied character may reload all their weapons.",
+  "tags": [
+   {
+    "id": "tg_quick_action"
+   }
+  ]
+ },
+ {
+  "id": "encombat_orbital_drop_fortress",
+  "name": "Orbital Drop",
+  "origin": {
+   "type": "Class",
+   "name": "Fortress",
+   "base": false
+  },
+  "locked": false,
+  "type": "Trait",
+  "effect": "The Fortress (and any characters inside it) is not deployed on the battlefield. Instead, mark a Blast 3 zone anywhere on the battlefield and assign it a number. All characters are aware of this zone and number. At the end of the round corresponding to the number, all terrain in the zone is destroyed, and all characters are pushed out of the zone, even if they would be Immune to involuntary movement Characters must take a Hull save or take 5/8/11 Explosive damage or half as much on a successful save. The Fortress is then placed in the center of the zone.",
+  "tags": []
+ },
+ {
+  "id": "encombat_carbine_with_bayonet_legionnaires",
+  "name": "Carbine With Bayonet",
+  "origin": {
+   "type": "Class",
+   "name": "Legionnaires",
+   "base": true
+  },
+  "locked": false,
+  "type": "Weapon",
+  "effect": "This weapon can be used either as a Ranged or Melee weapon. If used as a Melee weapon it gains Armor-Piercing.",
+  "tags": [],
+  "weapon_type": "Main Rifle",
+  "attack_bonus": [
+   1,
+   2,
+   3
+  ],
+  "damage": [
+   {
+    "type": "Kinetic",
+    "damage": [
+     2,
+     3,
+     4
+    ]
+   }
+  ],
+  "range": [
+   {
+    "type": "Range",
+    "val": 10
+   },
+   {
+    "type": "Threat",
+    "val": 1
+   }
+  ],
+  "on_hit": ""
+ },
+ {
+  "id": "encombat_legion_legionnaires",
+  "name": "Legion",
+  "origin": {
+   "type": "Class",
+   "name": "Legionnaires",
+   "base": true
+  },
+  "locked": false,
+  "type": "Trait",
+  "effect": "Legionnaires always deploy in groups of 4, called Units. All characters in a Unit take their turn at the same time, starting and ending a turn simultaneously. Each Character in the Unit has to completely resolve all its own actions before another Legionnaire. Each Legionnaire may only perform a single Quick Action and only perform Boost, Skirmish, and Overwatch. Legionnaires may never be Grunts, Elites, Commanders, Veterans or Ultras.",
+  "tags": []
+ },
+ {
+  "id": "encombat_cohesion_legionnaires",
+  "name": "Cohesion",
+  "origin": {
+   "type": "Class",
+   "name": "Legionnaires",
+   "base": true
+  },
+  "locked": false,
+  "type": "Trait",
+  "effect": "At the start of the Unit's turn, any Legionnaires that are not within the Sensor Range of at least one other Legionnaire of the same Unit become Jammed until the end of their turn. This does not apply if the Unit only contains one Legionnaire.",
+  "tags": []
+ },
+ {
+  "id": "encombat_ranking_officer_legionnaires",
+  "name": "Ranking Officer",
+  "origin": {
+   "type": "Class",
+   "name": "Legionnaires",
+   "base": false
+  },
+  "locked": false,
+  "type": "Trait",
+  "effect": "While within the Sensor Range of an NPC with the Commander Template, all Legionnaires in this Unit gain +1 Accuracy on attacks, checks and saves.",
+  "tags": []
+ },
+ {
+  "id": "encombat_line_formation_legionnaires",
+  "name": "Line Formation",
+  "origin": {
+   "type": "Class",
+   "name": "Legionnaires",
+   "base": false
+  },
+  "locked": false,
+  "type": "Trait",
+  "effect": "While adjacent to a character of the same Unit, this character has Resistance to damage and its ranged attacks ignore Cover.",
+  "tags": []
+ },
+ {
+  "id": "encombat_bayonet_charge_legionnaires",
+  "name": "Bayonet Charge",
+  "origin": {
+   "type": "Class",
+   "name": "Legionnaires",
+   "base": false
+  },
+  "locked": false,
+  "type": "Trait",
+  "effect": "1/Scene you may declare at the start of the Unit's turn that it is performing a Bayonet Charge. All characters in the Unit may only Boost this turn. After they complete a Boost they may make a melee attack against an adjacent character using their Carbine with Bayonet.",
+  "tags": []
+ },
+ {
+  "id": "encombat_support_weapon_trait_legionnaires",
+  "name": "Support Weapon",
+  "origin": {
+   "type": "Class",
+   "name": "Legionnaires",
+   "base": false
+  },
+  "locked": false,
+  "type": "Trait",
+  "effect": "A single character in the Unit carries a support weapon.",
+  "tags": []
+ },
+ {
+  "id": "encombat_support_weapon_legionnaires",
+  "name": "Support Weapon",
+  "origin": {
+   "type": "Class",
+   "name": "Legionnaires",
+   "base": false
+  },
+  "locked": false,
+  "type": "Weapon",
+  "effect": "",
+  "tags": [
+   {
+    "id": "tg_ap"
+   },
+   {
+    "id": "tg_ordnance"
+   },
+   {
+    "id": "tg_reliable",
+    "val": "{2/3/4}"
+   }
+  ],
+  "weapon_type": "Heavy Launcher",
+  "attack_bonus": [
+   1,
+   2,
+   3
+  ],
+  "damage": [
+   {
+    "type": "Explosive",
+    "damage": [
+     4,
+     5,
+     6
+    ]
+   }
+  ],
+  "range": [
+   {
+    "type": "Range",
+    "val": 15
+   }
+  ],
+  "on_hit": ""
+ },
+ {
+  "id": "encombat_commandos_legionnaires",
+  "name": "Commandos",
+  "origin": {
+   "type": "Class",
+   "name": "Legionnaires",
+   "base": false
+  },
+  "locked": false,
+  "type": "Trait",
+  "effect": "Legionnaires may perform the Lock On Quick Tech Action. 1/Scene at the start of the Unit's turn, all characters in the Unit may become Invisible until the start of the Unit's next turn.",
+  "tags": []
+ },
+ {
+  "id": "encombat_siege_armor_morningstar",
+  "name": "Siege Armor",
+  "origin": {
+   "type": "Class",
+   "name": "Morningstar",
+   "base": true
+  },
+  "locked": false,
+  "type": "Trait",
+  "effect": "The Morningstar has Resistance to all damage from attacks that originate beyond range 3.",
+  "tags": []
+ },
+ {
+  "id": "encombat_last_judgment_morningstar",
+  "name": "Last Judgment",
+  "origin": {
+   "type": "Class",
+   "name": "Morningstar",
+   "base": true
+  },
+  "locked": false,
+  "type": "Trait",
+  "effect": "Whenever the Morningstar is destroyed, if it was not Exposed or wasn't destroyed by a Tech Action, it explodes in a Burst 3 nuclear fireball. Characters in the area receive 15/20/25 Armor-Piercing Explosive damage or half as much on a successful Engineering save. The Morningstar does not leave behind a wreck if Last Judgment triggers.",
+  "tags": []
+ },
+ {
+  "id": "encombat_faulty_vents_morningstar",
+  "name": "Faulty Vents",
+  "origin": {
+   "type": "Class",
+   "name": "Morningstar",
+   "base": true
+  },
+  "locked": false,
+  "type": "Trait",
+  "effect": "The Morningstar can never clear Exposed.",
+  "tags": []
+ },
+ {
+  "id": "encombat_entrenched_morningstar",
+  "name": "Entrenched",
+  "origin": {
+   "type": "Class",
+   "name": "Morningstar",
+   "base": true
+  },
+  "locked": false,
+  "type": "Trait",
+  "effect": "The Morningstar has Immunity to involuntary movement forced by hostile characters.",
+  "tags": []
+ },
+ {
+  "id": "encombat_expose_core_morningstar",
+  "name": "Expose Core",
+  "origin": {
+   "type": "Class",
+   "name": "Morningstar",
+   "base": true
+  },
+  "locked": false,
+  "type": "System",
+  "effect": "The Morningstar opens the blast plating to its reactor. Characters in a Burst 3 take 4/6/8 Burn and 2/4/6 Heat or half as much on a successful Engineering save.",
+  "tags": [
+   {
+    "id": "tg_full_action"
+   }
+  ]
+ },
+ {
+  "id": "encombat_the_button_morningstar",
+  "name": "The Button",
+  "origin": {
+   "type": "Class",
+   "name": "Morningstar",
+   "base": false
+  },
+  "locked": false,
+  "type": "System",
+  "effect": "If it is not Exposed, the Morningstar automatically detonates at the end of the next round as per Last Judgment.",
+  "tags": [
+   {
+    "id": "tg_protocol"
+   }
+  ]
+ },
+ {
+  "id": "encombat_insulated_morningstar",
+  "name": "Insulated",
+  "origin": {
+   "type": "Class",
+   "name": "Morningstar",
+   "base": false
+  },
+  "locked": false,
+  "type": "Trait",
+  "effect": "The Morningstar has Immunity to Burn.",
+  "tags": []
+ },
+ {
+  "id": "encombat_unshielded_reactor_morningstar",
+  "name": "Unshielded Reactor",
+  "origin": {
+   "type": "Class",
+   "name": "Morningstar",
+   "base": false
+  },
+  "locked": false,
+  "type": "Trait",
+  "effect": "Characters that start their turn adjacent to the Morningstar or become adjacent to the Morningstar for the first time on their turn take 2/3/4 Heat.",
+  "tags": []
+ },
+ {
+  "id": "encombat_glimpse_the_reactor_morningstar",
+  "name": "Glimpse the Reactor",
+  "origin": {
+   "type": "Class",
+   "name": "Morningstar",
+   "base": false
+  },
+  "locked": false,
+  "type": "System",
+  "effect": "As a Quick Action, unleash a Cone 7 reactor flare. Hostile characters must make a Systems save. On a failure affected characters only have Line of Sight to adjacent spaces until the end of their next turn.",
+  "tags": [
+   {
+    "id": "tg_quick_action"
+   },
+   {
+    "id": "tg_recharge",
+    "val": 6
+   }
+  ]
+ },
+ {
+  "id": "encombat_dirty_bomb_morningstar",
+  "name": "Dirty Bomb",
+  "origin": {
+   "type": "Class",
+   "name": "Morningstar",
+   "base": false
+  },
+  "locked": false,
+  "type": "Trait",
+  "effect": "After Last Judgment triggers, the Burst remains in play for the rest of the scene. Characters in the area gain Soft Cover. Characters starting in or entering the zone for the first time in a round take 3 Burn.",
+  "tags": []
+ },
+ {
+  "id": "encombat_lazarus_nexus_necromancer",
+  "name": "Lazarus Nexus",
+  "origin": {
+   "type": "Class",
+   "name": "Necromancer",
+   "base": true
+  },
+  "locked": false,
+  "type": "Weapon",
+  "effect": "When this attack hits an allied character that is below half their maximum HP they lose 1 Structure. Whenever this attack destroys a character that would leave a wreck, they instead leave behind a number of Thrall Drones equal to their size.",
+  "tags": [
+   {
+    "id": "tg_smart"
+   },
+   {
+    "id": "tg_seeking"
+   }
+  ],
+  "weapon_type": "Main Nexus",
+  "attack_bonus": [
+   1,
+   2,
+   3
+  ],
+  "damage": [
+   {
+    "type": "Energy",
+    "damage": [
+     3,
+     5,
+     7
+    ]
+   }
+  ],
+  "range": [
+   {
+    "type": "Range",
+    "val": 10
+   }
+  ],
+  "on_hit": ""
+ },
+ {
+  "id": "encombat_create_thralls_necromancer",
+  "name": "Create Thralls",
+  "origin": {
+   "type": "Class",
+   "name": "Necromancer",
+   "base": true
+  },
+  "locked": false,
+  "type": "System",
+  "effect": "Target a wreck within Sensors. Place a number of Thrall Drones (Size 1/2 - 4/5/6 HP 6/8/10 Evasion/E-Defense - 3 Speed) equal to the size of the wreck adjacent to it, then remove the wreck. (minimum of 1 Thrall) A Necromancer can never create more than 3 Thralls per round, regardless of which of its abilities it used to create them. At the end of the Necromancer's turn, Thralls it created take their turn one by one. Unless adjacent to one, Thralls must always move their full speed towards the closest hostile character. Each Thrall has a single Quick Action which it must use to either Boost or Melee Attack. (Threat 1, To Hit: +1/2/3 - Damage: 4/5/6 Kinetic ) In addition, Thralls may Overwatch but can take no other actions and don't leave wrecks. Whenever the Necromancer is destroyed, so are all Thralls it created.",
+  "tags": [
+   {
+    "id": "tg_quick_action"
+   }
+  ]
+ },
+ {
+  "id": "encombat_aura_of_decay_necromancer",
+  "name": "Aura of Decay",
+  "origin": {
+   "type": "Class",
+   "name": "Necromancer",
+   "base": true
+  },
+  "locked": false,
+  "type": "Trait",
+  "effect": "While within range 2 of the Necromancer, hostile characters are Shredded.",
+  "tags": []
+ },
+ {
+  "id": "encombat_serve_necromancer",
+  "name": "Serve.",
+  "origin": {
+   "type": "Class",
+   "name": "Necromancer",
+   "base": true
+  },
+  "locked": false,
+  "type": "Reaction",
+  "effect": "The allied character is hit instead, suffering all damage and effects.",
+  "tags": [
+   {
+    "id": "tg_reaction"
+   },
+   {
+    "id": "tg_round",
+    "val": 1
+   }
+  ],
+  "trigger": "The Necromancer is hit by a ranged or melee attack while within range 3 of an allied character (including Thrall Drones)."
+ },
+ {
+  "id": "encombat_armored_thralls_necromancer",
+  "name": "Armored Thralls",
+  "origin": {
+   "type": "Class",
+   "name": "Necromancer",
+   "base": false
+  },
+  "locked": false,
+  "type": "Trait",
+  "effect": "Thralls created by this Necromancer have 1 Armor.",
+  "tags": []
+ },
+ {
+  "id": "encombat_death_s_grasp_necromancer",
+  "name": "Death's Grasp",
+  "origin": {
+   "type": "Class",
+   "name": "Necromancer",
+   "base": false
+  },
+  "locked": false,
+  "type": "Trait",
+  "effect": "Whenever a Thrall hits an attack it also automatically Grapples the target.",
+  "tags": []
+ },
+ {
+  "id": "encombat_eternal_servant_necromancer",
+  "name": "Eternal Servant",
+  "origin": {
+   "type": "Class",
+   "name": "Necromancer",
+   "base": false
+  },
+  "locked": false,
+  "type": "Trait",
+  "effect": "Whenever a character is destroyed due to \"Serve.\" they do not leave a wreck but instead a number of Thralls equal to their size. Characters that don't leave a wreck don't create Thralls.",
+  "tags": []
+ },
+ {
+  "id": "encombat_command_the_horde_necromancer",
+  "name": "Command the Horde",
+  "origin": {
+   "type": "Class",
+   "name": "Necromancer",
+   "base": false
+  },
+  "locked": false,
+  "type": "System",
+  "effect": "Any Thralls in the Necromancer's sensor range immediately Boost.",
+  "tags": [
+   {
+    "id": "tg_quick_action"
+   }
+  ]
+ },
+ {
+  "id": "encombat_mass_resurrection_necromancer",
+  "name": "Mass Resurrection",
+  "origin": {
+   "type": "Class",
+   "name": "Necromancer",
+   "base": false
+  },
+  "locked": false,
+  "type": "System",
+  "effect": "The Necromancer may use \"Create Thralls\" as a Full Action, targeting up to three wrecks (instead of one).",
+  "tags": [
+   {
+    "id": "tg_full_action"
+   }
+  ]
+ },
+ {
+  "id": "encombat_the_bite_nosferatu",
+  "name": "The Bite",
+  "origin": {
+   "type": "Class",
+   "name": "Nosferatu",
+   "base": true
+  },
+  "locked": false,
+  "type": "Weapon",
+  "effect": "",
+  "tags": [
+   {
+    "id": "tg_ap"
+   }
+  ],
+  "weapon_type": "Main Melee",
+  "attack_bonus": [
+   1,
+   2,
+   3
+  ],
+  "damage": [
+   {
+    "type": "Kinetic",
+    "damage": [
+     2,
+     3,
+     4
+    ]
+   }
+  ],
+  "range": [
+   {
+    "type": "Threat",
+    "val": 1
+   }
+  ],
+  "on_hit": "Hostile character clears all Heat, this attack deals bonus damage equal to the Heat cleared. The Nosferatu gains Overshield and Heat in the same amount.",
+  "accuracy": [
+   1,
+   1,
+   1
+  ]
+ },
+ {
+  "id": "encombat_superheated_talons_nosferatu",
+  "name": "Superheated Talons",
+  "origin": {
+   "type": "Class",
+   "name": "Nosferatu",
+   "base": true
+  },
+  "locked": false,
+  "type": "Weapon",
+  "effect": "This weapon can only be used if the Nosferatu is Exposed.",
+  "tags": [
+   {
+    "id": "tg_ap"
+   }
+  ],
+  "weapon_type": "Main Melee",
+  "attack_bonus": [
+   2,
+   4,
+   6
+  ],
+  "damage": [
+   {
+    "type": "Energy",
+    "damage": [
+     10,
+     12,
+     14
+    ]
+   }
+  ],
+  "range": [
+   {
+    "type": "Threat",
+    "val": 1
+   }
+  ],
+  "on_hit": ""
+ },
+ {
+  "id": "encombat_feeding_frenzy_nosferatu",
+  "name": "Feeding Frenzy",
+  "origin": {
+   "type": "Class",
+   "name": "Nosferatu",
+   "base": true
+  },
+  "locked": false,
+  "type": "Trait",
+  "effect": "Whenever the Nosferatu becomes Impaired as a result of losing Stress, it may choose to become Exposed instead. While Exposed: The Nosferatu gains +1 Accuracy on all attacks, saves and checks. While it has Overshield it has Resistance to all damage. It ignores Engagement and Reactions whenever it moves.",
+  "tags": []
+ },
+ {
+  "id": "encombat_patient_predator_nosferatu",
+  "name": "Patient Predator",
+  "origin": {
+   "type": "Class",
+   "name": "Nosferatu",
+   "base": true
+  },
+  "locked": false,
+  "type": "Trait",
+  "effect": "While not Exposed the Nosferatu is Invisible.",
+  "tags": []
+ },
+ {
+  "id": "encombat_twitch_movement_nosferatu",
+  "name": "Twitch Movement",
+  "origin": {
+   "type": "Class",
+   "name": "Nosferatu",
+   "base": true
+  },
+  "locked": false,
+  "type": "Trait",
+  "effect": "Whenever the Nosferatu is missed by an attack it may immediately move 2 spaces. It ignores Engagement and Reactions as part of this movement.",
+  "tags": []
+ },
+ {
+  "id": "encombat_unshielded_reactor_nosferatu",
+  "name": "Unshielded Reactor",
+  "origin": {
+   "type": "Class",
+   "name": "Nosferatu",
+   "base": false
+  },
+  "locked": false,
+  "type": "Trait",
+  "effect": "Characters that start their turn adjacent to the Nosferatu or become adjacent to the Nosferatu for the first time on their turn take 2/3/4 Heat.",
+  "tags": []
+ },
+ {
+  "id": "encombat_steam_jets_nosferatu",
+  "name": "Steam Jets",
+  "origin": {
+   "type": "Class",
+   "name": "Nosferatu",
+   "base": false
+  },
+  "locked": false,
+  "type": "Trait",
+  "effect": "The Nosferatu can Hover while Exposed.",
+  "tags": []
+ },
+ {
+  "id": "encombat_the_curse_nosferatu",
+  "name": "The Curse",
+  "origin": {
+   "type": "Class",
+   "name": "Nosferatu",
+   "base": false
+  },
+  "locked": false,
+  "type": "System",
+  "effect": "Spend a charge after hitting a hostile character with The Bite. Until the end of the scene, the character is Jammed while not in the Danger Zone. They may clear this effect by performing an Engineering check as a Full Action.",
+  "tags": [
+   {
+    "id": "tg_limited",
+    "val": 1
+   }
+  ]
+ },
+ {
+  "id": "encombat_screech_nosferatu",
+  "name": "Screech",
+  "origin": {
+   "type": "Class",
+   "name": "Nosferatu",
+   "base": false
+  },
+  "locked": false,
+  "type": "System",
+  "effect": "The Nosferatu may let loose a horrible screech in a Cone 5 area. Characters in the area must make a System save or become Jammed until the end of their next turn. On a success they are Impaired instead.",
+  "tags": [
+   {
+    "id": "tg_full_action"
+   },
+   {
+    "id": "tg_recharge",
+    "val": 6
+   }
+  ]
+ },
+ {
+  "id": "encombat_heat_seeking_nosferatu",
+  "name": "Heat Seeking",
+  "origin": {
+   "type": "Class",
+   "name": "Nosferatu",
+   "base": false
+  },
+  "locked": false,
+  "type": "Reaction",
+  "effect": "The Nosferatu may immediately Boost towards them.",
+  "tags": [
+   {
+    "id": "tg_reaction"
+   },
+   {
+    "id": "tg_round",
+    "val": 1
+   }
+  ],
+  "trigger": "A hostile character enters the Danger Zone."
+ },
+ {
+  "id": "encombat_prism_rifle_phantasm",
+  "name": "Prism Rifle",
+  "origin": {
+   "type": "Class",
+   "name": "Phantasm",
+   "base": true
+  },
+  "locked": false,
+  "type": "Weapon",
+  "effect": "",
+  "tags": [],
+  "weapon_type": "Main Rifle",
+  "attack_bonus": [
+   2,
+   4,
+   6
+  ],
+  "damage": [
+   {
+    "type": "Energy",
+    "damage": [
+     5,
+     7,
+     9
+    ]
+   }
+  ],
+  "range": [
+   {
+    "type": "Line",
+    "val": 10
+   }
+  ],
+  "on_hit": "",
+  "accuracy": [
+   1,
+   1,
+   1
+  ]
+ },
+ {
+  "id": "encombat_generate_decoys_phantasm",
+  "name": "Generate Decoys",
+  "origin": {
+   "type": "Class",
+   "name": "Phantasm",
+   "base": true
+  },
+  "locked": false,
+  "type": "System",
+  "effect": "The Phantasm creates 4 Size 1 Holograms anywhere within Sensors and Line of Sight in free and valid spaces. Holograms are objects with 1 HP and the same Evasion and E-Defense as the Phantasm that created them. Holograms can be destroyed by attacking or Scanning them. Holograms grant Soft Cover. Characters may occupy the same space as holograms. All its Holograms are destroyed if the Phantasm is destroyed. While the Phantasm has any Holograms on the battlefield it cannot take this action again.",
+  "tags": [
+   {
+    "id": "tg_full_action"
+   }
+  ]
+ },
+ {
+  "id": "encombat_replenish_numbers_phantasm",
+  "name": "Replenish Numbers",
+  "origin": {
+   "type": "Class",
+   "name": "Phantasm",
+   "base": true
+  },
+  "locked": false,
+  "type": "Trait",
+  "effect": "The Phantasm creates a Hologram within Sensors and Line of Sight.",
+  "tags": [
+   {
+    "id": "tg_quick_action"
+   }
+  ]
+ },
+ {
+  "id": "encombat_holo_decoys_phantasm",
+  "name": "Holo Decoys",
+  "origin": {
+   "type": "Class",
+   "name": "Phantasm",
+   "base": true
+  },
+  "locked": false,
+  "type": "Trait",
+  "effect": "Before making an attack against the Phantasm, characters must first make a Systems save. If successful the attack occurs as normal. On a failure the Phantasm takes the place of one of its Holograms within its Sensors, if able, Teleporting. This counts as involuntary movement. If it does, the Hologram is destroyed, the attack misses and the Phantasm gains Immunity to all damage and effects of the attack.",
+  "tags": []
+ },
+ {
+  "id": "encombat_refract_beam_phantasm",
+  "name": "Refract Beam",
+  "origin": {
+   "type": "Class",
+   "name": "Phantasm",
+   "base": true
+  },
+  "locked": false,
+  "type": "System",
+  "effect": "Whenever the Prism Rifle reaches a Hologram, the Line stops there. You may then draw a new Line 10 from the Hologram's position in any direction, continuing the attack. Cover is determined from that spot. The new Line can reach other Holograms and extend itself that way. Characters cannot be hit by the attack more than once. No Hologram may be used to extend the attack more than once.",
+  "tags": []
+ },
+ {
+  "id": "encombat_holo_legion_phantasm",
+  "name": "Holo Legion",
+  "origin": {
+   "type": "Class",
+   "name": "Phantasm",
+   "base": false
+  },
+  "locked": false,
+  "type": "Trait",
+  "effect": "Generate Decoys creates 6 Holograms instead of 4.",
+  "tags": []
+ },
+ {
+  "id": "encombat_searing_beam_phantasm",
+  "name": "Searing Beam",
+  "origin": {
+   "type": "Class",
+   "name": "Phantasm",
+   "base": false
+  },
+  "locked": false,
+  "type": "Trait",
+  "effect": "The Prism Rifle deals Burn instead of Energy damage.",
+  "tags": []
+ },
+ {
+  "id": "encombat_distortion_fields_phantasm",
+  "name": "Distortion Fields",
+  "origin": {
+   "type": "Class",
+   "name": "Phantasm",
+   "base": false
+  },
+  "locked": false,
+  "type": "Trait",
+  "effect": "Hostile characters that enter the Space of a Hologram destroy it. The character must then perform a Systems save or become Jammed until the end of their next turn.",
+  "tags": []
+ },
+ {
+  "id": "encombat_falsify_target_phantasm",
+  "name": "Falsify Target",
+  "origin": {
+   "type": "Class",
+   "name": "Phantasm",
+   "base": false
+  },
+  "locked": false,
+  "type": "Reaction",
+  "effect": "Destroy the Hologram, the character gains Immunity to all damage and effects of the attack or action.",
+  "tags": [
+   {
+    "id": "tg_reaction"
+   },
+   {
+    "id": "tg_recharge",
+    "val": 6
+   },
+   {
+    "id": "tg_round",
+    "val": 1
+   }
+  ],
+  "trigger": "A character, allied or hostile, within range 5 of a Hologram is targeted by an attack or action."
+ },
+ {
+  "id": "encombat_reposition_phantasm",
+  "name": "Reposition",
+  "origin": {
+   "type": "Class",
+   "name": "Phantasm",
+   "base": false
+  },
+  "locked": false,
+  "type": "System",
+  "effect": "The Phantasm swaps places with a Hologram, teleporting. The Hologram takes the Phantasm's place and the Phantasm takes the Hologram's place or is placed as close as possible. This counts as involuntary movement.",
+  "tags": [
+   {
+    "id": "tg_protocol"
+   }
+  ]
+ }
+]

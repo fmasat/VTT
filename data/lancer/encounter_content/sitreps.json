@@ -1,0 +1,1007 @@
+{
+ "_meta": {
+  "source": {
+   "pdf": "EnCombat.pdf (Drive: Lancer Ruleset/Core Rules/EnCombat.pdf)",
+   "book": "Lancer: Enhanced Combat (EnCombat)"
+  },
+  "intro": "Cada Sitrep trae complejidad (baja, media o alta). El libro incluye 5 Sitreps del Core actualizados y 15 nuevos.",
+  "roll_table_d20": {
+   "1": "Beacon Recon",
+   "2": "Behemoth Brawl",
+   "3": "Breach And Clear",
+   "4": "Clash Of Titans",
+   "5": "Control",
+   "6": "Demolition",
+   "7": "Escort",
+   "8": "Extraction",
+   "9": "Gauntlet",
+   "10": "Holdout",
+   "11": "Infiltration",
+   "12": "King Of The Hill",
+   "13": "Nexus Defense",
+   "14": "Search And Rescue",
+   "15": "Siege",
+   "16": "Signal Chase",
+   "17": "Smash And Grab",
+   "18": "Stockpile",
+   "19": "Supply Run",
+   "20": "Train Heist"
+  },
+  "battlefield_size": {
+   "min": [
+    20,
+    20
+   ],
+   "max": [
+    40,
+    40
+   ],
+   "suggested": "20 de alto y 30-35 de ancho",
+   "text": "No hay reglas fijas; el sentido común sugiere no menos de 20x20 ni más de 40x40.",
+   "provenance": "oficial (EnCombat p. 5)"
+  },
+  "normal_encounter_equivalence": {
+   "community": {
+    "enemy_activations_per_pc": 1.5,
+    "stress_per_pc": 2,
+    "provenance": "comunitaria (definida por el usuario)"
+   },
+   "semi_official": {
+    "power_per_pc": {
+     "min": 1.5,
+     "max": 2
+    },
+    "provenance": "semioficial (LCP y recomendación oficial, según el usuario)"
+   },
+   "note": "El multiplicador de cada Sitrep se aplica sobre el \"encuentro normal\" de cada modo de balance"
+  },
+  "core_sitreps": {
+   "pages": "267-273",
+   "roll_table_d6": {
+    "1": "Control",
+    "2": "Escort",
+    "3": "Extraction",
+    "4": "Gauntlet",
+    "5": "Holdout",
+    "6": "Recon"
+   },
+   "resolution": "Control, Escort, Extraction, Gauntlet y Holdout se conservan en su versión de Enhanced Combat (actualizada); Recon se agregó desde el Core",
+   "source": "Lancer Core Rulebook pp. 267-273",
+   "key_terms": {
+    "ADZ": "Allied Deployment Zone: punto de inicio de los PJ y NPC aliados",
+    "CZ": "Control Zone: área que debe defenderse o controlarse",
+    "EDZ": "Enemy Deployment Zone: punto de inicio de los NPC hostiles",
+    "EZ": "Extraction Zone: lugar al que deben llegar los PJ para ciertos objetivos",
+    "IZ": "Ingress Zone: punto de inicio de los refuerzos hostiles",
+    "Objective": "objeto o persona que los jugadores deben alcanzar e interactuar",
+    "Reinforcements": "fuerzas NPC que no empiezan en el campo y pueden llegar luego por una IZ"
+   },
+   "map_note": "La mayoría de los Sitreps asumen un mapa más o menos rectangular de hasta unos 40 espacios en su lado más largo"
+  }
+ },
+ "sitreps": [
+  {
+   "id": "encombat_sitrep_01_beacon_recon",
+   "number": 1,
+   "name": "Beacon Recon",
+   "complexity": "medium",
+   "source": {
+    "pdf": "EnCombat.pdf (Drive: Lancer Ruleset/Core Rules/EnCombat.pdf)",
+    "book": "Lancer: Enhanced Combat (EnCombat)",
+    "printed_pages": "6",
+    "verification": "Texto verbatim del PDF (Drive); campos enemy_forces y reinforcements estructurados a mano desde el texto"
+   },
+   "summary": "Beacon Recon requires the PCs to ping 4 beacons in control zones and then defend the zone containing the last pinged Beacon.",
+   "victory_conditions": "● PC Victory: At the end of round 6 there are more Scoring PCs inside the active Control Zone than there are Scoring Hostiles. Hostiles with multiple Structure count as 1 character per Structure remaining. ● Enemy Victory: At the end of round 6 there are equal or fewer Scoring PCs inside the active Control Zone than there are Scoring Hostiles or there is no active Control Zone. Hostiles with multiple Structure count as 1 character per Structure remaining.",
+   "enemy_forces": {
+    "text": "The GM should use enemy forces of similar size to twice a normal combat encounter. Half of the enemy forces should be held in reserve as reinforcements.",
+    "size_multiplier_of_normal_encounter": {
+     "min": 2,
+     "max": 2
+    },
+    "deployed_fraction": 0.5,
+    "reserve_fraction": 0.5,
+    "optional_reserve_fraction_of_initial_force": null,
+    "special": null,
+    "notes": null,
+    "provenance": "oficial (EnCombat); multiplicador respecto de un \"encuentro normal\", cuyo tamaño este texto no define"
+   },
+   "deployment": "The GM deploys the Hostiles in the Enemy Deployment Zone. PCs then deploy in the Player Deployment Zone. The terrain should favor neither side.",
+   "reinforcements": {
+    "text": "At the end of each round, the GM should deploy 1-2 Hostiles. They arrive from their own deployment zone. The last wave of reinforcement should arrive at the end of round 4. This wave can be a little larger depending on the situation. (3 or 4 Hostiles) There should be no more reinforcements at the end of round 5.",
+    "per_round": {
+     "min": 1,
+     "max": 2
+    },
+    "first_round": null,
+    "last_round": 4,
+    "notes": "Última oleada al final de la ronda 4 (3 o 4 hostiles); ninguno al final de la ronda 5",
+    "provenance": "oficial (EnCombat), estructurado a mano"
+   },
+   "special_rules": {
+    "BEACONS": "Beacons are Size 1 Mission Critical Entities. Each Control Zone has a Beacon located in its center. The PCs must ping all four Beacons on the battlefield. The final Beacon turns the Control Zone it is located in into the active Control Zone. Scoring PCs gain access to the “Ping Beacon” Quick Action. Ping Beacon Quick Action, 1/Round Target a Beacon within half your Sensor range and Line of Sight. Ping it."
+   },
+   "related_npc_ids": [],
+   "edition": "enhanced_combat"
+  },
+  {
+   "id": "encombat_sitrep_02_behemoth_brawl",
+   "number": 2,
+   "name": "Behemoth Brawl",
+   "complexity": "medium",
+   "source": {
+    "pdf": "EnCombat.pdf (Drive: Lancer Ruleset/Core Rules/EnCombat.pdf)",
+    "book": "Lancer: Enhanced Combat (EnCombat)",
+    "printed_pages": "7",
+    "verification": "Texto verbatim del PDF (Drive); campos enemy_forces y reinforcements estructurados a mano desde el texto"
+   },
+   "summary": "Behemoth Brawl is a sitrep in which PCs have a limited time to defeat a Behemoth, a mech of massive proportions.",
+   "victory_conditions": "● PC Victory: At the end of round 8 the Behemoth is destroyed. ● Enemy Victory: At the end of round 8 the Behemoth is not destroyed or all PC mechs have been destroyed.",
+   "enemy_forces": {
+    "text": "The GM deploys a single Ultra Behemoth (page 52) with any configuration of Auxiliary Nodes.",
+    "size_multiplier_of_normal_encounter": null,
+    "deployed_fraction": null,
+    "reserve_fraction": null,
+    "optional_reserve_fraction_of_initial_force": null,
+    "special": "Un solo Ultra Behemoth (p. 52) con cualquier configuración de Auxiliary Nodes",
+    "notes": null,
+    "provenance": "oficial (EnCombat); multiplicador respecto de un \"encuentro normal\", cuyo tamaño este texto no define"
+   },
+   "deployment": "The GM deploys the hostile Behemoth in the Enemy Behemoth Zone. PCs then deploy in the Player Deployment Zone. The terrain should not favor either side. The Behemoth is too large to benefit from almost all cover and will demolish all terrain it contacts.",
+   "reinforcements": {
+    "text": "A Behemoth is designed to be a credible threat to an entire group of PCs. There are no reinforcements.",
+    "per_round": null,
+    "first_round": null,
+    "last_round": null,
+    "notes": "Sin refuerzos",
+    "provenance": "oficial (EnCombat), estructurado a mano"
+   },
+   "special_rules": {},
+   "related_npc_ids": [
+    "encombat_special_npcc_behemoth"
+   ],
+   "edition": "enhanced_combat"
+  },
+  {
+   "id": "encombat_sitrep_03_breach_and_clear",
+   "number": 3,
+   "name": "Breach And Clear",
+   "complexity": "low",
+   "source": {
+    "pdf": "EnCombat.pdf (Drive: Lancer Ruleset/Core Rules/EnCombat.pdf)",
+    "book": "Lancer: Enhanced Combat (EnCombat)",
+    "printed_pages": "8",
+    "verification": "Texto verbatim del PDF (Drive); campos enemy_forces y reinforcements estructurados a mano desde el texto"
+   },
+   "summary": "Breach and Clear is a simple sitrep which emulates hasty and frantic fighting past an enemy position. Players have to weigh eliminating the opposition against making a quick exit by moving past them.",
+   "victory_conditions": "● PC Victory: At the end of any round there are more Scoring PCs inside Quadrant 4 than there are Scoring Hostiles. Hostiles with multiple Structure count as 1 character per Structure remaining. ● Enemy Victory: At the end of round 8 there are equal or fewer Scoring PCs inside Quadrant 4 than there are Scoring Hostiles. Hostiles with multiple Structure count as 1 character per Structure remaining.",
+   "enemy_forces": {
+    "text": "The GM should use enemy forces of similar size up to twice a normal combat encounter. The enemy forces should be evenly divided into 4 parts, one assigned to each quadrant.",
+    "size_multiplier_of_normal_encounter": {
+     "min": 1,
+     "max": 2
+    },
+    "deployed_fraction": null,
+    "reserve_fraction": null,
+    "optional_reserve_fraction_of_initial_force": null,
+    "special": null,
+    "notes": "Rango 1x-2x confirmado por el usuario; \"similar hasta el doble de un encuentro normal\"; dividido en 4 partes iguales, una por cuadrante",
+    "provenance": "oficial (EnCombat); multiplicador respecto de un \"encuentro normal\", cuyo tamaño este texto no define"
+   },
+   "deployment": "PCs start in the Player Deployment Zone. Enemies start in the Enemy Deployment Zone. Whenever a new quadrant is revealed, the enemies assigned to that quadrant are deployed in its Enemy Deployment Zone. Terrain should heavily favor the enemy, representing that it is the PCs that are storming their fortified position.",
+   "reinforcements": {
+    "text": "This sitrep features no traditional reinforcements. Additional hostiles are deployed whenever the PCs reveal a new quadrant.",
+    "per_round": null,
+    "first_round": null,
+    "last_round": null,
+    "notes": "Sin refuerzos tradicionales: se despliegan hostiles al revelar un cuadrante nuevo",
+    "provenance": "oficial (EnCombat), estructurado a mano"
+   },
+   "special_rules": {
+    "QUADRANTS": "The Battlefield is divided into 4 equally large quadrants. The first quadrant contains a Player Deployment Zone and an Enemy Deployment Zone. All other quadrants contain only an Enemy Deployment Zone. At the start of the scene, only quadrant 1 is revealed to the PCs. All other quadrants are hidden from the players and inaccessible to them. At the end of any round, if all PCs are at least partially occupying the previous quadrant, a new quadrant is revealed and becomes accessible. All Hostiles are split up and evenly divided among all quadrants.",
+    "SINGULAR OBJECTIVE": "Due to the fragmented nature of its battlefield, Breach and Clear is incompatible with most Bonus Objectives."
+   },
+   "related_npc_ids": [],
+   "edition": "enhanced_combat"
+  },
+  {
+   "id": "encombat_sitrep_04_clash_of_titans",
+   "number": 4,
+   "name": "Clash Of Titans",
+   "complexity": "medium",
+   "source": {
+    "pdf": "EnCombat.pdf (Drive: Lancer Ruleset/Core Rules/EnCombat.pdf)",
+    "book": "Lancer: Enhanced Combat (EnCombat)",
+    "printed_pages": "9",
+    "verification": "Texto verbatim del PDF (Drive); campos enemy_forces y reinforcements estructurados a mano desde el texto"
+   },
+   "summary": "Clash of Titans requires the PCs to focus their fire intelligently to keep their own Titan alive while it is engaging the enemy Titan in an epic set-piece battle.",
+   "victory_conditions": "● PC Victory: The enemy Titan is destroyed. ● Enemy Victory: The PCs Titan is destroyed, or the enemy Titan is still alive by the end of round 8.",
+   "enemy_forces": {
+    "text": "The GM should use enemy forces of similar size to one-and-a-half combat encounters. Two-thirds of the forces are deployed while the last third is held in reserve.",
+    "size_multiplier_of_normal_encounter": {
+     "min": 1.5,
+     "max": 1.5
+    },
+    "deployed_fraction": 0.6666666666666666,
+    "reserve_fraction": 0.3333333333333333,
+    "optional_reserve_fraction_of_initial_force": null,
+    "special": null,
+    "notes": null,
+    "provenance": "oficial (EnCombat); multiplicador respecto de un \"encuentro normal\", cuyo tamaño este texto no define"
+   },
+   "deployment": "Deploy the two Titans opposite of each other. Deploy the initial Hostiles in the Enemy Deployment Zone. The PCs then deploy in the Player Deployment Zone.",
+   "reinforcements": {
+    "text": "At the end of each round the GM should add 1-2 NPCs. They may arrive from either Ingress Zone.",
+    "per_round": {
+     "min": 1,
+     "max": 2
+    },
+    "first_round": null,
+    "last_round": null,
+    "notes": "Desde cualquiera de las Ingress Zones",
+    "provenance": "oficial (EnCombat), estructurado a mano"
+   },
+   "special_rules": {
+    "THE TITANS": "Each Titan is a Size 5 (Blast 2, Height 5) Mission Critical Entity. The PC’s Titan has 4 Structure while the enemy Titan has 4/5/6 Structure, depending on Tier. At the end of each round, the enemy Titan will advance 5 spaces directly towards the PC’s Titan and attack it, causing it to lose 1 Structure. Then the PC’s Titan will advance 5 spaces directly towards the enemy Titan. Once locked in the center of the battlefield neither Titan will move. Characters occupying the area when a Titan ends its move are pushed out of the way. All terrain that a Titan overlaps is destroyed. Hostiles are jamming the PC’s Titan. Assign each Hostile an Attack or Defend token, the PC’s are aware of which token is assigned to which Hostile. Once destroyed, that token is assigned to the PC’s Titan. The Titan may spend a Defend token to negate the loss of 1 Structure. After moving, the PC’s Titan may spend a single Attack token to cause the enemy Titan to suffer 1 Structure damage. Beginning with round 7, the PC’s Titan may spend any amount of Attack tokens to deal that much Structure damage to the enemy Titan. Titans do not roll for Structure damage and are destroyed when they reach 0 Structure."
+   },
+   "related_npc_ids": [],
+   "edition": "enhanced_combat"
+  },
+  {
+   "id": "encombat_sitrep_05_control",
+   "number": 5,
+   "name": "Control",
+   "complexity": "low",
+   "source": {
+    "pdf": "EnCombat.pdf (Drive: Lancer Ruleset/Core Rules/EnCombat.pdf)",
+    "book": "Lancer: Enhanced Combat (EnCombat)",
+    "printed_pages": "10",
+    "verification": "Texto verbatim del PDF (Drive); campos enemy_forces y reinforcements estructurados a mano desde el texto"
+   },
+   "summary": "Control is a classic sitrep in which both sides vie for possession of 4 key positions on the battlefield.",
+   "victory_conditions": "● PC Victory: At the end of round 6 the PCs have a higher Victory Point total than the enemy. ● Enemy Victory: At the end of round 6 the PCs have an equal or lower Victory Point total than the Enemy.",
+   "enemy_forces": {
+    "text": "The GM should use enemy forces of similar size to a normal combat encounter. The GM may want to keep a small contingent of hostiles as additional reinforcements (about a third of the size of the initial force).",
+    "size_multiplier_of_normal_encounter": {
+     "min": 1,
+     "max": 1
+    },
+    "deployed_fraction": null,
+    "reserve_fraction": null,
+    "optional_reserve_fraction_of_initial_force": 0.3333333333333333,
+    "special": null,
+    "notes": null,
+    "provenance": "oficial (EnCombat); multiplicador respecto de un \"encuentro normal\", cuyo tamaño este texto no define"
+   },
+   "deployment": "The GM deploys the hostile characters in the Enemy Deployment Zone. Players then deploy in the Player Deployment. The Terrain should favor neither side in particular. If you want this sitrep to represent one side attacking the other, the defending side should have a slight advantage.",
+   "reinforcements": {
+    "text": "At the end of each round, starting with round 2 or 3 the GM may put in 1-2 NPCs. They arrive from their own deployment zone. There should be no more reinforcements at the end of round 5.",
+    "per_round": {
+     "min": 1,
+     "max": 2
+    },
+    "first_round": "2 o 3",
+    "last_round": 4,
+    "notes": null,
+    "provenance": "oficial (EnCombat), estructurado a mano"
+   },
+   "special_rules": {
+    "CONTROL ZONES & SCORING": "The GM places 4 Control Zones evenly spread out on the battlefield. At the end of each round, both sides (PCs and Hostiles) can score points. If only one side has Scoring Characters inside a Control Zone they ‘control’ that Zone and score a Victory Point. If Scoring Characters of both sides are inside a Control Zone, that zone is contested and neither side receives a Victory Point. If one side Controls all 4 Control Zones, that side receives 5 Victory Points instead of 4."
+   },
+   "related_npc_ids": [],
+   "edition": "enhanced_combat",
+   "core_equivalent": {
+    "name": "Control",
+    "core_page": 268,
+    "note": "EnCombat actualiza este Sitrep del Core; se usa la versión de Enhanced Combat"
+   }
+  },
+  {
+   "id": "encombat_sitrep_06_demolition",
+   "number": 6,
+   "name": "Demolition",
+   "complexity": "low",
+   "source": {
+    "pdf": "EnCombat.pdf (Drive: Lancer Ruleset/Core Rules/EnCombat.pdf)",
+    "book": "Lancer: Enhanced Combat (EnCombat)",
+    "printed_pages": "11",
+    "verification": "Texto verbatim del PDF (Drive); campos enemy_forces y reinforcements estructurados a mano desde el texto"
+   },
+   "summary": "Demolition is a sitrep in which the PCs must annihilate enemy infrastructure to win.",
+   "victory_conditions": "● PC Victory: The scene ends with a PC victory at the end of any round in which all Demolition Objectives are destroyed. ● Enemy Victory: At least one Demolition Target is not destroyed by the end of round 8.",
+   "enemy_forces": {
+    "text": "The GM should use enemy forces similar to one and a half times that of a normal combat encounter. Two-thirds of the forces are deployed while the last third is held in reserve.",
+    "size_multiplier_of_normal_encounter": {
+     "min": 1.5,
+     "max": 1.5
+    },
+    "deployed_fraction": 0.6666666666666666,
+    "reserve_fraction": 0.3333333333333333,
+    "optional_reserve_fraction_of_initial_force": null,
+    "special": null,
+    "notes": null,
+    "provenance": "oficial (EnCombat); multiplicador respecto de un \"encuentro normal\", cuyo tamaño este texto no define"
+   },
+   "deployment": "The GM deploys the hostile characters in the Enemy Deployment Zone. Players then deploy in the Player Deployment Zone. The 5 Size 3 Demolition Targets are spread out anywhere in the right half of the battlefield. Terrain should favor the enemy forces somewhat, seeing that they are defending their Demolition Targets.",
+   "reinforcements": {
+    "text": "One-third of the Enemy Forces should be held in reserve; they may enter the battlefield from one of the Ingress Zones at the end of any round. Instead of deploying all of them in a single wave, the GM should spread them out over multiple rounds starting in rounds 2 or 3.",
+    "per_round": null,
+    "first_round": "2 o 3",
+    "last_round": null,
+    "notes": "Un tercio en reserva, repartido en varias rondas desde las Ingress Zones",
+    "provenance": "oficial (EnCombat), estructurado a mano"
+   },
+   "special_rules": {
+    "DEMOLITION TARGETS": "Demolition targets are unique NPCs used exclusively for this sitrep. They are described on page 51."
+   },
+   "related_npc_ids": [
+    "encombat_special_npcc_demolition_target"
+   ],
+   "edition": "enhanced_combat"
+  },
+  {
+   "id": "encombat_sitrep_07_escort",
+   "number": 7,
+   "name": "Escort",
+   "complexity": "low",
+   "source": {
+    "pdf": "EnCombat.pdf (Drive: Lancer Ruleset/Core Rules/EnCombat.pdf)",
+    "book": "Lancer: Enhanced Combat (EnCombat)",
+    "printed_pages": "12",
+    "verification": "Texto verbatim del PDF (Drive); campos enemy_forces y reinforcements estructurados a mano desde el texto"
+   },
+   "summary": "Escort requires the PCs to move across the battlefield while moving a mission-critical Payload with them.",
+   "victory_conditions": "● PC Victory: The scene ends with a PC victory the moment the Payload is placed in the extraction zone. ● Enemy Victory: The Payload is not extracted by the end of round 8.",
+   "enemy_forces": {
+    "text": "The GM should use enemy forces similar to twice the size of a normal combat encounter. Half of this force should be kept in reserve as Reinforcements.",
+    "size_multiplier_of_normal_encounter": {
+     "min": 2,
+     "max": 2
+    },
+    "deployed_fraction": null,
+    "reserve_fraction": 0.5,
+    "optional_reserve_fraction_of_initial_force": null,
+    "special": null,
+    "notes": null,
+    "provenance": "oficial (EnCombat); multiplicador respecto de un \"encuentro normal\", cuyo tamaño este texto no define"
+   },
+   "deployment": "The GM deploys the Hostiles in the Enemy Deployment Zone. PCs then deploy in the Player Deployment Zone. The Terrain should favor neither side.",
+   "reinforcements": {
+    "text": "At the end of each round the GM should put in 1-2 NPCs. They arrive from any of the Ingress Zones.",
+    "per_round": {
+     "min": 1,
+     "max": 2
+    },
+    "first_round": null,
+    "last_round": null,
+    "notes": "Desde cualquier Ingress Zone",
+    "provenance": "oficial (EnCombat), estructurado a mano"
+   },
+   "special_rules": {
+    "THE PAYLOAD": "The Payload starts in the PC’s deployment zone. Once the Payload occupies a space inside the Extraction Zone at the other end of the battlefield, the scene immediately ends with a PC Victory.",
+    "BATTLEFIELD SIZE": "When determining the length of the battlefield for an Escort sitrep, take the speed as well as the mobility options of your players into consideration. A standard escort sitrep is around 30 to 35 spaces across."
+   },
+   "related_npc_ids": [],
+   "edition": "enhanced_combat",
+   "core_equivalent": {
+    "name": "Escort",
+    "core_page": 269,
+    "note": "EnCombat actualiza este Sitrep del Core; se usa la versión de Enhanced Combat"
+   }
+  },
+  {
+   "id": "encombat_sitrep_08_extraction",
+   "number": 8,
+   "name": "Extraction",
+   "complexity": "medium",
+   "source": {
+    "pdf": "EnCombat.pdf (Drive: Lancer Ruleset/Core Rules/EnCombat.pdf)",
+    "book": "Lancer: Enhanced Combat (EnCombat)",
+    "printed_pages": "13",
+    "verification": "Texto verbatim del PDF (Drive); campos enemy_forces y reinforcements estructurados a mano desde el texto"
+   },
+   "summary": "Extraction rewards fast-moving teams capable of punching their way through the opposition to extract a Payload safely.",
+   "victory_conditions": "● PC Victory: The scene ends with a PC victory the moment the Payload is placed in the extraction zone. ● Enemy Victory: The Payload is not extracted before the end of round 8.",
+   "enemy_forces": {
+    "text": "The GM should use enemy forces similar to twice the size of a normal combat encounter. Half of this force should be kept in reserve as Reinforcements.",
+    "size_multiplier_of_normal_encounter": {
+     "min": 2,
+     "max": 2
+    },
+    "deployed_fraction": null,
+    "reserve_fraction": 0.5,
+    "optional_reserve_fraction_of_initial_force": null,
+    "special": null,
+    "notes": null,
+    "provenance": "oficial (EnCombat); multiplicador respecto de un \"encuentro normal\", cuyo tamaño este texto no define"
+   },
+   "deployment": "The GM deploys no hostile characters initially. If they wish, they may put a small number of hostiles (2-3) anywhere in the enemy deployment Zone. PCs then deploy in the Player Deployment Zone.",
+   "reinforcements": {
+    "text": "At the end of each Round the GM should put in 1-2 NPCs. They arrive from any of the Ingress Zones. If no initial Hostiles were deployed, the first wave should be larger (consisting of about 4 hostiles).",
+    "per_round": {
+     "min": 1,
+     "max": 2
+    },
+    "first_round": null,
+    "last_round": null,
+    "notes": "Si no hubo hostiles iniciales, la primera oleada es mayor (~4)",
+    "provenance": "oficial (EnCombat), estructurado a mano"
+   },
+   "special_rules": {
+    "THE PAYLOAD": "The Payload starts in the Objective Zone. Once the Payload occupies any space inside the Player Deployment Zone the scene immediately ends with a Player Victory.",
+    "BATTLEFIELD SIZE": "When determining the length of the battlefield for an Escort sitrep, take the speed as well as the mobility options of your players into consideration. A standard escort sitrep is around 30 to 35 spaces across."
+   },
+   "related_npc_ids": [],
+   "edition": "enhanced_combat",
+   "core_equivalent": {
+    "name": "Extraction",
+    "core_page": 270,
+    "note": "EnCombat actualiza este Sitrep del Core; se usa la versión de Enhanced Combat"
+   }
+  },
+  {
+   "id": "encombat_sitrep_09_gauntlet",
+   "number": 9,
+   "name": "Gauntlet",
+   "complexity": "low",
+   "source": {
+    "pdf": "EnCombat.pdf (Drive: Lancer Ruleset/Core Rules/EnCombat.pdf)",
+    "book": "Lancer: Enhanced Combat (EnCombat)",
+    "printed_pages": "14",
+    "verification": "Texto verbatim del PDF (Drive); campos enemy_forces y reinforcements estructurados a mano desde el texto"
+   },
+   "summary": "Gauntlet is a straightforward sitrep in which the PCs assault and occupy an enemy position.",
+   "victory_conditions": "● PC Victory: At the end of round 6 there are more Scoring PCs inside the Control Zone than there are Scoring Hostiles. Hostiles with multiple Structure count as 1 character per Structure remaining. ● Enemy Victory: At the end of round 6 there are equal or fewer Scoring PCs inside the Control Zone than there are Scoring Hostiles. Hostiles with multiple Structure count as 1 character per Structure remaining.",
+   "enemy_forces": {
+    "text": "The GM should use enemy forces one-and-a-half times the size of a normal combat encounter. One-third is deployed initially with two-thirds being held as Reserves.",
+    "size_multiplier_of_normal_encounter": {
+     "min": 1.5,
+     "max": 1.5
+    },
+    "deployed_fraction": 0.3333333333333333,
+    "reserve_fraction": 0.6666666666666666,
+    "optional_reserve_fraction_of_initial_force": null,
+    "special": null,
+    "notes": "1,5x confirmado por el usuario (EnCombat); la descripción de la comunidad lo trataba como doble",
+    "provenance": "oficial (EnCombat); multiplicador respecto de un \"encuentro normal\", cuyo tamaño este texto no define"
+   },
+   "deployment": "The GM deploys a third of the enemy forces in the Enemy Deployment Zone. Players then deploy in the Player Deployment Zone. The Terrain should favor the enemy forces, they are dug in and the players will need to storm their position.",
+   "reinforcements": {
+    "text": "At the end of each round the GM should put in 1-3 NPCs. There should be no more reinforcements at the end of round 5.",
+    "per_round": {
+     "min": 1,
+     "max": 3
+    },
+    "first_round": null,
+    "last_round": 4,
+    "notes": null,
+    "provenance": "oficial (EnCombat), estructurado a mano"
+   },
+   "special_rules": {},
+   "related_npc_ids": [],
+   "edition": "enhanced_combat",
+   "core_equivalent": {
+    "name": "Gauntlet",
+    "core_page": 271,
+    "note": "EnCombat actualiza este Sitrep del Core; se usa la versión de Enhanced Combat"
+   }
+  },
+  {
+   "id": "encombat_sitrep_10_holdout",
+   "number": 10,
+   "name": "Holdout",
+   "complexity": "low",
+   "source": {
+    "pdf": "EnCombat.pdf (Drive: Lancer Ruleset/Core Rules/EnCombat.pdf)",
+    "book": "Lancer: Enhanced Combat (EnCombat)",
+    "printed_pages": "15",
+    "verification": "Texto verbatim del PDF (Drive); campos enemy_forces y reinforcements estructurados a mano desde el texto"
+   },
+   "summary": "Holdout is a straightforward sitrep in which the PCs must defend a position from a surrounding force that assaults them.",
+   "victory_conditions": "● PC Victory: At the end of round 6 the enemy scores less than 4 Victory Points. ● Enemy Victory: At the end of round 6 the enemy scores 4 or more Victory Points.",
+   "enemy_forces": {
+    "text": "The GM should use enemy forces of similar size to twice a normal combat encounter. Half of the Hostiles should be held in reserve as reinforcements.",
+    "size_multiplier_of_normal_encounter": {
+     "min": 2,
+     "max": 2
+    },
+    "deployed_fraction": null,
+    "reserve_fraction": 0.5,
+    "optional_reserve_fraction_of_initial_force": null,
+    "special": null,
+    "notes": null,
+    "provenance": "oficial (EnCombat); multiplicador respecto de un \"encuentro normal\", cuyo tamaño este texto no define"
+   },
+   "deployment": "The GM deploys the hostile characters in the Enemy Deployment Zone. PCs then deploy in the Player Deployment Zone / Control Zone. The Terrain should heavily favor the players, they are defending a fortified position which should include a lot of HardCover.",
+   "reinforcements": {
+    "text": "At the end of each round the GM should put in 1-2 Hostiles. They arrive from their own deployment zone. The last wave of Reinforcement should arrive at the end of round 4. This wave can be a little larger depending on the situation. (3 or 4 Hostiles) There should be no more reinforcements at the end of round 5.",
+    "per_round": {
+     "min": 1,
+     "max": 2
+    },
+    "first_round": null,
+    "last_round": 4,
+    "notes": "Última oleada al final de la ronda 4 (3 o 4 hostiles)",
+    "provenance": "oficial (EnCombat), estructurado a mano"
+   },
+   "special_rules": {
+    "VICTORY POINTS": "At the end of round 6 the enemy scores 1 Victory Point for each hostile Scoring character at least partially inside the Control Zone. Hostile Scoring characters with multiple Structure score 1 Victory Point for each Structure they have remaining."
+   },
+   "related_npc_ids": [],
+   "edition": "enhanced_combat",
+   "core_equivalent": {
+    "name": "Holdout",
+    "core_page": 272,
+    "note": "EnCombat actualiza este Sitrep del Core; se usa la versión de Enhanced Combat"
+   }
+  },
+  {
+   "id": "encombat_sitrep_11_infiltration",
+   "number": 11,
+   "name": "Infiltration",
+   "complexity": "high",
+   "source": {
+    "pdf": "EnCombat.pdf (Drive: Lancer Ruleset/Core Rules/EnCombat.pdf)",
+    "book": "Lancer: Enhanced Combat (EnCombat)",
+    "printed_pages": "16",
+    "verification": "Texto verbatim del PDF (Drive); campos enemy_forces y reinforcements estructurados a mano desde el texto"
+   },
+   "summary": "Infiltration is a complex but rewarding sitrep in which PCs must avoid being spotted while moving up the field.",
+   "victory_conditions": "● PC Victory: At the end of round 6 all PCs are inside the enemy deployment Zone and the hostiles have scored fewer Victory Points than the number of PCs. ● Enemy Victory: At the end of round 6 hostiles have scored Victory Points equal to the number of PCs and/or not all PCs occupy the enemy deployment zone.",
+   "enemy_forces": {
+    "text": "The GM should use enemy forces of similar size to a normal combat encounter. Some hostiles should be held as reinforcements.",
+    "size_multiplier_of_normal_encounter": {
+     "min": 1,
+     "max": 1
+    },
+    "deployed_fraction": null,
+    "reserve_fraction": null,
+    "optional_reserve_fraction_of_initial_force": null,
+    "special": null,
+    "notes": "Algunos hostiles como refuerzos, sin fracción indicada",
+    "provenance": "oficial (EnCombat); multiplicador respecto de un \"encuentro normal\", cuyo tamaño este texto no define"
+   },
+   "deployment": "Hostile characters are deployed in the Enemy Deployment Zone, comprising the whole back third of the battlefield. Players deploy in the Player Deployment Zones. Terrain should be balanced, not favoring either party. Alternatively, Terrain could favor the hostiles, representing their base of operations that needs to be infiltrated. In either case, there should be plenty of Soft and Hard Cover for the PCs to sneak around in.",
+   "reinforcements": {
+    "text": "Any Reinforcements the GM may add enter from the enemy ingress zone.",
+    "per_round": null,
+    "first_round": null,
+    "last_round": null,
+    "notes": "Opcionales; entran por la Enemy Ingress Zone",
+    "provenance": "oficial (EnCombat), estructurado a mano"
+   },
+   "special_rules": {
+    "SPOTTING INFILTRATORS": "Hostile Scoring characters receive the following actions: Spot Hostile Quick Tech, 1/Round This action may only be taken if this character has not yet moved this turn. This character becomes Immobilized until the end of its next turn. (Safely landing if they are flying.) Target a hostile Scoring character within Sensors and Line of Sight. A target may not be chosen if one or more of the following conditions apply to it: ● They have not yet taken a turn during this scene. ● They benefit from cover that is sufficient for them to Hide in from this character’s position. ● They are Invisible or Hidden. ● A Spot Hostile action is already ongoing against them. ● They have already been successfully spotted in this scene. At the end of this character's next turn, the hostiles gain 1 Victory Point. Investigate Body Full Action, Adjacent While adjacent, this character may target the wreck of an allied character destroyed by a hostile source or a PC's wreck. At the end of this character's next turn, the hostiles gain 1 Victory Point. This character is Immobilized until then. Each wreck can only successfully be investigated once."
+   },
+   "related_npc_ids": [],
+   "edition": "enhanced_combat"
+  },
+  {
+   "id": "encombat_sitrep_12_king_of_the_hill",
+   "number": 12,
+   "name": "King Of The Hill",
+   "complexity": "low",
+   "source": {
+    "pdf": "EnCombat.pdf (Drive: Lancer Ruleset/Core Rules/EnCombat.pdf)",
+    "book": "Lancer: Enhanced Combat (EnCombat)",
+    "printed_pages": "17",
+    "verification": "Texto verbatim del PDF (Drive); campos enemy_forces y reinforcements estructurados a mano desde el texto"
+   },
+   "summary": "King of the Hill is an easy-to-understand sitrep where both sides clash over a tactical position in the center of the battlefield.",
+   "victory_conditions": "● PC Victory: At the end of round 6 there are more Scoring PCs inside the Control Zone than there are Scoring Hostiles. Hostiles with multiple Structure count as 1 character per Structure remaining. ● Enemy Victory: At the end of round 6 there are equal or fewer Scoring PCs inside the Control Zone than there are Scoring Hostiles. Hostiles with multiple Structure count as 1 character per Structure remaining.",
+   "enemy_forces": {
+    "text": "The GM should use enemy forces of similar size to a normal combat encounter. The GM may want to keep a small contingent of hostiles as additional reinforcements (about a third in size of the initial force).",
+    "size_multiplier_of_normal_encounter": {
+     "min": 1,
+     "max": 1
+    },
+    "deployed_fraction": null,
+    "reserve_fraction": null,
+    "optional_reserve_fraction_of_initial_force": 0.3333333333333333,
+    "special": null,
+    "notes": null,
+    "provenance": "oficial (EnCombat); multiplicador respecto de un \"encuentro normal\", cuyo tamaño este texto no define"
+   },
+   "deployment": "The GM deploys the enemy forces in the Enemy Deployment Zone. Players then deploy in the Player Deployment Zone. The Terrain should favor the enemy forces as they are dug in and the players will need to storm their position.",
+   "reinforcements": {
+    "text": "If the GM chooses to hold some Hostiles as reinforcements, they may have them enter the battlefield at the end of any round from the Enemy Deployment Zone. No reinforcements should arrive at the end of round 5.",
+    "per_round": null,
+    "first_round": null,
+    "last_round": 4,
+    "notes": "Opcionales; ninguno al final de la ronda 5",
+    "provenance": "oficial (EnCombat), estructurado a mano"
+   },
+   "special_rules": {},
+   "related_npc_ids": [],
+   "edition": "enhanced_combat"
+  },
+  {
+   "id": "encombat_sitrep_13_nexus_defense",
+   "number": 13,
+   "name": "Nexus Defense",
+   "complexity": "high",
+   "source": {
+    "pdf": "EnCombat.pdf (Drive: Lancer Ruleset/Core Rules/EnCombat.pdf)",
+    "book": "Lancer: Enhanced Combat (EnCombat)",
+    "printed_pages": "18-19",
+    "verification": "Texto verbatim del PDF (Drive); campos enemy_forces y reinforcements estructurados a mano desde el texto"
+   },
+   "summary": "Nexus Defense has the PCs establish an outpost and then defend it from hostiles trying to raze their Nexus, a central structure of import.",
+   "victory_conditions": "● PC Victory: The Nexus has not been destroyed by the end of round 6. ● Enemy Victory: The Nexus has been destroyed before the end of round 6.",
+   "enemy_forces": {
+    "text": "The GM should use enemy forces of similar size to twice a normal combat encounter. They should keep half of them as reinforcements.",
+    "size_multiplier_of_normal_encounter": {
+     "min": 2,
+     "max": 2
+    },
+    "deployed_fraction": null,
+    "reserve_fraction": 0.5,
+    "optional_reserve_fraction_of_initial_force": null,
+    "special": null,
+    "notes": null,
+    "provenance": "oficial (EnCombat); multiplicador respecto de un \"encuentro normal\", cuyo tamaño este texto no define"
+   },
+   "deployment": "The GM deploys the hostile characters in the Enemy Deployment Zone. Players then deploy in the Player Deployment Zone. The Terrain outside the PC’s deployment zone should not favor either side. The Terrain inside the PC’s deployment zone is set up by the PCs according to “Establishing an Outpost”, there should be no other terrain in the PC’s deployment zone.",
+   "reinforcements": {
+    "text": "At the end of each Round the GM should put in 1-2 NPCs. There should be no more reinforcements at the end of round 5.",
+    "per_round": {
+     "min": 1,
+     "max": 2
+    },
+    "first_round": null,
+    "last_round": 4,
+    "notes": null,
+    "provenance": "oficial (EnCombat), estructurado a mano"
+   },
+   "special_rules": {
+    "THE NEXUS": "The Nexus is a Size 4 Mission Critical Entity in the center of the PC’s deployment zone. It is an Obstruction that blocks Line of Sight and can be scaled like normal terrain. Hostile Scoring characters gain the following system: Demolition Charge Full Action, Adjacent, Limited 1 Expend a charge while adjacent to the enemy Nexus to damage it. Once the Nexus has been damaged four times it is destroyed. While this System has Limited Charges remaining this character is unable to Hide.",
+    "ESTABLISHING AN OUTPOST": "Before the scene starts the PCs may spend up to 5 supplies to establish their outpost. They may spend 1 supply to place one of the following installations anywhere in their deployment zone. Installations may not be placed adjacent to the Nexus or another Installation. The PCs may only place the same installation up to its “Limit” value.",
+    "INSTALLATIONS": "Walls Limit: 4 Place 2 Line 3 Height 1 Walls. They may be adjacent to each other. Coolant Vent Limit: 2 Place a Blast 1 height 3 area of Soft Cover. Characters ending their turn inside the area clear 2 Heat. Command Center Limit: 1 Place a Blast 1 Height 3 obstruction. 1/Round the Command Center may cause a PC to re-roll an attack, save, or check. Grav-Shield Generator Limit: 2 Place a 2x2 Height 2 obstruction. It creates a Burst 2 shield. PCs in the area benefit from Soft Cover. Hostile characters treat the area as Difficult Terrain. Fortress Limit: 2 Place a Blast 1 Height 3 obstruction. PCs that end their turn adjacent to it receive 4 Overshield. Sentry Turret Limit: 2 Place a Blast 1 Height 1 obstruction. Place an indestructible GMS Turret Drone in its center. It may perform its own reaction once each round.",
+    "SITREPS": "Sitreps requiring the PCs to collect multiple Payloads such as “Supply Run”, “Search and Rescue” or “Smash and Grab” can be played before this one. Consider giving the PCs in this sitrep 1 supply for each Payload they secured in the previous sitrep instead of 5."
+   },
+   "related_npc_ids": [],
+   "edition": "enhanced_combat"
+  },
+  {
+   "id": "encombat_sitrep_14_search_and_rescue",
+   "number": 14,
+   "name": "Search And Rescue",
+   "complexity": "medium",
+   "source": {
+    "pdf": "EnCombat.pdf (Drive: Lancer Ruleset/Core Rules/EnCombat.pdf)",
+    "book": "Lancer: Enhanced Combat (EnCombat)",
+    "printed_pages": "20",
+    "verification": "Texto verbatim del PDF (Drive); campos enemy_forces y reinforcements estructurados a mano desde el texto"
+   },
+   "summary": "Search and Rescue is a fun sitrep that can be more or less hectic depending on the randomly determined Objective and Extraction Zones. Despite that, the sitrep should always be completable and will have PCs on the edge of their seats whenever a new Payload is deployed.",
+   "victory_conditions": "● PC Victory: The PCs accumulate 4 or more Victory Points by the end of round 6. ● Enemy Victory: The PCs have not accumulated 4 Victory Points by the end of round 6.",
+   "enemy_forces": {
+    "text": "The GM should use enemy forces of similar size to a normal combat encounter. The GM may want to keep a small contingent of hostiles as additional reinforcements (about a third in size of the initial force).",
+    "size_multiplier_of_normal_encounter": {
+     "min": 1,
+     "max": 1
+    },
+    "deployed_fraction": null,
+    "reserve_fraction": null,
+    "optional_reserve_fraction_of_initial_force": 0.3333333333333333,
+    "special": null,
+    "notes": null,
+    "provenance": "oficial (EnCombat); multiplicador respecto de un \"encuentro normal\", cuyo tamaño este texto no define"
+   },
+   "deployment": "The GM deploys the hostile characters in the Enemy Deployment Zone. Players then deploy in the Player Deployment Zone. The Terrain should favor neither side in particular. Due to the sheer amount of zones, don’t be afraid to have some zones occupied by or on top of Obstructions.",
+   "reinforcements": {
+    "text": "At the end of each round, starting with round 2 or 3 the GM may put in 1-2 NPCs. They arrive from their deployment zone. There should be no more reinforcements at the end of round 5.",
+    "per_round": {
+     "min": 1,
+     "max": 2
+    },
+    "first_round": "2 o 3",
+    "last_round": 4,
+    "notes": null,
+    "provenance": "oficial (EnCombat), estructurado a mano"
+   },
+   "special_rules": {
+    "SEARCH AND RESCUE": "The GM places 6 Objective Zones and 6 Extraction Zones on the battlefield. They should be evenly interspersed with each other. At the start of each round, the GM randomly determines an Objective and Extraction Zone. A Payload is placed in the center of the determined Objective Zone and the zone is removed from the battlefield. The Payload has to be extracted from the corresponding Extraction Zone. This Extraction Zone can no longer be randomly determined for the rest of the scene. Whenever a Payload is placed inside its corresponding Extraction Zone the PCs gain 1 Victory Point and the Zone and the Payload are removed from the battlefield."
+   },
+   "related_npc_ids": [],
+   "edition": "enhanced_combat"
+  },
+  {
+   "id": "encombat_sitrep_15_siege",
+   "number": 15,
+   "name": "Siege",
+   "complexity": "medium",
+   "source": {
+    "pdf": "EnCombat.pdf (Drive: Lancer Ruleset/Core Rules/EnCombat.pdf)",
+    "book": "Lancer: Enhanced Combat (EnCombat)",
+    "printed_pages": "21",
+    "verification": "Texto verbatim del PDF (Drive); campos enemy_forces y reinforcements estructurados a mano desde el texto"
+   },
+   "summary": "In Siege, the PCs must storm a fortified area and capture key positions to drive back the enemy.",
+   "victory_conditions": "● PC Victory: The scene ends if the PCs have 3 zones under control by the end of round 6, or at the end of any round in which they control all zones. ● Enemy Victory: At least 2 Control Zones are still under Enemy control at the end of round 6.",
+   "enemy_forces": {
+    "text": "The GM should use enemy forces similar to one and a half times that of a normal combat encounter. Two-thirds of the forces are deployed with the remaining held in reserve.",
+    "size_multiplier_of_normal_encounter": {
+     "min": 1.5,
+     "max": 1.5
+    },
+    "deployed_fraction": 0.6666666666666666,
+    "reserve_fraction": 0.3333333333333333,
+    "optional_reserve_fraction_of_initial_force": null,
+    "special": null,
+    "notes": null,
+    "provenance": "oficial (EnCombat); multiplicador respecto de un \"encuentro normal\", cuyo tamaño este texto no define"
+   },
+   "deployment": "The GM deploys the hostiles in the Enemy Deployment Zone. PCs then deploy in the Player Deployment Zone. The hostiles should have a strong defensive advantage with a lot of Hard Cover. This is their stronghold, and the battlefield should be set up to represent that.",
+   "reinforcements": {
+    "text": "One-third of the Enemy Forces should be held in reserve; they may enter the battlefield from one or both Ingress Zones at the end of any round. Instead of deploying all of them in a single wave, the GM should spread them out over multiple rounds starting on rounds 3 or 4.",
+    "per_round": null,
+    "first_round": "3 o 4",
+    "last_round": null,
+    "notes": "Un tercio en reserva, repartido en varias rondas",
+    "provenance": "oficial (EnCombat), estructurado a mano"
+   },
+   "special_rules": {
+    "CONTROL ZONES": "Begin with 4 Control Zones under enemy control. PCs gain the following Protocol. Capture Control Zone Protocol This protocol can only be used if you are at least partially occupying a Control Zone. You may not perform this action if there are more scoring hostile characters inside this Control Zone than there are scoring PC characters. Take control of this Control Zone. Once a zone is under PC control, hostiles can’t regain control of it."
+   },
+   "related_npc_ids": [],
+   "edition": "enhanced_combat"
+  },
+  {
+   "id": "encombat_sitrep_16_signal_chase",
+   "number": 16,
+   "name": "Signal Chase",
+   "complexity": "medium",
+   "source": {
+    "pdf": "EnCombat.pdf (Drive: Lancer Ruleset/Core Rules/EnCombat.pdf)",
+    "book": "Lancer: Enhanced Combat (EnCombat)",
+    "printed_pages": "22",
+    "verification": "Texto verbatim del PDF (Drive); campos enemy_forces y reinforcements estructurados a mano desde el texto"
+   },
+   "summary": "Signal Chase requires the PCs to chase a moving control zone and score 4 victory points.",
+   "victory_conditions": "● PC Victory: At the end of round 6 the PCs have accumulated 4 or more Victory Points. ● Enemy Victory: At the end of round 6 the PCs have accumulated fewer than 4 Victory Points.",
+   "enemy_forces": {
+    "text": "The GM should use enemy forces of similar size to a normal combat encounter.",
+    "size_multiplier_of_normal_encounter": {
+     "min": 1,
+     "max": 1
+    },
+    "deployed_fraction": null,
+    "reserve_fraction": null,
+    "optional_reserve_fraction_of_initial_force": null,
+    "special": null,
+    "notes": null,
+    "provenance": "oficial (EnCombat); multiplicador respecto de un \"encuentro normal\", cuyo tamaño este texto no define"
+   },
+   "deployment": "The GM deploys the Hostiles in the Enemy Deployment Zone. PCs then deploy in the Control Zone. The Terrain should favor neither side.",
+   "reinforcements": {
+    "text": "Any reinforcements the GM may add enter from the Enemy Deployment Zone. Reinforcements are added BEFORE the Control Zone moves.",
+    "per_round": null,
+    "first_round": null,
+    "last_round": null,
+    "notes": "Opcionales; se añaden ANTES de que se mueva la Control Zone",
+    "provenance": "oficial (EnCombat), estructurado a mano"
+   },
+   "special_rules": {
+    "THE CONTROL ZONE": "At the start of each round, including the first round, the Control Zone that PCs start in moves 3d6 spaces in a straight line in a random direction. If this would cause the zone to leave the battlefield it instead stops at the edge. The movement is then re-rolled until the Zone can complete one entire movement without leaving the battlefield. At the end of each round, PCs score 1 Victory Point if there are more scoring PC characters than scoring hostile characters inside the Control Zone."
+   },
+   "related_npc_ids": [],
+   "edition": "enhanced_combat"
+  },
+  {
+   "id": "encombat_sitrep_17_smash_and_grab",
+   "number": 17,
+   "name": "Smash And Grab",
+   "complexity": "medium",
+   "source": {
+    "pdf": "EnCombat.pdf (Drive: Lancer Ruleset/Core Rules/EnCombat.pdf)",
+    "book": "Lancer: Enhanced Combat (EnCombat)",
+    "printed_pages": "23",
+    "verification": "Texto verbatim del PDF (Drive); campos enemy_forces y reinforcements estructurados a mano desde el texto"
+   },
+   "summary": "Smash and Grab requires PCs to destroy hostiles and collect valuable parts that they drop in a central position.",
+   "victory_conditions": "● PC Victory: At the end of round 6 there are as many or more Payloads inside the Extraction Zone as PCs participating in the scene. ● Enemy Victory: At the end of round 6 there are fewer Payloads inside the Extraction Zone as PCs participating in the scene.",
+   "enemy_forces": {
+    "text": "The GM should use enemy forces similar to one and a half times that of a normal combat encounter. Two-thirds of the forces are deployed with the remaining held in reserve. The GM should be careful not to deploy too many melee NPCs as that may make the Sitrep too easy.",
+    "size_multiplier_of_normal_encounter": {
+     "min": 1.5,
+     "max": 1.5
+    },
+    "deployed_fraction": 0.6666666666666666,
+    "reserve_fraction": 0.3333333333333333,
+    "optional_reserve_fraction_of_initial_force": null,
+    "special": null,
+    "notes": "No desplegar demasiados NPC cuerpo a cuerpo",
+    "provenance": "oficial (EnCombat); multiplicador respecto de un \"encuentro normal\", cuyo tamaño este texto no define"
+   },
+   "deployment": "The GM deploys the hostile characters in the Enemy Deployment Zone. Players then deploy in the Player Deployment Zone. The Terrain should favor neither side.",
+   "reinforcements": {
+    "text": "At the end of each round the GM should put in 1-2 NPCs. They arrive from their own deployment zone.",
+    "per_round": {
+     "min": 1,
+     "max": 2
+    },
+    "first_round": null,
+    "last_round": null,
+    "notes": null,
+    "provenance": "oficial (EnCombat), estructurado a mano"
+   },
+   "special_rules": {
+    "PAYLOADS": "Whenever a hostile scoring character is destroyed, the PC that performed the kill may place a Payload in a free adjacent space to the destroyed character, representing intel or other supplies."
+   },
+   "related_npc_ids": [],
+   "edition": "enhanced_combat"
+  },
+  {
+   "id": "encombat_sitrep_18_stockpile",
+   "number": 18,
+   "name": "Stockpile",
+   "complexity": "high",
+   "source": {
+    "pdf": "EnCombat.pdf (Drive: Lancer Ruleset/Core Rules/EnCombat.pdf)",
+    "book": "Lancer: Enhanced Combat (EnCombat)",
+    "printed_pages": "24",
+    "verification": "Texto verbatim del PDF (Drive); campos enemy_forces y reinforcements estructurados a mano desde el texto"
+   },
+   "summary": "Stockpile is a hectic sitrep in which both sides scramble to secure Payloads and feed them into their own Stockpile, attempting to intercept each other while doing so.",
+   "victory_conditions": "● PC Victory: The PC’s Stockpile has equal or more than the number of Payloads loaded than the enemy Stockpile by the end of round 6. ● Enemy Victory: The PC’s Stockpile has fewer Payloads loaded than the enemy Stockpile by the end of round 6.",
+   "enemy_forces": {
+    "text": "The GM should use enemy forces of similar size to a normal combat encounter.",
+    "size_multiplier_of_normal_encounter": {
+     "min": 1,
+     "max": 1
+    },
+    "deployed_fraction": null,
+    "reserve_fraction": null,
+    "optional_reserve_fraction_of_initial_force": null,
+    "special": null,
+    "notes": null,
+    "provenance": "oficial (EnCombat); multiplicador respecto de un \"encuentro normal\", cuyo tamaño este texto no define"
+   },
+   "deployment": "Place a single Size 3 Stockpile in each, the PC and Enemy Deployment Zone. It is a Mission Critical Entity. Stockpiles can be shield-generators that need to be powered up, field cannons in need of ammunition, trucks needing to be fueled up or any number of things. Hostile characters are deployed in the Enemy Deployment Zone. Players deploy in the Player Deployment Zones. Terrain should be balanced, not favoring either side.",
+   "reinforcements": {
+    "text": "Any Reinforcements added by the GM enter from the Enemy Deployment Zone.",
+    "per_round": null,
+    "first_round": null,
+    "last_round": null,
+    "notes": "Opcionales",
+    "provenance": "oficial (EnCombat), estructurado a mano"
+   },
+   "special_rules": {
+    "STOCKPILE & SUPPLIES": "Place 4 Blast 1 Extractor Zones on the Battlefield. At the start of each round roll 1d4 and place a Payload in the center of the corresponding Extractor Zone. If a zone already has a Payload inside of it, re-roll. If all zones have Payloads inside of them no new Payload is placed. Payloads in this sitrep may also be moved by hostile Scoring characters (in the same manner as PCs and with the same restrictions). At the end of each round, Scoring characters adjacent to their own Stockpile automatically load all Payloads adjacent to themselves into their Stockpile, as long as there are no hostile characters adjacent to the Payload. This removes the Payload from the battlefield."
+   },
+   "related_npc_ids": [],
+   "edition": "enhanced_combat"
+  },
+  {
+   "id": "encombat_sitrep_19_supply_run",
+   "number": 19,
+   "name": "Supply Run",
+   "complexity": "high",
+   "source": {
+    "pdf": "EnCombat.pdf (Drive: Lancer Ruleset/Core Rules/EnCombat.pdf)",
+    "book": "Lancer: Enhanced Combat (EnCombat)",
+    "printed_pages": "25",
+    "verification": "Texto verbatim del PDF (Drive); campos enemy_forces y reinforcements estructurados a mano desde el texto"
+   },
+   "summary": "Supply Run challenges PCs, who must coordinate between creating Payloads, carrying them to the collection zone and fending off assailants, all at the same time.",
+   "victory_conditions": "● PC Victory: At the end of round 6 there are an equal number or more Payloads inside the Collection Zone as PCs participating in the scene. ● Enemy Victory: At the end of round 6 there are fewer Payloads inside the Collection Zone as PCs participating in the scene.",
+   "enemy_forces": {
+    "text": "The GM should use enemy forces of similar size to a normal combat encounter. They may prepare a small wave of Reinforcements that arrive late in the game.",
+    "size_multiplier_of_normal_encounter": {
+     "min": 1,
+     "max": 1
+    },
+    "deployed_fraction": null,
+    "reserve_fraction": null,
+    "optional_reserve_fraction_of_initial_force": null,
+    "special": null,
+    "notes": "Pequeña oleada de refuerzos tardía opcional",
+    "provenance": "oficial (EnCombat); multiplicador respecto de un \"encuentro normal\", cuyo tamaño este texto no define"
+   },
+   "deployment": "The GM deploys the hostile characters in the Enemy Deployment Zone. PCs then deploy in the Player Deployment Zone. The Center of the PC’s deployment Zone contains the Collection Zone. The Terrain should not favor either side, the Extractor Zones should be in no-man’s land. If the GM wishes the PC’s Deployment Zone may represent an outpost or base and be a bit fortified to the PC’s benefit.",
+   "reinforcements": {
+    "text": "If the GM decides to prepare a small contingent of reinforcements they will appear late to the fight, round 3 or 4.",
+    "per_round": null,
+    "first_round": "3 o 4",
+    "last_round": null,
+    "notes": "Pequeña oleada tardía opcional",
+    "provenance": "oficial (EnCombat), estructurado a mano"
+   },
+   "special_rules": {
+    "SUPPLY EXTRACTION": "Place 3 Blast 1 Extractor Zones on the battlefield. Place a Control Node in the center of the Collection Zone, it is a Size 1 Mission Critical Entity. Characters adjacent to the Control Node may perform the following Quick Action: Extract Supplies Quick Action, Adjacent You may only perform this action while adjacent to the Control Node. Choose an Extractor Zone that contains no Payload. Place a Payload in the center of the Extractor Zone or as close as possible."
+   },
+   "related_npc_ids": [],
+   "edition": "enhanced_combat"
+  },
+  {
+   "id": "encombat_sitrep_20_train_heist",
+   "number": 20,
+   "name": "Train Heist",
+   "complexity": "medium",
+   "source": {
+    "pdf": "EnCombat.pdf (Drive: Lancer Ruleset/Core Rules/EnCombat.pdf)",
+    "book": "Lancer: Enhanced Combat (EnCombat)",
+    "printed_pages": "26",
+    "verification": "Texto verbatim del PDF (Drive); campos enemy_forces y reinforcements estructurados a mano desde el texto"
+   },
+   "summary": "Train Heist represents the PCs ambushing an armored and armed transport carrying something of value.",
+   "victory_conditions": "● PC Victory: The Train is destroyed and at the end of round 6 there are more Scoring PC characters adjacent to its Wreck than Scoring hostile characters. Hostiles with multiple Structure count as 1 Scoring character per Structure remaining. ● Enemy Victory: The Train leaves the battlefield via the extraction zone at the end of round 6.",
+   "enemy_forces": {
+    "text": "The GM should use enemy forces of similar size to a normal combat encounter. The enemy forces contain a Train which is a unique NPC described on page 55.",
+    "size_multiplier_of_normal_encounter": {
+     "min": 1,
+     "max": 1
+    },
+    "deployed_fraction": null,
+    "reserve_fraction": null,
+    "optional_reserve_fraction_of_initial_force": null,
+    "special": null,
+    "notes": "Incluye al Train, NPC único (p. 55)",
+    "provenance": "oficial (EnCombat); multiplicador respecto de un \"encuentro normal\", cuyo tamaño este texto no define"
+   },
+   "deployment": "The Train deploys on one side of the battlefield. At the end of each round, it moves in a straight line to its next stop. It should move a number of spaces so that it leaves the battlefield at the end of round 6. Hostiles are deployed in the Enemy Deployment Zones and should be equally divided between both. PCs deploy in the Player Deployment Zones. They may split up or deploy in the same zone as they see fit. Terrain should be balanced, representing any stretch of the convoy’s route. Alternatively, it could benefit the ambushing players.",
+   "reinforcements": {
+    "text": "Any reinforcements the GM may add enter either from the Enemy Deployment Zone or deploy adjacent to the Train.",
+    "per_round": null,
+    "first_round": null,
+    "last_round": null,
+    "notes": "Opcionales; entran por la Enemy Deployment Zone o adyacentes al Train",
+    "provenance": "oficial (EnCombat), estructurado a mano"
+   },
+   "special_rules": {
+    "THE TRAIN": "The Train is a unique NPC described on page 55. The Train is unable to move on its own and its end of round movement counts as Involuntary - this movement cannot be stopped for any reason. The Train will obliterate all obstacles in its path to complete its movement. The Train can NEVER leave the tracks and its movement cannot be interrupted or stopped by ANY means."
+   },
+   "related_npc_ids": [
+    "encombat_special_npcc_train"
+   ],
+   "edition": "enhanced_combat"
+  },
+  {
+   "id": "core_sitrep_06_recon",
+   "number": null,
+   "core_number": 6,
+   "edition": "core",
+   "name": "Recon",
+   "complexity": null,
+   "source": {
+    "pdf": "Lancer - Core Rulebook.pdf (partes del proyecto: 254-333)",
+    "book": "Lancer Core Rulebook, Section 5 // The GM's Toolkit",
+    "printed_pages": "273",
+    "verification": "Texto verbatim del Core Rulebook; se omitió la ficción narrativa; enemy_forces y reinforcements estructurados a mano desde el texto"
+   },
+   "summary": "RECON missions are dangerous endeavors involving small teams entering hostile territory to identify targets or retrieve key information.",
+   "victory_conditions": "PC Victory: At the end of the sixth round, the PCs control the True CZ. Enemy Victory: At the end of the sixth round, the PCs don’t control the True CZ.",
+   "enemy_forces": {
+    "text": "The GM should prepare enemy forces of a similar size to a normal encounter. They can hold some as Reinforcements if desired.",
+    "size_multiplier_of_normal_encounter": {
+     "min": 1,
+     "max": 1
+    },
+    "deployed_fraction": null,
+    "reserve_fraction": null,
+    "optional_reserve_fraction_of_initial_force": null,
+    "special": null,
+    "notes": "Reservas opcionales sin fracción indicada",
+    "provenance": "oficial (Core Rulebook); multiplicador respecto de un \"encuentro normal\""
+   },
+   "deployment": "The PCs deploy first, choosing positions for their characters within the ADZ; next, the GM deploys enemy forces in the EDZ.",
+   "reinforcements": {
+    "text": "RESERVES: At the start of any round, the GM may deploy 1 NPC (or up to 4 grunts) in the IZ.",
+    "per_round": {
+     "min": 1,
+     "max": 1
+    },
+    "first_round": null,
+    "last_round": null,
+    "notes": "1 NPC o hasta 4 Grunts por ronda, al inicio de cualquier ronda",
+    "provenance": "oficial (Core Rulebook), estructurado a mano"
+   },
+   "special_rules": {
+    "CONTROL ZONES": "Four CZs (typically 4 spaces on each side) in different quadrants of the map, each placed anywhere in their quadrant. The GM secretly designates one CZ as the True CZ. While inside a CZ, PCs may take a full action to determine whether it is the True CZ. If there are only PCs within the True CZ, they control it; if there are characters from two or more sides within the True CZ, it is contested."
+   },
+   "related_npc_ids": []
+  }
+ ]
+}

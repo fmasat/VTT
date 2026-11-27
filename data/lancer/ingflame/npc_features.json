@@ -1,0 +1,947 @@
+[
+ {
+  "id": "ingflame_quad_assault_cannons_deluge",
+  "name": "Quad Assault Cannons",
+  "origin": {
+   "type": "Class",
+   "name": "Deluge",
+   "base": true
+  },
+  "locked": false,
+  "type": "Weapon",
+  "effect": "Heat (Self) 2.",
+  "tags": [
+   {
+    "id": "tg_reliable",
+    "val": "{2/3/4}"
+   },
+   {
+    "id": "tg_heat_self",
+    "val": 2
+   }
+  ],
+  "weapon_type": "Superheavy Cannon",
+  "attack_bonus": [
+   1,
+   2,
+   3
+  ],
+  "damage": [
+   {
+    "type": "Kinetic",
+    "damage": [
+     5,
+     7,
+     9
+    ]
+   }
+  ],
+  "range": [
+   {
+    "type": "Line",
+    "val": 10
+   }
+  ],
+  "on_hit": ""
+ },
+ {
+  "id": "ingflame_lead_rain_deluge",
+  "name": "Lead Rain",
+  "origin": {
+   "type": "Class",
+   "name": "Deluge",
+   "base": true
+  },
+  "locked": false,
+  "type": "Trait",
+  "effect": "After firing its Quad Assault Cannons, the Deluge may create a lead rain zone in the same Line 10 as a free action. This zone ends immediately if the Deluge moves, is destroyed, becomes Stunned or Jammed, or if it fires the weapon again. When a character starts their turn in or enters this zone for the first time in a round, the Deluge automatically deals the Quad Assault Cannons' Reliable damage to them.",
+  "tags": []
+ },
+ {
+  "id": "ingflame_reactive_defense_system_deluge",
+  "name": "Reactive Defense System",
+  "origin": {
+   "type": "Class",
+   "name": "Deluge",
+   "base": true
+  },
+  "locked": false,
+  "type": "System",
+  "effect": "The Deluge and adjacent allies gain soft cover for as long as it's generating a zone of lead rain.",
+  "tags": []
+ },
+ {
+  "id": "ingflame_spin_up_deluge",
+  "name": "Spin Up",
+  "origin": {
+   "type": "Class",
+   "name": "Deluge",
+   "base": true
+  },
+  "locked": false,
+  "type": "Trait",
+  "effect": "While the Deluge is in the Danger Zone, its Quad Assault Cannons deal +2 bonus damage, and their Reliable value is increased by 1.",
+  "tags": []
+ },
+ {
+  "id": "ingflame_mathur_stop_deluge",
+  "name": "Mathur Stop",
+  "origin": {
+   "type": "Class",
+   "name": "Deluge",
+   "base": false
+  },
+  "locked": false,
+  "type": "Trait",
+  "effect": "When the Deluge clears all Heat, it may choose to receive Heat equal to half its Heat Cap, putting it in the Danger Zone.",
+  "tags": []
+ },
+ {
+  "id": "ingflame_point_defense_mode_deluge",
+  "name": "Point Defense Mode",
+  "origin": {
+   "type": "Class",
+   "name": "Deluge",
+   "base": false
+  },
+  "locked": false,
+  "type": "System",
+  "effect": "The Deluge reorients its frame and shifts into point-defense mode. Until the start of its next turn, the Deluge becomes Immobilized, but it projects a Burst 3 point defense zone around itself. This zone is a lead rain zone that only damages hostiles, instead providing the Deluge and its allies with soft cover and Resistance to damage from ranged attacks.",
+  "tags": [
+   {
+    "id": "tg_full_action"
+   },
+   {
+    "id": "tg_recharge",
+    "val": 4
+   }
+  ]
+ },
+ {
+  "id": "ingflame_riding_the_redline_deluge",
+  "name": "Riding the Redline",
+  "origin": {
+   "type": "Class",
+   "name": "Deluge",
+   "base": false
+  },
+  "locked": false,
+  "type": "Trait",
+  "effect": "When the Deluge reaches its Heat Cap, it no longer takes heat from firing its Quad Assault Cannons. It takes heat normally from all other sources.",
+  "tags": []
+ },
+ {
+  "id": "ingflame_sheer_volume_of_bullets_deluge",
+  "name": "Sheer Volume of Bullets",
+  "origin": {
+   "type": "Class",
+   "name": "Deluge",
+   "base": false
+  },
+  "locked": false,
+  "type": "Trait",
+  "effect": "Attacks with the Deluge's Quad Assault Cannons ignore Invisible.",
+  "tags": []
+ },
+ {
+  "id": "ingflame_spray_and_pray_deluge",
+  "name": "Spray and Pray",
+  "origin": {
+   "type": "Class",
+   "name": "Deluge",
+   "base": false
+  },
+  "locked": false,
+  "type": "System",
+  "effect": "Until the start of its next turn, the Deluge's Quad Assault Cannons gain Inaccurate, but their attack and the lead rain zone they generate become Cone 7.",
+  "tags": [
+   {
+    "id": "tg_protocol"
+   },
+   {
+    "id": "tg_recharge",
+    "val": 4
+   }
+  ]
+ },
+ {
+  "id": "ingflame_withering_hail_deluge",
+  "name": "Withering Hail",
+  "origin": {
+   "type": "Class",
+   "name": "Deluge",
+   "base": false
+  },
+  "locked": false,
+  "type": "Trait",
+  "effect": "Characters within the Deluge's lead rain zone become Impaired, and can't clear this condition by any means while they remain in the zone.",
+  "tags": []
+ },
+ {
+  "id": "ingflame_mining_charge_lobber",
+  "name": "Mining Charge",
+  "origin": {
+   "type": "Class",
+   "name": "Lobber",
+   "base": true
+  },
+  "locked": false,
+  "type": "Weapon",
+  "effect": "The Lobber can use this weapon as both parts of a Barrage, but the target areas can't overlap. Characters in both areas are attacked only once, but the Lobber may choose from which area.",
+  "tags": [
+   {
+    "id": "tg_arcing"
+   }
+  ],
+  "weapon_type": "Main Launcher",
+  "attack_bonus": [
+   1,
+   2,
+   3
+  ],
+  "damage": [
+   {
+    "type": "Explosive",
+    "damage": [
+     4,
+     6,
+     8
+    ]
+   }
+  ],
+  "range": [
+   {
+    "type": "Range",
+    "val": 5
+   },
+   {
+    "type": "Blast",
+    "val": 1
+   }
+  ],
+  "on_hit": ""
+ },
+ {
+  "id": "ingflame_blast_plating_lobber",
+  "name": "Blast Plating",
+  "origin": {
+   "type": "Class",
+   "name": "Lobber",
+   "base": true
+  },
+  "locked": false,
+  "type": "Trait",
+  "effect": "The Lobber has Resistance to Explosive and damage from Blast attacks and systems.",
+  "tags": []
+ },
+ {
+  "id": "ingflame_interesting_choice_for_cqb_lobber",
+  "name": "Interesting Choice for CQB",
+  "origin": {
+   "type": "Class",
+   "name": "Lobber",
+   "base": true
+  },
+  "locked": false,
+  "type": "Trait",
+  "effect": "The Lobber doesn't receive Difficulty on Mining Charge attacks due to being Engaged if it includes itself in the Blast.",
+  "tags": []
+ },
+ {
+  "id": "ingflame_cook_off_lobber",
+  "name": "Cook Off",
+  "origin": {
+   "type": "Class",
+   "name": "Lobber",
+   "base": true
+  },
+  "locked": false,
+  "type": "Trait",
+  "effect": "When the Lobber's mech is destroyed, it immediately makes two Mining Charge attacks. Both of these attacks gain +1 Accuracy and must include the Lobber in their Blast; this isn't a Barrage, so the areas may overlap and target a character twice. The pilot may Eject as part of this process, and definitely should.",
+  "tags": []
+ },
+ {
+  "id": "ingflame_assault_launcher_lobber",
+  "name": "Assault Launcher",
+  "origin": {
+   "type": "Class",
+   "name": "Lobber",
+   "base": false
+  },
+  "locked": false,
+  "type": "System",
+  "effect": "Mining Charge attacks the Lobber makes this turn become Range 15. Any Blast remains the same.",
+  "tags": [
+   {
+    "id": "tg_free_action"
+   },
+   {
+    "id": "tg_recharge",
+    "val": 5
+   }
+  ]
+ },
+ {
+  "id": "ingflame_expert_demolitionist_lobber",
+  "name": "Expert Demolitionist",
+  "origin": {
+   "type": "Class",
+   "name": "Lobber",
+   "base": false
+  },
+  "locked": false,
+  "type": "Trait",
+  "effect": "Objects, terrain and Deployables in the area of the Lobber's Mining Charge attacks are automatically hit and take 5/8/10 Explosive AP.",
+  "tags": []
+ },
+ {
+  "id": "ingflame_incendiary_charge_lobber",
+  "name": "Incendiary Charge",
+  "origin": {
+   "type": "Class",
+   "name": "Lobber",
+   "base": false
+  },
+  "locked": false,
+  "type": "System",
+  "effect": "Mining Charge attacks the Lobber makes this turn deal 3/4/5 Burn instead of their regular damage.",
+  "tags": [
+   {
+    "id": "tg_free_action"
+   },
+   {
+    "id": "tg_recharge",
+    "val": 5
+   }
+  ]
+ },
+ {
+  "id": "ingflame_kinetic_charge_lobber",
+  "name": "Kinetic Charge",
+  "origin": {
+   "type": "Class",
+   "name": "Lobber",
+   "base": false
+  },
+  "locked": false,
+  "type": "System",
+  "effect": "Mining Charge attacks the Lobber makes this turn gain Knockback 2.",
+  "tags": [
+   {
+    "id": "tg_free_action"
+   },
+   {
+    "id": "tg_recharge",
+    "val": 5
+   }
+  ]
+ },
+ {
+  "id": "ingflame_oversize_charge_lobber",
+  "name": "Oversize Charge",
+  "origin": {
+   "type": "Class",
+   "name": "Lobber",
+   "base": false
+  },
+  "locked": false,
+  "type": "System",
+  "effect": "Mining Charge attacks the Lobber makes this turn become Blast 2. Any Range remains the same.",
+  "tags": [
+   {
+    "id": "tg_free_action"
+   },
+   {
+    "id": "tg_recharge",
+    "val": 5
+   }
+  ]
+ },
+ {
+  "id": "ingflame_seismic_charge_lobber",
+  "name": "Seismic Charge",
+  "origin": {
+   "type": "Class",
+   "name": "Lobber",
+   "base": false
+  },
+  "locked": false,
+  "type": "System",
+  "effect": "Targets the Lobber hits with its Mining Charge attacks this turn must succeed on a Hull save or be knocked Prone.",
+  "tags": [
+   {
+    "id": "tg_free_action"
+   },
+   {
+    "id": "tg_recharge",
+    "val": 5
+   }
+  ]
+ },
+ {
+  "id": "ingflame_witness_me_lobber",
+  "name": "Witness Me!",
+  "origin": {
+   "type": "Class",
+   "name": "Lobber",
+   "base": false
+  },
+  "locked": false,
+  "type": "Trait",
+  "effect": "When Cook Off triggers, the Lobber first moves spaces equal to its Speed, ignoring reactions and engagement. If Mining Charge is broken, repair it.",
+  "tags": []
+ },
+ {
+  "id": "ingflame_possibility_blade_parallel",
+  "name": "Possibility Blade",
+  "origin": {
+   "type": "Class",
+   "name": "Parallel",
+   "base": true
+  },
+  "locked": false,
+  "type": "Weapon",
+  "effect": "",
+  "tags": [
+   {
+    "id": "tg_reliable",
+    "val": "{3/4/5}"
+   }
+  ],
+  "weapon_type": "Heavy Melee",
+  "attack_bonus": [
+   2,
+   4,
+   6
+  ],
+  "damage": [
+   {
+    "type": "Kinetic",
+    "damage": [
+     6,
+     8,
+     10
+    ]
+   }
+  ],
+  "range": [
+   {
+    "type": "Threat",
+    "val": 2
+   }
+  ],
+  "on_hit": ""
+ },
+ {
+  "id": "ingflame_anomalous_motion_parallel",
+  "name": "Anomalous Motion",
+  "origin": {
+   "type": "Class",
+   "name": "Parallel",
+   "base": true
+  },
+  "locked": false,
+  "type": "Trait",
+  "effect": "The Parallel teleports when it makes a standard move.",
+  "tags": []
+ },
+ {
+  "id": "ingflame_phase_echo_parallel",
+  "name": "Phase Echo",
+  "origin": {
+   "type": "Class",
+   "name": "Parallel",
+   "base": true
+  },
+  "locked": false,
+  "type": "Trait",
+  "effect": "Whenever the Parallel teleports, it creates an echo in the space it previously occupied. An echo is an obstruction the same size as the Parallel, has Evasion 10, E-Defense 10, is destroyed if it takes any damage or heat, and projects the same Threat as the Parallel's weapons. The Parallel can only have one echo at once; creating a new one destroys the old one. The Parallel also gains the Revert and Achronal Response reactions. It can't use these reactions if it's Slowed or Immobilized.",
+  "tags": []
+ },
+ {
+  "id": "ingflame_revert_parallel",
+  "name": "Revert",
+  "origin": {
+   "type": "Class",
+   "name": "Parallel",
+   "base": true
+  },
+  "locked": false,
+  "type": "Reaction",
+  "effect": "The Parallel interrupts the triggering attack and teleports to the space of one of its echoes, destroying it. The attack now targets the new echo it left behind. If part of the same attack also targeted its previous echo, it now targets the Parallel.",
+  "tags": [
+   {
+    "id": "tg_reaction"
+   },
+   {
+    "id": "tg_round",
+    "val": 1
+   }
+  ],
+  "trigger": "An attack is made against the Parallel."
+ },
+ {
+  "id": "ingflame_achronal_response_parallel",
+  "name": "Achronal Response",
+  "origin": {
+   "type": "Class",
+   "name": "Parallel",
+   "base": true
+  },
+  "locked": false,
+  "type": "Reaction",
+  "effect": "The Parallel immediately teleports to the echo's space, destroying it, and then uses Skirmish as part of the same reaction, before the hostile character moves. A new echo is left behind in the space the Parallel previously occupied.",
+  "tags": [
+   {
+    "id": "tg_reaction"
+   },
+   {
+    "id": "tg_round",
+    "val": 1
+   }
+  ],
+  "trigger": "A hostile character starts movement (including Boost and other actions) inside the Threat of one of the Parallel's echoes."
+ },
+ {
+  "id": "ingflame_cracked_mirror_parallel",
+  "name": "Cracked Mirror",
+  "origin": {
+   "type": "Class",
+   "name": "Parallel",
+   "base": false
+  },
+  "locked": false,
+  "type": "Reaction",
+  "effect": "The attacker must make a Systems save. If it fails, the attack doesn't occur, and the attacker and the target swap position, both teleporting. The attacker must then repeat the attack against themselves.",
+  "tags": [
+   {
+    "id": "tg_reaction"
+   },
+   {
+    "id": "tg_recharge",
+    "val": 6
+   },
+   {
+    "id": "tg_round",
+    "val": 1
+   }
+  ],
+  "trigger": "A melee or ranged attack is made against the Parallel or one of its echoes."
+ },
+ {
+  "id": "ingflame_deathwalker_parallel",
+  "name": "Deathwalker",
+  "origin": {
+   "type": "Class",
+   "name": "Parallel",
+   "base": false
+  },
+  "locked": false,
+  "type": "Trait",
+  "effect": "The first time that the Parallel is destroyed each combat, if they still have an echo active, they're not actually defeated. At the start of the Parallel's next turn, they teleport to their echo, destroying it and returning to 1 HP. If their last echo is destroyed before their next turn, this trait doesn't function and the Parallel remains destroyed. This doesn't stack with the Veteran template's Feign Death trait.",
+  "tags": []
+ },
+ {
+  "id": "ingflame_doppler_parallel",
+  "name": "Doppler",
+  "origin": {
+   "type": "Class",
+   "name": "Parallel",
+   "base": false
+  },
+  "locked": false,
+  "type": "System",
+  "effect": "The Parallel moves one of its echoes up to 5 spaces. Echoes aren't characters, so this movement ignores engagement and doesn't provoke reactions.",
+  "tags": [
+   {
+    "id": "tg_protocol"
+   }
+  ]
+ },
+ {
+  "id": "ingflame_manifest_possibility_parallel",
+  "name": "Manifest Possibility",
+  "origin": {
+   "type": "Class",
+   "name": "Parallel",
+   "base": false
+  },
+  "locked": false,
+  "type": "Trait",
+  "effect": "The Parallel creates an echo in a target space within line of sight and Range 10.",
+  "tags": [
+   {
+    "id": "tg_quick_action"
+   },
+   {
+    "id": "tg_recharge",
+    "val": 5
+   }
+  ]
+ },
+ {
+  "id": "ingflame_shatter_parallel",
+  "name": "Shatter",
+  "origin": {
+   "type": "Class",
+   "name": "Parallel",
+   "base": false
+  },
+  "locked": false,
+  "type": "Trait",
+  "effect": "Whenever an echo is destroyed, it deals 3/4/5 Kinetic in a Burst 1 area.",
+  "tags": []
+ },
+ {
+  "id": "ingflame_uncertainty_parallel",
+  "name": "Uncertainty",
+  "origin": {
+   "type": "Class",
+   "name": "Parallel",
+   "base": false
+  },
+  "locked": false,
+  "type": "System",
+  "effect": "The Parallel can have two echoes active at once, instead of one. It always decides which of its previous echoes to destroy if it creates a third. If this system is destroyed, an echo of the Parallel's choice is also destroyed, even if it only has one left.",
+  "tags": []
+ },
+ {
+  "id": "ingflame_wraithshot_parallel",
+  "name": "Wraithshot",
+  "origin": {
+   "type": "Class",
+   "name": "Parallel",
+   "base": false
+  },
+  "locked": false,
+  "type": "Weapon",
+  "effect": "This weapon makes one extra attack per echo the Parallel has active. Each extra attack originates from a different one of its echoes.",
+  "tags": [],
+  "weapon_type": "Auxiliary CQB",
+  "attack_bonus": [
+   1,
+   2,
+   3
+  ],
+  "damage": [
+   {
+    "type": "Energy",
+    "damage": [
+     2,
+     4,
+     6
+    ]
+   }
+  ],
+  "range": [
+   {
+    "type": "Range",
+    "val": 5
+   },
+   {
+    "type": "Threat",
+    "val": 3
+   }
+  ],
+  "on_hit": ""
+ },
+ {
+  "id": "ingflame_hand_cannon_slinger",
+  "name": "Hand Cannon",
+  "origin": {
+   "type": "Class",
+   "name": "Slinger",
+   "base": true
+  },
+  "locked": false,
+  "type": "Weapon",
+  "effect": "",
+  "tags": [
+   {
+    "id": "tg_ap"
+   },
+   {
+    "id": "tg_reliable",
+    "val": 1
+   }
+  ],
+  "weapon_type": "Auxiliary CQB",
+  "attack_bonus": [
+   2,
+   4,
+   6
+  ],
+  "damage": [
+   {
+    "type": "Kinetic",
+    "damage": [
+     3,
+     4,
+     5
+    ]
+   }
+  ],
+  "range": [
+   {
+    "type": "Range",
+    "val": 5
+   },
+   {
+    "type": "Threat",
+    "val": 3
+   }
+  ],
+  "on_hit": ""
+ },
+ {
+  "id": "ingflame_cool_hand_slinger",
+  "name": "Cool Hand",
+  "origin": {
+   "type": "Class",
+   "name": "Slinger",
+   "base": true
+  },
+  "locked": false,
+  "type": "Trait",
+  "effect": "The Slinger gains Accuracy instead of Difficulty from being Engaged.",
+  "tags": []
+ },
+ {
+  "id": "ingflame_deathmark_slinger",
+  "name": "Deathmark",
+  "origin": {
+   "type": "Class",
+   "name": "Slinger",
+   "base": true
+  },
+  "locked": false,
+  "type": "Trait",
+  "effect": "When the Slinger scores a critical hit, their target gains Deathmark. A character with Deathmark can make an Agility save as a quick action to remove it.",
+  "tags": []
+ },
+ {
+  "id": "ingflame_sun_s_zenith_slinger",
+  "name": "Sun's Zenith",
+  "origin": {
+   "type": "Class",
+   "name": "Slinger",
+   "base": true
+  },
+  "locked": false,
+  "type": "Trait",
+  "effect": "Choose any number of characters within line of sight and Range 5 of the Slinger. They each gain Deathmark.",
+  "tags": [
+   {
+    "id": "tg_quick_action"
+   },
+   {
+    "id": "tg_recharge",
+    "val": 5
+   }
+  ]
+ },
+ {
+  "id": "ingflame_ring_the_bell_slinger",
+  "name": "Ring The Bell",
+  "origin": {
+   "type": "Class",
+   "name": "Slinger",
+   "base": true
+  },
+  "locked": false,
+  "type": "Trait",
+  "effect": "The Slinger makes a Hand Cannon attack against each character within Range 5 that has Deathmark, then clears Deathmark on those characters. Any character hit by these attacks becomes Slowed until the end of their next turn. Attacks that score a critical hit can reapply Deathmark.",
+  "tags": [
+   {
+    "id": "tg_protocol"
+   }
+  ]
+ },
+ {
+  "id": "ingflame_another_hand_cannon_slinger",
+  "name": "Another Hand Cannon",
+  "origin": {
+   "type": "Class",
+   "name": "Slinger",
+   "base": false
+  },
+  "locked": false,
+  "type": "Weapon",
+  "effect": "When the Slinger makes an Overwatch attack with another weapon, they can also make an attack with this weapon against the triggering character. This weapon is considered a Hand Cannon for any traits, reactions or systems that refer to one.",
+  "tags": [
+   {
+    "id": "tg_ap"
+   },
+   {
+    "id": "tg_reliable",
+    "val": 1
+   }
+  ],
+  "weapon_type": "Auxiliary CQB",
+  "attack_bonus": [
+   2,
+   4,
+   6
+  ],
+  "damage": [
+   {
+    "type": "Kinetic",
+    "damage": [
+     3,
+     4,
+     5
+    ]
+   }
+  ],
+  "range": [
+   {
+    "type": "Range",
+    "val": 5
+   },
+   {
+    "type": "Threat",
+    "val": 3
+   }
+  ],
+  "on_hit": ""
+ },
+ {
+  "id": "ingflame_dark_wind_slinger",
+  "name": "Dark Wind",
+  "origin": {
+   "type": "Class",
+   "name": "Slinger",
+   "base": false
+  },
+  "locked": false,
+  "type": "Reaction",
+  "effect": "The Slinger makes a Hand Cannon attack against the triggering character. If that character has Deathmark, clear it, and the Slinger's attack happens first. If the Slinger's attack hits, the target becomes Impaired until the end of their next turn.",
+  "tags": [
+   {
+    "id": "tg_reaction"
+   },
+   {
+    "id": "tg_round",
+    "val": 1
+   }
+  ],
+  "trigger": "A character attacks the Slinger with a ranged weapon."
+ },
+ {
+  "id": "ingflame_devil_s_eye_slinger",
+  "name": "Devil's Eye",
+  "origin": {
+   "type": "Class",
+   "name": "Slinger",
+   "base": false
+  },
+  "locked": false,
+  "type": "Trait",
+  "effect": "The Slinger ignores Hidden and Invisible on any character that has Deathmark.",
+  "tags": []
+ },
+ {
+  "id": "ingflame_draw_slinger",
+  "name": "Draw!",
+  "origin": {
+   "type": "Class",
+   "name": "Slinger",
+   "base": false
+  },
+  "locked": false,
+  "type": "Reaction",
+  "effect": "Clear that character's Deathmark. Until the end of their turn, that character receives +3 Difficulty on any attack that doesn't target the Slinger.",
+  "tags": [
+   {
+    "id": "tg_reaction"
+   },
+   {
+    "id": "tg_round",
+    "val": 1
+   }
+  ],
+  "trigger": "A character with Deathmark starts their turn within line of sight and Range 5 of the Slinger."
+ },
+ {
+  "id": "ingflame_fan_the_hammer_slinger",
+  "name": "Fan The Hammer",
+  "origin": {
+   "type": "Class",
+   "name": "Slinger",
+   "base": false
+  },
+  "locked": false,
+  "type": "System",
+  "effect": "The Slinger prepares to unleash a hail of lead. The next attack it makes with its Hand Cannon becomes Cone 5, but doesn't hit allied characters.",
+  "tags": [
+   {
+    "id": "tg_quick_action"
+   },
+   {
+    "id": "tg_recharge",
+    "val": 4
+   }
+  ]
+ },
+ {
+  "id": "ingflame_impossible_ricochet_slinger",
+  "name": "Impossible Ricochet",
+  "origin": {
+   "type": "Class",
+   "name": "Slinger",
+   "base": false
+  },
+  "locked": false,
+  "type": "Trait",
+  "effect": "The Slinger's Hand Cannon attacks gain Arcing. Against characters with Deathmark, they instead gain Seeking.",
+  "tags": []
+ },
+ {
+  "id": "ingflame_outlaw_s_hand_slinger",
+  "name": "Outlaw's Hand",
+  "origin": {
+   "type": "Class",
+   "name": "Slinger",
+   "base": false
+  },
+  "locked": false,
+  "type": "Trait",
+  "effect": "The Slinger's Hand Cannon, Sun's Zenith and Ring The Bell are now Range 8.",
+  "tags": []
+ },
+ {
+  "id": "ingflame_shouldna_aughta_slinger",
+  "name": "Shouldna Aughta",
+  "origin": {
+   "type": "Class",
+   "name": "Slinger",
+   "base": false
+  },
+  "locked": false,
+  "type": "Reaction",
+  "effect": "That character gains Deathmark. At T2, this reaction can be used twice per round. At T3, it can be used three times per round.",
+  "tags": [
+   {
+    "id": "tg_reaction"
+   },
+   {
+    "id": "tg_round",
+    "val": "{1/2/3}"
+   }
+  ],
+  "trigger": "A hostile character within line of sight of the Slinger attacks one of the Slinger's allies."
+ },
+ {
+  "id": "ingflame_true_grit_slinger",
+  "name": "True Grit",
+  "origin": {
+   "type": "Class",
+   "name": "Slinger",
+   "base": false
+  },
+  "locked": false,
+  "type": "Trait",
+  "effect": "When a character with Deathmark attacks the Slinger, the Slinger gains Resistance to damage, Heat and Burn from that attack. Then, clear that character's Deathmark.",
+  "tags": []
+ }
+]

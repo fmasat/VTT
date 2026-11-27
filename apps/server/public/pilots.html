@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>VTT · Character Manager (Lancer)</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>Character Manager <small>Lancer</small></h1>
+    <nav class="nav"><a href="index.html">Encounter Builder</a><a href="pilots.html" aria-current="page">Character Manager</a><button id="btn-roster">Mech Roster</button></nav>
+    <div class="bar">
+      <button id="btn-new">Nuevo</button>
+      <button id="btn-save" class="primary">Guardar</button>
+      <select id="sel-open"><option value="">Abrir piloto…</option></select>
+      <label class="filebtn">Importar JSON<input type="file" id="file-import" accept=".json,application/json" hidden></label>
+      <button id="btn-export">Exportar JSON</button>
+      <button id="btn-delete" class="danger">Eliminar</button>
+      <span id="status" role="status"></span>
+    </div>
+  </header>
+  <main>
+    <div class="enc-grid pc-grid">
+      <section class="panel">
+        <div class="tabs" id="tabs" role="tablist"></div>
+        <div id="tab-body"></div>
+      </section>
+      <aside id="metrics-col">
+        <h2>Estado del piloto</h2>
+        <div id="state"></div>
+      </aside>
+    </div>
+  </main>
+
+  <div id="toast" popover="manual" role="status" aria-live="polite"></div>
+
+  <dialog id="dlg-roster">
+    <div class="dlg-head"><h2>Mech Roster</h2><span id="roster-msg" class="muted"></span><button id="close-roster">Cerrar</button></div>
+    <div class="dlg-body one"><div id="roster"></div></div>
+  </dialog>
+
+  <dialog id="dlg-item" class="small">
+    <div class="dlg-head"><h2 id="item-title">Detalle</h2><button id="close-item">Cerrar</button></div>
+    <div class="dlg-body one"><div id="item-body"></div></div>
+  </dialog>
+  <dialog id="dlg-lic" class="wide">
+    <div class="dlg-head"><h2 id="lic-title">Licencia</h2><button id="close-lic">Cerrar</button></div>
+    <div class="dlg-body one"><div id="lic-body"></div></div>
+  </dialog>
+  <script type="module" src="pilots.js"></script>
+</body>
+</html>

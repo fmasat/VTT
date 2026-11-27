@@ -1,0 +1,312 @@
+{
+  "type": "object",
+  "properties": {
+    "itemType": {
+      "type": "string",
+      "const": "Encounter"
+    },
+    "id": {
+      "type": "string"
+    },
+    "name": {
+      "type": "string"
+    },
+    "note": {
+      "type": "string"
+    },
+    "description": {
+      "type": "string"
+    },
+    "gmDescription": {
+      "type": "string"
+    },
+    "sitrep": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "modified": {
+          "type": "boolean"
+        },
+        "name": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "deployment": {
+          "type": "string"
+        },
+        "objective": {
+          "type": "string"
+        },
+        "controlZone": {
+          "type": "string"
+        },
+        "extraction": {
+          "type": "string"
+        },
+        "conditions": {
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "modified",
+        "name",
+        "description",
+        "deployment",
+        "objective",
+        "controlZone",
+        "extraction",
+        "conditions"
+      ],
+      "additionalProperties": true
+    },
+    "environment": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "modified": {
+          "type": "boolean"
+        },
+        "description": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "modified",
+        "description"
+      ],
+      "additionalProperties": true
+    },
+    "combatants": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "index": {
+            "type": "integer"
+          },
+          "type": {
+            "type": "string"
+          },
+          "actor": {
+            "$ref": "npc.schema.json"
+          },
+          "side": {
+            "type": "string"
+          },
+          "playerCount": {
+            "type": "integer"
+          },
+          "reinforcement": {
+            "type": "boolean"
+          },
+          "reinforcementTurn": {
+            "type": "integer"
+          },
+          "deployables": {
+            "type": "array"
+          },
+          "number": {
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          },
+          "pilotStatus": {
+            "type": "string"
+          },
+          "mechStatus": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "index",
+          "type",
+          "actor",
+          "side",
+          "playerCount",
+          "reinforcement",
+          "reinforcementTurn",
+          "deployables",
+          "number",
+          "status",
+          "pilotStatus",
+          "mechStatus"
+        ],
+        "additionalProperties": true
+      },
+      "minItems": 0
+    },
+    "save": {
+      "type": "object",
+      "properties": {
+        "lastModified": {
+          "type": "integer"
+        },
+        "deleteTime": {
+          "type": "integer"
+        },
+        "created": {
+          "type": "integer"
+        },
+        "remote_code": {
+          "type": "string"
+        },
+        "remote_author": {
+          "type": "string"
+        },
+        "remote_collection": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "lastModified",
+        "deleteTime",
+        "created",
+        "remote_code",
+        "remote_author",
+        "remote_collection"
+      ],
+      "additionalProperties": true
+    },
+    "cloud": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": true
+    },
+    "img": {
+      "type": "object",
+      "properties": {
+        "portrait": {
+          "type": "string"
+        },
+        "cloud_portrait": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "portrait",
+        "cloud_portrait"
+      ],
+      "additionalProperties": true
+    },
+    "narrative": {
+      "type": "object",
+      "properties": {
+        "textItems": {
+          "type": "array"
+        },
+        "labels": {
+          "type": "array"
+        },
+        "relationships": {
+          "type": "array"
+        },
+        "clocks": {
+          "type": "array"
+        },
+        "tables": {
+          "type": "array"
+        }
+      },
+      "required": [
+        "textItems",
+        "labels",
+        "relationships",
+        "clocks",
+        "tables"
+      ],
+      "additionalProperties": true
+    },
+    "folder": {
+      "type": "object",
+      "properties": {
+        "folder": {
+          "type": "string"
+        },
+        "sortIndex": {
+          "type": "integer"
+        },
+        "folderIndex": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "folder",
+        "sortIndex",
+        "folderIndex"
+      ],
+      "additionalProperties": true
+    },
+    "vtt": {
+      "type": "object",
+      "description": "Extensión propia del proyecto (LL, jugadores, modo de balance, métricas). Los consumidores externos pueden ignorarla.",
+      "properties": {
+        "version": {
+          "type": "integer"
+        },
+        "rulesetId": {
+          "type": "string"
+        },
+        "licenseLevel": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 12
+        },
+        "playerCount": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "balanceMode": {
+          "type": "string",
+          "enum": [
+            "community",
+            "power"
+          ]
+        },
+        "difficulty": {
+          "type": "object"
+        }
+      },
+      "required": [
+        "version",
+        "rulesetId",
+        "licenseLevel",
+        "playerCount"
+      ],
+      "additionalProperties": true
+    }
+  },
+  "required": [
+    "itemType",
+    "id",
+    "name",
+    "note",
+    "description",
+    "gmDescription",
+    "sitrep",
+    "environment",
+    "combatants",
+    "save",
+    "cloud",
+    "img",
+    "narrative",
+    "folder"
+  ],
+  "additionalProperties": true,
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://vtt.local/schemas/encounter.schema.json",
+  "title": "Encuentro exportable (derivado del ejemplo)"
+}

@@ -1,0 +1,476 @@
+[
+ {
+  "id": "ingflame_npcc_deluge",
+  "name": "DELUGE",
+  "role": "artillery/defender",
+  "info": {
+   "flavor": "",
+   "tactics": "The Deluge's primary tactic is to inhibit mobility by laying down zones which let it automatically damage anything that enters them. As it continues to fire, its damage increases along with its heat – which is a potential weakness, since it needs to be close to exceeding its heat cap to do the most damage."
+  },
+  "stats": {
+   "armor": [
+    2,
+    2,
+    2
+   ],
+   "hp": [
+    12,
+    14,
+    18
+   ],
+   "evade": [
+    7,
+    8,
+    8
+   ],
+   "edef": [
+    10,
+    12,
+    14
+   ],
+   "heatcap": [
+    8,
+    8,
+    8
+   ],
+   "speed": [
+    3,
+    3,
+    3
+   ],
+   "sensor": [
+    10,
+    10,
+    10
+   ],
+   "save": [
+    10,
+    12,
+    14
+   ],
+   "hull": [
+    1,
+    2,
+    3
+   ],
+   "agility": [
+    -2,
+    -2,
+    -2
+   ],
+   "systems": [
+    0,
+    1,
+    1
+   ],
+   "engineering": [
+    2,
+    3,
+    5
+   ],
+   "size": [
+    [
+     2
+    ],
+    [
+     2
+    ],
+    [
+     2
+    ]
+   ],
+   "activations": [
+    1,
+    1,
+    1
+   ]
+  },
+  "base_features": [
+   "ingflame_quad_assault_cannons_deluge",
+   "ingflame_lead_rain_deluge",
+   "ingflame_reactive_defense_system_deluge",
+   "ingflame_spin_up_deluge"
+  ],
+  "optional_features": [
+   "ingflame_mathur_stop_deluge",
+   "ingflame_point_defense_mode_deluge",
+   "ingflame_riding_the_redline_deluge",
+   "ingflame_sheer_volume_of_bullets_deluge",
+   "ingflame_spray_and_pray_deluge",
+   "ingflame_withering_hail_deluge"
+  ],
+  "power": 100,
+  "_source": {
+   "pdf": "InGFlame_NPCs.pdf",
+   "book": "InGFlame (suplemento; clases NPC)",
+   "printed_page": "271",
+   "pdf_page": "1",
+   "verification": "Texto del PDF con íconos como letras de fuente (a=Threat b=Range c=Cone d=Burst e=Line f=Blast g=Accuracy h=Difficulty i=Kinetic j=Energy k=Explosive l=Heat m=Burn), decodificado y contrastado con la imagen de página"
+  },
+  "_resolutions": [
+   {
+    "tema": "Rol Artillery/Defender",
+    "decision": "OK",
+    "aplicado": "role \"artillery/defender\""
+   },
+   {
+    "tema": "Reliable 2/3/4",
+    "decision": "Mantener variedad por tier",
+    "aplicado": "tag val \"{2/3/4}\""
+   }
+  ]
+ },
+ {
+  "id": "ingflame_npcc_lobber",
+  "name": "LOBBER",
+  "role": "striker",
+  "info": {
+   "flavor": "",
+   "tactics": "The Lobber is a close-range combatant that specializes in punishing targets who bunch up. It has a broad range of optional systems that allow its attacks more tactical flexibility. Notably, it's resistant to all of the damage it can deal, so it doesn't need to worry so much about catching itself in its own blasts. If it has multiple optional systems that modify its Mining Charge attacks, it can use any and all of them at once."
+  },
+  "stats": {
+   "armor": [
+    1,
+    1,
+    1
+   ],
+   "hp": [
+    12,
+    14,
+    16
+   ],
+   "evade": [
+    8,
+    10,
+    12
+   ],
+   "edef": [
+    8,
+    10,
+    12
+   ],
+   "heatcap": [
+    6,
+    6,
+    8
+   ],
+   "speed": [
+    5,
+    5,
+    5
+   ],
+   "sensor": [
+    8,
+    8,
+    8
+   ],
+   "save": [
+    12,
+    15,
+    18
+   ],
+   "hull": [
+    0,
+    1,
+    2
+   ],
+   "agility": [
+    1,
+    2,
+    3
+   ],
+   "systems": [
+    -1,
+    -1,
+    0
+   ],
+   "engineering": [
+    1,
+    1,
+    2
+   ],
+   "size": [
+    [
+     1
+    ],
+    [
+     1
+    ],
+    [
+     1
+    ]
+   ],
+   "activations": [
+    1,
+    1,
+    1
+   ]
+  },
+  "base_features": [
+   "ingflame_mining_charge_lobber",
+   "ingflame_blast_plating_lobber",
+   "ingflame_interesting_choice_for_cqb_lobber",
+   "ingflame_cook_off_lobber"
+  ],
+  "optional_features": [
+   "ingflame_assault_launcher_lobber",
+   "ingflame_expert_demolitionist_lobber",
+   "ingflame_incendiary_charge_lobber",
+   "ingflame_kinetic_charge_lobber",
+   "ingflame_oversize_charge_lobber",
+   "ingflame_seismic_charge_lobber",
+   "ingflame_witness_me_lobber"
+  ],
+  "power": 100,
+  "_source": {
+   "pdf": "InGFlame_NPCs.pdf",
+   "book": "InGFlame (suplemento; clases NPC)",
+   "printed_page": "272",
+   "pdf_page": "2",
+   "verification": "Texto del PDF con íconos como letras de fuente (a=Threat b=Range c=Cone d=Burst e=Line f=Blast g=Accuracy h=Difficulty i=Kinetic j=Energy k=Explosive l=Heat m=Burn), decodificado y contrastado con la imagen de página"
+  }
+ },
+ {
+  "id": "ingflame_npcc_parallel",
+  "name": "PARALLEL",
+  "role": "striker",
+  "info": {
+   "flavor": "",
+   "tactics": "The Parallel is a highly mobile striker that can dominate large areas of the battlefield by literally being in two places at once. Phase Echo lets them position a surrogate that they can switch places with to avoid incoming damage or make reaction attacks. A Parallel's main weakness is its fragility; it relies on careful positioning and judicious use of Revert to avoid high-damage attacks. It can't stand up to repeated damage, and removing its echoes hampers its mobility."
+  },
+  "stats": {
+   "armor": [
+    0,
+    0,
+    0
+   ],
+   "hp": [
+    12,
+    14,
+    18
+   ],
+   "evade": [
+    8,
+    10,
+    12
+   ],
+   "edef": [
+    10,
+    12,
+    14
+   ],
+   "heatcap": [
+    6,
+    8,
+    8
+   ],
+   "speed": [
+    5,
+    5,
+    5
+   ],
+   "sensor": [
+    5,
+    5,
+    5
+   ],
+   "save": [
+    11,
+    13,
+    16
+   ],
+   "hull": [
+    0,
+    0,
+    1
+   ],
+   "agility": [
+    2,
+    3,
+    4
+   ],
+   "systems": [
+    2,
+    2,
+    3
+   ],
+   "engineering": [
+    0,
+    1,
+    2
+   ],
+   "size": [
+    [
+     1
+    ],
+    [
+     1
+    ],
+    [
+     1
+    ]
+   ],
+   "activations": [
+    1,
+    1,
+    1
+   ]
+  },
+  "base_features": [
+   "ingflame_possibility_blade_parallel",
+   "ingflame_anomalous_motion_parallel",
+   "ingflame_phase_echo_parallel",
+   "ingflame_revert_parallel",
+   "ingflame_achronal_response_parallel"
+  ],
+  "optional_features": [
+   "ingflame_cracked_mirror_parallel",
+   "ingflame_deathwalker_parallel",
+   "ingflame_doppler_parallel",
+   "ingflame_manifest_possibility_parallel",
+   "ingflame_shatter_parallel",
+   "ingflame_uncertainty_parallel",
+   "ingflame_wraithshot_parallel"
+  ],
+  "power": 100,
+  "_source": {
+   "pdf": "InGFlame_NPCs.pdf",
+   "book": "InGFlame (suplemento; clases NPC)",
+   "printed_page": "273-274",
+   "pdf_page": "3-4",
+   "verification": "Texto del PDF con íconos como letras de fuente (a=Threat b=Range c=Cone d=Burst e=Line f=Blast g=Accuracy h=Difficulty i=Kinetic j=Energy k=Explosive l=Heat m=Burn), decodificado y contrastado con la imagen de página"
+  },
+  "_resolutions": [
+   {
+    "tema": "Cracked Mirror Recharge 6",
+    "decision": "OK: recharge es 1d6, no puede superar 6",
+    "aplicado": "Recharge 6+"
+   },
+   {
+    "tema": "Possibility Blade Reliable 3/4/5",
+    "decision": "Mantener variedad por tier",
+    "aplicado": "tag val \"{3/4/5}\""
+   }
+  ]
+ },
+ {
+  "id": "ingflame_npcc_slinger",
+  "name": "SLINGER",
+  "role": "controller",
+  "info": {
+   "flavor": "",
+   "tactics": "Slingers are potent area denial specialists who trade heavily on their Deathmark mechanic. It inflicts these upon a critical hit, so it will benefit allies who can provide Lock On. Its attacks ignore armor and deal damage even on a miss, and if it's inflicted a lot of Deathmarks, it can unleash several at once at the start of its turn, threatening multiple foes in a wide radius. The Slinger's primary weaknesses are its inability to deal with targets at long range and its reliance on Deathmark to be effective. Players inflicting Impaired or using cover will make marks harder to inflict."
+  },
+  "stats": {
+   "armor": [
+    0,
+    0,
+    0
+   ],
+   "hp": [
+    16,
+    20,
+    20
+   ],
+   "evade": [
+    10,
+    12,
+    14
+   ],
+   "edef": [
+    8,
+    10,
+    12
+   ],
+   "heatcap": [
+    7,
+    7,
+    7
+   ],
+   "speed": [
+    4,
+    4,
+    5
+   ],
+   "sensor": [
+    8,
+    8,
+    8
+   ],
+   "save": [
+    11,
+    13,
+    16
+   ],
+   "hull": [
+    1,
+    2,
+    3
+   ],
+   "agility": [
+    2,
+    3,
+    4
+   ],
+   "systems": [
+    -1,
+    -1,
+    -1
+   ],
+   "engineering": [
+    1,
+    1,
+    1
+   ],
+   "size": [
+    [
+     1
+    ],
+    [
+     1
+    ],
+    [
+     1
+    ]
+   ],
+   "activations": [
+    1,
+    1,
+    1
+   ]
+  },
+  "base_features": [
+   "ingflame_hand_cannon_slinger",
+   "ingflame_cool_hand_slinger",
+   "ingflame_deathmark_slinger",
+   "ingflame_sun_s_zenith_slinger",
+   "ingflame_ring_the_bell_slinger"
+  ],
+  "optional_features": [
+   "ingflame_another_hand_cannon_slinger",
+   "ingflame_dark_wind_slinger",
+   "ingflame_devil_s_eye_slinger",
+   "ingflame_draw_slinger",
+   "ingflame_fan_the_hammer_slinger",
+   "ingflame_impossible_ricochet_slinger",
+   "ingflame_outlaw_s_hand_slinger",
+   "ingflame_shouldna_aughta_slinger",
+   "ingflame_true_grit_slinger"
+  ],
+  "power": 100,
+  "_source": {
+   "pdf": "InGFlame_NPCs.pdf",
+   "book": "InGFlame (suplemento; clases NPC)",
+   "printed_page": "275-276",
+   "pdf_page": "5-6",
+   "verification": "Texto del PDF con íconos como letras de fuente (a=Threat b=Range c=Cone d=Burst e=Line f=Blast g=Accuracy h=Difficulty i=Kinetic j=Energy k=Explosive l=Heat m=Burn), decodificado y contrastado con la imagen de página"
+  },
+  "_resolutions": [
+   {
+    "tema": "Shouldna Aughta (1/2/3 por ronda)",
+    "decision": "Mantener variedad por tier",
+    "aplicado": "tag tg_round val \"{1/2/3}\""
+   }
+  ]
+ }
+]

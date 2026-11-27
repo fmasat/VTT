@@ -1,0 +1,216 @@
+import Fastify from 'fastify'
+import fastifyStatic from '@fastify/static'
+import { createHash, randomUUID } from 'node:crypto'
+import { existsSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
+import type { Storage } from '@vtt/core'
+import { LocalAuth } from '@vtt/core'
+import { validateEncounterExport, validatePilotExport } from '@vtt/schemas'
+import { DEFAULT_CONFIG, LancerCatalog, PcCatalog, THRESHOLDS, availableItems, exportUnit, importCompconEncounter, importCompconNpcs, createLancerRuleset, evaluateEncounter, exportPilot, importPilot, loadDataset, mergeConfig, normalizePilot, progression, validatePilot, type EncounterData, type PilotData, type Tier, type UnitInstance } from '@vtt/lancer'
+
+export interface AppOptions { storage: Storage; datasetDir?: string; logger?: boolean }
+
+export const DEFAULT_DATASET_DIR = fileURLToPath(new URL('../../../data/lancer', import.meta.url))
+
+const hashOf = (records: unknown[]) => createHash('sha1').update(JSON.stringify(records)).digest('hex')
+
+/** Importa el dataset (reemplaza el contenido del ruleset; los encuentros guardados no se tocan). */
+export function importDataset(storage: Storage, dir: string) {
+  const records = loadDataset(dir)
+  storage.content.clear('lancer')
+  storage.content.upsertMany([...records, { rulesetId: 'lancer', kind: 'meta', id: 'dataset_hash', name: 'dataset_hash', source: 'system', data: { hash: hashOf(records), count: records.length } }])
+  return records.length
+}
+
+/** Reimporta solo si el dataset cambió respecto de lo guardado (así los cambios de datos se reflejan al reiniciar). */
+export function ensureDataset(storage: Storage, dir: string) {
+  const current = storage.content.get('lancer', 'meta', 'dataset_hash')?.data?.hash
+  if (current !== hashOf(loadDataset(dir))) return importDataset(storage, dir)
+  return 0
+}
+
+function normalizeUnit(u: any): UnitInstance {
+  const tier = [1, 2, 3].includes(Number(u?.tier)) ? (Number(u.tier) as Tier) : 1
+  return {
+    id: typeof u?.id === 'string' && u.id ? u.id : randomUUID(), classId: String(u?.classId ?? ''), name: String(u?.name ?? 'NPC'), tier,
+    templateIds: Array.isArray(u?.templateIds) ? u.templateIds.map(String) : [],
+    optionalFeatureIds: Array.isArray(u?.optionalFeatureIds) ? u.optionalFeatureIds.map(String) : [],
+    reinforcement: !!u?.reinforcement, side: u?.side === 'ally' ? 'ally' : 'enemy', ...(u?.auto ? { auto: true } : {})
+  }
+}
+
+export function normalizeEncounter(body: any): EncounterData {
+  const ll = Number(body?.licenseLevel ?? 0), players = Number(body?.playerCount ?? 4)
+  if (!Number.isFinite(ll) || ll < 0 || ll > 12) throw httpError(400, 'licenseLevel debe estar entre 0 y 12')
+  if (!Number.isFinite(players) || players < 1 || players > 12) throw httpError(400, 'playerCount debe estar entre 1 y 12')
+  return {
+    name: String(body?.name ?? '').trim() || 'Encuentro sin nombre', licenseLevel: Math.floor(ll), playerCount: Math.floor(players),
+    sitrepId: body?.sitrepId || undefined, environmentId: body?.environmentId || undefined,
+    objectiveIds: Array.isArray(body?.objectiveIds) ? body.objectiveIds.map(String) : [], gmNotes: String(body?.gmNotes ?? ''),
+    ...(Number.isFinite(Number(body?.sitrepMultiplierOverride)) && body?.sitrepMultiplierOverride !== null && body?.sitrepMultiplierOverride !== '' ? { sitrepMultiplierOverride: Math.min(2, Math.max(0.5, Number(body.sitrepMultiplierOverride))) } : {}),
+    config: mergeConfig(body?.config), units: Array.isArray(body?.units) ? body.units.map(normalizeUnit) : []
+  }
+}
+
+function httpError(statusCode: number, message: string) { return Object.assign(new Error(message), { statusCode }) }
+
+export async function buildApp(opts: AppOptions) {
+  const { storage } = opts
+  const app = Fastify({ logger: opts.logger ?? false })
+  const auth = new LocalAuth()
+  ensureDataset(storage, opts.datasetDir ?? DEFAULT_DATASET_DIR)
+  const catalog = new LancerCatalog(storage.content)
+  const pc = new PcCatalog(storage.content)
+  const ruleset = createLancerRuleset(catalog, pc)
+  const owner = (req: any) => auth.currentUser(req.headers).id
+
+  app.setErrorHandler((err: any, _req, reply) => { reply.status(err.statusCode ?? 500).send({ error: err.message }) })
+
+  app.get('/api/health', async () => ({ ok: true, content: storage.content.count('lancer') }))
+  app.post('/api/admin/reimport', async () => { const n = importDataset(storage, opts.datasetDir ?? DEFAULT_DATASET_DIR); catalog.reload(); pc.reload(); return { imported: n } })
+
+  // ---- catálogo Lancer
+  app.get('/api/lancer/meta', async () => ({ ...catalog.meta(), defaults: DEFAULT_CONFIG, thresholds: THRESHOLDS }))
+  app.get('/api/lancer/classes', async (req) => {
+    const q: any = req.query
+    return catalog.searchClasses({ q: q.q, role: q.role, source: q.source, tier: q.tier ? (Number(q.tier) as Tier) : undefined, ll: q.ll !== undefined ? Number(q.ll) : undefined, includeRestricted: q.restricted === '1' })
+  })
+  app.get('/api/lancer/classes/:id', async (req) => {
+    const { id } = req.params as any, q: any = req.query
+    const sheet = catalog.classSheet(id, q.tier ? (Number(q.tier) as Tier) : 1)
+    if (!sheet) throw httpError(404, 'Clase no encontrada')
+    return sheet
+  })
+  app.get('/api/lancer/templates', async () => catalog.listTemplates())
+  app.get('/api/lancer/templates/:id', async (req) => { const t = catalog.templateSheet((req.params as any).id); if (!t) throw httpError(404, 'Template no encontrado'); return t })
+  app.get('/api/lancer/sitreps', async () => catalog.listSitreps())
+  app.get('/api/lancer/sitreps/:id', async (req) => { const s = catalog.getSitrep((req.params as any).id); if (!s) throw httpError(404, 'Sitrep no encontrado'); return s })
+  app.get('/api/lancer/environments', async () => catalog.listEnvironments())
+  app.get('/api/lancer/environments/:id', async (req) => { const s = catalog.getEnvironment((req.params as any).id); if (!s) throw httpError(404, 'Efecto no encontrado'); return s })
+  app.get('/api/lancer/objectives', async () => catalog.listObjectives())
+  app.get('/api/lancer/objectives/:id', async (req) => { const s = catalog.getObjective((req.params as any).id); if (!s) throw httpError(404, 'Objetivo no encontrado'); return s })
+
+  // ---- métricas sin guardar (la interfaz las usa en vivo)
+  app.post('/api/lancer/metrics', async (req) => evaluateEncounter(normalizeEncounter(req.body), catalog))
+
+  // ---- encuentros
+  app.get('/api/encounters', async (req) => storage.encounters.list(owner(req), 'lancer').map(e => ({ id: e.id, name: e.name, updatedAt: e.updatedAt, version: e.version, units: e.data.units?.length ?? 0, licenseLevel: e.data.licenseLevel, playerCount: e.data.playerCount })))
+  app.post('/api/encounters', async (req, reply) => {
+    const data = normalizeEncounter(req.body)
+    const rec = storage.encounters.create({ rulesetId: 'lancer', ownerId: owner(req), name: data.name, data })
+    reply.status(201); return { ...rec, metrics: evaluateEncounter(rec.data, catalog) }
+  })
+  app.get('/api/encounters/:id', async (req) => {
+    const rec = storage.encounters.get((req.params as any).id, owner(req)); if (!rec) throw httpError(404, 'Encuentro no encontrado')
+    return { ...rec, metrics: evaluateEncounter(rec.data, catalog) }
+  })
+  app.put('/api/encounters/:id', async (req) => {
+    const data = normalizeEncounter(req.body)
+    const rec = storage.encounters.update((req.params as any).id, owner(req), { name: data.name, data }); if (!rec) throw httpError(404, 'Encuentro no encontrado')
+    return { ...rec, metrics: evaluateEncounter(rec.data, catalog) }
+  })
+  app.delete('/api/encounters/:id', async (req, reply) => {
+    if (!storage.encounters.delete((req.params as any).id, owner(req))) throw httpError(404, 'Encuentro no encontrado')
+    reply.status(204).send()
+  })
+  app.get('/api/encounters/:id/export', async (req, reply) => {
+    const rec = storage.encounters.get((req.params as any).id, owner(req)); if (!rec) throw httpError(404, 'Encuentro no encontrado')
+    const out = ruleset.exportEncounter({ ...rec.data, id: rec.id })
+    const v = validateEncounterExport(out)
+    if (!v.valid) { reply.status(422); return { error: 'La exportación no cumple el esquema', errors: v.errors } }
+    reply.header('Content-Disposition', `attachment; filename="${rec.name.replace(/[^\w.-]+/g, '_')}.json"`)
+    return out
+  })
+  app.post('/api/validate/encounter', async (req) => validateEncounterExport(req.body))
+  // ---- COMP/CON: importar encuentros y NPC; exportar un NPC suelto
+  app.post('/api/encounters/import', async (req, reply) => {
+    const { encounter, warnings } = importCompconEncounter(req.body, catalog)
+    const data = normalizeEncounter(encounter)
+    const rec = storage.encounters.create({ rulesetId: 'lancer', ownerId: owner(req), name: data.name, data })
+    reply.status(201); return { ...rec, metrics: evaluateEncounter(rec.data, catalog), warnings }
+  })
+  app.post('/api/lancer/import/npc', async (req) => importCompconNpcs(req.body, catalog))
+  app.get('/api/encounters/:id/units/:unitId/export', async (req, reply) => {
+    const { id, unitId } = req.params as any
+    const rec = storage.encounters.get(id, owner(req)); if (!rec) throw httpError(404, 'Encuentro no encontrado')
+    const u = rec.data.units.find((x: any) => x.id === unitId); if (!u) throw httpError(404, 'Unidad no encontrada')
+    reply.header('Content-Disposition', `attachment; filename="${String(u.name).replace(/[^\w.-]+/g, '_')}.json"`)
+    return exportUnit(u, catalog, Date.parse(rec.updatedAt))
+  })
+
+  // ---- Fase 2: contenido de creación de PJ
+  const PC_KINDS: Record<string, any> = {
+    frames: 'frame', weapons: 'mech_weapon', systems: 'mech_system', mods: 'weapon_mod', talents: 'talent', 'core-bonuses': 'core_bonus',
+    skills: 'skill', backgrounds: 'background', 'pilot-gear': 'pilot_gear', reserves: 'reserve', tags: 'tag', manufacturers: 'manufacturer'
+  }
+  app.get('/api/lancer/pc/meta', async () => ({
+    counts: pc.counts(), rules: pc.rules(), progression: Array.from({ length: 13 }, (_, ll) => ({ ll, ...progression(ll) })),
+    manufacturers: pc.list('manufacturer').map(r => ({ id: r.id, name: r.data.name, light: r.data.light, dark: r.data.dark }))
+  }))
+  app.get('/api/lancer/pc/licenses', async () => pc.licenses())
+  app.get('/api/lancer/pc/:kind', async (req) => {
+    const kind = PC_KINDS[(req.params as any).kind]; if (!kind) throw httpError(404, 'Tipo de contenido desconocido')
+    return pc.listSummaries(kind)
+  })
+  app.get('/api/lancer/pc/:kind/:id', async (req) => {
+    const { kind: k, id } = req.params as any
+    const kind = PC_KINDS[k]; if (!kind) throw httpError(404, 'Tipo de contenido desconocido')
+    const d = pc.get(kind, id); if (!d) throw httpError(404, 'No encontrado')
+    return { ...d, _dataset: pc.source(kind, id) }
+  })
+  app.post('/api/lancer/pc/validate', async (req) => { const p = normalizePilot(req.body); return { ...validatePilot(p, pc), available: availableItems(p, pc) } })
+
+  // ---- pilotos (Character Manager) y Mech Roster
+  const pilotSummary = (r: any) => {
+    const v = validatePilot(r.data as PilotData, pc)
+    return { id: r.id, name: r.name, callsign: r.data.callsign, licenseLevel: r.data.licenseLevel, mechs: r.data.mechs?.length ?? 0, updatedAt: r.updatedAt, version: r.version, valid: v.valid, complete: v.complete }
+  }
+  const pilotName = (p: PilotData) => p.callsign || p.name || 'Piloto sin nombre'
+  app.get('/api/pilots', async (req) => storage.pilots.list(owner(req), 'lancer').map(pilotSummary))
+  app.post('/api/pilots', async (req, reply) => {
+    const data = normalizePilot(req.body)
+    const rec = storage.pilots.create({ rulesetId: 'lancer', ownerId: owner(req), name: pilotName(data), data })
+    reply.status(201); return { ...rec, validation: validatePilot(rec.data, pc) }
+  })
+  app.post('/api/pilots/import', async (req, reply) => {
+    const data = importPilot(req.body, pc)
+    const rec = storage.pilots.create({ rulesetId: 'lancer', ownerId: owner(req), name: pilotName(data), data })
+    reply.status(201); return { ...rec, validation: validatePilot(rec.data, pc) }
+  })
+  app.get('/api/pilots/:id', async (req) => {
+    const rec = storage.pilots.get((req.params as any).id, owner(req)); if (!rec) throw httpError(404, 'Piloto no encontrado')
+    return { ...rec, validation: validatePilot(rec.data, pc) }
+  })
+  app.put('/api/pilots/:id', async (req) => {
+    const data = normalizePilot(req.body)
+    const rec = storage.pilots.update((req.params as any).id, owner(req), { name: pilotName(data), data }); if (!rec) throw httpError(404, 'Piloto no encontrado')
+    return { ...rec, validation: validatePilot(rec.data, pc) }
+  })
+  app.delete('/api/pilots/:id', async (req, reply) => {
+    if (!storage.pilots.delete((req.params as any).id, owner(req))) throw httpError(404, 'Piloto no encontrado')
+    reply.status(204).send()
+  })
+  app.get('/api/pilots/:id/export', async (req, reply) => {
+    const rec = storage.pilots.get((req.params as any).id, owner(req)); if (!rec) throw httpError(404, 'Piloto no encontrado')
+    const v = validatePilot(rec.data, pc)
+    if (!v.valid && (req.query as any).force !== '1') { reply.status(422); return { error: 'El piloto incumple reglas; corrígelo o exporta con ?force=1', errors: v.issues.filter(i => i.level === 'error').map(i => i.message) } }
+    const out = exportPilot(rec.id, rec.data, pc, Date.parse(rec.updatedAt), Date.parse(rec.createdAt))
+    const s = validatePilotExport(out)
+    if (!s.valid) { reply.status(422); return { error: 'La exportación no cumple el esquema', errors: s.errors } }
+    reply.header('Content-Disposition', `attachment; filename="${rec.name.replace(/[^\w.-]+/g, '_')}.json"`)
+    return out
+  })
+  app.post('/api/validate/pilot', async (req) => validatePilotExport(req.body))
+  app.get('/api/roster', async (req) => storage.pilots.list(owner(req), 'lancer').flatMap(r => {
+    const v = validatePilot(r.data as PilotData, pc)
+    return v.mechs.map((m: any) => ({
+      pilotId: r.id, pilot: pilotName(r.data), licenseLevel: r.data.licenseLevel, mechId: m.mechId, name: m.name, active: r.data.activeMechId === m.mechId,
+      frame: m.frame ? { id: m.frame.id, name: m.frame.name, source: m.frame.source, mechtype: m.frame.mechtype } : null,
+      stats: m.stats, sp: m.sp, errors: m.issues.filter((i: any) => i.level === 'error').length, pending: m.issues.filter((i: any) => i.level === 'pending').length
+    }))
+  }))
+
+  const publicDir = fileURLToPath(new URL('../public', import.meta.url))
+  if (existsSync(publicDir)) await app.register(fastifyStatic, { root: publicDir })
+  return { app, catalog }
+}

@@ -1,0 +1,1163 @@
+{
+  "type": "object",
+  "required": [
+    "EXPORT_TYPE",
+    "data"
+  ],
+  "properties": {
+    "EXPORT_TYPE": {
+      "const": "Save Pilot"
+    },
+    "data": {
+      "type": "object",
+      "required": [
+        "itemType",
+        "id",
+        "is_instance",
+        "instanceId",
+        "originId",
+        "le",
+        "level",
+        "callsign",
+        "name",
+        "player_name",
+        "status",
+        "text_appearance",
+        "notes",
+        "history",
+        "quirks",
+        "background",
+        "mechs",
+        "special_equipment",
+        "sortIndex",
+        "config",
+        "favorite_mech",
+        "save",
+        "cloud",
+        "skills",
+        "talents",
+        "mechSkills",
+        "core_bonuses",
+        "licenses",
+        "reserves",
+        "orgs",
+        "bond",
+        "img",
+        "loadouts",
+        "active_index",
+        "stats",
+        "counters",
+        "statuses",
+        "customStatuses",
+        "resistances",
+        "isInSelfDestruct",
+        "reactorDestroyed",
+        "isDead",
+        "reactionsUsed",
+        "extraActionsUsed",
+        "combatActions",
+        "actionUses",
+        "usedActions",
+        "cover",
+        "mounted",
+        "overwatch",
+        "braced",
+        "braceGranted",
+        "prepared",
+        "disengaged",
+        "boostBonus",
+        "carrying",
+        "coreActive",
+        "corePower",
+        "aiControl",
+        "rechargeRolledRound",
+        "combat_log",
+        "round",
+        "turn",
+        "pending_checks",
+        "timed_effects",
+        "brews"
+      ],
+      "properties": {
+        "itemType": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "is_instance": {
+          "type": "boolean"
+        },
+        "instanceId": {
+          "type": "string"
+        },
+        "originId": {
+          "type": "string"
+        },
+        "le": {
+          "type": "boolean"
+        },
+        "level": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 12
+        },
+        "callsign": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "player_name": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string"
+        },
+        "text_appearance": {
+          "type": "string"
+        },
+        "notes": {
+          "type": "string"
+        },
+        "history": {
+          "type": "string"
+        },
+        "quirks": {
+          "type": "array"
+        },
+        "background": {
+          "type": "string"
+        },
+        "mechs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "actionUses",
+              "active_loadout_index",
+              "aiControl",
+              "boostBonus",
+              "braceGranted",
+              "braced",
+              "carrying",
+              "combatActions",
+              "combat_log",
+              "coreActive",
+              "corePower",
+              "counters",
+              "cover",
+              "customStatuses",
+              "disengaged",
+              "extraActionsUsed",
+              "frame",
+              "frameData",
+              "id",
+              "img",
+              "isDead",
+              "isInSelfDestruct",
+              "loadouts",
+              "mounted",
+              "name",
+              "notes",
+              "overwatch",
+              "pending_checks",
+              "prepared",
+              "reactionsUsed",
+              "reactorDestroyed",
+              "rechargeRolledRound",
+              "resistances",
+              "round",
+              "stats",
+              "statuses",
+              "timed_effects",
+              "turn",
+              "usedActions"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "notes": {
+                "type": "string"
+              },
+              "frame": {
+                "type": "string"
+              },
+              "frameData": {
+                "type": "object",
+                "required": [
+                  "id"
+                ],
+                "additionalProperties": true
+              },
+              "img": {
+                "type": "object",
+                "required": [],
+                "additionalProperties": true
+              },
+              "loadouts": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "improved_armament",
+                    "integratedMounts",
+                    "integratedSystems",
+                    "integratedWeapon",
+                    "mounts",
+                    "name",
+                    "superheavy_mounting",
+                    "systems"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "systems": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "currentUses",
+                          "data",
+                          "destroyed",
+                          "flavorDescription",
+                          "flavorName",
+                          "id",
+                          "instanceId",
+                          "isUsed",
+                          "maxUses",
+                          "note"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "instanceId": {
+                            "type": "string"
+                          },
+                          "data": {
+                            "type": "object",
+                            "required": [
+                              "id"
+                            ],
+                            "additionalProperties": true
+                          },
+                          "note": {
+                            "type": "string"
+                          },
+                          "flavorName": {
+                            "type": "string"
+                          },
+                          "flavorDescription": {
+                            "type": "string"
+                          },
+                          "maxUses": {
+                            "type": "number"
+                          },
+                          "currentUses": {
+                            "type": "number"
+                          },
+                          "destroyed": {
+                            "type": "boolean"
+                          },
+                          "isUsed": {
+                            "type": "boolean"
+                          }
+                        },
+                        "additionalProperties": true
+                      }
+                    },
+                    "integratedSystems": {
+                      "type": "array"
+                    },
+                    "mounts": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "bonus_effects",
+                          "extra",
+                          "lock",
+                          "mount_type",
+                          "slots"
+                        ],
+                        "properties": {
+                          "mount_type": {
+                            "type": "string"
+                          },
+                          "lock": {
+                            "type": "boolean"
+                          },
+                          "slots": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "required": [
+                                "size",
+                                "weapon"
+                              ],
+                              "properties": {
+                                "size": {
+                                  "type": "string"
+                                },
+                                "weapon": {
+                                  "anyOf": [
+                                    {
+                                      "type": "null"
+                                    },
+                                    {
+                                      "type": "object",
+                                      "required": [
+                                        "id",
+                                        "instanceId",
+                                        "data"
+                                      ],
+                                      "additionalProperties": true
+                                    }
+                                  ]
+                                }
+                              },
+                              "additionalProperties": true
+                            }
+                          },
+                          "extra": {
+                            "type": "array"
+                          },
+                          "bonus_effects": {
+                            "type": "array"
+                          }
+                        },
+                        "additionalProperties": true
+                      }
+                    },
+                    "integratedMounts": {
+                      "type": "array"
+                    },
+                    "improved_armament": {
+                      "type": "object",
+                      "required": [
+                        "mount_type",
+                        "lock",
+                        "slots",
+                        "extra",
+                        "bonus_effects"
+                      ],
+                      "properties": {
+                        "mount_type": {
+                          "type": "string"
+                        },
+                        "lock": {
+                          "type": "boolean"
+                        },
+                        "slots": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "required": [
+                              "size",
+                              "weapon"
+                            ],
+                            "properties": {
+                              "size": {
+                                "type": "string"
+                              },
+                              "weapon": {
+                                "anyOf": [
+                                  {
+                                    "type": "null"
+                                  },
+                                  {
+                                    "type": "object",
+                                    "required": [
+                                      "id",
+                                      "instanceId",
+                                      "data"
+                                    ],
+                                    "additionalProperties": true
+                                  }
+                                ]
+                              }
+                            },
+                            "additionalProperties": true
+                          }
+                        },
+                        "extra": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "required": [
+                              "size",
+                              "weapon"
+                            ],
+                            "properties": {
+                              "size": {
+                                "type": "string"
+                              },
+                              "weapon": {
+                                "anyOf": [
+                                  {
+                                    "type": "null"
+                                  },
+                                  {
+                                    "type": "object",
+                                    "required": [
+                                      "id",
+                                      "instanceId",
+                                      "data"
+                                    ],
+                                    "additionalProperties": true
+                                  }
+                                ]
+                              }
+                            },
+                            "additionalProperties": true
+                          }
+                        },
+                        "bonus_effects": {
+                          "type": "array"
+                        }
+                      },
+                      "additionalProperties": true
+                    },
+                    "integratedWeapon": {
+                      "type": "object",
+                      "required": [
+                        "mount_type",
+                        "lock",
+                        "slots",
+                        "extra",
+                        "bonus_effects"
+                      ],
+                      "properties": {
+                        "mount_type": {
+                          "type": "string"
+                        },
+                        "lock": {
+                          "type": "boolean"
+                        },
+                        "slots": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "required": [
+                              "size",
+                              "weapon"
+                            ],
+                            "properties": {
+                              "size": {
+                                "type": "string"
+                              },
+                              "weapon": {
+                                "anyOf": [
+                                  {
+                                    "type": "null"
+                                  },
+                                  {
+                                    "type": "object",
+                                    "required": [
+                                      "id",
+                                      "instanceId",
+                                      "data"
+                                    ],
+                                    "additionalProperties": true
+                                  }
+                                ]
+                              }
+                            },
+                            "additionalProperties": true
+                          }
+                        },
+                        "extra": {
+                          "type": "array"
+                        },
+                        "bonus_effects": {
+                          "type": "array"
+                        }
+                      },
+                      "additionalProperties": true
+                    },
+                    "superheavy_mounting": {
+                      "type": "object",
+                      "required": [
+                        "mount_type",
+                        "lock",
+                        "slots",
+                        "extra",
+                        "bonus_effects"
+                      ],
+                      "properties": {
+                        "mount_type": {
+                          "type": "string"
+                        },
+                        "lock": {
+                          "type": "boolean"
+                        },
+                        "slots": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "required": [
+                              "size",
+                              "weapon"
+                            ],
+                            "properties": {
+                              "size": {
+                                "type": "string"
+                              },
+                              "weapon": {
+                                "anyOf": [
+                                  {
+                                    "type": "null"
+                                  },
+                                  {
+                                    "type": "object",
+                                    "required": [
+                                      "id",
+                                      "instanceId",
+                                      "data"
+                                    ],
+                                    "additionalProperties": true
+                                  }
+                                ]
+                              }
+                            },
+                            "additionalProperties": true
+                          }
+                        },
+                        "extra": {
+                          "type": "array"
+                        },
+                        "bonus_effects": {
+                          "type": "array"
+                        }
+                      },
+                      "additionalProperties": true
+                    }
+                  },
+                  "additionalProperties": true
+                }
+              },
+              "active_loadout_index": {
+                "type": "number"
+              },
+              "stats": {
+                "type": "object",
+                "required": [
+                  "max",
+                  "current"
+                ],
+                "properties": {
+                  "max": {
+                    "type": "object"
+                  },
+                  "current": {
+                    "type": "object"
+                  }
+                },
+                "additionalProperties": true
+              },
+              "counters": {
+                "type": "object",
+                "required": [],
+                "additionalProperties": true
+              },
+              "statuses": {
+                "type": "array"
+              },
+              "customStatuses": {
+                "type": "array"
+              },
+              "resistances": {
+                "type": "array"
+              },
+              "isInSelfDestruct": {
+                "type": "boolean"
+              },
+              "reactorDestroyed": {
+                "type": "boolean"
+              },
+              "isDead": {
+                "type": "boolean"
+              },
+              "reactionsUsed": {
+                "type": "array"
+              },
+              "extraActionsUsed": {
+                "type": "object",
+                "required": [],
+                "additionalProperties": true
+              },
+              "combatActions": {
+                "type": "object",
+                "required": [],
+                "additionalProperties": true
+              },
+              "actionUses": {
+                "type": "object",
+                "required": [],
+                "additionalProperties": true
+              },
+              "usedActions": {
+                "type": "array"
+              },
+              "cover": {
+                "type": "string"
+              },
+              "mounted": {
+                "type": "boolean"
+              },
+              "overwatch": {
+                "type": "boolean"
+              },
+              "braced": {
+                "type": "boolean"
+              },
+              "braceGranted": {
+                "type": "array"
+              },
+              "prepared": {
+                "type": "boolean"
+              },
+              "disengaged": {
+                "type": "boolean"
+              },
+              "boostBonus": {
+                "type": "number"
+              },
+              "carrying": {
+                "type": "string"
+              },
+              "coreActive": {
+                "type": "boolean"
+              },
+              "corePower": {
+                "type": "boolean"
+              },
+              "aiControl": {
+                "type": "boolean"
+              },
+              "rechargeRolledRound": {
+                "type": "number"
+              },
+              "combat_log": {
+                "type": "object",
+                "required": [],
+                "additionalProperties": true
+              },
+              "round": {
+                "type": "number"
+              },
+              "turn": {
+                "type": "number"
+              },
+              "pending_checks": {
+                "type": "array"
+              },
+              "timed_effects": {
+                "type": "array"
+              }
+            },
+            "additionalProperties": true
+          }
+        },
+        "special_equipment": {
+          "type": "object",
+          "required": [
+            "PilotGear",
+            "Frames",
+            "MechWeapons",
+            "WeaponMods",
+            "MechSystems"
+          ],
+          "properties": {
+            "PilotGear": {
+              "type": "array"
+            },
+            "Frames": {
+              "type": "array"
+            },
+            "MechWeapons": {
+              "type": "array"
+            },
+            "WeaponMods": {
+              "type": "array"
+            },
+            "MechSystems": {
+              "type": "array"
+            }
+          },
+          "additionalProperties": true
+        },
+        "sortIndex": {
+          "type": "number"
+        },
+        "config": {
+          "type": [
+            "null",
+            "object"
+          ]
+        },
+        "favorite_mech": {
+          "type": "string"
+        },
+        "save": {
+          "type": "object",
+          "required": [],
+          "additionalProperties": true
+        },
+        "cloud": {
+          "type": "object",
+          "required": [],
+          "additionalProperties": true
+        },
+        "skills": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "rank"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "data": {
+                "type": "object",
+                "required": [
+                  "id"
+                ],
+                "additionalProperties": true
+              },
+              "rank": {
+                "type": "number"
+              },
+              "custom": {
+                "type": "boolean"
+              },
+              "custom_desc": {
+                "type": "string"
+              },
+              "custom_detail": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": true
+          }
+        },
+        "talents": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "data",
+              "id",
+              "rank"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "data": {
+                "type": "object",
+                "required": [
+                  "id"
+                ],
+                "additionalProperties": true
+              },
+              "rank": {
+                "type": "number"
+              }
+            },
+            "additionalProperties": true
+          }
+        },
+        "mechSkills": {
+          "type": "array"
+        },
+        "core_bonuses": {
+          "type": "array"
+        },
+        "licenses": {
+          "type": "array"
+        },
+        "reserves": {
+          "type": "array"
+        },
+        "orgs": {
+          "type": "array"
+        },
+        "bond": {
+          "type": "object",
+          "required": [],
+          "additionalProperties": true
+        },
+        "img": {
+          "type": "object",
+          "required": [],
+          "additionalProperties": true
+        },
+        "loadouts": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "armor",
+              "gear",
+              "name",
+              "weapons"
+            ],
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "armor": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "currentUses",
+                    "data",
+                    "destroyed",
+                    "flavorDescription",
+                    "flavorName",
+                    "id",
+                    "instanceId",
+                    "isUsed",
+                    "maxUses",
+                    "note",
+                    "type"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "instanceId": {
+                      "type": "string"
+                    },
+                    "type": {
+                      "type": "string"
+                    },
+                    "note": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "id"
+                      ],
+                      "additionalProperties": true
+                    },
+                    "flavorName": {
+                      "type": "string"
+                    },
+                    "flavorDescription": {
+                      "type": "string"
+                    },
+                    "maxUses": {
+                      "type": "number"
+                    },
+                    "currentUses": {
+                      "type": "number"
+                    },
+                    "destroyed": {
+                      "type": "boolean"
+                    },
+                    "isUsed": {
+                      "type": "boolean"
+                    }
+                  },
+                  "additionalProperties": true
+                }
+              },
+              "weapons": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "currentUses",
+                    "data",
+                    "destroyed",
+                    "flavorDescription",
+                    "flavorName",
+                    "id",
+                    "instanceId",
+                    "isUsed",
+                    "maxUses",
+                    "note",
+                    "type"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "instanceId": {
+                      "type": "string"
+                    },
+                    "type": {
+                      "type": "string"
+                    },
+                    "note": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "id"
+                      ],
+                      "additionalProperties": true
+                    },
+                    "flavorName": {
+                      "type": "string"
+                    },
+                    "flavorDescription": {
+                      "type": "string"
+                    },
+                    "maxUses": {
+                      "type": "number"
+                    },
+                    "currentUses": {
+                      "type": "number"
+                    },
+                    "destroyed": {
+                      "type": "boolean"
+                    },
+                    "isUsed": {
+                      "type": "boolean"
+                    }
+                  },
+                  "additionalProperties": true
+                }
+              },
+              "gear": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "currentUses",
+                    "data",
+                    "destroyed",
+                    "flavorDescription",
+                    "flavorName",
+                    "id",
+                    "instanceId",
+                    "isUsed",
+                    "maxUses",
+                    "note",
+                    "type"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "instanceId": {
+                      "type": "string"
+                    },
+                    "type": {
+                      "type": "string"
+                    },
+                    "note": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "id"
+                      ],
+                      "additionalProperties": true
+                    },
+                    "flavorName": {
+                      "type": "string"
+                    },
+                    "flavorDescription": {
+                      "type": "string"
+                    },
+                    "maxUses": {
+                      "type": "number"
+                    },
+                    "currentUses": {
+                      "type": "number"
+                    },
+                    "destroyed": {
+                      "type": "boolean"
+                    },
+                    "isUsed": {
+                      "type": "boolean"
+                    }
+                  },
+                  "additionalProperties": true
+                }
+              }
+            },
+            "additionalProperties": true
+          }
+        },
+        "active_index": {
+          "type": "number"
+        },
+        "stats": {
+          "type": "object",
+          "required": [
+            "max",
+            "current"
+          ],
+          "properties": {
+            "max": {
+              "type": "object"
+            },
+            "current": {
+              "type": "object"
+            }
+          },
+          "additionalProperties": true
+        },
+        "counters": {
+          "type": "object",
+          "required": [],
+          "additionalProperties": true
+        },
+        "statuses": {
+          "type": "array"
+        },
+        "customStatuses": {
+          "type": "array"
+        },
+        "resistances": {
+          "type": "array"
+        },
+        "isInSelfDestruct": {
+          "type": "boolean"
+        },
+        "reactorDestroyed": {
+          "type": "boolean"
+        },
+        "isDead": {
+          "type": "boolean"
+        },
+        "reactionsUsed": {
+          "type": "array"
+        },
+        "extraActionsUsed": {
+          "type": "object",
+          "required": [],
+          "additionalProperties": true
+        },
+        "combatActions": {
+          "type": "object",
+          "required": [],
+          "additionalProperties": true
+        },
+        "actionUses": {
+          "type": "object",
+          "required": [],
+          "additionalProperties": true
+        },
+        "usedActions": {
+          "type": "array"
+        },
+        "cover": {
+          "type": "string"
+        },
+        "mounted": {
+          "type": "boolean"
+        },
+        "overwatch": {
+          "type": "boolean"
+        },
+        "braced": {
+          "type": "boolean"
+        },
+        "braceGranted": {
+          "type": "array"
+        },
+        "prepared": {
+          "type": "boolean"
+        },
+        "disengaged": {
+          "type": "boolean"
+        },
+        "boostBonus": {
+          "type": "number"
+        },
+        "carrying": {
+          "type": "string"
+        },
+        "coreActive": {
+          "type": "boolean"
+        },
+        "corePower": {
+          "type": "boolean"
+        },
+        "aiControl": {
+          "type": "boolean"
+        },
+        "rechargeRolledRound": {
+          "type": "number"
+        },
+        "combat_log": {
+          "type": "object",
+          "required": [],
+          "additionalProperties": true
+        },
+        "round": {
+          "type": "number"
+        },
+        "turn": {
+          "type": "number"
+        },
+        "pending_checks": {
+          "type": "array"
+        },
+        "timed_effects": {
+          "type": "array"
+        },
+        "brews": {
+          "type": "array"
+        },
+        "vtt": {
+          "type": "object",
+          "required": [
+            "format",
+            "licenseLevel",
+            "pilot"
+          ],
+          "properties": {
+            "format": {
+              "const": "vtt-pilot/1"
+            },
+            "licenseLevel": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 12
+            },
+            "pilot": {
+              "type": "object"
+            },
+            "derived": {
+              "type": "object"
+            },
+            "validation": {
+              "type": "object"
+            }
+          },
+          "additionalProperties": true
+        }
+      },
+      "additionalProperties": true
+    }
+  },
+  "additionalProperties": true,
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://vtt.local/schemas/lancer/pilot.schema.json",
+  "title": "Lancer — Save Pilot (derivado de 'Ejemplo de PJ exportable.json')",
+  "$comment": "Derivado de 'Ejemplo de PJ exportable.json' y ajustado al código de COMP/CON 3.0.10: los skills propios no llevan 'data' (PilotSkill.Serialize)."
+}

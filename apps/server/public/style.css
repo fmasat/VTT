@@ -1,0 +1,141 @@
+/* Encounter Builder · Lancer
+   Tipografía: Bahnschrift (DIN industrial, viene con Windows 10+) para títulos y cifras; Segoe UI para lectura.
+   Una sola pieza protagonista: el indicador de dificultad con sus franjas rotuladas. El resto es sobrio. */
+:root {
+  --bg:#111214; --panel:#181a1d; --raise:#1f2226; --line:#2c3036; --txt:#e4e2dd; --muted:#9097a0;
+  --acc:#f2a516; --ok:#3fb26b; --warn:#f2a516; --bad:#e0524a;
+  --trivial:#7b828c; --easy:#4f8fe0; --balanced:#3fb26b; --hard:#e8782a; --lethal:#e0524a;
+  --z-trivial-soft:color-mix(in srgb, var(--trivial) 20%, transparent); --z-easy-soft:color-mix(in srgb, var(--easy) 20%, transparent);
+  --z-balanced-soft:color-mix(in srgb, var(--balanced) 24%, transparent); --z-hard-soft:color-mix(in srgb, var(--hard) 20%, transparent); --z-lethal-soft:color-mix(in srgb, var(--lethal) 22%, transparent);
+  --display:Bahnschrift, "DIN Alternate", "Roboto Condensed", "Arial Narrow", system-ui, sans-serif;
+  --body:"Segoe UI", system-ui, -apple-system, sans-serif; --r:3px;
+}
+* { box-sizing:border-box }
+body { margin:0; background:var(--bg); color:var(--txt); font:14px/1.5 var(--body) }
+:focus-visible { outline:2px solid var(--acc); outline-offset:2px }
+@media (prefers-reduced-motion: reduce) { * { transition:none !important; animation:none !important } }
+
+/* Cabecera y títulos: jerarquía por tamaño y peso, sin mayúsculas */
+header { display:flex; flex-wrap:wrap; gap:12px; align-items:center; justify-content:space-between; padding:10px 20px; border-bottom:1px solid var(--line); background:var(--panel) }
+h1 { font:600 22px/1 var(--display); margin:0; letter-spacing:.01em } h1 small { font-weight:400; color:var(--acc); margin-left:6px }
+h2 { font:600 17px/1.2 var(--display); margin:0 0 10px; color:var(--txt) }
+h3 { font:600 14px/1.2 var(--display); margin:16px 0 6px; color:var(--muted) }
+.bar { display:flex; flex-wrap:wrap; gap:8px; align-items:center }
+main { padding:16px 20px; display:flex; flex-direction:column; gap:14px; max-width:1500px; margin:0 auto }
+.enc-grid { display:grid; grid-template-columns:minmax(320px,1.15fr) minmax(320px,1fr); gap:28px; align-items:start }
+@media (max-width:900px) { .enc-grid { grid-template-columns:1fr } #metrics-col { border-left:0 !important; padding-left:0 !important } }
+.actions { display:flex; gap:10px; flex-wrap:wrap } .actions button { padding:9px 18px }
+#metrics-col { border-left:1px solid var(--line); padding-left:28px }
+
+/* Controles */
+button, select, input, textarea { background:var(--bg); color:var(--txt); border:1px solid var(--line); border-radius:var(--r); padding:6px 9px; font:inherit }
+button { cursor:pointer; transition:border-color .12s, background .12s } button:hover { border-color:var(--acc) }
+button.primary { background:var(--acc); color:#17130a; border-color:var(--acc); font-weight:600 } button.primary:hover { background:#ffb92e }
+button.danger { color:var(--bad) } button.danger:hover { border-color:var(--bad) }
+input[type=number] { width:72px } textarea { width:100%; min-height:64px }
+.panel { background:var(--panel); border:1px solid var(--line); border-radius:var(--r); padding:14px; min-width:0 }
+.muted { color:var(--muted) }
+.tag { display:inline-block; padding:0 6px; border:1px solid var(--line); border-radius:2px; font-size:11px; line-height:18px; color:var(--muted); margin-left:6px }
+.tag.ally { color:var(--ok); border-color:var(--ok) } .tag.rf { color:var(--warn); border-color:var(--warn) }
+.field { display:flex; flex-direction:column; gap:3px; margin-bottom:8px } .field > span { color:var(--muted); font-size:12px }
+.grid2 { display:grid; grid-template-columns:1fr 1fr; gap:10px }
+label.chk { display:flex; gap:7px; align-items:flex-start; margin:3px 0 }
+details { border:1px solid var(--line); border-radius:var(--r); margin:5px 0; padding:5px 9px } summary { cursor:pointer }
+details p { margin:4px 0; color:#c4c8cf; white-space:pre-wrap }
+.tabs { display:flex; gap:6px; margin:6px 0 } .tabs button.on { border-color:var(--acc); color:var(--acc) }
+table { width:100%; border-collapse:collapse } td, th { padding:3px 6px; border-bottom:1px solid var(--line); text-align:left }
+#status { color:var(--muted) } #status.err { color:var(--bad) }
+
+/* Veredicto e indicador de dificultad (la pieza protagonista) */
+.verdict { display:flex; align-items:baseline; flex-wrap:wrap; gap:4px 14px; margin-bottom:4px }
+.verdict .word { font:600 34px/1 var(--display); letter-spacing:.005em } .verdict .num { font:500 24px/1 var(--display); color:var(--muted); font-variant-numeric:tabular-nums }
+.verdict.trivial .word { color:var(--trivial) } .verdict.easy .word { color:var(--easy) } .verdict.balanced .word { color:var(--balanced) } .verdict.hard .word { color:var(--hard) } .verdict.lethal .word { color:var(--lethal) }
+.zones { position:relative; height:16px; margin:10px 0 2px; font-size:11px; color:var(--muted) }
+.zones span { position:absolute; top:0; white-space:nowrap; overflow:hidden; text-overflow:clip; border-left:1px solid var(--line); padding-left:4px }
+.zones .z-balanced { color:var(--balanced); font-weight:600 }
+.meter { margin:8px 0 12px } .meter .lbl { display:flex; justify-content:space-between; gap:8px; font-size:12.5px; margin-bottom:3px } .meter .lbl .val { font-variant-numeric:tabular-nums; color:var(--muted) }
+.track { height:14px; border:1px solid var(--line); border-radius:2px; overflow:hidden }
+.fill { height:100%; transition:width .25s ease-out }
+.fill.trivial { background:var(--trivial) } .fill.easy { background:var(--easy) } .fill.balanced { background:var(--balanced) } .fill.hard { background:var(--hard) } .fill.lethal { background:var(--lethal) }
+.alert { border-left:3px solid var(--warn); background:#1d1a10; padding:5px 10px; margin:6px 0; font-size:12.5px } .alert.bad { border-color:var(--bad); background:#241214 }
+
+/* Unidades del encuentro: la franja lateral marca el bando */
+.ulist { max-height:420px; overflow:auto; border:1px solid var(--line); border-radius:var(--r) }
+.ulist div { padding:4px 10px; border-bottom:1px solid var(--line); border-left:3px solid transparent } .ulist div:last-child { border-bottom:0 }
+.ulist div.ally { border-left-color:var(--ok) } .ulist div.rf { border-left-style:dashed; border-left-color:var(--warn) } .ulist div.ally.rf { border-left-color:var(--ok) }
+.unit { border:1px solid var(--line); border-radius:var(--r); padding:8px 10px; margin:8px 0; background:var(--panel) }
+.unit header { padding:0; border:0; background:none; display:flex; justify-content:space-between; gap:8px }
+.unit .opts, .opts { display:flex; gap:14px; flex-wrap:wrap; align-items:center; margin-top:4px }
+
+/* Ventanas */
+dialog { background:var(--bg); color:var(--txt); border:1px solid var(--line); border-top:3px solid var(--acc); border-radius:var(--r); padding:0; width:min(1200px,96vw); height:min(88vh,900px); max-width:none; box-shadow:0 24px 60px #000c }
+dialog[open] { display:flex; flex-direction:column } dialog::backdrop { background:#000b }
+.dlg-head { display:flex; gap:12px; align-items:center; padding:10px 16px; border-bottom:1px solid var(--line); background:var(--panel) } .dlg-head h2 { margin:0; flex:1 }
+.dlg-body { padding:14px; overflow:auto; flex:1; min-height:0 }
+.dlg-body.two { display:grid; grid-template-columns:minmax(260px,1fr) minmax(320px,1.6fr); gap:14px; align-items:stretch; overflow:hidden }
+.dlg-body.two > .panel { overflow:auto; min-height:0 } /* cada panel con su propio scroll: la base de datos no se pierde al bajar por la ficha */
+.dlg-body.two .list { max-height:none; overflow:visible } .add-bar { position:sticky; bottom:-14px; background:var(--panel); border-top:1px solid var(--line); margin:12px -14px -14px; padding:4px 14px 12px } .add-bar h3 { margin-top:8px } @media (max-width:900px) { .dlg-body.two { grid-template-columns:1fr; overflow:auto } .dlg-body.two > .panel { overflow:visible } }
+
+/* NPC Database */
+.filters { display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-bottom:8px } .filters input { grid-column:1 / -1 }
+.list { max-height:70vh; overflow:auto; border-top:1px solid var(--line) }
+.row { display:flex; justify-content:space-between; gap:8px; padding:7px 6px; border-bottom:1px solid var(--line); cursor:pointer }
+.row:hover { background:var(--raise) } .row.sel { background:var(--raise); box-shadow:inset 3px 0 0 var(--acc) }
+.row .meta { color:var(--muted); font-size:12px; text-align:right }
+
+/* Ficha */
+.sheet-head { display:flex; flex-wrap:wrap; gap:4px; align-items:center } .sheet-head h3 { margin:0 8px 0 0; color:var(--txt); font:600 20px/1.2 var(--display) } .sheet-head .tabs { margin:0 0 0 auto }
+.stats h3 { margin:12px 0 3px; font:700 17px/1.2 var(--display); color:var(--acc); letter-spacing:.04em; text-transform:uppercase } /* como el manual */
+.sgrid { display:grid; grid-template-columns:1fr 1fr; gap:0 24px; padding:2px 0 4px; font-size:13px } .sgrid strong { font-weight:700 }
+.feat { margin:3px 0; padding:3px 8px } .feat summary { list-style:none } div.feat { border:1px solid var(--line); border-radius:var(--r) }
+.tpl { border:1px solid var(--line); border-radius:var(--r); padding:6px 10px; margin:6px 0 } .tpl-head { display:flex; gap:6px; align-items:center } .tpl-head button { margin-left:auto }
+.tpl-picker { border:1px solid var(--acc); border-radius:var(--r); padding:8px 10px; margin:8px 0 }
+
+#toast { position:fixed; inset:auto 20px 20px auto; margin:0; border:0; background:var(--ok); color:#08170e; font-weight:600; padding:10px 16px; border-radius:var(--r); box-shadow:0 6px 20px #000a; pointer-events:none }
+
+/* Navegación entre módulos */
+.nav { display:flex; gap:4px; align-items:center; margin-right:auto; margin-left:14px }
+.nav a, .nav button { color:var(--muted); text-decoration:none; padding:5px 10px; border:1px solid transparent; border-radius:var(--r); background:none; font:inherit }
+.nav a:hover, .nav button:hover { color:var(--txt); border-color:var(--line) } .nav a[aria-current=page] { color:var(--acc); border-color:var(--acc) }
+.filebtn { display:inline-block; border:1px solid var(--line); border-radius:var(--r); padding:6px 9px; cursor:pointer } .filebtn:hover { border-color:var(--acc) }
+
+/* Character Manager */
+.pc-grid { grid-template-columns:minmax(360px,1.6fr) minmax(280px,1fr) }
+#tab-body { padding-top:6px }
+.line { display:flex; gap:8px; align-items:center; padding:5px 0; border-bottom:1px solid var(--line); flex-wrap:wrap } .line select { max-width:100% }
+.line.sub { border-bottom:0; padding:0 0 6px 76px; font-size:12.5px }
+.grow { flex:1; min-width:180px } .val { font:600 15px/1 var(--display); min-width:28px; text-align:right; font-variant-numeric:tabular-nums }
+button.mini { padding:1px 7px; font-size:12px; line-height:18px } button.mini.on { background:var(--acc); color:#17130a; border-color:var(--acc); font-weight:600 }
+.ranks { display:inline-flex; gap:3px }
+.ms { display:grid; grid-template-columns:repeat(4, 1fr); gap:10px }
+.stats4 { grid-template-columns:repeat(4, 1fr); gap:2px 16px } .stats4 > div { cursor:help }
+.mount { border:1px solid var(--line); border-left:3px solid var(--line); border-radius:var(--r); padding:6px 10px; margin:6px 0 } .mount.locked { border-left-color:var(--warn); opacity:.75 }
+.mount-head { margin-bottom:2px } .slot { width:68px; font-size:12px }
+.bad { color:var(--bad) } .warn { color:var(--warn) } .good { color:var(--ok) }
+dialog.small { width:min(760px,96vw); height:auto; max-height:88vh }
+table.roster td.n { text-align:right; font-variant-numeric:tabular-nums } table.roster tr.click { cursor:pointer } table.roster tr.click:hover { background:var(--raise) }
+@media (max-width:900px) { .ms, .stats4 { grid-template-columns:1fr 1fr } .line.sub { padding-left:0 } }
+
+/* Character Manager: talentos, licencias, loadout */
+.small { font-size:12px }
+.talent { border:1px solid var(--line); border-radius:var(--r); padding:8px 10px; margin:8px 0; background:var(--panel) }
+.rank-card { border-left:3px solid var(--acc); padding:4px 10px; margin:6px 0 0 4px } .rank-card p { margin:2px 0 0; color:#c4c8cf; white-space:pre-wrap; font-size:13px }
+.rank-card.locked, .lic-item.locked { border-left-color:var(--line); opacity:.5; filter:grayscale(1) } .rank-card.locked strong { color:var(--muted) }
+.linkbtn { background:none; border:0; padding:0; color:var(--txt); font-weight:600; text-decoration:underline dotted var(--muted); text-underline-offset:3px } .linkbtn:hover { color:var(--acc) }
+dialog.wide { width:min(1000px,96vw) } .lic-rank { display:flex; gap:8px; align-items:center; margin:18px 0 6px; font:600 17px/1.2 var(--display); color:var(--acc) } .lic-rank.locked { color:var(--muted) }
+.lic-item { border:1px solid var(--line); border-left:3px solid var(--acc); border-radius:var(--r); padding:8px 12px; margin:8px 0; background:var(--panel) } .lic-head { display:flex; gap:8px; align-items:center; margin-bottom:4px; font-size:15px }
+.tag.ok { color:var(--ok); border-color:var(--ok) } .item-img { max-width:100%; border-radius:var(--r); margin-bottom:8px }
+.loadout { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:10px }
+@media (max-width:900px) { .loadout { grid-template-columns:1fr } }
+.slot-card { background:var(--panel); border:1px solid var(--line); border-radius:var(--r); padding:0 0 10px; display:flex; flex-direction:column; gap:6px; min-height:130px }
+.slot-card > select { margin:0 10px; width:calc(100% - 20px) } .slot-card > :not(.slot-head):not(select) { margin:0 10px }
+.slot-head { display:flex; justify-content:space-between; align-items:center; background:color-mix(in srgb, var(--acc) 28%, var(--panel)); padding:4px 10px; font:600 13px/1.4 var(--display); letter-spacing:.03em; border-bottom:1px solid var(--line) }
+.slot-card.empty .slot-head { background:var(--raise); color:var(--muted) } .slot-tools { display:flex; gap:4px }
+.slot-stats { color:var(--acc); font:600 14px/1.35 var(--display) }
+
+/* Core stats estilo manual */
+.core-stats { display:grid; grid-template-columns:1fr 1fr; gap:0 32px; max-width:460px; font-family:var(--display); font-size:15px; line-height:1.55; border-left:4px solid var(--bad,#c0392b); padding-left:12px; margin:6px 0 }
+.cs-sec { color:var(--bad,#c0392b); font-weight:700; letter-spacing:.04em; margin-top:2px } .cs-row.ind { padding-left:18px } .cs-row strong { font-weight:600 }
+.cs-more { margin:2px 0 8px }
+.lic-item .item-img { max-height:240px; display:block; margin:0 auto 8px }
+.slot-detail { font-size:12.5px; color:#c4c8cf; max-height:260px; overflow:auto; border-top:1px solid var(--line); padding-top:6px } .slot-detail details { margin:4px 0 } .slot-detail p { margin:3px 0 }

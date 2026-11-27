@@ -1,0 +1,132 @@
+[
+ {
+  "id": "ows_npcc_mbt",
+  "name": "MBT",
+  "role": "striker/artillery (vehicle)",
+  "info": {
+   "flavor": "",
+   "tactics": "The MBT is a heavily armed and armored \"set-piece\" unit that can quickly overwhelm enemies with its combination of speed and firepower. It can quickly deal a tremendous amount of damage using Barrage with its main gun and secondary weapon as well as by using Tank Shock to run over other characters, and Composite Armor makes it incredibly resilient. These advantages must be balanced with both the restrictions to its movement and its visible armored facing, which make it vulnerable to being flanked. Choosing when to fire from range and when to press the attack are key to getting the most out of this unit."
+  },
+  "stats": {
+   "armor": [
+    2,
+    2,
+    2
+   ],
+   "hp": [
+    20,
+    25,
+    30
+   ],
+   "evade": [
+    6,
+    7,
+    8
+   ],
+   "edef": [
+    8,
+    10,
+    12
+   ],
+   "heatcap": [
+    10,
+    10,
+    10
+   ],
+   "speed": [
+    5,
+    5,
+    5
+   ],
+   "sensor": [
+    10,
+    10,
+    10
+   ],
+   "save": [
+    11,
+    13,
+    15
+   ],
+   "hull": [
+    4,
+    5,
+    6
+   ],
+   "agility": [
+    -2,
+    -2,
+    -2
+   ],
+   "systems": [
+    0,
+    0,
+    0
+   ],
+   "engineering": [
+    2,
+    3,
+    4
+   ],
+   "size": [
+    [
+     2
+    ],
+    [
+     2
+    ],
+    [
+     2
+    ]
+   ],
+   "activations": [
+    1,
+    1,
+    1
+   ]
+  },
+  "base_features": [
+   "ows_rolling_thunder_mbt",
+   "ows_full_tracked_mbt",
+   "ows_armament_loadout_mbt",
+   "ows_composite_armor_mbt",
+   "ows_tank_shock_mbt",
+   "ows_stable_body_mbt"
+  ],
+  "optional_features": [
+   "ows_hover_tank_mbt",
+   "ows_siege_mode_mbt",
+   "ows_secondary_gunner_mbt",
+   "ows_mobile_bunker_mbt",
+   "ows_smokescreen_mbt",
+   "ows_smoothbore_cannon_mbt",
+   "ows_stabilized_railgun_mbt",
+   "ows_antares_pattern_laser_cannon_mbt",
+   "ows_anti_tank_gun_mbt",
+   "ows_streetsweeper_canister_projector_mbt",
+   "ows_pintle_mounted_machine_gun_mbt",
+   "ows_anti_armor_missiles_mbt",
+   "ows_marker_nexus_mbt",
+   "ows_skylight_anti_air_laser_mbt",
+   "ows_multidirectional_charges_mbt"
+  ],
+  "power": 100,
+  "_source": {
+   "pdf": "OWS_NPCs.pdf",
+   "book": "OWS (suplemento; Appendix // New Options)",
+   "printed_page": "64-66",
+   "pdf_page": "1-3",
+   "verification": "Texto del PDF con tipos de daño y alcance explícitos (palabras)"
+  },
+  "tags_class": [
+   "Vehicle"
+  ],
+  "_resolutions": [
+   {
+    "tema": "Armas principales y secundarias",
+    "decision": "Agregarlas como opcionales, como otras armas opcionales",
+    "aplicado": "incluidas en optional_features; se eliminaron los campos propios main_gun_choices/secondary_weapon_choices (la regla \"elige 1 y 1\" queda en Armament Loadout)"
+   }
+  ]
+ }
+]

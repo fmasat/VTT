@@ -1,0 +1,28 @@
+﻿pdf_origen;pagina_impresa;clase_o_template;nombre;elemento;que_falta_o_duda;decision_del_usuario;estado_aplicado
+(todos los PDF de templates/clases PDF-only);-;template/clase;(todos);campo power;Sin power impreso;"Templates sin power = 20 (como los básicos); prioriza datos del LCP; la tabla de ejemplo no es fiable";"aplicado: templates PDF-only power=20; clases PDF-only power=100 (todas las clases del LCP valen 100)"
+Core_Rulebook_NPCs.pdf;289;clase;ASSASSIN;estadística Heat Cap T2;PDF 8 / LCP 7;"Heat Cap 7 correcto; el 8 es error de impresión";aplicado: se mantiene 7
+Core_Rulebook_NPCs.pdf;313;clase;SCOUT;estadística Hull T1;PDF -1 / LCP -2;OK LCP;aplicado: se mantiene -2
+Core_Rulebook_NPCs.pdf;313;clase;SCOUT;estadística Sensors T3;PDF 10 / LCP 20;OK LCP;aplicado: se mantiene 20
+Core_Rulebook_NPCs.pdf;313;clase;SCOUT;estadística E-Defense T3;PDF 16 / LCP 18;OK LCP;aplicado: se mantiene 18
+Core_Rulebook_NPCs.pdf / LCP;-;clase;HUMAN, SQUAD;"arma Anti-Armor (Human); Primary y Anti-Armor (Squad)";tipo de daño variable;Tipo de daño variable: se elige al crear el NPC;"aplicado: damage_type_choice=""at_creation"" + damage_type_options (Human: Explosive/Energy; Squad: Kinetic/Energy/Explosive, confirmado en imagen)"
+Dustgrave_NPC_template.pdf;82-83;template;INDUSTRIAL;arma Rock Drill;"""50 AP kinetic"" a terreno";"OK; trait adicional aparte del daño normal";"aplicado: Trait separada ""Rock Drill: Terrain Damage"""
+Dustgrave_NPC_template.pdf;82-83;template;INDUSTRIAL;arma Rivet Cannon;"3 Kinetic fijo; 1/2/3 ataques";OK;aplicado: sin cambios
+Dustgrave_NPC_template.pdf;84-85;template;SPEC OPS;traits Deadly Precision / Coordinated Carnage;"bonus por tier; activación extra";"Deadly Precision OK; Coordinated Carnage = una activación extra compartida entre todos los que tengan el template";aplicado: shared_extra_activation=true
+Dustgrave_NPC_template.pdf;86-87;template;HORROR;arma Disruptor Whip;daño [0];"OK: no hace daño; quita Overshield";"aplicado: sin daño; on_hit quita Overshield"
+Dustgrave_NPC_template.pdf;86-87;template;HORROR;mutaciones;todas opcionales;OK;aplicado: sin cambios
+Enhanced_Combat_NPCs.pdf;62;clase;BRUTE;estadística Heat Cap;"impreso ""-""";OK: es biológico, sin Heat Cap;aplicado: heatcap 0
+Enhanced_Combat_NPCs.pdf;63;clase;CRUSADER;estadística Agility T3;impreso +9;Es +0 (error de impresión);aplicado: Agility T3 = 0
+Enhanced_Combat_NPCs.pdf;64;clase;EXECUTIONER;arma Executioner's Blade;daño [X Kinetic];Round up unless a specific rule tells you otherwise;"aplicado: damage con fórmula (mitad del HP máx. del objetivo) y rounding ""up"""
+Enhanced_Combat_NPCs.pdf;64;clase;EXECUTIONER;arma Gutpunch;daño [-];"No hace daño; aplica Jammed";aplicado
+Enhanced_Combat_NPCs.pdf;65;clase;FORTRESS;rasgo Deployment;"typo ""Quick Actiont""";OK;aplicado: Quick Action
+Enhanced_Combat_NPCs.pdf;66;clase;LEGIONNAIRES;arma Support Weapon;Reliable 2/3/4 por tier;Mantener variedad por tier (no es el único caso);"aplicado: tag val ""{2/3/4}"" (convención del LCP)"
+InGFlame_NPCs.pdf;271;clase;DELUGE;rol y arma Quad Assault Cannons;"role Artillery/Defender; Reliable 2/3/4";"OK; mantener variedad por tier";aplicado
+InGFlame_NPCs.pdf;273-274;clase;PARALLEL;"sistema Cracked Mirror; arma Possibility Blade";"Recharge 6; Reliable 3/4/5";"Recharge es 1d6, no supera 6; mantener variedad por tier";"aplicado: Recharge 6+; tag ""{3/4/5}"""
+InGFlame_NPCs.pdf;275-276;clase;SLINGER;reacción Shouldna Aughta;1/2/3 por ronda;Mantener variedad por tier;"aplicado: tag tg_round ""{1/2/3}"""
+No_Room_for_a_Wallflower_NPCs.pdf;192-193;clase;STRIDER;estadística Hull T2/T3;PDF 0/0 / LCP -2/-2;Mantener PDF 0/0;aplicado: hull [-2, 0, 0]
+OWS_NPCs.pdf;64-66;clase;MBT;armas principales y secundarias;extensión propia main_gun_choices;Agregarlas como opcionales como otras armas opcionales;"aplicado: en optional_features; campos propios eliminados"
+Sirens_Song_A_Mountains_Remorse_NPCs_1.pdf;84;clase;LEECH;arma Paired Talons Mk II;tipo de daño;Kinetic;aplicado: Kinetic
+Sirens_Song_A_Mountains_Remorse_NPCs_1.pdf;84-85;clase;LEECH;sistema Supernova;Recharge +4;Homogeneizar a 4+;aplicado: Recharge 4+
+Sirens_Song_A_Mountains_Remorse_NPCs_1.pdf;86-88;clase;TEMPEST;armas y sistemas base y opcionales;faltaban;PDF completo adjunto;"aplicado: 8 base + 9 opcionales; recargas ""+N"" homogeneizadas a N+; tipos de daño y áreas verificados en imagen"
+Sirens_Song_A_Mountains_Remorse_NPCs_1.pdf;86;clase;TEMPEST;campo power;"no impreso; el PDF dice ""algo más amenazante que un Ultra""";"Poder 200 (como si ya tuviera el template Ultra); no admite otros templates; posible 250-300 tras playtest";aplicado: power = 200 (provisional, pendiente de playtest)
+Lancer_CORE_NPCs LCP;-;template;VETERAN, COMMANDER, RPV;campo power;la tabla de ejemplo difería del LCP;"Prioriza el LCP; la tabla es solo ejemplo";aplicado: Veteran +50, Commander +50, RPV +20 (valores del LCP)

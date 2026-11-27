@@ -1,0 +1,10 @@
+{
+  "package": "@massif/lancer-data@4.0.12",
+  "name": "LANCER Core",
+  "author": "Massif Press",
+  "version": "July 2020 Release",
+  "license": "GPL-3.0-or-later (paquete npm oficial de Massif Press)",
+  "website": "https://massif-press.itch.io/lancer-core-book",
+  "obtained": "2026-11-27",
+  "note": "Datos oficiales en formato LCP/COMP-CON; equivalentes al LCP del producto. Contrastados por muestreo con el PDF del Core Rulebook."
+}

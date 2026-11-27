@@ -1,0 +1,921 @@
+{
+ "_meta": {
+  "source": {
+   "pdf": "EnCombat.pdf (Drive: Lancer Ruleset/Core Rules/EnCombat.pdf)",
+   "book": "Lancer: Enhanced Combat (EnCombat)"
+  },
+  "text": "The reserves listed here are one-time-use equipment, abilities and effects that GMs may give their players as the result of downtime actions or as a reward for completing bonus objectives. Effects listed here are varied and not all will make sense for all PC builds, so rolling from them may not be ideal. Treat this list as a library from which to pull interesting effects. All Reserves may only be utilized 1/mission and are lost after the mission has ended. PCs should not be able to “hoard” reserves.",
+  "rules": {
+   "use_limit": "1/mission",
+   "lost_after_mission": true,
+   "no_hoarding": true,
+   "obtained_by": [
+    "acciones de downtime",
+    "recompensa por objetivos secundarios"
+   ]
+  },
+  "provenance": "oficial (EnCombat p. 72)"
+ },
+ "reserves": [
+  {
+   "id": "encombat_reserve_001_kinetic_bombardment",
+   "number": 1,
+   "name": "Kinetic Bombardment",
+   "action_type": null,
+   "text": "Declare a piece of terrain anywhere on the battlefield at the start of any round - it is destroyed by precision bombardment.",
+   "use_limit": "1/mission",
+   "page": "72"
+  },
+  {
+   "id": "encombat_reserve_002_caustic_ammunition",
+   "number": 2,
+   "name": "Caustic Ammunition",
+   "action_type": null,
+   "text": "Declare after rolling for damage on an attack. Half the attack’s damage is applied as Burn instead of its regular damage type.",
+   "use_limit": "1/mission",
+   "page": "72"
+  },
+  {
+   "id": "encombat_reserve_003_copernicus_scout_drone",
+   "number": 3,
+   "name": "Copernicus Scout Drone",
+   "action_type": "Protocol",
+   "text": "Apply the Lock On condition to all hostile characters on the battlefield.",
+   "use_limit": "1/mission",
+   "page": "72"
+  },
+  {
+   "id": "encombat_reserve_004_finishing_move",
+   "number": 4,
+   "name": "Finishing Move",
+   "action_type": null,
+   "text": "After hitting with an Improvised attack you may declare that you use a finishing move instead of applying damage. If the target is at or below half HP they are reduced to 0 HP.",
+   "use_limit": "1/mission",
+   "page": "72"
+  },
+  {
+   "id": "encombat_reserve_005_tag_team",
+   "number": 5,
+   "name": "Tag Team",
+   "action_type": null,
+   "text": "Declare after finishing your turn. Instead of a hostile character, an allied character that has not yet taken their turn this round takes their turn.",
+   "use_limit": "1/mission",
+   "page": "72"
+  },
+  {
+   "id": "encombat_reserve_006_force_cage",
+   "number": 6,
+   "name": "Force Cage",
+   "action_type": null,
+   "text": "FREE ACTION Place a Blast 3 force field on the battlefield so that it completely overlaps yourself and a hostile character. All other characters are pushed out of the area on the most direct route possible. The Force Cage is impenetrable; no character or effect can cross its boundary. The force field lasts until either you or your target are destroyed.",
+   "use_limit": "1/mission",
+   "page": "72"
+  },
+  {
+   "id": "encombat_reserve_007_last_chance_shielding",
+   "number": 7,
+   "name": "“Last Chance” Shielding",
+   "action_type": "Reaction",
+   "text": "As a Reaction to taking damage or failing a check or save, you may reduce the damage to 0 or treat the check or save as a success instead.",
+   "use_limit": "1/mission",
+   "page": "72"
+  },
+  {
+   "id": "encombat_reserve_008_prepared_traps",
+   "number": 8,
+   "name": "Prepared Traps",
+   "action_type": "Quick Action",
+   "text": "As a Quick Action you may place a Blast 2 trap anywhere within Sensors. The area becomes Difficult Terrain until the end of the scene. Hostile characters in the area must perform an Agility save or become Immobilized until the end of their next turn.",
+   "use_limit": "1/mission",
+   "page": "72"
+  },
+  {
+   "id": "encombat_reserve_009_reactor_capacity_upgrade",
+   "number": 9,
+   "name": "Reactor Capacity Upgrade",
+   "action_type": null,
+   "text": "Declare before rolling Heat for Overcharge. The heat resulting from the Overcharge is treated as 0.",
+   "use_limit": "1/mission",
+   "page": "72"
+  },
+  {
+   "id": "encombat_reserve_010_advanced_alloy_lasso",
+   "number": 10,
+   "name": "Advanced Alloy Lasso",
+   "action_type": "Quick Action",
+   "text": "Choose a character in Range 5. They are pushed directly towards you, as close as possible.",
+   "use_limit": "1/mission",
+   "page": "72"
+  },
+  {
+   "id": "encombat_reserve_011_quick_draw",
+   "number": 11,
+   "name": "Quick Draw",
+   "action_type": "Full Action",
+   "text": "Choose a character in Range 5 that has an intact Ranged Weapon. Both you and the character choose one of your Ranged Weapons and attack each other with it, even if they would normally be out of range. The attacks deal no damage or effects, instead, whichever character rolled the higher attack roll inflicts 1 Structure damage on the other character.",
+   "use_limit": "1/mission",
+   "page": "72"
+  },
+  {
+   "id": "encombat_reserve_012_mystery_grenade",
+   "number": 12,
+   "name": "Mystery Grenade",
+   "action_type": "Quick Action",
+   "text": "As a Quick Action you may conjure up a random Grenade from published Lancer content. You may then immediately throw it as per its outlined rules. If you do not it is lost.",
+   "use_limit": "1/mission",
+   "page": "72"
+  },
+  {
+   "id": "encombat_reserve_013_feral_form",
+   "number": 13,
+   "name": "Feral Form",
+   "action_type": "Protocol",
+   "text": "Until the end of this turn: - You may, 1/turn, Boost as a Free Action. - You may not perform Ranged or Tech Attacks. - Your Improvised Attacks become Quick Actions and always critically hit.",
+   "use_limit": "1/mission",
+   "page": "72"
+  },
+  {
+   "id": "encombat_reserve_014_supercharged_leg_servos",
+   "number": 14,
+   "name": "Supercharged Leg Servos",
+   "action_type": "Quick Action",
+   "text": "As a Quick Action you may leap up to 6 spaces, counting as flying. You must end this movement on solid ground or begin falling. You are Immune to Reactions and Engagement during this movement.",
+   "use_limit": "1/mission",
+   "page": "72"
+  },
+  {
+   "id": "encombat_reserve_015_silencers",
+   "number": 15,
+   "name": "Silencers",
+   "action_type": null,
+   "text": "Declare before making an attack while you are Hidden. The attack does not cause you to lose Hidden.",
+   "use_limit": "1/mission",
+   "page": "72"
+  },
+  {
+   "id": "encombat_reserve_016_thermal_optics",
+   "number": 16,
+   "name": "Thermal Optics",
+   "action_type": "Protocol",
+   "text": "Your attacks ignore Invisible until the end of the turn.",
+   "use_limit": "1/mission",
+   "page": "73"
+  },
+  {
+   "id": "encombat_reserve_017_unsanctioned_reactor",
+   "number": 17,
+   "name": "Unsanctioned Reactor",
+   "action_type": null,
+   "text": "You may Overcharge a second time in a single turn.",
+   "use_limit": "1/mission",
+   "page": "73"
+  },
+  {
+   "id": "encombat_reserve_018_overbearing_presence",
+   "number": 18,
+   "name": "Overbearing Presence",
+   "action_type": null,
+   "text": "Use after forcing a character to perform a save but before any dice are rolled. The character automatically fails the save.",
+   "use_limit": "1/mission",
+   "page": "73"
+  },
+  {
+   "id": "encombat_reserve_019_superior_leadership",
+   "number": 19,
+   "name": "Superior Leadership",
+   "action_type": null,
+   "text": "Before an allied character in Line of SIght rolls 1d20, you may substitute that roll for a natural 20.",
+   "use_limit": "1/mission",
+   "page": "73"
+  },
+  {
+   "id": "encombat_reserve_020_with_me",
+   "number": 20,
+   "name": "With Me!",
+   "action_type": "Reaction",
+   "text": "Trigger: An allied character in range 5 takes damage from an attack. Effect: Push the character directly towards you until they are adjacent. If they become adjacent they gain Resistance to the damage from the attack.",
+   "use_limit": "1/mission",
+   "page": "73"
+  },
+  {
+   "id": "encombat_reserve_021_stance_of_stone",
+   "number": 21,
+   "name": "Stance Of Stone",
+   "action_type": "Protocol",
+   "text": "You become Immobilized until the start of your next turn. Gain Resistance to all damage and become Immune to involuntary movement for the same duration.",
+   "use_limit": "1/mission",
+   "page": "73"
+  },
+  {
+   "id": "encombat_reserve_022_reliable_machine",
+   "number": 22,
+   "name": "Reliable Machine",
+   "action_type": null,
+   "text": "You may choose to use this reserve before you roll Structure damage. Roll the Structure damage check twice and pick either result.",
+   "use_limit": "1/mission",
+   "page": "73"
+  },
+  {
+   "id": "encombat_reserve_023_in_the_zone",
+   "number": 23,
+   "name": "In The Zone",
+   "action_type": null,
+   "text": "Until the end of the turn, all your Melee attacks automatically hit but can’t critically hit.",
+   "use_limit": "1/mission",
+   "page": "73"
+  },
+  {
+   "id": "encombat_reserve_024_head_taker",
+   "number": 24,
+   "name": "Head Taker",
+   "action_type": null,
+   "text": "After hitting with a melee attack you may cause the target to become Shredded until the end of their next turn.",
+   "use_limit": "1/mission",
+   "page": "73"
+  },
+  {
+   "id": "encombat_reserve_025_cybermancer_module",
+   "number": 25,
+   "name": "Cybermancer Module",
+   "action_type": null,
+   "text": "After hitting with an Invade you may apply a second Invade effect to your target. It must be different from the first.",
+   "use_limit": "1/mission",
+   "page": "73"
+  },
+  {
+   "id": "encombat_reserve_026_shrapnel_rounds",
+   "number": 26,
+   "name": "Shrapnel Rounds",
+   "action_type": null,
+   "text": "Your next non-cone, non-line ranged attack becomes Blast 1. If it is already Blast or Burst, increase its Blast or Burst by 1.",
+   "use_limit": "1/mission",
+   "page": "73"
+  },
+  {
+   "id": "encombat_reserve_027_radar_dish_array",
+   "number": 27,
+   "name": "Radar Dish Array",
+   "action_type": "Protocol",
+   "text": "Increase your Sensors by 5 until the end of the turn.",
+   "use_limit": "1/mission",
+   "page": "73"
+  },
+  {
+   "id": "encombat_reserve_028_sniffer_module",
+   "number": 28,
+   "name": "Sniffer Module",
+   "action_type": null,
+   "text": "After hitting an Invade you may cause the Invade to deal +3 Heat.",
+   "use_limit": "1/mission",
+   "page": "73"
+  },
+  {
+   "id": "encombat_reserve_029_covert_infiltration",
+   "number": 29,
+   "name": "Covert Infiltration",
+   "action_type": "Full Action",
+   "text": "You may Teleport up to 20 spaces. Create a Burst 1 area of Soft Cover that lasts until the end of your next turn. Become Hidden. Your turn Immediately ends.",
+   "use_limit": "1/mission",
+   "page": "73"
+  },
+  {
+   "id": "encombat_reserve_030_disruptor_beam",
+   "number": 30,
+   "name": "Disruptor Beam",
+   "action_type": null,
+   "text": "After Locking On to a hostile character you may force them to perform a system save. On a failure, they become Jammed until the end of their next turn. On a success they become Impaired for the same duration.",
+   "use_limit": "1/mission",
+   "page": "73"
+  },
+  {
+   "id": "encombat_reserve_031_feedback_loop",
+   "number": 31,
+   "name": "Feedback Loop",
+   "action_type": null,
+   "text": "After hitting with an attack you may take any amount of damage that can’t be reduced so long as it doesn’t structure you. Your attack deals that much bonus damage.",
+   "use_limit": "1/mission",
+   "page": "73"
+  },
+  {
+   "id": "encombat_reserve_032_lock_pick_pattern_nuke",
+   "number": 32,
+   "name": "“Lock Pick” - Pattern Nuke",
+   "action_type": "Full Action",
+   "text": "The “Lock Pick” Pattern Nuke flies 10 spaces before impacting in a Blast 3 radius. Characters inside the Blast must make an engineering save. On a failure they take 8 Burn and become Exposed until the end of their next turn. On a success they take 4 Burn and are not Exposed. All Terrain in the area is destroyed.",
+   "use_limit": "1/mission",
+   "page": "73"
+  },
+  {
+   "id": "encombat_reserve_033_excessive_powerfeed",
+   "number": 33,
+   "name": "Excessive Powerfeed",
+   "action_type": null,
+   "text": "After hitting an attack that deals any amount of Energy damage you may double the resulting damage. If you do, you lose 1 Stress after the attack is resolved.",
+   "use_limit": "1/mission",
+   "page": "73"
+  },
+  {
+   "id": "encombat_reserve_034_crush_punch",
+   "number": 34,
+   "name": "Crush Punch",
+   "action_type": null,
+   "text": "After ramming a character you may deal 6 Kinetic damage to them and force them to explode in a Burst 2 area. Characters other than you in the area are knocked Prone.",
+   "use_limit": "1/mission",
+   "page": "73"
+  },
+  {
+   "id": "encombat_reserve_035_advanced_position",
+   "number": 35,
+   "name": "Advanced Position",
+   "action_type": null,
+   "text": "Use this reserve at the start of a scene. You may begin the scene up to 5 spaces outside your deployment zone.",
+   "use_limit": "1/mission",
+   "page": "73"
+  },
+  {
+   "id": "encombat_reserve_036_reactor_killer_virus",
+   "number": 36,
+   "name": "Reactor Killer Virus",
+   "action_type": null,
+   "text": "Instead of choosing an Invade option you may choose for your target to take Heat equal to their Heat Cap +1.",
+   "use_limit": "1/mission",
+   "page": "73"
+  },
+  {
+   "id": "encombat_reserve_037_quantum_destabilizer",
+   "number": 37,
+   "name": "Quantum Destabilizer",
+   "action_type": "Protocol",
+   "text": "Until the end of your next turn you may Teleport 3 spaces whenever you take damage.",
+   "use_limit": "1/mission",
+   "page": "73"
+  },
+  {
+   "id": "encombat_reserve_038_graviton_thrust",
+   "number": 38,
+   "name": "Graviton Thrust",
+   "action_type": null,
+   "text": "Before making a Melee attack, you may pull the target 3 spaces towards you.",
+   "use_limit": "1/mission",
+   "page": "74"
+  },
+  {
+   "id": "encombat_reserve_039_overload",
+   "number": 39,
+   "name": "Overload",
+   "action_type": "Protocol",
+   "text": "Until the end of the turn, all Heat you inflict with Tech Attacks also deals that much Energy damage.",
+   "use_limit": "1/mission",
+   "page": "74"
+  },
+  {
+   "id": "encombat_reserve_040_smart_scope",
+   "number": 40,
+   "name": "Smart Scope",
+   "action_type": null,
+   "text": "Use this reserve when performing a ranged attack against a target beyond range 12. The attack gains +1 Accuracy.",
+   "use_limit": "1/mission",
+   "page": "74"
+  },
+  {
+   "id": "encombat_reserve_041_vacuum_bomb",
+   "number": 41,
+   "name": "Vacuum Bomb",
+   "action_type": "Quick Action, Grenade",
+   "text": "Throw a Vacuum Bomb to a space within range 5 where it explodes in a Blast 2 vortex. Characters in the area are pushed towards the center (or as close as possible) and then knocked Prone.",
+   "use_limit": "1/mission",
+   "page": "74"
+  },
+  {
+   "id": "encombat_reserve_042_dread_reputation",
+   "number": 42,
+   "name": "Dread Reputation",
+   "action_type": null,
+   "text": "Use this reserve when you destroy a hostile character. Hostile characters within range 5 of you become Impaired until the end of their next turn.",
+   "use_limit": "1/mission",
+   "page": "74"
+  },
+  {
+   "id": "encombat_reserve_043_beast_tamer",
+   "number": 43,
+   "name": "Beast Tamer",
+   "action_type": null,
+   "text": "Use this reserve at the start of a round. Place an allied Monstrosity NPC within your sensors and adjacent to a piece of terrain. It takes its turn in the usual turn order this round.",
+   "use_limit": "1/mission",
+   "page": "74"
+  },
+  {
+   "id": "encombat_reserve_044_core_surge_booster",
+   "number": 44,
+   "name": "Core Surge Booster",
+   "action_type": null,
+   "text": "When you use your Core Power you may also perform any Quick Action as a Free Action.",
+   "use_limit": "1/mission",
+   "page": "74"
+  },
+  {
+   "id": "encombat_reserve_045_ablative_appendage",
+   "number": 45,
+   "name": "Ablative Appendage",
+   "action_type": null,
+   "text": "Use when you suffer Structure damage to ignore the result of the Structure damage. You become Slowed for the rest of the scene.",
+   "use_limit": "1/mission",
+   "page": "74"
+  },
+  {
+   "id": "encombat_reserve_046_total_smart_suite",
+   "number": 46,
+   "name": "Total Smart Suite",
+   "action_type": "Quick Action",
+   "text": "Perform the Bolster, Invade and Lock On Tech Actions. The Invade must choose the Fragment SIgnal option.",
+   "use_limit": "1/mission",
+   "page": "74"
+  },
+  {
+   "id": "encombat_reserve_047_enhanced_ammunition",
+   "number": 47,
+   "name": "Enhanced Ammunition",
+   "action_type": null,
+   "text": "Use this reserve before making a weapon attack. The attack deals +1d6 bonus damage but the weapon is unloaded as if it had the Loading tag.",
+   "use_limit": "1/mission",
+   "page": "74"
+  },
+  {
+   "id": "encombat_reserve_048_suicide_drones",
+   "number": 48,
+   "name": "Suicide Drones",
+   "action_type": "Quick Action",
+   "text": "Target up to three characters in your sensors. They and characters adjacent to them take 4 Explosive damage.",
+   "use_limit": "1/mission",
+   "page": "74"
+  },
+  {
+   "id": "encombat_reserve_049_auxiliary_flight_pack",
+   "number": 49,
+   "name": "Auxiliary Flight Pack",
+   "action_type": "Protocol",
+   "text": "Until the end of your next turn you can Fly and Hover.",
+   "use_limit": "1/mission",
+   "page": "74"
+  },
+  {
+   "id": "encombat_reserve_050_burst_flash",
+   "number": 50,
+   "name": "Burst Flash",
+   "action_type": "Quick Action",
+   "text": "Create a Burst 3 flash of light. Hostile characters in the area become Impaired and may only draw Line of Sight to adjacent spaces. These effects last until the end of their next turn.",
+   "use_limit": "1/mission",
+   "page": "74"
+  },
+  {
+   "id": "encombat_reserve_051_piloting_masterclass",
+   "number": 51,
+   "name": "Piloting Masterclass",
+   "action_type": "Protocol",
+   "text": "Until the end of this turn: - Your first melee attack critically hits if it hits. - Your first ranged attack ignores cover. - Your first Invade automatically hits.",
+   "use_limit": "1/mission",
+   "page": "74"
+  },
+  {
+   "id": "encombat_reserve_052_cryo_beam",
+   "number": 52,
+   "name": "Cryo Beam",
+   "action_type": "Quick Action",
+   "text": "Target a character in range 5. The target becomes Immobilized until the end of their next turn.",
+   "use_limit": "1/mission",
+   "page": "74"
+  },
+  {
+   "id": "encombat_reserve_053_chainsaw_attachment",
+   "number": 53,
+   "name": "Chainsaw Attachment",
+   "action_type": "Quick Action",
+   "text": "Target an adjacent character. They become Shredded until the end of their next turn and take 1d6 Kinetic damage.",
+   "use_limit": "1/mission",
+   "page": "74"
+  },
+  {
+   "id": "encombat_reserve_054_malware_retour",
+   "number": 54,
+   "name": "Malware Retour",
+   "action_type": null,
+   "text": "As a Reaction to being missed by a Tech Attack you may inflict all attack effects on the attacker instead.",
+   "use_limit": "1/mission",
+   "page": "74"
+  },
+  {
+   "id": "encombat_reserve_055_scrap_converter",
+   "number": 55,
+   "name": "Scrap Converter",
+   "action_type": "Quick Action",
+   "text": "Target an adjacent wreck and destroy it. You gain 2 repair cap.",
+   "use_limit": "1/mission",
+   "page": "74"
+  },
+  {
+   "id": "encombat_reserve_056_one_last_ride",
+   "number": 56,
+   "name": "One Last Ride",
+   "action_type": null,
+   "text": "You may activate this reserve when your mech is destroyed. Until the end of your next turn you become Immune to all damage and effects, at which point your mech is destroyed.",
+   "use_limit": "1/mission",
+   "page": "74"
+  },
+  {
+   "id": "encombat_reserve_057_switcharoo_blink_device",
+   "number": 57,
+   "name": "Switcharoo Blink Device",
+   "action_type": "Quick Action",
+   "text": "Target an allied character in sensors. Switch places with them.",
+   "use_limit": "1/mission",
+   "page": "74"
+  },
+  {
+   "id": "encombat_reserve_058_lance_strike",
+   "number": 58,
+   "name": "Lance Strike",
+   "action_type": "Full Action",
+   "text": "Target a Blast 2 area anywhere within sensors. Characters in the area must perform an Agility save or take 2d6 Energy damage. Destroying all terrain in the area. The area remains in play for the rest of the scene as Soft Cover.",
+   "use_limit": "1/mission",
+   "page": "74"
+  },
+  {
+   "id": "encombat_reserve_059_repulsor_field",
+   "number": 59,
+   "name": "Repulsor Field",
+   "action_type": "Free Action",
+   "text": "Push all adjacent characters 3 spaces away from yourself.",
+   "use_limit": "1/mission",
+   "page": "74"
+  },
+  {
+   "id": "encombat_reserve_060_automated_repair_drones",
+   "number": 60,
+   "name": "Automated Repair Drones",
+   "action_type": null,
+   "text": "You regain 1 Structure damage at no cost during a rest.",
+   "use_limit": "1/mission",
+   "page": "75"
+  },
+  {
+   "id": "encombat_reserve_061_contraband_ammunition",
+   "number": 61,
+   "name": "Contraband Ammunition",
+   "action_type": null,
+   "text": "Use this reserve before making an attack with a ranged weapon. The weapon gains Accurate, Armor-Piercing, Overkill and Knockback 2.",
+   "use_limit": "1/mission",
+   "page": "75"
+  },
+  {
+   "id": "encombat_reserve_062_hyper_speed_jets",
+   "number": 62,
+   "name": "Hyper-Speed Jets",
+   "action_type": null,
+   "text": "You may use this reserve after moving 6 spaces in a straight line. Move another 8 spaces in the same direction, ignoring Engagement and Reactions. Characters you pass through during this movement are knocked Prone. Terrain you contact takes 30 AP Explosive damage.",
+   "use_limit": "1/mission",
+   "page": "75"
+  },
+  {
+   "id": "encombat_reserve_063_prison_bubble",
+   "number": 63,
+   "name": "Prison Bubble",
+   "action_type": "Quick Action",
+   "text": "Target a character in sensors and place a Burst 1 prison field on them. The field lasts until the end of their next turn. They may not leave the field for any reason.",
+   "use_limit": "1/mission",
+   "page": "75"
+  },
+  {
+   "id": "encombat_reserve_064_modular_outpost",
+   "number": 64,
+   "name": "Modular Outpost",
+   "action_type": "Full Action",
+   "text": "You may place 3 of the following in free and valid spaces anywhere in your sensors. - 3x Size 1 pieces of Hard Cover. - 2x Size 2 pieces of Hard Cover. - 1x Size 3 piece of Hard Cover. They have 5 Evasion and HP equal to 10 times their size.",
+   "use_limit": "1/mission",
+   "page": "75"
+  },
+  {
+   "id": "encombat_reserve_065_i_must_go_all_out",
+   "number": 65,
+   "name": "I Must Go All Out",
+   "action_type": "Protocol",
+   "text": "After your current turn, immediately take an additional turn. Your mech suffers a reactor meltdown at the end of that turn.",
+   "use_limit": "1/mission",
+   "page": "75"
+  },
+  {
+   "id": "encombat_reserve_066_aggressive_multi_lock",
+   "number": 66,
+   "name": "Aggressive Multi-Lock",
+   "action_type": null,
+   "text": "Use this reserve when you Invade a hostile character. Instead of applying a normal Invade option, they receive Lock On. You may then repeat the Invade using this Invade option against a different target in sensors. Each character may only be targeted by this Invade option once.",
+   "use_limit": "1/mission",
+   "page": "75"
+  },
+  {
+   "id": "encombat_reserve_067_militia_support",
+   "number": 67,
+   "name": "Militia Support",
+   "action_type": null,
+   "text": "Use this reserve at the start of a round. Place an allied Squad NPC anywhere on the battlefield adjacent to a piece of terrain. It takes its turn in the usual turn order this round.",
+   "use_limit": "1/mission",
+   "page": "75"
+  },
+  {
+   "id": "encombat_reserve_068_blink_shifter",
+   "number": 68,
+   "name": "Blink Shifter",
+   "action_type": "Quick Action",
+   "text": "Target a character in sensors. They must perform an agility save or be removed from the battlefield until the end of their next turn at which point they return to their previous position (or as close as possible).",
+   "use_limit": "1/mission",
+   "page": "75"
+  },
+  {
+   "id": "encombat_reserve_069_white_noise_scrambler",
+   "number": 69,
+   "name": "White-Noise Scrambler",
+   "action_type": "Full Action",
+   "text": "All hostile characters on the Battlefield become Impaired until the end of their next turn.",
+   "use_limit": "1/mission",
+   "page": "75"
+  },
+  {
+   "id": "encombat_reserve_070_give_me_that_for_a_second",
+   "number": 70,
+   "name": "Give Me That For A Second",
+   "action_type": null,
+   "text": "Use this reserve when Skirmishing or Barraging while adjacent to an allied character. You may attack with one of their weapons instead of your own. The chosen weapon is treated as if it is a part of your mech.",
+   "use_limit": "1/mission",
+   "page": "75"
+  },
+  {
+   "id": "encombat_reserve_071_fighter_support",
+   "number": 71,
+   "name": "Fighter Support",
+   "action_type": "Quick Action",
+   "text": "Draw a Line 10 anywhere on the battlefield. Fighter jets will fly in and strafe that area. Characters in the area must succeed an agility save or take 2d6 Energy damage or half as much on a successful save. Characters may choose to drop Prone before making the save to avoid all resulting damage.",
+   "use_limit": "1/mission",
+   "page": "75"
+  },
+  {
+   "id": "encombat_reserve_072_oathkeeper",
+   "number": 72,
+   "name": "Oathkeeper",
+   "action_type": "Protocol",
+   "text": "Swear an oath to slay the target character in line of sight. You gain +1 Accuracy on attacks against them. If your target did not suffer structure damage by the end of the turn you become Jammed until the end of your next turn (also you are shamed.)",
+   "use_limit": "1/mission",
+   "page": "75"
+  },
+  {
+   "id": "encombat_reserve_073_dueling_software",
+   "number": 73,
+   "name": "Dueling Software",
+   "action_type": null,
+   "text": "Choose one as a Reaction: - After being hit by a melee attack, declare that the attack was a miss. - Before making a melee attack, declare that the attack is an automatic hit.",
+   "use_limit": "1/mission",
+   "page": "75"
+  },
+  {
+   "id": "encombat_reserve_074_superior_brace",
+   "number": 74,
+   "name": "Superior Brace",
+   "action_type": null,
+   "text": "Use this reserve when you Brace. You gain Resistance to all damage or Heat until the end of your next turn.",
+   "use_limit": "1/mission",
+   "page": "75"
+  },
+  {
+   "id": "encombat_reserve_075_barrier_field_coils",
+   "number": 75,
+   "name": "Barrier Field Coils",
+   "action_type": "Protocol",
+   "text": "Gain Overshield equal to the amount of HP you are missing. It lasts until the start of your next turn.",
+   "use_limit": "1/mission",
+   "page": "75"
+  },
+  {
+   "id": "encombat_reserve_076_shielding_charge",
+   "number": 76,
+   "name": "Shielding Charge",
+   "action_type": "Quick Action, Grenade",
+   "text": "Throw this grenade to a space within range 5 where it explodes in a Blast 2 forcefield. Characters in the area receive 4+Grit Overshield.",
+   "use_limit": "1/mission",
+   "page": "75"
+  },
+  {
+   "id": "encombat_reserve_077_telescopic_arms",
+   "number": 77,
+   "name": "Telescopic Arms",
+   "action_type": "Protocol",
+   "text": "Your melee weapons gain +3 Threat until the end of the turn.",
+   "use_limit": "1/mission",
+   "page": "75"
+  },
+  {
+   "id": "encombat_reserve_078_pressure_wave",
+   "number": 78,
+   "name": "Pressure Wave",
+   "action_type": "Quick Action",
+   "text": "You create a Cone 5 shockwave. Characters in the area are knocked back 2 spaces and must perform a Hull save or be knocked Prone.",
+   "use_limit": "1/mission",
+   "page": "75"
+  },
+  {
+   "id": "encombat_reserve_079_the_highest_bidder",
+   "number": 79,
+   "name": "The Highest Bidder",
+   "action_type": "Quick Action",
+   "text": "Target a hostile character in sensors. They must immediately Skirmish with a weapon of your choice targeting a character of your choice.",
+   "use_limit": "1/mission",
+   "page": "76"
+  },
+  {
+   "id": "encombat_reserve_080_broadside",
+   "number": 80,
+   "name": "Broadside",
+   "action_type": null,
+   "text": "Use this reserve when you Barrage. Choose up to two adjacent allied characters. They may immediately Skirmish as a Reaction.",
+   "use_limit": "1/mission",
+   "page": "76"
+  },
+  {
+   "id": "encombat_reserve_081_reactive_scrambler",
+   "number": 81,
+   "name": "Reactive Scrambler",
+   "action_type": null,
+   "text": "Use this reserve when a hostile character arrives on the battlefield as part of reinforcements. They become Jammed until the end of their next turn.",
+   "use_limit": "1/mission",
+   "page": "76"
+  },
+  {
+   "id": "encombat_reserve_082_laser_guidance",
+   "number": 82,
+   "name": "Laser Guidance",
+   "action_type": null,
+   "text": "Use this reserve after consuming Lock On with an attack. The attack is considered a critical hit, if it hits, and its damage can’t be reduced in any way.",
+   "use_limit": "1/mission",
+   "page": "76"
+  },
+  {
+   "id": "encombat_reserve_083_y5k",
+   "number": 83,
+   "name": "Y5K",
+   "action_type": "Full Action",
+   "text": "Target a hostile character in sensors. They become Slowed, Impaired, Shredded, Immobilized, Stunned and Jammed. All conditions last until the end of their next turn.",
+   "use_limit": "1/mission",
+   "page": "76"
+  },
+  {
+   "id": "encombat_reserve_084_10000_punches",
+   "number": 84,
+   "name": "10000 Punches",
+   "action_type": null,
+   "text": "Use this reserve before performing an Improvised Attack. If the attack hits you may perform an additional Improvised attack. This continues until you either miss or your target loses Structure.",
+   "use_limit": "1/mission",
+   "page": "76"
+  },
+  {
+   "id": "encombat_reserve_085_full_range_concealment",
+   "number": 85,
+   "name": "Full Range Concealment",
+   "action_type": "Protocol",
+   "text": "Until the start of your next turn you and allied characters benefit from Hard Cover.",
+   "use_limit": "1/mission",
+   "page": "76"
+  },
+  {
+   "id": "encombat_reserve_086_supreme_paintjob",
+   "number": 86,
+   "name": "Supreme Paintjob",
+   "action_type": null,
+   "text": "Use this reserve when you would suffer Structure damage. You do not suffer Structure damage and instead remain at 1 HP.",
+   "use_limit": "1/mission",
+   "page": "76"
+  },
+  {
+   "id": "encombat_reserve_087_sniper_support",
+   "number": 87,
+   "name": "Sniper Support",
+   "action_type": "Quick Action",
+   "text": "Target a character in your sensors that has the Lock On condition. A sniper takes a shot at the designated target dealing 3d6 Kinetic damage. This action consumes the target’s Lock On.",
+   "use_limit": "1/mission",
+   "page": "76"
+  },
+  {
+   "id": "encombat_reserve_088_talented",
+   "number": 88,
+   "name": "Talented",
+   "action_type": null,
+   "text": "Use this reserve to immediately perform a Quick Action granted to you by one of your Talents.",
+   "use_limit": "1/mission",
+   "page": "76"
+  },
+  {
+   "id": "encombat_reserve_089_smartcore_integration",
+   "number": 89,
+   "name": "Smartcore Integration",
+   "action_type": "Protocol",
+   "text": "All of your weapons gain Seeking until the end of the turn.",
+   "use_limit": "1/mission",
+   "page": "76"
+  },
+  {
+   "id": "encombat_reserve_090_assault_ejection",
+   "number": 90,
+   "name": "Assault Ejection",
+   "action_type": null,
+   "text": "Use this reserve when you eject from your mech. Target a mech character in range 6 and fire yourself at them. You automatically begin jockeying.",
+   "use_limit": "1/mission",
+   "page": "76"
+  },
+  {
+   "id": "encombat_reserve_091_auxiliary_failsaves",
+   "number": 91,
+   "name": "Auxiliary Failsaves",
+   "action_type": null,
+   "text": "Use this reserve after you suffer Structure or Stress damage. Your result is treated as 1 category higher. I.e. a System Trauma would be treated as a Glancing Blow. Has no effect if you rolled the highest category.",
+   "use_limit": "1/mission",
+   "page": "76"
+  },
+  {
+   "id": "encombat_reserve_092_corpse_explosion",
+   "number": 92,
+   "name": "Corpse Explosion",
+   "action_type": null,
+   "text": "Use this reserve when you destroy an enemy character. They explode in a Burst 2 storm of shrapnel. Characters caught in the area (other than you) take 2d6 Kinetic damage.",
+   "use_limit": "1/mission",
+   "page": "76"
+  },
+  {
+   "id": "encombat_reserve_093_hostage_shield",
+   "number": 93,
+   "name": "Hostage Shield",
+   "action_type": null,
+   "text": "Use this reserve when you are hit by a Ranged Attack while grappling a character. The character you are grappling is hit instead, suffering all damage and effects.",
+   "use_limit": "1/mission",
+   "page": "76"
+  },
+  {
+   "id": "encombat_reserve_094_additional_reactor_core",
+   "number": 94,
+   "name": "Additional Reactor Core",
+   "action_type": null,
+   "text": "Use this reserve during a rest. Your Overcharge counter resets to 0.",
+   "use_limit": "1/mission",
+   "page": "76"
+  },
+  {
+   "id": "encombat_reserve_095_substituted_core",
+   "number": 95,
+   "name": "Substituted Core",
+   "action_type": null,
+   "text": "Before the mission begins you may replace your mech’s Core Power with the Core Power of a different mech. (Randomly determine / your choice of a mech you could print, at GM’s discretion.)",
+   "use_limit": "1/mission",
+   "page": "76"
+  },
+  {
+   "id": "encombat_reserve_096_underslung_flamer",
+   "number": 96,
+   "name": "Underslung Flamer",
+   "action_type": "Quick Action",
+   "text": "Expel a Cone 5 jet of napalm. Characters in the area take 4 Burn.",
+   "use_limit": "1/mission",
+   "page": "76"
+  },
+  {
+   "id": "encombat_reserve_097_overclocked_systems",
+   "number": 97,
+   "name": "Overclocked Systems",
+   "action_type": null,
+   "text": "Your mech gains +3 SP for the duration of the mission.",
+   "use_limit": "1/mission",
+   "page": "76"
+  },
+  {
+   "id": "encombat_reserve_098_superior_stabilize",
+   "number": 98,
+   "name": "Superior Stabilize",
+   "action_type": null,
+   "text": "Use this reserve when you Stabilize. You may apply all available Stabilize options instead of choosing.",
+   "use_limit": "1/mission",
+   "page": "76"
+  },
+  {
+   "id": "encombat_reserve_099_nano_repair_cloud",
+   "number": 99,
+   "name": "Nano Repair Cloud",
+   "action_type": "Quick Action",
+   "text": "Expel a Burst 3 cloud of repair nanites. All allied characters in the area clear all conditions that were not self-inflicted and regain 8 HP.",
+   "use_limit": "1/mission",
+   "page": "76"
+  },
+  {
+   "id": "encombat_reserve_100_fastball",
+   "number": 100,
+   "name": "Fastball",
+   "action_type": "Quick Action",
+   "text": "Target an adjacent allied character your size or smaller. They may immediately Fly 8 spaces ignoring Reactions and Engagement.",
+   "use_limit": "1/mission",
+   "page": "76"
+  }
+ ]
+}

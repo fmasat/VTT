@@ -1,0 +1,453 @@
+[
+ {
+  "id": "nrfaw-npc_npcc_avenger",
+  "name": "AVENGER",
+  "role": "striker",
+  "info": {
+   "flavor": "Avenger-class mechs are typically piloted by zealots, career warriors, and people from cultures that place significant value on praetorian or warrior castes. In battle, these pilots act as force multipliers and squad leaders, but they tend to be more notable as individuals than for their machines. Avenger pilots have tight bonds to their allies – strong enough that the intense emotions of battle, loss, and struggle can push them to incredible feats of heroism when the tide turns in their enemies’ favor.",
+   "tactics": "While not particularly dangerous to begin with, Avengers become much more threatening when their allies start falling around them. Place them near other high-priority targets to take advantage of their REVENGE ability, forcing characters to choose between taking them out first or suffering more for destroying their allies."
+  },
+  "stats": {
+   "armor": [
+    0,
+    0,
+    0
+   ],
+   "hp": [
+    15,
+    18,
+    21
+   ],
+   "evade": [
+    10,
+    12,
+    15
+   ],
+   "edef": [
+    8,
+    10,
+    12
+   ],
+   "heatcap": [
+    6,
+    6,
+    8
+   ],
+   "speed": [
+    5,
+    5,
+    5
+   ],
+   "sensor": [
+    10,
+    10,
+    10
+   ],
+   "save": [
+    10,
+    12,
+    14
+   ],
+   "hull": [
+    1,
+    2,
+    3
+   ],
+   "agility": [
+    1,
+    3,
+    5
+   ],
+   "systems": [
+    0,
+    0,
+    0
+   ],
+   "engineering": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    [
+     1
+    ],
+    [
+     1
+    ],
+    [
+     1
+    ]
+   ],
+   "activations": [
+    1,
+    1,
+    1
+   ]
+  },
+  "base_features": [
+   "nrfaw-npc_npcf_slug_pistol_avenger",
+   "nrfaw-npc_npcf_erupting_shrapnel_avenger",
+   "nrfaw-npc_npcf_assault_armor_avenger",
+   "nrfaw-npc_npcf_revenge_avenger"
+  ],
+  "optional_features": [
+   "nrfaw-npc_npcf_deadly_avenger",
+   "nrfaw-npc_npcf_endless_revenge_avenger",
+   "nrfaw-npc_npcf_infectious_revenge_avenger",
+   "nrfaw-npc_npcf_judgement_shotgun_avenger",
+   "nrfaw-npc_npcf_mimic_mesh_avenger"
+  ],
+  "power": 100,
+  "_source": {
+   "lcp": "wallflower-npc-data-1_0_6.lcp (Massif Press, v1.0.6)",
+   "pdf": "No_Room_for_a_Wallflower_NPCs.pdf",
+   "book": "No Room for a Wallflower (Appendix // New NPC Classes)",
+   "printed_page": "190",
+   "pdf_page": "1",
+   "verification": "Datos del LCP contrastados contra el PDF; Judgement Shotgun (Energy) verificado en imagen"
+  }
+ },
+ {
+  "id": "nrfaw-npc_npcc_lurker",
+  "name": "LURKER",
+  "role": "striker",
+  "info": {
+   "flavor": "Lurker-class foes are rare but terrifying sights on the battlefield. Usually utilizing greywash-analog nanite clouds and matter compressors, they move from swarm to swarm, lashing out with nanite whips and using their swarms to deflect blows as easily as water.",
+   "tactics": "Lurkers are slow but powerful enemies that are very scary inside of their SHROUD ZONES. Canny players will use hacking or smart weapons to disperse these zones and make Lurkers more vulnerable. Lurkers can use each other’s zones, so having multiple Lurkers on a battlefield can greatly multiply their power."
+  },
+  "stats": {
+   "armor": [
+    1,
+    1,
+    1
+   ],
+   "hp": [
+    10,
+    14,
+    18
+   ],
+   "evade": [
+    10,
+    12,
+    14
+   ],
+   "edef": [
+    6,
+    6,
+    6
+   ],
+   "heatcap": [
+    5,
+    5,
+    8
+   ],
+   "speed": [
+    3,
+    3,
+    4
+   ],
+   "sensor": [
+    5,
+    5,
+    5
+   ],
+   "save": [
+    12,
+    14,
+    16
+   ],
+   "hull": [
+    2,
+    3,
+    4
+   ],
+   "agility": [
+    2,
+    3,
+    4
+   ],
+   "systems": [
+    0,
+    0,
+    0
+   ],
+   "engineering": [
+    -1,
+    -1,
+    -1
+   ],
+   "size": [
+    [
+     1
+    ],
+    [
+     1
+    ],
+    [
+     1
+    ]
+   ],
+   "activations": [
+    1,
+    1,
+    1
+   ]
+  },
+  "base_features": [
+   "nrfaw-npc_npcf_umbral_shroud_lurker",
+   "nrfaw-npc_npcf_scouring_whip_lurker",
+   "nrfaw-npc_npcf_umbral_shift_lurker"
+  ],
+  "optional_features": [
+   "nrfaw-npc_npcf_consume_shroud_lurker",
+   "nrfaw-npc_npcf_defensive_shroud_lurker",
+   "nrfaw-npc_npcf_devouring_shard_lurker",
+   "nrfaw-npc_npcf_empower_shroud_lurker",
+   "nrfaw-npc_npcf_ripper_claws_lurker"
+  ],
+  "power": 100,
+  "_source": {
+   "lcp": "wallflower-npc-data-1_0_6.lcp (Massif Press, v1.0.6)",
+   "pdf": "No_Room_for_a_Wallflower_NPCs.pdf",
+   "book": "No Room for a Wallflower (Appendix // New NPC Classes)",
+   "printed_page": "191",
+   "pdf_page": "2-3",
+   "verification": "Datos del LCP contrastados contra el PDF; Judgement Shotgun (Energy) verificado en imagen"
+  }
+ },
+ {
+  "id": "nrfaw-npc_npcc_strider",
+  "name": "STRIDER",
+  "role": "artillery",
+  "info": {
+   "flavor": "Striders are piloted by scouts, lone wolves, and mavericks - usually the kind of pilots who are accustomed to spending a lot of time behind enemy lines. The massive amount of gear these elite pilots bring with them gives them the ability to adapt to almost any circumstance.",
+   "tactics": "The Strider is very flexible, but only effective at certain range bands. Use its abilities to reposition it so that it can make the most use out of its various kits. Players will find that moving around is a valuable strategy against the Strider, as being too close or too far for it to attack effectively can render it ineffective."
+  },
+  "stats": {
+   "armor": [
+    0,
+    0,
+    0
+   ],
+   "hp": [
+    10,
+    12,
+    14
+   ],
+   "evade": [
+    10,
+    13,
+    16
+   ],
+   "edef": [
+    8,
+    8,
+    10
+   ],
+   "heatcap": [
+    5,
+    5,
+    5
+   ],
+   "speed": [
+    4,
+    4,
+    4
+   ],
+   "sensor": [
+    20,
+    20,
+    20
+   ],
+   "save": [
+    10,
+    12,
+    14
+   ],
+   "hull": [
+    -2,
+    0,
+    0
+   ],
+   "agility": [
+    2,
+    4,
+    4
+   ],
+   "systems": [
+    -1,
+    0,
+    2
+   ],
+   "engineering": [
+    1,
+    2,
+    3
+   ],
+   "size": [
+    [
+     1
+    ],
+    [
+     1
+    ],
+    [
+     1
+    ]
+   ],
+   "activations": [
+    1,
+    1,
+    1
+   ]
+  },
+  "base_features": [
+   "nrfaw-npc_npcf_swap_kit_strider",
+   "nrfaw-npc_npcf_marksman_kit_swap_bonus_strider",
+   "nrfaw-npc_npcf_marksman_kit_ranger_long_rifle_strider",
+   "nrfaw-npc_npcf_marksman_kit_duck_strider",
+   "nrfaw-npc_npcf_skirmisher_kit_swap_bonus_strider",
+   "nrfaw-npc_npcf_skirmisher_kit_explosive_rifle_strider",
+   "nrfaw-npc_npcf_skirmisher_kit_reposition_strider"
+  ],
+  "optional_features": [
+   "nrfaw-npc_npcf_cqb_training_strider",
+   "nrfaw-npc_npcf_hustle_strider",
+   "nrfaw-npc_npcf_offensive_weapon_swap_strider",
+   "nrfaw-npc_npcf_siege_kit_swap_bonus_strider",
+   "nrfaw-npc_npcf_siege_kit_shoulder_mortar_strider",
+   "nrfaw-npc_npcf_siege_kit_blast_shield_strider",
+   "nrfaw-npc_npcf_siege_kit_entrenched_strider",
+   "nrfaw-npc_npcf_sapper_kit_swap_bonus_strider",
+   "nrfaw-npc_npcf_sapper_kit_mag_shotgun_strider",
+   "nrfaw-npc_npcf_sapper_kit_smoke_grenade_strider",
+   "nrfaw-npc_npcf_sapper_kit_jamming_pylon_strider"
+  ],
+  "power": 100,
+  "_source": {
+   "lcp": "wallflower-npc-data-1_0_6.lcp (Massif Press, v1.0.6)",
+   "pdf": "No_Room_for_a_Wallflower_NPCs.pdf",
+   "book": "No Room for a Wallflower (Appendix // New NPC Classes)",
+   "printed_page": "192-193",
+   "pdf_page": "3-4",
+   "verification": "Datos del LCP contrastados contra el PDF; Judgement Shotgun (Energy) verificado en imagen"
+  },
+  "_resolutions": [
+   {
+    "tema": "Hull T2/T3",
+    "decision": "Mantener PDF (0/0)",
+    "aplicado": "hull = [-2, 0, 0] (el LCP traía [-2,-2,-2])"
+   }
+  ]
+ },
+ {
+  "id": "nrfaw-npc_npcc_spite",
+  "name": "SPITE",
+  "role": "defender",
+  "info": {
+   "flavor": "The Spite is an aggressive tech defender chassis commonly used by HORUS techno cults, pirates, and insurgent factions. By using a reactor-override liturgicode, these mechs are able to pry a mech’s reactor cores open and keep them that way, spiking them with feedback each time a weapon is fired. Unaware or reckless pilots taking the field against an experienced Spite pilot will often find themselves cooking themselves to death.",
+   "tactics": "The Spite punishes characters who rely on heat management or careful heat generation to maximize their damage output. Use IMPRISON to lock down dangerous damage-dealers and ENTHRONE it somewhere it can guard its allies, but be careful – it’s relatively immobile and can’t do much on its own."
+  },
+  "stats": {
+   "armor": [
+    2,
+    3,
+    4
+   ],
+   "hp": [
+    18,
+    20,
+    22
+   ],
+   "evade": [
+    6,
+    6,
+    6
+   ],
+   "edef": [
+    10,
+    14,
+    16
+   ],
+   "heatcap": [
+    5,
+    6,
+    7
+   ],
+   "speed": [
+    2,
+    2,
+    2
+   ],
+   "sensor": [
+    20,
+    20,
+    20
+   ],
+   "save": [
+    13,
+    15,
+    17
+   ],
+   "hull": [
+    0,
+    0,
+    0
+   ],
+   "agility": [
+    -2,
+    -2,
+    -2
+   ],
+   "systems": [
+    2,
+    3,
+    4
+   ],
+   "engineering": [
+    2,
+    3,
+    4
+   ],
+   "size": [
+    [
+     2
+    ],
+    [
+     2
+    ],
+    [
+     2
+    ]
+   ],
+   "activations": [
+    1,
+    1,
+    1
+   ]
+  },
+  "base_features": [
+   "nrfaw-npc_npcf_enthrone_spite",
+   "nrfaw-npc_npcf_guardian_spite",
+   "nrfaw-npc_npcf_imprison_spite",
+   "nrfaw-npc_npcf_seize_spite"
+  ],
+  "optional_features": [
+   "nrfaw-npc_npcf_crush_targeting_spite",
+   "nrfaw-npc_npcf_feedback_shield_spite",
+   "nrfaw-npc_npcf_insidious_prison_spite",
+   "nrfaw-npc_npcf_carceri_spite",
+   "nrfaw-npc_npcf_entrenched_spite"
+  ],
+  "power": 100,
+  "_source": {
+   "lcp": "wallflower-npc-data-1_0_6.lcp (Massif Press, v1.0.6)",
+   "pdf": "No_Room_for_a_Wallflower_NPCs.pdf",
+   "book": "No Room for a Wallflower (Appendix // New NPC Classes)",
+   "printed_page": "194",
+   "pdf_page": "5",
+   "verification": "Datos del LCP contrastados contra el PDF; Judgement Shotgun (Energy) verificado en imagen"
+  }
+ }
+]

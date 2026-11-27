@@ -1,0 +1,244 @@
+{
+ "_meta": {
+  "source": {
+   "pdf": "EnCombat.pdf (Drive: Lancer Ruleset/Core Rules/EnCombat.pdf)",
+   "book": "Lancer: Enhanced Combat (EnCombat)"
+  },
+  "intro": "Liquids on the battlefield can create areas which have different effects on those who step in them. Some liquids have special rules pertaining to characters entering them for the first time in a round or starting their turn in them. Characters can only be affected by a liquid’s special effects 1/round. Liquids can be used to supplement regular terrain on the battlefield. Lava, for example, is a great way to make a mission in a volcanic area come alive.",
+  "general_rule": "Un personaje solo puede sufrir los efectos especiales de un líquido 1/round.",
+  "provenance": "oficial (EnCombat p. 50)"
+ },
+ "liquids": [
+  {
+   "id": "encombat_liquid_water",
+   "name": "Water",
+   "source": {
+    "pdf": "EnCombat.pdf (Drive: Lancer Ruleset/Core Rules/EnCombat.pdf)",
+    "book": "Lancer: Enhanced Combat (EnCombat)",
+    "printed_pages": "50",
+    "verification": "Texto verbatim del PDF (Drive); efectos estructurados a mano desde el texto"
+   },
+   "rules_text": "Water is Difficult Terrain unless a character has an EVA module, Jump Jets, Flight Pack or similar propulsion system equipped. It has no further special rules.",
+   "difficult_terrain": true,
+   "difficult_terrain_bypass": "A menos que el personaje tenga un módulo EVA, Jump Jets, Flight Pack o sistema de propulsión similar",
+   "effects": [],
+   "once_per_round_limit": true
+  },
+  {
+   "id": "encombat_liquid_lava",
+   "name": "Lava",
+   "source": {
+    "pdf": "EnCombat.pdf (Drive: Lancer Ruleset/Core Rules/EnCombat.pdf)",
+    "book": "Lancer: Enhanced Combat (EnCombat)",
+    "printed_pages": "50",
+    "verification": "Texto verbatim del PDF (Drive); efectos estructurados a mano desde el texto"
+   },
+   "rules_text": "Lava is Difficult Terrain unless a character has an EVA module, Jump Jets, Flight Pack or similar propulsion system equipped. 1/round, characters that start their turn in lava or enter it for the first time in a round take 4 Burn and 2 Heat.",
+   "difficult_terrain": true,
+   "difficult_terrain_bypass": "A menos que el personaje tenga un módulo EVA, Jump Jets, Flight Pack o sistema de propulsión similar",
+   "effects": [
+    {
+     "trigger": "1/round: empieza su turno en lava o entra por primera vez en la ronda",
+     "damage": [
+      {
+       "type": "Burn",
+       "amount": 4
+      },
+      {
+       "type": "Heat",
+       "amount": 2
+      }
+     ]
+    }
+   ],
+   "once_per_round_limit": true
+  },
+  {
+   "id": "encombat_liquid_acid",
+   "name": "Acid",
+   "source": {
+    "pdf": "EnCombat.pdf (Drive: Lancer Ruleset/Core Rules/EnCombat.pdf)",
+    "book": "Lancer: Enhanced Combat (EnCombat)",
+    "printed_pages": "50",
+    "verification": "Texto verbatim del PDF (Drive); efectos estructurados a mano desde el texto"
+   },
+   "rules_text": "Acid is Difficult Terrain unless a character has an EVA module, Jump Jets, Flight Pack or similar propulsion system equipped. 1/round, characters that start their turn in acid or enter it for the first time in a round take 2 Burn and become Shredded until the end of their next turn.",
+   "difficult_terrain": true,
+   "difficult_terrain_bypass": "A menos que el personaje tenga un módulo EVA, Jump Jets, Flight Pack o sistema de propulsión similar",
+   "effects": [
+    {
+     "trigger": "1/round: empieza su turno en ácido o entra por primera vez en la ronda",
+     "damage": [
+      {
+       "type": "Burn",
+       "amount": 2
+      }
+     ],
+     "conditions": [
+      {
+       "name": "Shredded",
+       "duration": "hasta el final de su próximo turno"
+      }
+     ]
+    }
+   ],
+   "once_per_round_limit": true
+  },
+  {
+   "id": "encombat_liquid_icy_water",
+   "name": "Icy Water",
+   "source": {
+    "pdf": "EnCombat.pdf (Drive: Lancer Ruleset/Core Rules/EnCombat.pdf)",
+    "book": "Lancer: Enhanced Combat (EnCombat)",
+    "printed_pages": "50",
+    "verification": "Texto verbatim del PDF (Drive); efectos estructurados a mano desde el texto"
+   },
+   "rules_text": "Icy Water is Difficult Terrain unless a character has an EVA module, Jump Jets, Flight Pack or similar propulsion system equipped. 1/round, characters that start their turn in ice water or enter it for the first time in a round clear 2 Heat and become Slowed until the end of their next turn.",
+   "difficult_terrain": true,
+   "difficult_terrain_bypass": "A menos que el personaje tenga un módulo EVA, Jump Jets, Flight Pack o sistema de propulsión similar",
+   "effects": [
+    {
+     "trigger": "1/round: empieza su turno en agua helada o entra por primera vez en la ronda",
+     "clear_heat": 2,
+     "conditions": [
+      {
+       "name": "Slowed",
+       "duration": "hasta el final de su próximo turno"
+      }
+     ]
+    }
+   ],
+   "once_per_round_limit": true
+  },
+  {
+   "id": "encombat_liquid_ice",
+   "name": "Ice",
+   "source": {
+    "pdf": "EnCombat.pdf (Drive: Lancer Ruleset/Core Rules/EnCombat.pdf)",
+    "book": "Lancer: Enhanced Combat (EnCombat)",
+    "printed_pages": "50",
+    "verification": "Texto verbatim del PDF (Drive); efectos estructurados a mano desde el texto"
+   },
+   "rules_text": "Ice is Difficult Terrain. Characters that begin any non-teleport involuntary movement (knockback, push, pull, etc.) on ice extend that involuntary movement by 2 spaces in the same direction. At the end of any such movement, they must perform an Agility check or be knocked Prone.",
+   "difficult_terrain": true,
+   "difficult_terrain_bypass": null,
+   "effects": [
+    {
+     "trigger": "inicia movimiento involuntario (no teletransporte) sobre hielo",
+     "extra_involuntary_movement": 2,
+     "then": "al final del movimiento, check de Agility o cae Prone"
+    }
+   ],
+   "once_per_round_limit": true
+  },
+  {
+   "id": "encombat_liquid_electrified_liquid",
+   "name": "Electrified Liquid",
+   "source": {
+    "pdf": "EnCombat.pdf (Drive: Lancer Ruleset/Core Rules/EnCombat.pdf)",
+    "book": "Lancer: Enhanced Combat (EnCombat)",
+    "printed_pages": "50",
+    "verification": "Texto verbatim del PDF (Drive); efectos estructurados a mano desde el texto"
+   },
+   "rules_text": "Electrified Liquid is Difficult Terrain unless a character has an EVA module, Jump Jets, Flight Pack or similar propulsion system equipped. 1/round characters that start their turn in Electrified Liquid or enter it for the first time in a round take 3 Energy damage and become Impaired until the end of their next turn.",
+   "difficult_terrain": true,
+   "difficult_terrain_bypass": "A menos que el personaje tenga un módulo EVA, Jump Jets, Flight Pack o sistema de propulsión similar",
+   "effects": [
+    {
+     "trigger": "1/round: empieza su turno en el líquido o entra por primera vez en la ronda",
+     "damage": [
+      {
+       "type": "Energy",
+       "amount": 3
+      }
+     ],
+     "conditions": [
+      {
+       "name": "Impaired",
+       "duration": "hasta el final de su próximo turno"
+      }
+     ]
+    }
+   ],
+   "once_per_round_limit": true
+  },
+  {
+   "id": "encombat_liquid_mud",
+   "name": "Mud",
+   "source": {
+    "pdf": "EnCombat.pdf (Drive: Lancer Ruleset/Core Rules/EnCombat.pdf)",
+    "book": "Lancer: Enhanced Combat (EnCombat)",
+    "printed_pages": "50",
+    "verification": "Texto verbatim del PDF (Drive); efectos estructurados a mano desde el texto"
+   },
+   "rules_text": "Characters that start their turn in mud gain the Slowed condition until the end of their next turn. If they are already Slowed by this effect they instead become Immobilized until the end of the current turn.",
+   "difficult_terrain": false,
+   "difficult_terrain_bypass": null,
+   "effects": [
+    {
+     "trigger": "empieza su turno en barro",
+     "conditions": [
+      {
+       "name": "Slowed",
+       "duration": "hasta el final de su próximo turno"
+      }
+     ],
+     "escalation": "si ya está Slowed por este efecto, pasa a Immobilized hasta el final del turno actual"
+    }
+   ],
+   "once_per_round_limit": true
+  },
+  {
+   "id": "encombat_liquid_industrial_sludge",
+   "name": "Industrial Sludge",
+   "source": {
+    "pdf": "EnCombat.pdf (Drive: Lancer Ruleset/Core Rules/EnCombat.pdf)",
+    "book": "Lancer: Enhanced Combat (EnCombat)",
+    "printed_pages": "50",
+    "verification": "Texto verbatim del PDF (Drive); efectos estructurados a mano desde el texto"
+   },
+   "rules_text": "Industrial Sludge is Difficult Terrain unless a character has an EVA module, Jump Jets, Flight Pack or similar propulsion system equipped. Whenever a character occupying a space of Industrial Sludge takes damage from any source besides Industrial Sludge, they also take 1 Armor-Piercing Energy damage as the sludge seeps into their mech’s damaged areas.",
+   "difficult_terrain": true,
+   "difficult_terrain_bypass": "A menos que el personaje tenga un módulo EVA, Jump Jets, Flight Pack o sistema de propulsión similar",
+   "effects": [
+    {
+     "trigger": "ocupa el espacio y recibe daño de cualquier otra fuente",
+     "damage": [
+      {
+       "type": "Energy",
+       "amount": 1,
+       "ap": true
+      }
+     ]
+    }
+   ],
+   "once_per_round_limit": true
+  },
+  {
+   "id": "encombat_liquid_fuel",
+   "name": "Fuel",
+   "source": {
+    "pdf": "EnCombat.pdf (Drive: Lancer Ruleset/Core Rules/EnCombat.pdf)",
+    "book": "Lancer: Enhanced Combat (EnCombat)",
+    "printed_pages": "50",
+    "verification": "Texto verbatim del PDF (Drive); efectos estructurados a mano desde el texto"
+   },
+   "rules_text": "Fuel is Difficult Terrain unless a character has an EVA module, Jump Jets, Flight Pack or similar propulsion system equipped. The first time in a round a character occupying a space of fuel takes any amount of Burn, the entire area of fuel is ignited. This also occurs if a space of fuel is affected by an attack or ability that causes Burn. The fuel is immediately set ablaze and all characters in the area take 4 Burn. Characters that enter the area for the first time this round take 4 Burn. At the end of the current round the area of fuel is removed, consumed in the blaze",
+   "difficult_terrain": true,
+   "difficult_terrain_bypass": "A menos que el personaje tenga un módulo EVA, Jump Jets, Flight Pack o sistema de propulsión similar",
+   "effects": [
+    {
+     "trigger": "el área se enciende la primera vez en la ronda que un personaje en ella recibe Burn, o un ataque/habilidad con Burn la afecta",
+     "damage": [
+      {
+       "type": "Burn",
+       "amount": 4
+      }
+     ],
+     "note": "Daña a todos en el área y a quien entre por primera vez esa ronda; el área de combustible se retira al final de la ronda"
+    }
+   ],
+   "once_per_round_limit": true
+  }
+ ]
+}

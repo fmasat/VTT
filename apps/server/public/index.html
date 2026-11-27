@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>VTT · Encounter Builder (Lancer)</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>Encounter Builder <small>Lancer</small></h1>
+    <nav class="nav"><a href="index.html" aria-current="page">Encounter Builder</a><a href="pilots.html">Character Manager</a></nav>
+    <div class="bar">
+      <button id="btn-new">Nuevo</button>
+      <button id="btn-save" class="primary">Guardar</button>
+      <select id="sel-open"><option value="">Abrir encuentro…</option></select>
+      <label class="filebtn" title="Encuentro o NPC exportado por COMP/CON (o por este VTT)">Importar COMP/CON<input type="file" id="file-import" accept=".json,application/json" hidden></label>
+      <button id="btn-export">Exportar JSON</button>
+      <button id="btn-delete" class="danger">Eliminar</button>
+      <span id="status" role="status"></span>
+    </div>
+  </header>
+  <main>
+    <section id="panel-enc" class="panel">
+      <div class="enc-grid">
+        <div id="enc"></div>
+        <aside id="metrics-col"><h2>Dificultad</h2><div id="metrics"></div><h2 style="margin-top:16px">Unidades</h2><div id="units-summary"></div></aside>
+      </div>
+    </section>
+    <div class="actions">
+      <button id="btn-add" class="primary">Agregar NPC</button>
+      <button id="btn-units">Ver NPC del encuentro <span id="unit-count" class="tag">0</span></button>
+    </div>
+  </main>
+
+  <div id="toast" popover="manual" role="status" aria-live="polite"></div>
+
+  <dialog id="dlg-add">
+    <div class="dlg-head"><h2>Agregar NPC</h2><span id="add-msg" class="muted"></span><button id="close-add">Cerrar</button></div>
+    <div class="dlg-body two">
+      <section class="panel">
+        <h2>NPC Database</h2>
+        <div class="filters">
+          <input id="f-q" placeholder="Buscar por nombre…">
+          <select id="f-role"><option value="">Todos los roles</option></select>
+          <select id="f-tier"><option value="1">Tier 1</option><option value="2">Tier 2</option><option value="3">Tier 3</option></select>
+          <select id="f-source"><option value="">Todas las fuentes</option></select>
+          <label class="chk" style="grid-column:1 / -1"><input type="checkbox" id="f-restricted"> Mostrar NPC exclusivos de Sitrep/objetivo</label>
+        </div>
+        <div id="db-list" class="list"></div>
+      </section>
+      <section class="panel">
+        <h2>Ficha</h2>
+        <div id="sheet"><p class="muted">Selecciona un NPC de la base de datos.</p></div>
+      </section>
+    </div>
+  </dialog>
+
+  <dialog id="dlg-units">
+    <div class="dlg-head"><h2>NPC del encuentro</h2><span id="units-total" class="muted"></span><button id="close-units">Cerrar</button></div>
+    <div class="dlg-body one"><div id="units-edit"></div></div>
+  </dialog>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

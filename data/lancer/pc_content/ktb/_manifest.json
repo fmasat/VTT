@@ -1,0 +1,10 @@
+{
+  "package": "@massif/ktb-data@1.2.4",
+  "name": "Lancer KTB Data",
+  "author": "Massif Press",
+  "version": "1.2.4",
+  "license": "GPL-3.0-or-later (paquete npm oficial de Massif Press)",
+  "website": "https://massif-press.itch.io/field-guide-the-karrakin-trade-baronies",
+  "obtained": "2026-11-27",
+  "note": "Datos oficiales en formato LCP/COMP-CON; equivalentes al LCP del producto. Contrastados por muestreo con el PDF del Core Rulebook."
+}

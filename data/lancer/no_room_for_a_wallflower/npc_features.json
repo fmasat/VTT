@@ -1,0 +1,1142 @@
+[
+ {
+  "id": "nrfaw-npc_npcf_slug_pistol_avenger",
+  "name": "SLUG PISTOL",
+  "origin": {
+   "type": "Class",
+   "name": "AVENGER",
+   "base": true
+  },
+  "locked": false,
+  "type": "Weapon",
+  "effect": "",
+  "tags": [
+   {
+    "id": "tg_ap"
+   }
+  ],
+  "weapon_type": "Auxiliary CQB",
+  "attack_bonus": [
+   2,
+   3,
+   4
+  ],
+  "damage": [
+   {
+    "type": "Kinetic",
+    "damage": [
+     4,
+     5,
+     6
+    ]
+   }
+  ],
+  "range": [
+   {
+    "type": "Range",
+    "val": 8
+   },
+   {
+    "type": "Threat",
+    "val": 3
+   }
+  ],
+  "on_hit": "",
+  "_source": {
+   "lcp": "wallflower-npc-data-1_0_6.lcp",
+   "pdf": "No_Room_for_a_Wallflower_NPCs.pdf"
+  }
+ },
+ {
+  "id": "nrfaw-npc_npcf_erupting_shrapnel_avenger",
+  "name": "ERUPTING SHRAPNEL",
+  "origin": {
+   "type": "Class",
+   "name": "AVENGER",
+   "base": true
+  },
+  "locked": false,
+  "type": "Trait",
+  "effect": "When the Avenger’s attack damages another character, they may force that character to succeed on an ENGINEERING save or be covered in explosive shrapnel until the end of their next turn. Until then, they take {3/4/5} Explosive AP damage each time they make a melee or ranged attack, after the attack roll is made. Affected characters are aware of this effect.",
+  "tags": [
+   {
+    "id": "tg_round",
+    "val": 1
+   }
+  ],
+  "_source": {
+   "lcp": "wallflower-npc-data-1_0_6.lcp",
+   "pdf": "No_Room_for_a_Wallflower_NPCs.pdf"
+  }
+ },
+ {
+  "id": "nrfaw-npc_npcf_assault_armor_avenger",
+  "name": "ASSAULT ARMOR",
+  "origin": {
+   "type": "Class",
+   "name": "AVENGER",
+   "base": true
+  },
+  "locked": false,
+  "type": "Trait",
+  "effect": "The Avenger has RESISTANCE to all damage originating within Range 3.",
+  "tags": [],
+  "_source": {
+   "lcp": "wallflower-npc-data-1_0_6.lcp",
+   "pdf": "No_Room_for_a_Wallflower_NPCs.pdf"
+  }
+ },
+ {
+  "id": "nrfaw-npc_npcf_deadly_avenger",
+  "name": "DEADLY",
+  "origin": {
+   "type": "Class",
+   "name": "AVENGER",
+   "base": false
+  },
+  "locked": false,
+  "type": "Trait",
+  "effect": "The Avenger deals +1d6 Kinetic on critical hits.",
+  "tags": [],
+  "_source": {
+   "lcp": "wallflower-npc-data-1_0_6.lcp",
+   "pdf": "No_Room_for_a_Wallflower_NPCs.pdf"
+  }
+ },
+ {
+  "id": "nrfaw-npc_npcf_revenge_avenger",
+  "name": "REVENGE",
+  "origin": {
+   "type": "Class",
+   "name": "AVENGER",
+   "base": true
+  },
+  "locked": false,
+  "type": "Trait",
+  "effect": "1/scene, if an allied non-Grunt, non-Drone character is destroyed within Range 5, for the rest of the scene the Avenger gains OVERSHIELD {8/12/16}, +5 base damage to its ranged and melee attacks, and +1 Accuracy on all attacks, checks, and saves.",
+  "tags": [],
+  "_source": {
+   "lcp": "wallflower-npc-data-1_0_6.lcp",
+   "pdf": "No_Room_for_a_Wallflower_NPCs.pdf"
+  }
+ },
+ {
+  "id": "nrfaw-npc_npcf_endless_revenge_avenger",
+  "name": "ENDLESS REVENGE",
+  "origin": {
+   "type": "Class",
+   "name": "AVENGER",
+   "base": false
+  },
+  "locked": false,
+  "type": "Trait",
+  "effect": "REVENGE can be triggered any number of times per scene, but after the first time, it doesn’t grant additional damage increases. Instead it grants +{4/5/6} OVERSHIELD . This doesn’t replace any previous OVERSHIELD, but instead increases it by the same amount.",
+  "tags": [],
+  "_source": {
+   "lcp": "wallflower-npc-data-1_0_6.lcp",
+   "pdf": "No_Room_for_a_Wallflower_NPCs.pdf"
+  }
+ },
+ {
+  "id": "nrfaw-npc_npcf_infectious_revenge_avenger",
+  "name": "INFECTIOUS REVENGE",
+  "origin": {
+   "type": "Class",
+   "name": "AVENGER",
+   "base": false
+  },
+  "locked": false,
+  "type": "Trait",
+  "effect": "When REVENGE triggers, all allied characters within Range 5 – excluding the Avenger – gain OVERSHIELD +{4/6/8}.",
+  "tags": [],
+  "_source": {
+   "lcp": "wallflower-npc-data-1_0_6.lcp",
+   "pdf": "No_Room_for_a_Wallflower_NPCs.pdf"
+  }
+ },
+ {
+  "id": "nrfaw-npc_npcf_judgement_shotgun_avenger",
+  "name": "JUDGEMENT SHOTGUN",
+  "origin": {
+   "type": "Class",
+   "name": "AVENGER",
+   "base": false
+  },
+  "locked": false,
+  "type": "Weapon",
+  "effect": "This weapon automatically reloads whenever an allied non-Grunt, non-Drone character within Range 3 is destroyed.",
+  "tags": [
+   {
+    "id": "tg_loading"
+   }
+  ],
+  "weapon_type": "Main CQB",
+  "attack_bonus": [
+   0,
+   0,
+   0
+  ],
+  "accuracy": [
+   -1,
+   -1,
+   -1
+  ],
+  "damage": [
+   {
+    "type": "Energy",
+    "damage": [
+     10,
+     12,
+     14
+    ]
+   }
+  ],
+  "range": [
+   {
+    "type": "Range",
+    "val": 3
+   },
+   {
+    "type": "Threat",
+    "val": 3
+   }
+  ],
+  "on_hit": "Target must pass an AGILITY save or be knocked PRONE.",
+  "_source": {
+   "lcp": "wallflower-npc-data-1_0_6.lcp",
+   "pdf": "No_Room_for_a_Wallflower_NPCs.pdf"
+  }
+ },
+ {
+  "id": "nrfaw-npc_npcf_mimic_mesh_avenger",
+  "name": "MIMIC MESH",
+  "origin": {
+   "type": "Class",
+   "name": "AVENGER",
+   "base": false
+  },
+  "locked": false,
+  "type": "Reaction",
+  "effect": "The Avenger may move 3 spaces directly toward the attacker.",
+  "tags": [
+   {
+    "id": "tg_unlimited"
+   }
+  ],
+  "trigger": "An allied non-Grunt, non-Drone character within Range 5 fails a save or is hit by an attack from a hostile character to which the Avenger has line of sight.",
+  "_source": {
+   "lcp": "wallflower-npc-data-1_0_6.lcp",
+   "pdf": "No_Room_for_a_Wallflower_NPCs.pdf"
+  }
+ },
+ {
+  "id": "nrfaw-npc_npcf_umbral_shroud_lurker",
+  "name": "UMBRAL SHROUD",
+  "origin": {
+   "type": "Class",
+   "name": "LURKER",
+   "base": true
+  },
+  "locked": false,
+  "type": "Trait",
+  "effect": "At the start of any combat, when they arrive as reinforcements, or 1/round as a protocol, the Lurker can create a rippling storm of nanites – a SHROUD ZONE – in a free Blast 1 area within Range 5. <br>SHROUD ZONES provide soft cover. Additionally, while inside a SHROUD ZONE:<ul><li>Lurkers (including this one) become INVISIBLE and gain RESISTANCE to all damage and heat.</li><li>Hostile characters are SHREDDED and IMPAIRED.</li></ul><br>Shroud Zones can only be targeted by tech attacks and weapons that target E-DEFENSE (e.g., smart weapons). They have E-DEFENSE {10/13/16} and disperse upon any successful attack.<br>The Lurker can have no more than three SHROUD ZONES active at the same time. SHROUD ZONES can overlap each other, but their effects do not stack.",
+  "tags": [
+   {
+    "id": "tg_protocol"
+   }
+  ],
+  "_source": {
+   "lcp": "wallflower-npc-data-1_0_6.lcp",
+   "pdf": "No_Room_for_a_Wallflower_NPCs.pdf"
+  }
+ },
+ {
+  "id": "nrfaw-npc_npcf_scouring_whip_lurker",
+  "name": "SCOURING WHIP",
+  "origin": {
+   "type": "Class",
+   "name": "LURKER",
+   "base": true
+  },
+  "locked": false,
+  "type": "Weapon",
+  "effect": "This weapon gains Threat 3 and +1 Accuracy when used within a SHROUD ZONE.<ul><li>On hit: The target is pulled adjacent to the Lurker, or as close as possible.</li><li>On critical hit: As above, and the target is immediately GRAPPLED.</li></ul>",
+  "tags": [],
+  "weapon_type": "Heavy Melee",
+  "attack_bonus": [
+   0,
+   0,
+   0
+  ],
+  "damage": [
+   {
+    "type": "Kinetic",
+    "damage": [
+     8,
+     10,
+     12
+    ]
+   }
+  ],
+  "range": [
+   {
+    "type": "Threat",
+    "val": 1
+   }
+  ],
+  "on_hit": "The target is pulled adjacent to the Lurker, or as close as possible.",
+  "_source": {
+   "lcp": "wallflower-npc-data-1_0_6.lcp",
+   "pdf": "No_Room_for_a_Wallflower_NPCs.pdf"
+  }
+ },
+ {
+  "id": "nrfaw-npc_npcf_umbral_shift_lurker",
+  "name": "UMBRAL SHIFT",
+  "origin": {
+   "type": "Class",
+   "name": "LURKER",
+   "base": true
+  },
+  "locked": false,
+  "type": "Trait",
+  "effect": "The Lurker teleports to a SHROUD ZONE within line of sight.",
+  "tags": [
+   {
+    "id": "tg_quick_action"
+   }
+  ],
+  "_source": {
+   "lcp": "wallflower-npc-data-1_0_6.lcp",
+   "pdf": "No_Room_for_a_Wallflower_NPCs.pdf"
+  }
+ },
+ {
+  "id": "nrfaw-npc_npcf_consume_shroud_lurker",
+  "name": "CONSUME SHROUD",
+  "origin": {
+   "type": "Class",
+   "name": "LURKER",
+   "base": false
+  },
+  "locked": false,
+  "type": "Trait",
+  "effect": "The Lurker consumes a SHROUD ZONE they are inside or adjacent to, clearing all conditions, gaining OVERSHIELD {4/6/8}, and then moving spaces equal to their SPEED. They cannot consume a SHROUD ZONE they created in the same round.",
+  "tags": [
+   {
+    "id": "tg_recharge",
+    "val": 4
+   },
+   {
+    "id": "tg_quick_action"
+   }
+  ],
+  "_source": {
+   "lcp": "wallflower-npc-data-1_0_6.lcp",
+   "pdf": "No_Room_for_a_Wallflower_NPCs.pdf"
+  }
+ },
+ {
+  "id": "nrfaw-npc_npcf_defensive_shroud_lurker",
+  "name": "DEFENSIVE SHROUD",
+  "origin": {
+   "type": "Class",
+   "name": "LURKER",
+   "base": false
+  },
+  "locked": false,
+  "type": "Reaction",
+  "effect": "It creates a SHROUD ZONE centered on its location, even if it already has three active.",
+  "tags": [
+   {
+    "id": "tg_round",
+    "val": 1
+   }
+  ],
+  "trigger": "The Lurker takes damage or heat.",
+  "_source": {
+   "lcp": "wallflower-npc-data-1_0_6.lcp",
+   "pdf": "No_Room_for_a_Wallflower_NPCs.pdf"
+  }
+ },
+ {
+  "id": "nrfaw-npc_npcf_devouring_shard_lurker",
+  "name": "DEVOURING SHARD",
+  "origin": {
+   "type": "Class",
+   "name": "LURKER",
+   "base": false
+  },
+  "locked": false,
+  "type": "System",
+  "effect": "While inside a SHROUD ZONE, the Lurker can also spew out a Cone 3 torrent of razor sharp nanites as a quick action. Characters within the affected area must pass an ENGINEERING save or take {4/5/6} Energy AP. On a success, they take half damage.",
+  "tags": [
+   {
+    "id": "tg_quick_action"
+   }
+  ],
+  "_source": {
+   "lcp": "wallflower-npc-data-1_0_6.lcp",
+   "pdf": "No_Room_for_a_Wallflower_NPCs.pdf"
+  }
+ },
+ {
+  "id": "nrfaw-npc_npcf_empower_shroud_lurker",
+  "name": "EMPOWER SHROUD",
+  "origin": {
+   "type": "Class",
+   "name": "LURKER",
+   "base": false
+  },
+  "locked": false,
+  "type": "Trait",
+  "effect": "The Lurker expands a SHROUD ZONE they currently occupy to Blast 2. This can cause it to envelop other characters. In addition, it now takes two successful attacks to disperse the effect.",
+  "tags": [
+   {
+    "id": "tg_recharge",
+    "val": 4
+   },
+   {
+    "id": "tg_quick_action"
+   }
+  ],
+  "_source": {
+   "lcp": "wallflower-npc-data-1_0_6.lcp",
+   "pdf": "No_Room_for_a_Wallflower_NPCs.pdf"
+  }
+ },
+ {
+  "id": "nrfaw-npc_npcf_ripper_claws_lurker",
+  "name": "RIPPER CLAWS",
+  "origin": {
+   "type": "Class",
+   "name": "LURKER",
+   "base": false
+  },
+  "locked": false,
+  "type": "Weapon",
+  "effect": "This weapon deals double damage when used within a SHROUD ZONE",
+  "tags": [
+   {
+    "id": "tg_ap"
+   }
+  ],
+  "weapon_type": "Heavy Melee",
+  "attack_bonus": [
+   0,
+   0,
+   0
+  ],
+  "damage": [
+   {
+    "type": "Kinetic",
+    "damage": [
+     5,
+     7,
+     8
+    ]
+   }
+  ],
+  "range": [
+   {
+    "type": "Threat",
+    "val": 1
+   }
+  ],
+  "on_hit": "",
+  "_source": {
+   "lcp": "wallflower-npc-data-1_0_6.lcp",
+   "pdf": "No_Room_for_a_Wallflower_NPCs.pdf"
+  }
+ },
+ {
+  "id": "nrfaw-npc_npcf_swap_kit_strider",
+  "name": "SWAP KIT",
+  "origin": {
+   "type": "Class",
+   "name": "STRIDER",
+   "base": true
+  },
+  "locked": false,
+  "type": "Trait",
+  "effect": "The Strider swaps to one of their available kits, gaining new attack options. They also gain a bonus effect that can only be used this round. By default, they have two kits, MARKSMAN KIT and SKIRMISHER KIT, and can gain more with optional systems.<br>In any given turn, they can only use weapons and systems from one kit. When one of the Strider’s weapons or systems are destroyed, it must be chosen from their active kit.<br>The Strider starts combat with any kit of their choice, but does not get the swap bonus until they swap to a different kit.",
+  "tags": [
+   {
+    "id": "tg_quick_action"
+   }
+  ],
+  "_source": {
+   "lcp": "wallflower-npc-data-1_0_6.lcp",
+   "pdf": "No_Room_for_a_Wallflower_NPCs.pdf"
+  }
+ },
+ {
+  "id": "nrfaw-npc_npcf_marksman_kit_swap_bonus_strider",
+  "name": "MARKSMAN KIT SWAP BONUS",
+  "origin": {
+   "type": "Class",
+   "name": "STRIDER",
+   "base": true
+  },
+  "locked": false,
+  "type": "Reaction",
+  "effect": "Swap bonus: This turn only, damage from the RANGER LONG RIFLE cannot be reduced in any way and it ignores the ORDNANCE tag.",
+  "tags": [],
+  "trigger": "The Strider swaps to the MARKSMAN KIT.",
+  "_source": {
+   "lcp": "wallflower-npc-data-1_0_6.lcp",
+   "pdf": "No_Room_for_a_Wallflower_NPCs.pdf"
+  }
+ },
+ {
+  "id": "nrfaw-npc_npcf_marksman_kit_ranger_long_rifle_strider",
+  "name": "RANGER LONG RIFLE",
+  "origin": {
+   "type": "Class",
+   "name": "STRIDER",
+   "base": true
+  },
+  "locked": false,
+  "type": "Weapon",
+  "effect": "This weapon deals 9/10/12 Kinetic instead of its standard damage if the target is further than Range 8.",
+  "tags": [
+   {
+    "id": "tg_ordnance"
+   }
+  ],
+  "weapon_type": "Heavy Rifle",
+  "attack_bonus": [
+   0,
+   0,
+   0
+  ],
+  "accuracy": [
+   1,
+   1,
+   1
+  ],
+  "damage": [
+   {
+    "type": "Kinetic",
+    "damage": [
+     3,
+     4,
+     5
+    ]
+   }
+  ],
+  "range": [
+   {
+    "type": "Range",
+    "val": 20
+   }
+  ],
+  "on_hit": "",
+  "_source": {
+   "lcp": "wallflower-npc-data-1_0_6.lcp",
+   "pdf": "No_Room_for_a_Wallflower_NPCs.pdf"
+  }
+ },
+ {
+  "id": "nrfaw-npc_npcf_marksman_kit_duck_strider",
+  "name": "DUCK",
+  "origin": {
+   "type": "Class",
+   "name": "STRIDER",
+   "base": true
+  },
+  "locked": false,
+  "type": "Reaction",
+  "effect": " The attack misses and the Strider gains RESISTANCE to all damage until the end of the turn.",
+  "tags": [
+   {
+    "id": "tg_recharge",
+    "val": 4
+   }
+  ],
+  "trigger": "A ranged attack originating beyond Range 8 hits the Strider.",
+  "_source": {
+   "lcp": "wallflower-npc-data-1_0_6.lcp",
+   "pdf": "No_Room_for_a_Wallflower_NPCs.pdf"
+  }
+ },
+ {
+  "id": "nrfaw-npc_npcf_skirmisher_kit_swap_bonus_strider",
+  "name": "SKIRMISHER KIT SWAP BONUS",
+  "origin": {
+   "type": "Class",
+   "name": "STRIDER",
+   "base": true
+  },
+  "locked": false,
+  "type": "Reaction",
+  "effect": "Swap bonus: This turn only, the Strider’s movement ignores difficult terrain and engagement, and doesn’t provoke reactions.",
+  "tags": [],
+  "trigger": "The Strider swaps to the SKIRMISHER KIT.",
+  "_source": {
+   "lcp": "wallflower-npc-data-1_0_6.lcp",
+   "pdf": "No_Room_for_a_Wallflower_NPCs.pdf"
+  }
+ },
+ {
+  "id": "nrfaw-npc_npcf_skirmisher_kit_explosive_rifle_strider",
+  "name": "EXPLOSIVE RIFLE",
+  "origin": {
+   "type": "Class",
+   "name": "STRIDER",
+   "base": true
+  },
+  "locked": false,
+  "type": "Weapon",
+  "effect": "",
+  "tags": [
+   {
+    "id": "tg_knockback",
+    "val": 3
+   }
+  ],
+  "weapon_type": "Heavy CQB",
+  "attack_bonus": [
+   0,
+   0,
+   0
+  ],
+  "accuracy": [
+   1,
+   1,
+   1
+  ],
+  "damage": [
+   {
+    "type": "Explosive",
+    "damage": [
+     6,
+     7,
+     8
+    ]
+   }
+  ],
+  "range": [
+   {
+    "type": "Range",
+    "val": 3
+   },
+   {
+    "type": "Threat",
+    "val": 3
+   }
+  ],
+  "on_hit": "",
+  "_source": {
+   "lcp": "wallflower-npc-data-1_0_6.lcp",
+   "pdf": "No_Room_for_a_Wallflower_NPCs.pdf"
+  }
+ },
+ {
+  "id": "nrfaw-npc_npcf_skirmisher_kit_reposition_strider",
+  "name": "REPOSITION",
+  "origin": {
+   "type": "Class",
+   "name": "STRIDER",
+   "base": true
+  },
+  "locked": false,
+  "type": "Reaction",
+  "effect": "The Strider may move its SPEED in spaces.",
+  "tags": [
+   {
+    "id": "tg_round",
+    "val": 1
+   }
+  ],
+  "trigger": "The start of any turn.",
+  "_source": {
+   "lcp": "wallflower-npc-data-1_0_6.lcp",
+   "pdf": "No_Room_for_a_Wallflower_NPCs.pdf"
+  }
+ },
+ {
+  "id": "nrfaw-npc_npcf_cqb_training_strider",
+  "name": "CQB TRAINING",
+  "origin": {
+   "type": "Class",
+   "name": "STRIDER",
+   "base": false
+  },
+  "locked": false,
+  "type": "Trait",
+  "effect": "The Strider has IMMUNITY to SLOWED and cannot be GRAPPLED.",
+  "tags": [],
+  "_source": {
+   "lcp": "wallflower-npc-data-1_0_6.lcp",
+   "pdf": "No_Room_for_a_Wallflower_NPCs.pdf"
+  }
+ },
+ {
+  "id": "nrfaw-npc_npcf_hustle_strider",
+  "name": "HUSTLE",
+  "origin": {
+   "type": "Class",
+   "name": "STRIDER",
+   "base": false
+  },
+  "locked": false,
+  "type": "Trait",
+  "effect": "When the Strider swaps kits, they can move spaces equal to their SPEED as a free action.",
+  "tags": [],
+  "_source": {
+   "lcp": "wallflower-npc-data-1_0_6.lcp",
+   "pdf": "No_Room_for_a_Wallflower_NPCs.pdf"
+  }
+ },
+ {
+  "id": "nrfaw-npc_npcf_offensive_weapon_swap_strider",
+  "name": "OFFENSIVE WEAPON SWAP",
+  "origin": {
+   "type": "Class",
+   "name": "STRIDER",
+   "base": false
+  },
+  "locked": false,
+  "type": "Trait",
+  "effect": "When the Strider uses SWAP KIT, they may deal 2 Kinetic damage to an adjacent hostile character. The affected character must also pass an AGILITY save or be knocked 3 spaces back and knocked PRONE.",
+  "tags": [],
+  "_source": {
+   "lcp": "wallflower-npc-data-1_0_6.lcp",
+   "pdf": "No_Room_for_a_Wallflower_NPCs.pdf"
+  }
+ },
+ {
+  "id": "nrfaw-npc_npcf_siege_kit_swap_bonus_strider",
+  "name": "SIEGE KIT SWAP BONUS",
+  "origin": {
+   "type": "Class",
+   "name": "STRIDER",
+   "base": false
+  },
+  "locked": false,
+  "type": "Reaction",
+  "effect": "Swap bonus: The Strider scatters caltrops in a Blast 1 zone within Range 5, turning it into difficult terrain for the rest of the scene. They then deploy a SIZE 1 piece of hard cover in any free adjacent space, which also remains for the rest of the scene.",
+  "tags": [],
+  "trigger": "The Strider swaps to the SIEGE KIT.",
+  "_source": {
+   "lcp": "wallflower-npc-data-1_0_6.lcp",
+   "pdf": "No_Room_for_a_Wallflower_NPCs.pdf"
+  }
+ },
+ {
+  "id": "nrfaw-npc_npcf_siege_kit_shoulder_mortar_strider",
+  "name": "SHOULDER MORTAR",
+  "origin": {
+   "type": "Class",
+   "name": "STRIDER",
+   "base": false
+  },
+  "locked": false,
+  "type": "Weapon",
+  "effect": "",
+  "tags": [
+   {
+    "id": "tg_arcing"
+   }
+  ],
+  "weapon_type": "Main Launcher",
+  "attack_bonus": [
+   0,
+   0,
+   0
+  ],
+  "accuracy": [
+   1,
+   1,
+   1
+  ],
+  "damage": [
+   {
+    "type": "Explosive",
+    "damage": [
+     4,
+     5,
+     6
+    ]
+   }
+  ],
+  "range": [
+   {
+    "type": "Range",
+    "val": 10
+   },
+   {
+    "type": "Blast",
+    "val": 2
+   }
+  ],
+  "on_hit": "",
+  "_source": {
+   "lcp": "wallflower-npc-data-1_0_6.lcp",
+   "pdf": "No_Room_for_a_Wallflower_NPCs.pdf"
+  }
+ },
+ {
+  "id": "nrfaw-npc_npcf_siege_kit_blast_shield_strider",
+  "name": "BLAST SHIELD",
+  "origin": {
+   "type": "Class",
+   "name": "STRIDER",
+   "base": false
+  },
+  "locked": false,
+  "type": "Trait",
+  "effect": "The Strider has RESISTANCE to all damage and heat from Line, Cone, Blast, and Burst effects, and gains +1 Accuracy on all saves to avoid effects that use these patterns.",
+  "tags": [],
+  "_source": {
+   "lcp": "wallflower-npc-data-1_0_6.lcp",
+   "pdf": "No_Room_for_a_Wallflower_NPCs.pdf"
+  }
+ },
+ {
+  "id": "nrfaw-npc_npcf_siege_kit_entrenched_strider",
+  "name": "ENTRENCHED",
+  "origin": {
+   "type": "Class",
+   "name": "STRIDER",
+   "base": false
+  },
+  "locked": false,
+  "type": "Trait",
+  "effect": "The Strider has IMMUNITY to involuntary movement forced by hostile characters.",
+  "tags": [],
+  "_source": {
+   "lcp": "wallflower-npc-data-1_0_6.lcp",
+   "pdf": "No_Room_for_a_Wallflower_NPCs.pdf"
+  }
+ },
+ {
+  "id": "nrfaw-npc_npcf_sapper_kit_swap_bonus_strider",
+  "name": "SAPPER KIT SWAP BONUS",
+  "origin": {
+   "type": "Class",
+   "name": "STRIDER",
+   "base": false
+  },
+  "locked": false,
+  "type": "Reaction",
+  "effect": "Swap bonus: The Strider launches a flash grenade at a character within line of sight and Range 5. Their target must pass an AGILITY save or become JAMMED until the end of their next turn.",
+  "tags": [],
+  "trigger": "The Strider swaps to the SAPPER KIT.",
+  "_source": {
+   "lcp": "wallflower-npc-data-1_0_6.lcp",
+   "pdf": "No_Room_for_a_Wallflower_NPCs.pdf"
+  }
+ },
+ {
+  "id": "nrfaw-npc_npcf_sapper_kit_mag_shotgun_strider",
+  "name": "MAG SHOTGUN",
+  "origin": {
+   "type": "Class",
+   "name": "STRIDER",
+   "base": false
+  },
+  "locked": false,
+  "type": "Weapon",
+  "effect": "",
+  "tags": [],
+  "weapon_type": "Main CQB",
+  "attack_bonus": [
+   0,
+   0,
+   0
+  ],
+  "accuracy": [
+   1,
+   1,
+   1
+  ],
+  "damage": [
+   {
+    "type": "kinetic",
+    "damage": [
+     2,
+     3,
+     4
+    ]
+   }
+  ],
+  "range": [
+   {
+    "type": "Range",
+    "val": 5
+   },
+   {
+    "type": "Threat",
+    "val": 3
+   }
+  ],
+  "on_hit": "The target receives Lock On.",
+  "_source": {
+   "lcp": "wallflower-npc-data-1_0_6.lcp",
+   "pdf": "No_Room_for_a_Wallflower_NPCs.pdf"
+  }
+ },
+ {
+  "id": "nrfaw-npc_npcf_sapper_kit_smoke_grenade_strider",
+  "name": "SMOKE GRENADE",
+  "origin": {
+   "type": "Class",
+   "name": "STRIDER",
+   "base": false
+  },
+  "locked": false,
+  "type": "System",
+  "effect": "The Strider launches a smoke grenade at a space within line of sight and Range 5, creating a Blast 1 patch of smoke. The area provides soft cover until the end of the scene.",
+  "tags": [
+   {
+    "id": "tg_limited",
+    "val": 2
+   },
+   {
+    "id": "tg_quick_action"
+   },
+   {
+    "id": "tg_grenade"
+   }
+  ],
+  "_source": {
+   "lcp": "wallflower-npc-data-1_0_6.lcp",
+   "pdf": "No_Room_for_a_Wallflower_NPCs.pdf"
+  }
+ },
+ {
+  "id": "nrfaw-npc_npcf_sapper_kit_jamming_pylon_strider",
+  "name": "JAMMING PYLON",
+  "origin": {
+   "type": "Class",
+   "name": "STRIDER",
+   "base": false
+  },
+  "locked": false,
+  "type": "System",
+  "effect": "JAMMING PYLON (SIZE 1, {5/6/8} HP, TAGS: DEPLOYABLE)<br>Once placed, this pylon creates a Burst 2 zone of static. Hostile characters within the affected area are JAMMED until they leave it. The pylon remains even if the Strider swaps kits.",
+  "tags": [
+   {
+    "id": "tg_limited",
+    "val": 2
+   },
+   {
+    "id": "tg_deployable"
+   },
+   {
+    "id": "tg_quick_action"
+   }
+  ],
+  "_source": {
+   "lcp": "wallflower-npc-data-1_0_6.lcp",
+   "pdf": "No_Room_for_a_Wallflower_NPCs.pdf"
+  }
+ },
+ {
+  "id": "nrfaw-npc_npcf_enthrone_spite",
+  "name": "ENTHRONE",
+  "origin": {
+   "type": "Class",
+   "name": "SPITE",
+   "base": true
+  },
+  "locked": false,
+  "type": "System",
+  "effect": "The Spite becomes IMMOBILIZED and activates a crackling defensive shield. While this shield is active, any characters that make ranged or melee attacks against the Spite or its adjacent allies take {3/4/5} Energy AP before the attack roll is made. This effect lasts until the end of the Spite’s next turn, or if it ends this effect as a quick action.",
+  "tags": [
+   {
+    "id": "tg_recharge",
+    "val": 4
+   },
+   {
+    "id": "tg_quick_action"
+   },
+   {
+    "id": "tg_shield"
+   }
+  ],
+  "_source": {
+   "lcp": "wallflower-npc-data-1_0_6.lcp",
+   "pdf": "No_Room_for_a_Wallflower_NPCs.pdf"
+  }
+ },
+ {
+  "id": "nrfaw-npc_npcf_guardian_spite",
+  "name": "GUARDIAN",
+  "origin": {
+   "type": "Class",
+   "name": "SPITE",
+   "base": true
+  },
+  "locked": false,
+  "type": "Trait",
+  "effect": "Adjacent allied characters can use the Spite for hard cover.",
+  "tags": [],
+  "_source": {
+   "lcp": "wallflower-npc-data-1_0_6.lcp",
+   "pdf": "No_Room_for_a_Wallflower_NPCs.pdf"
+  }
+ },
+ {
+  "id": "nrfaw-npc_npcf_imprison_spite",
+  "name": "IMPRISON",
+  "origin": {
+   "type": "Class",
+   "name": "SPITE",
+   "base": true
+  },
+  "locked": false,
+  "type": "Tech",
+  "effect": "The Spite chooses a character within SENSORS and line of sight: they must pass a SYSTEMS save or take {4/5/6} Energy and become infected by a catalyzing virus. While affected by this virus they cannot clear any heat by any means (except for overheating). This effect lasts for the rest of the scene, until the Spite is destroyed, or until the affected character moves adjacent to the Spite. While at least one character is affected by the virus, the Spite is IMMOBILIZED. <br>Targets that already suffer from the virus take double damage if imprisoned again.",
+  "tags": [
+   {
+    "id": "tg_quick_tech"
+   }
+  ],
+  "tech_type": "Quick",
+  "_source": {
+   "lcp": "wallflower-npc-data-1_0_6.lcp",
+   "pdf": "No_Room_for_a_Wallflower_NPCs.pdf"
+  }
+ },
+ {
+  "id": "nrfaw-npc_npcf_seize_spite",
+  "name": "SEIZE",
+  "origin": {
+   "type": "Class",
+   "name": "SPITE",
+   "base": true
+  },
+  "locked": false,
+  "type": "Tech",
+  "effect": "A hostile character within SENSORS and line of sight must pass a SYSTEMS save or take 2/3/4 Heat and become IMMOBILIZED until the end of their next turn. On a success, they take no heat and are instead SLOWED until the end of their next turn.",
+  "tags": [
+   {
+    "id": "tg_quick_tech"
+   },
+   {
+    "id": "tg_recharge",
+    "val": 4
+   }
+  ],
+  "_source": {
+   "lcp": "wallflower-npc-data-1_0_6.lcp",
+   "pdf": "No_Room_for_a_Wallflower_NPCs.pdf"
+  }
+ },
+ {
+  "id": "nrfaw-npc_npcf_crush_targeting_spite",
+  "name": "CRUSH TARGETING",
+  "origin": {
+   "type": "Class",
+   "name": "SPITE",
+   "base": false
+  },
+  "locked": false,
+  "type": "Tech",
+  "effect": "The Spite chooses a character within SENSORS and line of sight: they gain +3 Difficulty to attack any character other than the Spite until the start of the Spite’s next turn.",
+  "tags": [
+   {
+    "id": "tg_quick_tech"
+   },
+   {
+    "id": "tg_recharge",
+    "val": 4
+   }
+  ],
+  "_source": {
+   "lcp": "wallflower-npc-data-1_0_6.lcp",
+   "pdf": "No_Room_for_a_Wallflower_NPCs.pdf"
+  }
+ },
+ {
+  "id": "nrfaw-npc_npcf_feedback_shield_spite",
+  "name": "FEEDBACK SHIELD",
+  "origin": {
+   "type": "Class",
+   "name": "SPITE",
+   "base": false
+  },
+  "locked": false,
+  "type": "Tech",
+  "effect": "The Spite chooses an allied character within line of sight and Range 5. Any character that successfully damages that character immediately becomes JAMMED until the end of their next turn. This effect lasts until triggered, or for the rest of the scene.",
+  "tags": [
+   {
+    "id": "tg_quick_tech"
+   },
+   {
+    "id": "tg_round",
+    "val": 1
+   },
+   {
+    "id": "tg_shield"
+   }
+  ],
+  "_source": {
+   "lcp": "wallflower-npc-data-1_0_6.lcp",
+   "pdf": "No_Room_for_a_Wallflower_NPCs.pdf"
+  }
+ },
+ {
+  "id": "nrfaw-npc_npcf_insidious_prison_spite",
+  "name": "INSIDIOUS PRISON",
+  "origin": {
+   "type": "Class",
+   "name": "SPITE",
+   "base": false
+  },
+  "locked": false,
+  "type": "Trait",
+  "effect": "Characters affected by IMPRISON take {5/7/9} Energy AP immediately after they OVERCHARGE . They are aware of this effect, and this damage cannot be prevented or reduced in any way.",
+  "tags": [],
+  "_source": {
+   "lcp": "wallflower-npc-data-1_0_6.lcp",
+   "pdf": "No_Room_for_a_Wallflower_NPCs.pdf"
+  }
+ },
+ {
+  "id": "nrfaw-npc_npcf_carceri_spite",
+  "name": "CARCERI",
+  "origin": {
+   "type": "Class",
+   "name": "SPITE",
+   "base": false
+  },
+  "locked": false,
+  "type": "Tech",
+  "effect": "The Spite uses IMPRISON on all characters of its choice within line of sight and SENSORS.",
+  "tags": [
+   {
+    "id": "tg_recharge",
+    "val": 6
+   },
+   {
+    "id": "tg_full_tech"
+   }
+  ],
+  "tech_type": "Full",
+  "_source": {
+   "lcp": "wallflower-npc-data-1_0_6.lcp",
+   "pdf": "No_Room_for_a_Wallflower_NPCs.pdf"
+  }
+ },
+ {
+  "id": "nrfaw-npc_npcf_entrenched_spite",
+  "name": "ENTRENCHED",
+  "origin": {
+   "type": "Class",
+   "name": "SPITE",
+   "base": false
+  },
+  "locked": false,
+  "type": "Trait",
+  "effect": "The Spite has IMMUNITY to involuntary movement forced by hostile characters.",
+  "tags": [],
+  "_source": {
+   "lcp": "wallflower-npc-data-1_0_6.lcp",
+   "pdf": "No_Room_for_a_Wallflower_NPCs.pdf"
+  }
+ }
+]

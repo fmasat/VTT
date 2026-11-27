@@ -1,0 +1,1126 @@
+[
+ {
+  "id": "encombat_npcc_amplifier",
+  "name": "AMPLIFIER",
+  "role": "support",
+  "info": {
+   "flavor": "",
+   "tactics": "The Amplifier operates in one of two modes. If it has no Overshield it must venture into the fray and collect some using its close-range Drain Beam. Once it has gathered Overshield it becomes a prime target for the players, attempting to remove the Overshield before it can pass it on."
+  },
+  "stats": {
+   "armor": [
+    0,
+    0,
+    0
+   ],
+   "hp": [
+    8,
+    8,
+    8
+   ],
+   "evade": [
+    14,
+    16,
+    18
+   ],
+   "edef": [
+    10,
+    12,
+    14
+   ],
+   "heatcap": [
+    5,
+    5,
+    5
+   ],
+   "speed": [
+    6,
+    6,
+    6
+   ],
+   "sensor": [
+    5,
+    5,
+    5
+   ],
+   "save": [
+    10,
+    12,
+    14
+   ],
+   "hull": [
+    -3,
+    -3,
+    -3
+   ],
+   "agility": [
+    3,
+    4,
+    5
+   ],
+   "systems": [
+    2,
+    3,
+    4
+   ],
+   "engineering": [
+    1,
+    1,
+    1
+   ],
+   "size": [
+    [
+     0.5
+    ],
+    [
+     0.5
+    ],
+    [
+     0.5
+    ]
+   ],
+   "activations": [
+    1,
+    1,
+    1
+   ]
+  },
+  "base_features": [
+   "encombat_drain_beam_amplifier",
+   "encombat_amplify_amplifier",
+   "encombat_ssc_half_suite_amplifier",
+   "encombat_enhance_amplifier"
+  ],
+  "optional_features": [
+   "encombat_improved_enhance_amplifier",
+   "encombat_invigorating_amplification_amplifier",
+   "encombat_cqb_expert_amplifier",
+   "encombat_increase_output_amplifier",
+   "encombat_evasive_action_amplifier"
+  ],
+  "power": 100,
+  "_source": {
+   "pdf": "Enhanced_Combat_NPCs.pdf",
+   "book": "Lancer: Enhanced Combat (Section 7 - Additional Regular NPCs)",
+   "printed_page": "61",
+   "pdf_page": 1,
+   "verification": "Texto del PDF con tipos de daño y alcance explícitos (palabras, no íconos)"
+  }
+ },
+ {
+  "id": "encombat_npcc_brute",
+  "name": "BRUTE",
+  "role": "biological",
+  "info": {
+   "flavor": "",
+   "tactics": "Thanks to its hurl ability the Brute can easily be used to throw any plan into complete disarray and do a healthy amount of damage while doing so. While Brutes have a large amount of HP, they have no armor and are vulnerable to focus fire. Should a Brute expire, the players get to take it over and send it against the enemy, giving them a taste of their own medicine."
+  },
+  "stats": {
+   "armor": [
+    0,
+    0,
+    0
+   ],
+   "hp": [
+    25,
+    30,
+    35
+   ],
+   "evade": [
+    6,
+    8,
+    8
+   ],
+   "edef": [
+    8,
+    8,
+    8
+   ],
+   "heatcap": [
+    0,
+    0,
+    0
+   ],
+   "speed": [
+    3,
+    3,
+    3
+   ],
+   "sensor": [
+    5,
+    5,
+    5
+   ],
+   "save": [
+    11,
+    13,
+    15
+   ],
+   "hull": [
+    4,
+    5,
+    6
+   ],
+   "agility": [
+    -1,
+    -1,
+    -1
+   ],
+   "systems": [
+    -2,
+    -1,
+    0
+   ],
+   "engineering": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    [
+     2
+    ],
+    [
+     2
+    ],
+    [
+     2
+    ]
+   ],
+   "activations": [
+    1,
+    1,
+    1
+   ]
+  },
+  "base_features": [
+   "encombat_meaty_fist_brute",
+   "encombat_hurl_brute",
+   "encombat_pain_response_brute",
+   "encombat_inhibitor_chip_brute"
+  ],
+  "optional_features": [
+   "encombat_overhead_smash_brute",
+   "encombat_grafted_weapon_brute",
+   "encombat_stim_pump_brute",
+   "encombat_retribution_brute",
+   "encombat_savage_brute"
+  ],
+  "power": 100,
+  "_source": {
+   "pdf": "Enhanced_Combat_NPCs.pdf",
+   "book": "Lancer: Enhanced Combat (Section 7 - Additional Regular NPCs)",
+   "printed_page": "62",
+   "pdf_page": 2,
+   "verification": "Texto del PDF con tipos de daño y alcance explícitos (palabras, no íconos)"
+  },
+  "_resolutions": [
+   {
+    "tema": "Heat Cap \"-\"",
+    "decision": "Es biológico: no tiene Heat Cap",
+    "aplicado": "heatcap = 0 (sin Heat Cap)"
+   }
+  ]
+ },
+ {
+  "id": "encombat_npcc_crusader",
+  "name": "CRUSADER",
+  "role": "support",
+  "info": {
+   "flavor": "",
+   "tactics": "Crusader Mechs are capable support mechs that help to keep other mechs operating at 100%. Where other Support class mechs are unable to actively contribute to a fight, the Crusader's Longsword should not be underestimated, especially by grouped hostiles. Crusaders can make a potent centerpiece for a small force, shutting down a plethora of dirty tricks that their enemies may throw at them."
+  },
+  "stats": {
+   "armor": [
+    2,
+    2,
+    2
+   ],
+   "hp": [
+    20,
+    22,
+    24
+   ],
+   "evade": [
+    8,
+    10,
+    12
+   ],
+   "edef": [
+    8,
+    10,
+    12
+   ],
+   "heatcap": [
+    5,
+    6,
+    7
+   ],
+   "speed": [
+    4,
+    4,
+    4
+   ],
+   "sensor": [
+    3,
+    3,
+    3
+   ],
+   "save": [
+    11,
+    13,
+    15
+   ],
+   "hull": [
+    2,
+    3,
+    4
+   ],
+   "agility": [
+    0,
+    0,
+    0
+   ],
+   "systems": [
+    -2,
+    -2,
+    -2
+   ],
+   "engineering": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    [
+     2
+    ],
+    [
+     2
+    ],
+    [
+     2
+    ]
+   ],
+   "activations": [
+    1,
+    1,
+    1
+   ]
+  },
+  "base_features": [
+   "encombat_longsword_crusader",
+   "encombat_inspiring_aura_crusader",
+   "encombat_rallying_cry_crusader"
+  ],
+  "optional_features": [
+   "encombat_heroic_charge_crusader",
+   "encombat_shaking_bellow_crusader",
+   "encombat_entrenched_crusader",
+   "encombat_deathcounter_crusader",
+   "encombat_tower_shield_crusader"
+  ],
+  "power": 100,
+  "_source": {
+   "pdf": "Enhanced_Combat_NPCs.pdf",
+   "book": "Lancer: Enhanced Combat (Section 7 - Additional Regular NPCs)",
+   "printed_page": "63",
+   "pdf_page": 3,
+   "verification": "Texto del PDF con tipos de daño y alcance explícitos (palabras, no íconos)"
+  },
+  "_resolutions": [
+   {
+    "tema": "Agility T3",
+    "decision": "Es +0; el +9 impreso es error de impresión",
+    "aplicado": "Agility T3 = 0"
+   }
+  ]
+ },
+ {
+  "id": "encombat_npcc_executioner",
+  "name": "EXECUTIONER",
+  "role": "controller",
+  "info": {
+   "flavor": "",
+   "tactics": "Executioners excel at isolating a single target and finishing off damaged enemies. Their aura of dread means that hostiles have a hard time coming to grappled allies' aid while the Executioner's imposing Trait makes it exceedingly difficult to escape their grasp. Picking Executioners off at Range after they have grappled someone is paramount, lest they execute them on their next turn."
+  },
+  "stats": {
+   "armor": [
+    2,
+    2,
+    2
+   ],
+   "hp": [
+    15,
+    18,
+    21
+   ],
+   "evade": [
+    8,
+    10,
+    12
+   ],
+   "edef": [
+    8,
+    8,
+    8
+   ],
+   "heatcap": [
+    8,
+    8,
+    8
+   ],
+   "speed": [
+    4,
+    4,
+    4
+   ],
+   "sensor": [
+    5,
+    5,
+    5
+   ],
+   "save": [
+    10,
+    12,
+    14
+   ],
+   "hull": [
+    4,
+    5,
+    6
+   ],
+   "agility": [
+    0,
+    0,
+    0
+   ],
+   "systems": [
+    -2,
+    -2,
+    -2
+   ],
+   "engineering": [
+    1,
+    2,
+    3
+   ],
+   "size": [
+    [
+     2
+    ],
+    [
+     2
+    ],
+    [
+     2
+    ]
+   ],
+   "activations": [
+    1,
+    1,
+    1
+   ]
+  },
+  "base_features": [
+   "encombat_executioner_s_blade_executioner",
+   "encombat_mech_catcher_executioner",
+   "encombat_onto_the_scaffold_executioner"
+  ],
+  "optional_features": [
+   "encombat_meathook_executioner",
+   "encombat_gutpunch_executioner",
+   "encombat_frozen_in_fear_executioner",
+   "encombat_execution_at_all_costs_executioner",
+   "encombat_cast_in_the_name_of_god_executioner"
+  ],
+  "power": 100,
+  "_source": {
+   "pdf": "Enhanced_Combat_NPCs.pdf",
+   "book": "Lancer: Enhanced Combat (Section 7 - Additional Regular NPCs)",
+   "printed_page": "64",
+   "pdf_page": 4,
+   "verification": "Texto del PDF con tipos de daño y alcance explícitos (palabras, no íconos)"
+  },
+  "_resolutions": [
+   {
+    "tema": "Executioner's Blade (daño X)",
+    "decision": "Daño aceptado; intentar setearlo",
+    "aplicado": "damage con fórmula \"mitad del HP máx. del objetivo\", rounding \"up\" (regla general: redondear hacia arriba salvo regla específica)"
+   },
+   {
+    "tema": "Gutpunch",
+    "decision": "No hace daño; aplica Jammed",
+    "aplicado": "sin daño; on_hit = Jammed"
+   }
+  ]
+ },
+ {
+  "id": "encombat_npcc_fortress",
+  "name": "FORTRESS",
+  "role": "defender",
+  "info": {
+   "flavor": "",
+   "tactics": "A Fortress can be the centerpiece of a defensive effort, creating Hard Cover for its allies as well as giving artillery mechs a convenient vantage point."
+  },
+  "stats": {
+   "armor": [
+    0,
+    0,
+    0
+   ],
+   "hp": [
+    20,
+    25,
+    30
+   ],
+   "evade": [
+    6,
+    6,
+    6
+   ],
+   "edef": [
+    6,
+    6,
+    6
+   ],
+   "heatcap": [
+    10,
+    10,
+    10
+   ],
+   "speed": [
+    2,
+    2,
+    2
+   ],
+   "sensor": [
+    20,
+    20,
+    20
+   ],
+   "save": [
+    10,
+    12,
+    14
+   ],
+   "hull": [
+    4,
+    5,
+    6
+   ],
+   "agility": [
+    -3,
+    -3,
+    -3
+   ],
+   "systems": [
+    1,
+    2,
+    3
+   ],
+   "engineering": [
+    1,
+    2,
+    3
+   ],
+   "size": [
+    [
+     3
+    ],
+    [
+     3
+    ],
+    [
+     3
+    ]
+   ],
+   "activations": [
+    1,
+    1,
+    1
+   ]
+  },
+  "base_features": [
+   "encombat_mortar_array_fortress",
+   "encombat_deployment_fortress",
+   "encombat_ramparts_fortress",
+   "encombat_siege_armor_fortress"
+  ],
+  "optional_features": [
+   "encombat_launch_deck_fortress",
+   "encombat_magna_fortifications_fortress",
+   "encombat_targeting_array_fortress",
+   "encombat_integrated_auto_loaders_fortress",
+   "encombat_orbital_drop_fortress"
+  ],
+  "power": 100,
+  "_source": {
+   "pdf": "Enhanced_Combat_NPCs.pdf",
+   "book": "Lancer: Enhanced Combat (Section 7 - Additional Regular NPCs)",
+   "printed_page": "65",
+   "pdf_page": 5,
+   "verification": "Texto del PDF con tipos de daño y alcance explícitos (palabras, no íconos)"
+  },
+  "_resolutions": [
+   {
+    "tema": "Deployment \"Quick Actiont\"",
+    "decision": "OK (typo)",
+    "aplicado": "Quick Action"
+   }
+  ]
+ },
+ {
+  "id": "encombat_npcc_legionnaires",
+  "name": "LEGIONNAIRES",
+  "role": "striker",
+  "info": {
+   "flavor": "",
+   "tactics": "Legionnaires provide an alternative to Grunts, giving a more coherent feel for \"fodder\" mechs without overwhelming the players in damage, heat or activations. A single Unit of Legionnaires provides the average damage of a single Striker NPC while covering a larger area of the battlefield."
+  },
+  "stats": {
+   "armor": [
+    0,
+    0,
+    0
+   ],
+   "hp": [
+    4,
+    5,
+    6
+   ],
+   "evade": [
+    7,
+    9,
+    11
+   ],
+   "edef": [
+    7,
+    9,
+    11
+   ],
+   "heatcap": [
+    2,
+    2,
+    2
+   ],
+   "speed": [
+    4,
+    4,
+    4
+   ],
+   "sensor": [
+    5,
+    5,
+    5
+   ],
+   "save": [
+    10,
+    10,
+    10
+   ],
+   "hull": [
+    0,
+    1,
+    2
+   ],
+   "agility": [
+    0,
+    1,
+    2
+   ],
+   "systems": [
+    0,
+    1,
+    2
+   ],
+   "engineering": [
+    0,
+    1,
+    2
+   ],
+   "size": [
+    [
+     1
+    ],
+    [
+     1
+    ],
+    [
+     1
+    ]
+   ],
+   "activations": [
+    1,
+    1,
+    1
+   ]
+  },
+  "base_features": [
+   "encombat_carbine_with_bayonet_legionnaires",
+   "encombat_legion_legionnaires",
+   "encombat_cohesion_legionnaires"
+  ],
+  "optional_features": [
+   "encombat_ranking_officer_legionnaires",
+   "encombat_line_formation_legionnaires",
+   "encombat_bayonet_charge_legionnaires",
+   "encombat_support_weapon_trait_legionnaires",
+   "encombat_support_weapon_legionnaires",
+   "encombat_commandos_legionnaires"
+  ],
+  "power": 100,
+  "_source": {
+   "pdf": "Enhanced_Combat_NPCs.pdf",
+   "book": "Lancer: Enhanced Combat (Section 7 - Additional Regular NPCs)",
+   "printed_page": "66",
+   "pdf_page": 6,
+   "verification": "Texto del PDF con tipos de daño y alcance explícitos (palabras, no íconos)"
+  },
+  "_resolutions": [
+   {
+    "tema": "Reliable 2/3/4",
+    "decision": "Mantener variedad por tier (no es el único caso)",
+    "aplicado": "tag val como \"{2/3/4}\" (convención del LCP)"
+   }
+  ]
+ },
+ {
+  "id": "encombat_npcc_morningstar",
+  "name": "MORNINGSTAR",
+  "role": "controller",
+  "info": {
+   "flavor": "",
+   "tactics": "Morningstars are bulky mechs that excel at demanding attention, denying areas, and storming fortified positions. Their extreme sturdiness and the threat of high damage upon death require coordinated hacking to shut down their explosion, or very high-damage ranged attacks to bring it down. Once among a group of enemies, the Morningstar can usually vent Heat and Burn onto multiple hostiles. Be careful about positioning its allies around it, since the Morningstar can be as dangerous to them as it is to enemies."
+  },
+  "stats": {
+   "armor": [
+    3,
+    3,
+    3
+   ],
+   "hp": [
+    10,
+    15,
+    20
+   ],
+   "evade": [
+    7,
+    7,
+    7
+   ],
+   "edef": [
+    8,
+    10,
+    12
+   ],
+   "heatcap": [
+    6,
+    6,
+    6
+   ],
+   "speed": [
+    3,
+    3,
+    3
+   ],
+   "sensor": [
+    10,
+    10,
+    10
+   ],
+   "save": [
+    12,
+    15,
+    18
+   ],
+   "hull": [
+    1,
+    2,
+    3
+   ],
+   "agility": [
+    -2,
+    -1,
+    0
+   ],
+   "systems": [
+    0,
+    0,
+    0
+   ],
+   "engineering": [
+    2,
+    2,
+    2
+   ],
+   "size": [
+    [
+     2
+    ],
+    [
+     2
+    ],
+    [
+     2
+    ]
+   ],
+   "activations": [
+    1,
+    1,
+    1
+   ]
+  },
+  "base_features": [
+   "encombat_siege_armor_morningstar",
+   "encombat_last_judgment_morningstar",
+   "encombat_faulty_vents_morningstar",
+   "encombat_entrenched_morningstar",
+   "encombat_expose_core_morningstar"
+  ],
+  "optional_features": [
+   "encombat_the_button_morningstar",
+   "encombat_insulated_morningstar",
+   "encombat_unshielded_reactor_morningstar",
+   "encombat_glimpse_the_reactor_morningstar",
+   "encombat_dirty_bomb_morningstar"
+  ],
+  "power": 100,
+  "_source": {
+   "pdf": "Enhanced_Combat_NPCs.pdf",
+   "book": "Lancer: Enhanced Combat (Section 7 - Additional Regular NPCs)",
+   "printed_page": "67",
+   "pdf_page": 7,
+   "verification": "Texto del PDF con tipos de daño y alcance explícitos (palabras, no íconos)"
+  }
+ },
+ {
+  "id": "encombat_npcc_necromancer",
+  "name": "NECROMANCER",
+  "role": "striker",
+  "info": {
+   "flavor": "",
+   "tactics": "Necromancers excel at stalking the mid-field, where they are relatively safe thanks to their abilities. Once fighting has started and wrecks created, the Necromancer can shift to a more active role."
+  },
+  "stats": {
+   "armor": [
+    0,
+    0,
+    0
+   ],
+   "hp": [
+    12,
+    14,
+    16
+   ],
+   "evade": [
+    8,
+    10,
+    12
+   ],
+   "edef": [
+    10,
+    13,
+    16
+   ],
+   "heatcap": [
+    5,
+    5,
+    5
+   ],
+   "speed": [
+    4,
+    4,
+    4
+   ],
+   "sensor": [
+    10,
+    10,
+    10
+   ],
+   "save": [
+    10,
+    12,
+    14
+   ],
+   "hull": [
+    -1,
+    -1,
+    -1
+   ],
+   "agility": [
+    1,
+    2,
+    3
+   ],
+   "systems": [
+    2,
+    3,
+    4
+   ],
+   "engineering": [
+    1,
+    1,
+    1
+   ],
+   "size": [
+    [
+     1
+    ],
+    [
+     1
+    ],
+    [
+     1
+    ]
+   ],
+   "activations": [
+    1,
+    1,
+    1
+   ]
+  },
+  "base_features": [
+   "encombat_lazarus_nexus_necromancer",
+   "encombat_create_thralls_necromancer",
+   "encombat_aura_of_decay_necromancer",
+   "encombat_serve_necromancer"
+  ],
+  "optional_features": [
+   "encombat_armored_thralls_necromancer",
+   "encombat_death_s_grasp_necromancer",
+   "encombat_eternal_servant_necromancer",
+   "encombat_command_the_horde_necromancer",
+   "encombat_mass_resurrection_necromancer"
+  ],
+  "power": 100,
+  "_source": {
+   "pdf": "Enhanced_Combat_NPCs.pdf",
+   "book": "Lancer: Enhanced Combat (Section 7 - Additional Regular NPCs)",
+   "printed_page": "68",
+   "pdf_page": 8,
+   "verification": "Texto del PDF con tipos de daño y alcance explícitos (palabras, no íconos)"
+  }
+ },
+ {
+  "id": "encombat_npcc_nosferatu",
+  "name": "NOSFERATU",
+  "role": "striker",
+  "info": {
+   "flavor": "",
+   "tactics": "Nosferatu are swift and dangerous Strikers which excel at hunting down enemies that rely on massive heat build-up. Their innate Invisibility and Twitch Movement traits allow them to close distances relatively safely. Once exposed, the Nosferatu becomes even more dangerous offensively while losing much of its defensive potential."
+  },
+  "stats": {
+   "armor": [
+    0,
+    0,
+    0
+   ],
+   "hp": [
+    10,
+    10,
+    10
+   ],
+   "evade": [
+    10,
+    13,
+    16
+   ],
+   "edef": [
+    8,
+    8,
+    8
+   ],
+   "heatcap": [
+    10,
+    10,
+    10
+   ],
+   "speed": [
+    6,
+    6,
+    6
+   ],
+   "sensor": [
+    5,
+    5,
+    5
+   ],
+   "save": [
+    10,
+    12,
+    14
+   ],
+   "hull": [
+    -2,
+    -2,
+    -2
+   ],
+   "agility": [
+    2,
+    3,
+    4
+   ],
+   "systems": [
+    -1,
+    -1,
+    -1
+   ],
+   "engineering": [
+    4,
+    5,
+    6
+   ],
+   "size": [
+    [
+     1
+    ],
+    [
+     1
+    ],
+    [
+     1
+    ]
+   ],
+   "activations": [
+    1,
+    1,
+    1
+   ]
+  },
+  "base_features": [
+   "encombat_the_bite_nosferatu",
+   "encombat_superheated_talons_nosferatu",
+   "encombat_feeding_frenzy_nosferatu",
+   "encombat_patient_predator_nosferatu",
+   "encombat_twitch_movement_nosferatu"
+  ],
+  "optional_features": [
+   "encombat_unshielded_reactor_nosferatu",
+   "encombat_steam_jets_nosferatu",
+   "encombat_the_curse_nosferatu",
+   "encombat_screech_nosferatu",
+   "encombat_heat_seeking_nosferatu"
+  ],
+  "power": 100,
+  "_source": {
+   "pdf": "Enhanced_Combat_NPCs.pdf",
+   "book": "Lancer: Enhanced Combat (Section 7 - Additional Regular NPCs)",
+   "printed_page": "69",
+   "pdf_page": 9,
+   "verification": "Texto del PDF con tipos de daño y alcance explícitos (palabras, no íconos)"
+  }
+ },
+ {
+  "id": "encombat_npcc_phantasm",
+  "name": "PHANTASM",
+  "role": "artillery",
+  "info": {
+   "flavor": "",
+   "tactics": "Despite their average defensive stats, Phantasms are hard to take out thanks to their Holo Decoy ability. Their Prism Rifle, a powerful Line weapon, coupled with their ability to extend their Prism Rifle via their Holograms means that they should always be on the lookout to maximize the number of targets. Phantasms are a near-constant threat that will keep their enemies on their toes."
+  },
+  "stats": {
+   "armor": [
+    0,
+    0,
+    0
+   ],
+   "hp": [
+    10,
+    12,
+    14
+   ],
+   "evade": [
+    8,
+    10,
+    12
+   ],
+   "edef": [
+    10,
+    13,
+    16
+   ],
+   "heatcap": [
+    6,
+    6,
+    6
+   ],
+   "speed": [
+    4,
+    4,
+    4
+   ],
+   "sensor": [
+    15,
+    15,
+    15
+   ],
+   "save": [
+    12,
+    14,
+    16
+   ],
+   "hull": [
+    -2,
+    -1,
+    0
+   ],
+   "agility": [
+    3,
+    4,
+    5
+   ],
+   "systems": [
+    3,
+    4,
+    5
+   ],
+   "engineering": [
+    -1,
+    0,
+    1
+   ],
+   "size": [
+    [
+     1
+    ],
+    [
+     1
+    ],
+    [
+     1
+    ]
+   ],
+   "activations": [
+    1,
+    1,
+    1
+   ]
+  },
+  "base_features": [
+   "encombat_prism_rifle_phantasm",
+   "encombat_generate_decoys_phantasm",
+   "encombat_replenish_numbers_phantasm",
+   "encombat_holo_decoys_phantasm",
+   "encombat_refract_beam_phantasm"
+  ],
+  "optional_features": [
+   "encombat_holo_legion_phantasm",
+   "encombat_searing_beam_phantasm",
+   "encombat_distortion_fields_phantasm",
+   "encombat_falsify_target_phantasm",
+   "encombat_reposition_phantasm"
+  ],
+  "power": 100,
+  "_source": {
+   "pdf": "Enhanced_Combat_NPCs.pdf",
+   "book": "Lancer: Enhanced Combat (Section 7 - Additional Regular NPCs)",
+   "printed_page": "70-71",
+   "pdf_page": 10,
+   "verification": "Texto del PDF con tipos de daño y alcance explícitos (palabras, no íconos)"
+  },
+  "_notes": [
+   "Optional Systems tomados del texto de Drive (EnCombat.pdf, p.71; íconos en palabras), no del PDF recortado provisto (llega hasta p.70)"
+  ]
+ }
+]

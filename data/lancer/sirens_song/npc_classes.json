@@ -1,0 +1,257 @@
+[
+ {
+  "id": "sirenssong_npcc_leech",
+  "name": "LEECH",
+  "role": "controller/support",
+  "info": {
+   "flavor": "",
+   "tactics": "The Leech serves both controller and support roles on the battlefield. It is best used when accompanying fast and deadly chassis on a diverse range of target-elimination operations. Use it to bolster NPCs who need extra defenses or to target single PCs and disrupt their plans."
+  },
+  "stats": {
+   "armor": [
+    0,
+    0,
+    0
+   ],
+   "hp": [
+    8,
+    8,
+    8
+   ],
+   "evade": [
+    12,
+    15,
+    18
+   ],
+   "edef": [
+    8,
+    8,
+    8
+   ],
+   "heatcap": [
+    4,
+    6,
+    8
+   ],
+   "speed": [
+    6,
+    8,
+    10
+   ],
+   "sensor": [
+    5,
+    5,
+    5
+   ],
+   "save": [
+    12,
+    14,
+    16
+   ],
+   "hull": [
+    2,
+    4,
+    6
+   ],
+   "agility": [
+    3,
+    3,
+    3
+   ],
+   "systems": [
+    1,
+    2,
+    2
+   ],
+   "engineering": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    [
+     0.5
+    ],
+    [
+     0.5
+    ],
+    [
+     0.5
+    ]
+   ],
+   "activations": [
+    1,
+    1,
+    1
+   ]
+  },
+  "base_features": [
+   "sirenssong_leech_leech",
+   "sirenssong_paired_talons_mk_ii_leech",
+   "sirenssong_ophiocordyceps_doctrine_upgrade_i_leech",
+   "sirenssong_purge_leech"
+  ],
+  "optional_features": [
+   "sirenssong_emp_pulse_leech",
+   "sirenssong_fade_reactor_leech",
+   "sirenssong_helobdella_doctrine_upgrade_ii_leech",
+   "sirenssong_lonely_chassis_leech",
+   "sirenssong_supernova_leech",
+   "sirenssong_symbiotic_doctrine_upgrade_iii_leech",
+   "sirenssong_a_wicked_mess_leech"
+  ],
+  "power": 100,
+  "_source": {
+   "pdf": "Sirens_Song_A_Mountains_Remorse_NPCs_1.pdf",
+   "book": "Siren's Song: A Mountain's Remorse (Section 2 // New NPC Classes)",
+   "printed_page": "84-85",
+   "pdf_page": "1-2",
+   "verification": "Texto con letras de fuente decodificado + imagen de página; tipo de daño de Paired Talons confirmado por el usuario (Kinetic)"
+  },
+  "_resolutions": [
+   {
+    "tema": "Paired Talons Mk II",
+    "decision": "Daño Kinetic",
+    "aplicado": "Kinetic"
+   },
+   {
+    "tema": "Supernova Recharge +4",
+    "decision": "Homogeneizar a 4+",
+    "aplicado": "Recharge 4+"
+   }
+  ]
+ },
+ {
+  "id": "sirenssong_npcc_tempest",
+  "name": "TEMPEST",
+  "role": "controller",
+  "info": {
+   "flavor": "",
+   "tactics": "The Tempest hovers at the back of the enemy force, where it uses its weather-altering systems to wear down approaching forces. It manipulates area of effect conditions for both allies and hostiles using its Meteorological Graywash system. PCs and NPCs can seek cover from the oppressive weather effects by destroying climate nodes or seeking shelter within their stabilizing area of effect. That said, players should be wary. The Tempest is able to end Meteorological Graywash to deploy Nanite Meteor, which can be redirected to nodes for high damage."
+  },
+  "stats": {
+   "armor": [
+    1,
+    1,
+    1
+   ],
+   "hp": [
+    30,
+    35,
+    40
+   ],
+   "evade": [
+    8,
+    8,
+    8
+   ],
+   "edef": [
+    10,
+    10,
+    10
+   ],
+   "heatcap": [
+    12,
+    12,
+    16
+   ],
+   "speed": [
+    2,
+    2,
+    3
+   ],
+   "sensor": [
+    20,
+    20,
+    20
+   ],
+   "save": [
+    10,
+    13,
+    16
+   ],
+   "hull": [
+    3,
+    3,
+    3
+   ],
+   "agility": [
+    -1,
+    -1,
+    -1
+   ],
+   "systems": [
+    1,
+    1,
+    1
+   ],
+   "engineering": [
+    2,
+    2,
+    2
+   ],
+   "size": [
+    [
+     3
+    ],
+    [
+     4
+    ],
+    [
+     4
+    ]
+   ],
+   "activations": [
+    2,
+    2,
+    3
+   ]
+  },
+  "base_features": [
+   "sirenssong_centerpiece_tempest",
+   "sirenssong_flying_platform_tempest",
+   "sirenssong_meteorological_graywash_tempest",
+   "sirenssong_eye_of_the_storm_tempest",
+   "sirenssong_climate_nodes_tempest",
+   "sirenssong_monsoon_nanite_dispensers_tempest",
+   "sirenssong_nanite_meteor_tempest",
+   "sirenssong_typhoon_nanite_cannon_tempest"
+  ],
+  "optional_features": [
+   "sirenssong_blankspace_metafold_transferal_tempest",
+   "sirenssong_diffuser_tempest",
+   "sirenssong_illusory_nodes_tempest",
+   "sirenssong_homing_node_tempest",
+   "sirenssong_lightning_generator_tempest",
+   "sirenssong_nanite_manipulation_tempest",
+   "sirenssong_point_defence_turret_tempest",
+   "sirenssong_redirect_tempest",
+   "sirenssong_reflexive_graywall_tempest"
+  ],
+  "power": 200,
+  "_source": {
+   "pdf": "Sirens_Song_A_Mountains_Remorse_NPCs_1.pdf",
+   "book": "Siren's Song: A Mountain's Remorse (Section 2 // New NPC Classes)",
+   "printed_page": "86-88",
+   "pdf_page": "3-5",
+   "verification": "Texto del PDF completo + imagen de página (íconos de daño y área verificados: ⌀=Kinetic, Blast, Heat, Burn)"
+  },
+  "_notes": [
+   "Clase única de misión: no admite templates; no más de uno por combate",
+   "El PDF indica que fuera de la misión debe considerarse algo más amenazante que un NPC Ultra",
+   "power 200 = clase (100) + efecto equivalente al template Ultra no aplicado como template; valor provisional (podría subir a 250-300 tras playtest)"
+  ],
+  "_resolutions": [
+   {
+    "tema": "Armas y sistemas",
+    "decision": "Se adjuntó el PDF completo",
+    "aplicado": "8 base + 9 opcionales cargados (pp. 86-88); recargas \"+N\" homogeneizadas a N+"
+   },
+   {
+    "tema": "power",
+    "decision": "200, equivalente a un NPC ya modificado por el template Ultra; no admite otros templates",
+    "aplicado": "power = 200 (provisional, pendiente de playtest)"
+   }
+  ]
+ }
+]

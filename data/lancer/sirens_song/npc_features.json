@@ -1,0 +1,646 @@
+[
+ {
+  "id": "sirenssong_leech_leech",
+  "name": "Leech",
+  "origin": {
+   "type": "Class",
+   "name": "Leech",
+   "base": true
+  },
+  "locked": false,
+  "type": "Trait",
+  "effect": "The Leech has improved grappling capabilities. This grants the following benefits: The Leech can Grapple characters within Range 3. When it Grapples a character, remove the Leech from the battlefield. It counts as sharing that character's space. This doesn't provoke reactions and ignores engagement. 1/round, the Leech may Grapple as a free action. When Grappling an allied character, it automatically succeeds. The Leech can perform reactions while Grappled. Allied characters can take reactions and Boost while Grappled by the Leech. While Grappling a character, the Leech has soft cover. A Grappled allied character also has soft cover. The Leech may begin the combat already Grappling an allied character.",
+  "tags": []
+ },
+ {
+  "id": "sirenssong_paired_talons_mk_ii_leech",
+  "name": "Paired Talons Mk II",
+  "origin": {
+   "type": "Class",
+   "name": "Leech",
+   "base": true
+  },
+  "locked": false,
+  "type": "Weapon",
+  "effect": "This weapon gains +1 Accuracy when attacking a character Grappled by the Leech. On hit, as a free action, the Leech may take 2 Heat to make an additional attack, and it may continue to make additional attacks on hits unless the Heat it takes would cause it to exceed its Heat Cap.",
+  "tags": [
+   {
+    "id": "tg_ap"
+   },
+   {
+    "id": "tg_thrown",
+    "val": 5
+   }
+  ],
+  "weapon_type": "Auxiliary Melee",
+  "attack_bonus": [
+   1,
+   2,
+   3
+  ],
+  "damage": [
+   {
+    "type": "Kinetic",
+    "damage": [
+     2,
+     3,
+     3
+    ]
+   }
+  ],
+  "range": [
+   {
+    "type": "Threat",
+    "val": 1
+   }
+  ],
+  "on_hit": ""
+ },
+ {
+  "id": "sirenssong_ophiocordyceps_doctrine_upgrade_i_leech",
+  "name": "Ophiocordyceps Doctrine Upgrade I",
+  "origin": {
+   "type": "Class",
+   "name": "Leech",
+   "base": true
+  },
+  "locked": false,
+  "type": "System",
+  "effect": "While Grappling, the Leech picks two options: Push the Grappled character 4 spaces in any direction. Inflict Impaired on a character it is Grappling or another target within Range 3 of them. Deal 3/4/5 Energy AP damage to the character it is Grappling or another target within Range 3 of them.",
+  "tags": [
+   {
+    "id": "tg_quick_action"
+   }
+  ]
+ },
+ {
+  "id": "sirenssong_purge_leech",
+  "name": "Purge",
+  "origin": {
+   "type": "Class",
+   "name": "Leech",
+   "base": true
+  },
+  "locked": false,
+  "type": "System",
+  "effect": "The Leech picks up to two of the following: End a condition affecting the character it is Grappling, as long as it wasn't caused by that character's own systems, weapons, traits, or talents. The Grappled character loses all Overshield. Either the Grappled character or the Leech gains Overshield 5/6/7.",
+  "tags": [
+   {
+    "id": "tg_quick_action"
+   },
+   {
+    "id": "tg_heat_self",
+    "val": 2
+   }
+  ]
+ },
+ {
+  "id": "sirenssong_emp_pulse_leech",
+  "name": "EMP Pulse",
+  "origin": {
+   "type": "Class",
+   "name": "Leech",
+   "base": false
+  },
+  "locked": false,
+  "type": "System",
+  "effect": "Hostile characters within Burst 2 must pass a Systems save or become Jammed until the end of their next turn.",
+  "tags": [
+   {
+    "id": "tg_reaction"
+   },
+   {
+    "id": "tg_recharge",
+    "val": 4
+   },
+   {
+    "id": "tg_round",
+    "val": 1
+   }
+  ],
+  "trigger": "The Leech takes damage or heat from an external source while Grappling."
+ },
+ {
+  "id": "sirenssong_fade_reactor_leech",
+  "name": "Fade Reactor",
+  "origin": {
+   "type": "Class",
+   "name": "Leech",
+   "base": false
+  },
+  "locked": false,
+  "type": "System",
+  "effect": "Choose one character the Leech is Grappled with: the Leech and its target become Invisible until the end of the Leech's next turn.",
+  "tags": [
+   {
+    "id": "tg_quick_action"
+   },
+   {
+    "id": "tg_heat_self",
+    "val": 2
+   }
+  ]
+ },
+ {
+  "id": "sirenssong_helobdella_doctrine_upgrade_ii_leech",
+  "name": "Helobdella Doctrine Upgrade II",
+  "origin": {
+   "type": "Class",
+   "name": "Leech",
+   "base": false
+  },
+  "locked": false,
+  "type": "Trait",
+  "effect": "Hostile characters takes 1/2/3 heat each time they make an attack roll while Grappled by the Leech.",
+  "tags": []
+ },
+ {
+  "id": "sirenssong_lonely_chassis_leech",
+  "name": "Lonely Chassis",
+  "origin": {
+   "type": "Class",
+   "name": "Leech",
+   "base": false
+  },
+  "locked": false,
+  "type": "Trait",
+  "effect": "While not Grappling, the Leech may move with adjacent allied characters when they move or Boost on their turn as long as the movement started with the Leech in adjacency.",
+  "tags": []
+ },
+ {
+  "id": "sirenssong_supernova_leech",
+  "name": "Supernova",
+  "origin": {
+   "type": "Class",
+   "name": "Leech",
+   "base": false
+  },
+  "locked": false,
+  "type": "System",
+  "effect": "Before the Grapple ends, the Grappled character takes 4/5/6 burn.",
+  "tags": [
+   {
+    "id": "tg_reaction"
+   },
+   {
+    "id": "tg_recharge",
+    "val": 4
+   },
+   {
+    "id": "tg_round",
+    "val": 1
+   }
+  ],
+  "trigger": "A hostile character causes a Grapple involving the Leech to end."
+ },
+ {
+  "id": "sirenssong_symbiotic_doctrine_upgrade_iii_leech",
+  "name": "Symbiotic Doctrine Upgrade III",
+  "origin": {
+   "type": "Class",
+   "name": "Leech",
+   "base": false
+  },
+  "locked": false,
+  "type": "Trait",
+  "effect": "The Leech's speed is reduced by half. While Grappled to allied characters, the Leech can activate on its Grappled ally's turn. The Leech cannot take turns more than once per round in this fashion unless granted additional activations by its equipped systems or traits.",
+  "tags": []
+ },
+ {
+  "id": "sirenssong_a_wicked_mess_leech",
+  "name": "A Wicked Mess",
+  "origin": {
+   "type": "Class",
+   "name": "Leech",
+   "base": false
+  },
+  "locked": false,
+  "type": "Trait",
+  "effect": "While the Leech is Grappling a hostile character, that character takes 2 AP energy damage and 2 heat any time the Leech takes damage.",
+  "tags": []
+ },
+ {
+  "id": "sirenssong_centerpiece_tempest",
+  "name": "Centerpiece",
+  "origin": {
+   "type": "Class",
+   "name": "Tempest",
+   "base": true
+  },
+  "locked": false,
+  "type": "Trait",
+  "effect": "No more than one Tempest can be deployed per combat, and it cannot take NPC templates.",
+  "tags": []
+ },
+ {
+  "id": "sirenssong_flying_platform_tempest",
+  "name": "Flying Platform",
+  "origin": {
+   "type": "Class",
+   "name": "Tempest",
+   "base": true
+  },
+  "locked": false,
+  "type": "Trait",
+  "effect": "The Tempest moves normally in zero-g environments. In-atmosphere, it always hovers at a height of 4 spaces, gains Immunity to Immobilized, and does not fall as a result of being Stunned. Due to its Size, the Tempest cannot become Hidden or gain hard cover from objects.",
+  "tags": []
+ },
+ {
+  "id": "sirenssong_meteorological_graywash_tempest",
+  "name": "Meteorological Graywash",
+  "origin": {
+   "type": "Class",
+   "name": "Tempest",
+   "base": true
+  },
+  "locked": false,
+  "type": "System",
+  "effect": "At the start of combat the Tempest may select one graywash effect from each of the below categories to have readied for the duration of combat. At the start of the Tempest's turn it may activate one of its three readied graywash effects, starting at Category I, then Category II, then Category III, and then beginning again at Category I. Multiple instances of the same graywash effect cannot be active at any one time. At the end of each of its turns, the Tempest takes 2 Heat per effect active. It can end an effect as a free action at the end of its turn. The Tempest may not take Heat from this system if doing so would exceed its Heat Cap. Characters are only affected by graywash effects while they are within the Tempest's Sensors. CATEGORY I: Subzero Wash: Any characters that do not move or Boost on their turn become Immobilized at the end of their turn and remain Immobilized until they take a quick action to automatically clear the condition. Solar Wash: All characters take +1 Heat from all self-inflicted Heat, Overcharge, Overkill, and Heat from external sources. Maelstrom Wash: All flying characters move as if they are in difficult terrain and characters on the ground are automatically Slowed. Gale-Force Wash: At the end of each character's turn they are pushed 2/3/4 spaces in any direction of the Tempest's choice. CATEGORY II: Interceptor Wash: Upon activation, a character chosen by the Tempest gains Resistance to one of the following damage types – Explosive, Kinetic, or Energy – from ranged and melee attacks for the duration of this effect. Illusory Wash: All allied characters adjacent to the Tempest and one other allied character chosen by the Tempest become Invisible. Static Wash: Upon activation, a character chosen by the Tempest automatically deals 2 Heat to characters it becomes adjacent to for the first time in a round. Disrupter Wash: Hostile tech attacks against an allied character chosen by the Tempest upon activation receive +2 Difficulty. CATEGORY III: Corrosive Wash: The Tempest chooses a character: the target must pass a Hull save or take +3/4/5 AP on the next ranged or melee attack against them, hit or miss. This effect lasts until the Tempest halts this effect or a climate node is destroyed. Derecho Wash: The Tempest chooses a character: the target must pass an Agility save or become Shredded until the Tempest halts this effect or a climate node is destroyed. Sandstorm Wash: The Tempest chooses a character: the target must pass a Systems save or only be able to draw line of sight to adjacent spaces until the Tempest halts this effect or a climate node is destroyed. Skyfire Wash: The Tempest chooses a character: they must pass an Engineering save or be struck by lightning and take 1/2/3 Heat and 1/2/3 Burn until the Tempest halts this effect or a climate node is destroyed.",
+  "tags": [
+   {
+    "id": "tg_protocol"
+   }
+  ]
+ },
+ {
+  "id": "sirenssong_eye_of_the_storm_tempest",
+  "name": "Eye of the Storm",
+  "origin": {
+   "type": "Class",
+   "name": "Tempest",
+   "base": true
+  },
+  "locked": false,
+  "type": "Trait",
+  "effect": "The Tempest may choose to have Immunity to any effects of its Meteorological Graywash. Additionally, when it would be destroyed or become Exposed, it instead destroys a climate node, clears Exposed and all Heat, and is restored to half HP.",
+  "tags": []
+ },
+ {
+  "id": "sirenssong_climate_nodes_tempest",
+  "name": "Climate Nodes",
+  "origin": {
+   "type": "Class",
+   "name": "Tempest",
+   "base": true
+  },
+  "locked": false,
+  "type": "Trait",
+  "effect": "Climate Node (Size 2, HP 10/15/20, E-Defense 10, Evasion 10, Tags: Deployable). At the start of combat and after the PCs have deployed, deploy a number of climate nodes equal to the number of PCs. They can be deployed no more than 10 spaces from the Player Deployment Zone or from another node. Once deployed, these nodes act as hard cover, and have Immunity to being moved for any reason. Characters within Range 3 of a climate node may choose to gain Immunity to any and all effects originating from Meteorological Graywash as long as they remain within Range 3. Additionally, at the end of each round but before Nanite Meteor forces saves from hostile or allied characters, the Tempest may redirect the center of one of Nanite Meteor's Blast areas to a space within Range 3 of a climate node. Once all Climate Nodes have been destroyed, all ongoing effects from Meteorological Graywash immediately end.",
+  "tags": []
+ },
+ {
+  "id": "sirenssong_monsoon_nanite_dispensers_tempest",
+  "name": "Monsoon Nanite Dispensers",
+  "origin": {
+   "type": "Class",
+   "name": "Tempest",
+   "base": true
+  },
+  "locked": false,
+  "type": "Weapon",
+  "effect": "",
+  "tags": [
+   {
+    "id": "tg_loading"
+   },
+   {
+    "id": "tg_smart"
+   },
+   {
+    "id": "tg_seeking"
+   }
+  ],
+  "weapon_type": "Superheavy Launcher",
+  "attack_bonus": [
+   2,
+   3,
+   4
+  ],
+  "damage": [
+   {
+    "type": "Kinetic",
+    "damage": [
+     6,
+     8,
+     10
+    ]
+   }
+  ],
+  "range": [
+   {
+    "type": "Range",
+    "val": 15
+   },
+   {
+    "type": "Blast",
+    "val": 2
+   }
+  ],
+  "on_hit": "Targets become Impaired and Slowed until the end of their next turn."
+ },
+ {
+  "id": "sirenssong_nanite_meteor_tempest",
+  "name": "Nanite Meteor",
+  "origin": {
+   "type": "Class",
+   "name": "Tempest",
+   "base": true
+  },
+  "locked": false,
+  "type": "System",
+  "effect": "The Tempest may end any active graywash effects to create a number of Blast 2 areas equal to the number of graywash effects ended this way. The Tempest may only have three Blast 2 areas on the map at a time and these areas cannot overlap and last until the end of the next round. At the end of the next round any characters partially or wholly within one of the affected areas must pass an Agility save or take 14/16/18 Kinetic damage. On a success, they take half damage. After activation, the Tempest clears all heat.",
+  "tags": [
+   {
+    "id": "tg_quick_action"
+   }
+  ]
+ },
+ {
+  "id": "sirenssong_typhoon_nanite_cannon_tempest",
+  "name": "Typhoon Nanite Cannon",
+  "origin": {
+   "type": "Class",
+   "name": "Tempest",
+   "base": true
+  },
+  "locked": false,
+  "type": "Weapon",
+  "effect": "",
+  "tags": [
+   {
+    "id": "tg_knockback",
+    "val": 5
+   }
+  ],
+  "weapon_type": "Heavy Cannon",
+  "attack_bonus": [
+   2,
+   3,
+   4
+  ],
+  "damage": [
+   {
+    "type": "Heat",
+    "damage": [
+     2,
+     3,
+     4
+    ]
+   },
+   {
+    "type": "Kinetic",
+    "damage": [
+     3,
+     4,
+     5
+    ]
+   }
+  ],
+  "range": [
+   {
+    "type": "Range",
+    "val": 15
+   },
+   {
+    "type": "Blast",
+    "val": 1
+   }
+  ],
+  "on_hit": "If this weapon's Knockback would cause the target to collide with an obstruction large enough to stop their movement, they must pass a Hull save or take 4 Kinetic damage.",
+  "accuracy": [
+   -1,
+   -1,
+   -1
+  ]
+ },
+ {
+  "id": "sirenssong_blankspace_metafold_transferal_tempest",
+  "name": "Blankspace Metafold Transferal",
+  "origin": {
+   "type": "Class",
+   "name": "Tempest",
+   "base": false
+  },
+  "locked": false,
+  "type": "System",
+  "effect": "The Tempest may teleport any allied character within Range 3 of a Climate Node to a free space within Range 3 of another node.",
+  "tags": [
+   {
+    "id": "tg_quick_action"
+   },
+   {
+    "id": "tg_heat_self",
+    "val": 3
+   }
+  ]
+ },
+ {
+  "id": "sirenssong_diffuser_tempest",
+  "name": "Diffuser",
+  "origin": {
+   "type": "Class",
+   "name": "Tempest",
+   "base": false
+  },
+  "locked": false,
+  "type": "Reaction",
+  "effect": "Target must pass a Systems save or be unable to restore HP for any reason until they take structure or stress damage.",
+  "tags": [
+   {
+    "id": "tg_reaction"
+   },
+   {
+    "id": "tg_recharge",
+    "val": 6
+   },
+   {
+    "id": "tg_round",
+    "val": 1
+   }
+  ],
+  "trigger": "A hostile character starts their turn within Range 3 of the Tempest or becomes adjacent to the Tempest for the first time on their turn."
+ },
+ {
+  "id": "sirenssong_illusory_nodes_tempest",
+  "name": "Illusory Nodes",
+  "origin": {
+   "type": "Class",
+   "name": "Tempest",
+   "base": false
+  },
+  "locked": false,
+  "type": "System",
+  "effect": "All Climate Node within Sensors and line of sight become Invisible until the end of the next round.",
+  "tags": [
+   {
+    "id": "tg_quick_action"
+   },
+   {
+    "id": "tg_recharge",
+    "val": 6
+   },
+   {
+    "id": "tg_heat_self",
+    "val": 3
+   }
+  ]
+ },
+ {
+  "id": "sirenssong_homing_node_tempest",
+  "name": "Homing Node",
+  "origin": {
+   "type": "Class",
+   "name": "Tempest",
+   "base": false
+  },
+  "locked": false,
+  "type": "System",
+  "effect": "Homing node (Size 1, HP 1, E-Defense 10, Evasion 10, Tags: Deployable). Once deployed, these count as climate nodes; however, they only provide Immunity to adjacent characters, rather than characters within Range 3.",
+  "tags": [
+   {
+    "id": "tg_quick_action"
+   },
+   {
+    "id": "tg_recharge",
+    "val": 5
+   },
+   {
+    "id": "tg_heat_self",
+    "val": 2
+   },
+   {
+    "id": "tg_deployable"
+   }
+  ]
+ },
+ {
+  "id": "sirenssong_lightning_generator_tempest",
+  "name": "Lightning Generator",
+  "origin": {
+   "type": "Class",
+   "name": "Tempest",
+   "base": false
+  },
+  "locked": false,
+  "type": "System",
+  "effect": "The Tempest chooses up to two hostile characters within Range 5: they must both succeed on Systems saves or take 2/3/4 heat and become Jammed until the end of their next turn.",
+  "tags": [
+   {
+    "id": "tg_full_action"
+   },
+   {
+    "id": "tg_recharge",
+    "val": 6
+   }
+  ]
+ },
+ {
+  "id": "sirenssong_nanite_manipulation_tempest",
+  "name": "Nanite Manipulation",
+  "origin": {
+   "type": "Class",
+   "name": "Tempest",
+   "base": false
+  },
+  "locked": false,
+  "type": "System",
+  "effect": "The Tempest may activate another graywash effect from Meteorological Graywash. It lasts until ended by the destruction of a climate node or ended by Tempest. It does not have to choose from the list of readied graywash effects and does not have to follow the category escalation but still must take the heat required to sustain the effect.",
+  "tags": [
+   {
+    "id": "tg_full_action"
+   },
+   {
+    "id": "tg_recharge",
+    "val": 6
+   }
+  ]
+ },
+ {
+  "id": "sirenssong_point_defence_turret_tempest",
+  "name": "Point-defence Turret",
+  "origin": {
+   "type": "Class",
+   "name": "Tempest",
+   "base": false
+  },
+  "locked": false,
+  "type": "Weapon",
+  "effect": "1/round as a reaction, the Tempest may use this weapon to attack a character who enters Range 3 of a climate node, drawing line of sight from the node. It may also attack and Overwatch normally with this weapon as if it were drawing line of sight from a climate node.",
+  "tags": [
+   {
+    "id": "tg_accurate"
+   }
+  ],
+  "weapon_type": "Main CQB",
+  "attack_bonus": [
+   0,
+   0,
+   0
+  ],
+  "damage": [
+   {
+    "type": "Kinetic",
+    "damage": [
+     4,
+     5,
+     6
+    ]
+   }
+  ],
+  "range": [
+   {
+    "type": "Range",
+    "val": 3
+   },
+   {
+    "type": "Threat",
+    "val": 3
+   }
+  ],
+  "on_hit": ""
+ },
+ {
+  "id": "sirenssong_redirect_tempest",
+  "name": "Redirect",
+  "origin": {
+   "type": "Class",
+   "name": "Tempest",
+   "base": false
+  },
+  "locked": false,
+  "type": "Reaction",
+  "effect": "After damage is dealt, the Tempest may force a hostile character within Range 3 of the node to pass an Agility save or take half the damage dealt to the node.",
+  "tags": [
+   {
+    "id": "tg_reaction"
+   },
+   {
+    "id": "tg_recharge",
+    "val": 4
+   }
+  ],
+  "trigger": "A Climate Node within Sensors and line of sight is hit by a ranged attack."
+ },
+ {
+  "id": "sirenssong_reflexive_graywall_tempest",
+  "name": "Reflexive Graywall",
+  "origin": {
+   "type": "Class",
+   "name": "Tempest",
+   "base": false
+  },
+  "locked": false,
+  "type": "Reaction",
+  "effect": "After damage is rolled, the Tempest may reduce the damage to 0.",
+  "tags": [
+   {
+    "id": "tg_reaction"
+   },
+   {
+    "id": "tg_recharge",
+    "val": 6
+   }
+  ],
+  "trigger": "A Climate Node within Sensors and line of sight is hit by an attack."
+ }
+]

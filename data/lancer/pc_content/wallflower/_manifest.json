@@ -1,0 +1,10 @@
+{
+  "package": "@massif/wallflower-data@2.1.0",
+  "name": "Lancer Wallflower Data",
+  "author": "Massif Press",
+  "version": "2.1.0",
+  "license": "GPL-3.0-or-later (paquete npm oficial de Massif Press)",
+  "website": "https://massif-press.itch.io/no-room-for-a-wallflower-act-1",
+  "obtained": "2026-11-27",
+  "note": "Datos oficiales en formato LCP/COMP-CON; equivalentes al LCP del producto. Contrastados por muestreo con el PDF del Core Rulebook."
+}

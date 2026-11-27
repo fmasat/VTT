@@ -1,0 +1,712 @@
+[
+ {
+  "id": "ows_rolling_thunder_mbt",
+  "name": "Rolling Thunder",
+  "origin": {
+   "type": "Class",
+   "name": "MBT",
+   "base": true
+  },
+  "locked": false,
+  "type": "Trait",
+  "effect": "The MBT can't take the Grunt template, and only a single MBT may be present in any scene.",
+  "tags": []
+ },
+ {
+  "id": "ows_full_tracked_mbt",
+  "name": "Full-Tracked",
+  "origin": {
+   "type": "Class",
+   "name": "MBT",
+   "base": true
+  },
+  "locked": false,
+  "type": "Trait",
+  "effect": "The MBT must always move in a straight line, although it can move and Boost in separate directions. Additionally, the MBT can't climb, swim, manipulate objects, or make melee attacks other than Ram, but it ignores difficult terrain and has Immunity to Prone.",
+  "tags": []
+ },
+ {
+  "id": "ows_armament_loadout_mbt",
+  "name": "Armament Loadout",
+  "origin": {
+   "type": "Class",
+   "name": "MBT",
+   "base": true
+  },
+  "locked": false,
+  "type": "Trait",
+  "effect": "The MBT chooses one Main Gun and one Secondary Weapon.",
+  "tags": []
+ },
+ {
+  "id": "ows_composite_armor_mbt",
+  "name": "Composite Armor",
+  "origin": {
+   "type": "Class",
+   "name": "MBT",
+   "base": true
+  },
+  "locked": false,
+  "type": "Trait",
+  "effect": "One side of the MBT is an armored facing (choose one side of its token/icon/miniature; see diagram). All characters can identify this facing. Attacks and effects that trace a line directly to this facing treat the MBT as though it has Armor 6 and Resistance to damage from Blast, Burst, Line, and Cone attacks and effects. AP damage, burn, and damage taken by the MBT while it is Shredded are all still reduced by 2 when coming from attacks and effects made against this facing. Mines and other proximity-based systems ignore this trait. Whenever the MBT makes a standard move or Boost, it can change which side its armored facing is on.",
+  "tags": []
+ },
+ {
+  "id": "ows_tank_shock_mbt",
+  "name": "Tank Shock",
+  "origin": {
+   "type": "Class",
+   "name": "MBT",
+   "base": true
+  },
+  "locked": false,
+  "type": "Trait",
+  "effect": "The MBT ignores engagement and can pass through, but not stop in, spaces occupied by other characters and obstructions smaller than Size 3. The MBT destroys any objects it passes through this way, and if it passes through any characters, those characters are pushed out of the way as directly as possible if able. Passing through characters as part of a Boost also means those characters must, 1/turn, pass a Hull save or take 4/5/6 Kinetic and be knocked Prone.",
+  "tags": []
+ },
+ {
+  "id": "ows_stable_body_mbt",
+  "name": "Stable Body",
+  "origin": {
+   "type": "Class",
+   "name": "MBT",
+   "base": true
+  },
+  "locked": false,
+  "type": "Trait",
+  "effect": "The MBT can't be pushed, pulled, or knocked back by smaller characters. If a hostile effect would move the MBT 2 or more spaces or knock it Prone (even if the MBT would ignore that effect due to Immunity or movement caused by a smaller character) that character may change which side its armored facing is on after that effect resolves. Characters may also Ram the MBT to change which side its armored facing is on regardless of their Size.",
+  "tags": []
+ },
+ {
+  "id": "ows_hover_tank_mbt",
+  "name": "Hover Tank",
+  "origin": {
+   "type": "Class",
+   "name": "MBT",
+   "base": false
+  },
+  "locked": false,
+  "type": "Trait",
+  "effect": "The MBT ignores dangerous terrain, and its movement no longer needs to be in a straight line.",
+  "tags": []
+ },
+ {
+  "id": "ows_siege_mode_mbt",
+  "name": "Siege Mode",
+  "origin": {
+   "type": "Class",
+   "name": "MBT",
+   "base": false
+  },
+  "locked": false,
+  "type": "System",
+  "effect": "The MBT extends (or retracts) stabilizers that cause it to become Immobilized as long as this system is active. While extended, the MBT's Main Gun gains Arcing and +5 range (+5 line if it is a Line weapon), but the MBT cannot make ranged attacks against or centered on characters, objects, or spaces within range 3 using its Main Gun.",
+  "tags": [
+   {
+    "id": "tg_quick_action"
+   }
+  ]
+ },
+ {
+  "id": "ows_secondary_gunner_mbt",
+  "name": "Secondary Gunner",
+  "origin": {
+   "type": "Class",
+   "name": "MBT",
+   "base": false
+  },
+  "locked": false,
+  "type": "System",
+  "effect": "The MBT may make attacks with its Secondary Weapon even while Jammed or Stunned.",
+  "tags": []
+ },
+ {
+  "id": "ows_mobile_bunker_mbt",
+  "name": "Mobile Bunker",
+  "origin": {
+   "type": "Class",
+   "name": "MBT",
+   "base": false
+  },
+  "locked": false,
+  "type": "Trait",
+  "effect": "Adjacent allied characters can use the MBT for hard cover. Characters gain Resistance to damage from Blast, Burst, Line, and Cone attacks while benefiting from this cover.",
+  "tags": []
+ },
+ {
+  "id": "ows_smokescreen_mbt",
+  "name": "Smokescreen",
+  "origin": {
+   "type": "Class",
+   "name": "MBT",
+   "base": false
+  },
+  "locked": false,
+  "type": "System",
+  "effect": "The MBT creates a Blast 2 area of dense, sensor-jamming smoke within range 5, and may immediately Boost into it as a free action. This area lasts until the end of the MBT's next turn, and all characters and objects within it gain soft cover. The first time the MBT and any allied characters enter this area, they clear Lock On.",
+  "tags": [
+   {
+    "id": "tg_quick_action"
+   },
+   {
+    "id": "tg_recharge",
+    "val": 5
+   }
+  ]
+ },
+ {
+  "id": "ows_smoothbore_cannon_mbt",
+  "name": "Smoothbore Cannon",
+  "origin": {
+   "type": "Class",
+   "name": "MBT",
+   "base": false
+  },
+  "locked": false,
+  "type": "Weapon",
+  "effect": "This weapon deals 10/20/30 Explosive AP to objects, cover, and terrain. On Miss: A Size 1 section of any object adjacent to the target (e.g., cover, deployable equipment, buildings, or terrain), takes 10/20/30 Explosive.",
+  "tags": [
+   {
+    "id": "tg_knockback",
+    "val": 3
+   }
+  ],
+  "weapon_type": "Heavy Cannon",
+  "attack_bonus": [
+   1,
+   2,
+   3
+  ],
+  "damage": [
+   {
+    "type": "Explosive",
+    "damage": [
+     8,
+     10,
+     12
+    ]
+   }
+  ],
+  "range": [
+   {
+    "type": "Range",
+    "val": 10
+   }
+  ],
+  "on_hit": ""
+ },
+ {
+  "id": "ows_stabilized_railgun_mbt",
+  "name": "Stabilized Railgun",
+  "origin": {
+   "type": "Class",
+   "name": "MBT",
+   "base": false
+  },
+  "locked": false,
+  "type": "Weapon",
+  "effect": "This weapon ignores hard cover.",
+  "tags": [
+   {
+    "id": "tg_ap"
+   }
+  ],
+  "weapon_type": "Heavy Cannon",
+  "attack_bonus": [
+   1,
+   2,
+   3
+  ],
+  "damage": [
+   {
+    "type": "Kinetic",
+    "damage": [
+     6,
+     8,
+     10
+    ]
+   }
+  ],
+  "range": [
+   {
+    "type": "Line",
+    "val": 10
+   }
+  ],
+  "on_hit": ""
+ },
+ {
+  "id": "ows_antares_pattern_laser_cannon_mbt",
+  "name": "ANTARES-Pattern Laser Cannon",
+  "origin": {
+   "type": "Class",
+   "name": "MBT",
+   "base": false
+  },
+  "locked": false,
+  "type": "Weapon",
+  "effect": "",
+  "tags": [],
+  "weapon_type": "Heavy Cannon",
+  "attack_bonus": [
+   1,
+   2,
+   3
+  ],
+  "damage": [
+   {
+    "type": "Energy",
+    "damage": [
+     6,
+     7,
+     8
+    ]
+   },
+   {
+    "type": "Heat",
+    "damage": [
+     3,
+     4,
+     5
+    ]
+   }
+  ],
+  "range": [
+   {
+    "type": "Range",
+    "val": 10
+   }
+  ],
+  "on_hit": ""
+ },
+ {
+  "id": "ows_anti_tank_gun_mbt",
+  "name": "Anti-Tank Gun",
+  "origin": {
+   "type": "Class",
+   "name": "MBT",
+   "base": false
+  },
+  "locked": false,
+  "type": "Weapon",
+  "effect": "On Critical Hit: The target becomes Shredded until the end of their next turn.",
+  "tags": [
+   {
+    "id": "tg_ordnance"
+   }
+  ],
+  "weapon_type": "Heavy Cannon",
+  "attack_bonus": [
+   0,
+   1,
+   2
+  ],
+  "damage": [
+   {
+    "type": "Kinetic",
+    "damage": [
+     8,
+     10,
+     12
+    ]
+   }
+  ],
+  "range": [
+   {
+    "type": "Range",
+    "val": 15
+   }
+  ],
+  "on_hit": "",
+  "accuracy": [
+   1,
+   1,
+   1
+  ]
+ },
+ {
+  "id": "ows_streetsweeper_canister_projector_mbt",
+  "name": "\"Streetsweeper\" Canister Projector",
+  "origin": {
+   "type": "Class",
+   "name": "MBT",
+   "base": false
+  },
+  "locked": false,
+  "type": "Weapon",
+  "effect": "This attack's Cone area cannot change directions when fired.",
+  "tags": [],
+  "weapon_type": "Heavy Cannon",
+  "attack_bonus": [
+   0,
+   0,
+   0
+  ],
+  "damage": [
+   {
+    "type": "Kinetic",
+    "damage": [
+     6,
+     8,
+     10
+    ]
+   }
+  ],
+  "range": [
+   {
+    "type": "Range",
+    "val": 3
+   },
+   {
+    "type": "Cone",
+    "val": 5
+   }
+  ],
+  "on_hit": "",
+  "accuracy": [
+   1,
+   1,
+   1
+  ]
+ },
+ {
+  "id": "ows_pintle_mounted_machine_gun_mbt",
+  "name": "Pintle-Mounted Machine Gun",
+  "origin": {
+   "type": "Class",
+   "name": "MBT",
+   "base": false
+  },
+  "locked": false,
+  "type": "Weapon",
+  "effect": "This weapon can attack two targets at a time.",
+  "tags": [
+   {
+    "id": "tg_knockback",
+    "val": 1
+   }
+  ],
+  "weapon_type": "Main Cannon",
+  "attack_bonus": [
+   1,
+   2,
+   3
+  ],
+  "damage": [
+   {
+    "type": "Kinetic",
+    "damage": [
+     3,
+     4,
+     5
+    ]
+   }
+  ],
+  "range": [
+   {
+    "type": "Range",
+    "val": 10
+   }
+  ],
+  "on_hit": ""
+ },
+ {
+  "id": "ows_anti_armor_missiles_mbt",
+  "name": "Anti-Armor Missiles",
+  "origin": {
+   "type": "Class",
+   "name": "MBT",
+   "base": false
+  },
+  "locked": false,
+  "type": "Weapon",
+  "effect": "",
+  "tags": [
+   {
+    "id": "tg_ap"
+   },
+   {
+    "id": "tg_arcing"
+   }
+  ],
+  "weapon_type": "Main Launcher",
+  "attack_bonus": [
+   1,
+   2,
+   3
+  ],
+  "damage": [
+   {
+    "type": "Explosive",
+    "damage": [
+     3,
+     4,
+     5
+    ]
+   }
+  ],
+  "range": [
+   {
+    "type": "Range",
+    "val": 15
+   }
+  ],
+  "on_hit": ""
+ },
+ {
+  "id": "ows_marker_nexus_mbt",
+  "name": "Marker Nexus",
+  "origin": {
+   "type": "Class",
+   "name": "MBT",
+   "base": false
+  },
+  "locked": false,
+  "type": "Weapon",
+  "effect": "",
+  "tags": [
+   {
+    "id": "tg_seeking"
+   },
+   {
+    "id": "tg_smart"
+   }
+  ],
+  "weapon_type": "Main Nexus",
+  "attack_bonus": [
+   2,
+   4,
+   6
+  ],
+  "damage": [
+   {
+    "type": "Burn",
+    "damage": [
+     2,
+     3,
+     4
+    ]
+   }
+  ],
+  "range": [
+   {
+    "type": "Range",
+    "val": 10
+   }
+  ],
+  "on_hit": "The target must pass a Systems save or gain Lock On and become Impaired until the end of their next turn."
+ },
+ {
+  "id": "ows_skylight_anti_air_laser_mbt",
+  "name": "SKYLIGHT Anti-Air Laser",
+  "origin": {
+   "type": "Class",
+   "name": "MBT",
+   "base": false
+  },
+  "locked": false,
+  "type": "Weapon",
+  "effect": "",
+  "tags": [
+   {
+    "id": "tg_smart"
+   }
+  ],
+  "weapon_type": "Main Rifle",
+  "attack_bonus": [
+   2,
+   4,
+   6
+  ],
+  "damage": [
+   {
+    "type": "Energy",
+    "damage": [
+     2,
+     3,
+     4
+    ]
+   }
+  ],
+  "range": [
+   {
+    "type": "Range",
+    "val": 15
+   }
+  ],
+  "on_hit": "If the target is flying, they must pass an Agility save or choose one: They take +1d6 bonus damage. They immediately land (this counts as falling without any damage) and become unable to fly until the end of their next turn."
+ },
+ {
+  "id": "ows_multidirectional_charges_mbt",
+  "name": "Multidirectional Charges",
+  "origin": {
+   "type": "Class",
+   "name": "MBT",
+   "base": false
+  },
+  "locked": false,
+  "type": "Weapon",
+  "effect": "This weapon ignores ranged penalties from Engaged.",
+  "tags": [
+   {
+    "id": "tg_knockback",
+    "val": 2
+   }
+  ],
+  "weapon_type": "Main CQB",
+  "attack_bonus": [
+   1,
+   2,
+   3
+  ],
+  "damage": [
+   {
+    "type": "Kinetic",
+    "damage": [
+     3,
+     4,
+     5
+    ]
+   }
+  ],
+  "range": [
+   {
+    "type": "Burst",
+    "val": 2
+   }
+  ],
+  "on_hit": ""
+ },
+ {
+  "id": "ows_maneuverable_marine",
+  "name": "Maneuverable",
+  "origin": {
+   "type": "Template",
+   "name": "MARINE",
+   "base": true
+  },
+  "locked": false,
+  "type": "Trait",
+  "effect": "The Marine moves normally in zero-g.",
+  "tags": []
+ },
+ {
+  "id": "ows_first_on_last_off_marine",
+  "name": "First On, Last Off",
+  "origin": {
+   "type": "Template",
+   "name": "MARINE",
+   "base": true
+  },
+  "locked": false,
+  "type": "Trait",
+  "effect": "Reaction attacks against the Marine (e.g., Overwatch) receive +1 Difficulty.",
+  "tags": []
+ },
+ {
+  "id": "ows_marine_systems_marine",
+  "name": "Marine Systems",
+  "origin": {
+   "type": "Template",
+   "name": "MARINE",
+   "base": true
+  },
+  "locked": false,
+  "type": "Trait",
+  "effect": "When choosing optional systems, the Marine can also choose from the Marine Systems and Traits list.",
+  "tags": []
+ },
+ {
+  "id": "ows_pointman_plating_marine",
+  "name": "Pointman Plating",
+  "origin": {
+   "type": "Template",
+   "name": "MARINE",
+   "base": false
+  },
+  "locked": false,
+  "type": "Trait",
+  "effect": "If the Marine does not have the Guardian trait, then adjacent allied characters can use the Marine for hard cover. If they already have Guardian, then Guardian additionally grants soft cover to all adjacent allies from all directions.",
+  "tags": []
+ },
+ {
+  "id": "ows_deck_anchors_marine",
+  "name": "Deck Anchors",
+  "origin": {
+   "type": "Template",
+   "name": "MARINE",
+   "base": false
+  },
+  "locked": false,
+  "type": "System",
+  "effect": "Effect: The Marine ignores that movement.",
+  "tags": [
+   {
+    "id": "tg_reaction"
+   },
+   {
+    "id": "tg_round",
+    "val": 1
+   }
+  ],
+  "trigger": "The Marine is involuntarily moved by another character's attack or as a result of failing a save forced by another character. This excludes teleportation."
+ },
+ {
+  "id": "ows_battering_ram_marine",
+  "name": "Battering Ram",
+  "origin": {
+   "type": "Template",
+   "name": "MARINE",
+   "base": false
+  },
+  "locked": false,
+  "type": "System",
+  "effect": "The Marine deals 10/20/30 Kinetic AP to an adjacent piece of terrain, obstruction, or Deployable. They may move 2 spaces before or after using this system.",
+  "tags": [
+   {
+    "id": "tg_quick_action"
+   }
+  ]
+ },
+ {
+  "id": "ows_captive_spike_marine",
+  "name": "Captive Spike",
+  "origin": {
+   "type": "Template",
+   "name": "MARINE",
+   "base": false
+  },
+  "locked": false,
+  "type": "System",
+  "effect": "The Marine deploys a powerful piston spike against an adjacent hostile character. The target must pass a Hull save. On a success, they become Impaired until the end of their next turn. On a failure, they are impaled on the spike, and become automatically Grappled and Impaired for the duration of the grapple. The Marine becomes Slowed for the duration of the grapple, but is automatically treated as the larger character regardless of Size. Breaking free from this grapple requires the defender to pass a Hull save as a full action rather than a contested Hull check. While the target is Grappled this way, any other character that makes a ranged or melee attack against the Marine must first roll 1d6: on 4+, the attack automatically hits the Grappled character instead, dealing half damage and heat. This effect does not stack with Invisible. This effect lasts until the grapple is ended or until the Marine takes this action again.",
+  "tags": [
+   {
+    "id": "tg_full_action"
+   }
+  ]
+ },
+ {
+  "id": "ows_portable_barricade_marine",
+  "name": "Portable Barricade",
+  "origin": {
+   "type": "Template",
+   "name": "MARINE",
+   "base": false
+  },
+  "locked": false,
+  "type": "System",
+  "effect": "The Marine can deploy a Size 1 barrier in a free adjacent area for each charge expended when they activate this system. These barriers have 10 HP and Evasion 5, and a Burst 1 area around each barrier counts as difficult terrain for hostile characters only.",
+  "tags": [
+   {
+    "id": "tg_deployable"
+   },
+   {
+    "id": "tg_limited",
+    "val": 2
+   },
+   {
+    "id": "tg_quick_action"
+   }
+  ]
+ }
+]

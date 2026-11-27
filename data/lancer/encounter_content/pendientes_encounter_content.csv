@@ -1,0 +1,11 @@
+﻿pdf_origen;pagina_impresa;tipo;nombre;elemento;que_falta_o_duda;tipo_pendiente;detalle;estado
+EnCombat.pdf;52;clase;Behemoth;estadística;"HP impreso ""25(+5)""/""30(+5)""/""35(+5)""";duda;"+5 incluido por el Ultra; HP total 30/35/40 (aplicado)";resuelto
+EnCombat.pdf;52;clase;Behemoth;campo power;power 400 inferido (100 + Ultra 300);duda;Confirmar si corresponde 400 o un valor propio;pendiente
+EnCombat.pdf;55;clase;Train;campo power;Engine of Death (+3 Structure y Stress, dos turnos, sin templates);definir criterio;"Power sin definir; se dejó 100 provisional";pendiente
+EnCombat.pdf;5-26;sitreps;(todos);tamaño del encuentro;"""encuentro normal"" sin definir";definir criterio;"Encuentro normal = 1,5 activaciones y 2 Stress por PJ (comunitario) o 1,5 a 2 power por PJ (semioficial); aplicado en _meta de sitreps.json";resuelto
+EnCombat.pdf;14;sitrep;Gauntlet;tamaño de fuerzas enemigas;"EnCombat indica 1,5x; la descripción de la comunidad lo trataba como presupuesto doble";contradicción fuente-comunidad;1,5x confirmado;resuelto
+EnCombat.pdf;8;sitrep;Breach and Clear;tamaño de fuerzas enemigas;"Rango ""similar hasta el doble"" de un encuentro normal";definir criterio;Rango 1x-2x confirmado;resuelto
+EnCombat.pdf;10,11,12,14,16,18,19,20;sitreps;Control, Infiltration, King of the Hill, Search and Rescue, Signal Chase, Stockpile, Supply Run, Train Heist;refuerzos;Refuerzos opcionales o sin cantidad fija;informativo;"Se guardan como texto y notas; sin cantidad por ronda estructurada";informativo
+EnCombat.pdf;48;efecto ambiental;Meta Vault;sub-efecto 17;"La tabla d20 lista ""Crawling Chaos"" pero el resultado se titula ""The Sleeper Stirs""";contradicción interna del PDF;"Se cargó el título del resultado (""The Sleeper Stirs"") y se anotó la diferencia";requiere resolución
+EnCombat.pdf;47;efecto ambiental;Meta Vault;sub-efecto 2;"El PDF imprime ""Temporal Eb""";errata/duda;"Se corrigió a ""Temporal Ebb"" y se anotó";verificar
+Lancer Core Rulebook;273;sitrep;Recon;complejidad;El Core no indica complejidad para sus Sitreps;informativo;Se cargó con complejidad null;informativo

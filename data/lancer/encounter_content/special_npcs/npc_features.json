@@ -1,0 +1,1059 @@
+[
+ {
+  "id": "encombat_special_inert_demolition_target",
+  "name": "INERT",
+  "origin": {
+   "type": "Class",
+   "name": "DEMOLITION TARGET",
+   "base": true
+  },
+  "locked": false,
+  "effect": "Demolition Targets are characters but don’t take turns and don't cause Engagement. They are Immune to all movement, conditions and statuses except for Lock On. The Demolition Target is not a Scoring character.",
+  "tags": [],
+  "type": "Trait"
+ },
+ {
+  "id": "encombat_special_inflammable_demolition_target",
+  "name": "INFLAMMABLE",
+  "origin": {
+   "type": "Class",
+   "name": "DEMOLITION TARGET",
+   "base": true
+  },
+  "locked": false,
+  "effect": "The Demolition Target clears all Burn immediately after the initial damage has been dealt.",
+  "tags": [],
+  "type": "Trait"
+ },
+ {
+  "id": "encombat_special_fortified_demolition_target",
+  "name": "FORTIFIED",
+  "origin": {
+   "type": "Class",
+   "name": "DEMOLITION TARGET",
+   "base": false
+  },
+  "locked": false,
+  "effect": "The Demolition Target receives +1 Armor.",
+  "tags": [],
+  "type": "Trait"
+ },
+ {
+  "id": "encombat_special_impenetrable_demolition_target",
+  "name": "IMPENETRABLE",
+  "origin": {
+   "type": "Class",
+   "name": "DEMOLITION TARGET",
+   "base": false
+  },
+  "locked": false,
+  "effect": "You may only choose this Optional if the Demolition Target has the Fortified Trait. The Demolition Target receives a further +1 Armor.",
+  "tags": [],
+  "type": "Trait"
+ },
+ {
+  "id": "encombat_special_siege_armor_demolition_target",
+  "name": "SIEGE ARMOR",
+  "origin": {
+   "type": "Class",
+   "name": "DEMOLITION TARGET",
+   "base": false
+  },
+  "locked": false,
+  "effect": "The Demolition Target has Resistance to all damage from attacks that originate beyond range 3.",
+  "tags": [],
+  "type": "Trait"
+ },
+ {
+  "id": "encombat_special_watchpost_demolition_target",
+  "name": "WATCHPOST",
+  "origin": {
+   "type": "Class",
+   "name": "DEMOLITION TARGET",
+   "base": false
+  },
+  "locked": false,
+  "effect": "At the start of each round the Demolition Target applies Lock On to the closest hostile character.",
+  "tags": [],
+  "type": "Trait"
+ },
+ {
+  "id": "encombat_special_command_center_demolition_target",
+  "name": "COMMAND CENTER",
+  "origin": {
+   "type": "Class",
+   "name": "DEMOLITION TARGET",
+   "base": false
+  },
+  "locked": false,
+  "effect": "Allied characters in range 3 of this Demolition Target may re-roll Saves and Checks. BEHEMOTH",
+  "tags": [],
+  "type": "Trait"
+ },
+ {
+  "id": "encombat_special_integrated_launch_tubes_behemoth",
+  "name": "Integrated Launch Tubes",
+  "origin": {
+   "type": "Class",
+   "name": "BEHEMOTH",
+   "base": true
+  },
+  "locked": false,
+  "effect": "This weapon attacks every hostile character within Range.",
+  "tags": [
+   {
+    "id": "tg_arcing"
+   },
+   {
+    "id": "tg_knockback",
+    "val": 1
+   }
+  ],
+  "type": "Weapon",
+  "weapon_type": "Superheavy Launcher",
+  "attack_bonus": [
+   2,
+   4,
+   6
+  ],
+  "damage": [
+   {
+    "type": "Explosive",
+    "damage": [
+     4,
+     6,
+     8
+    ]
+   }
+  ],
+  "range": [
+   {
+    "type": "Range",
+    "val": 15
+   }
+  ],
+  "on_hit": "",
+  "_spec_raw": "Superheavy Launcher, Arcing, Knockback 1 +2/+4/+6, [Range 15][4/6/8 Explosive]"
+ },
+ {
+  "id": "encombat_special_titanic_stomping_behemoth",
+  "name": "Titanic Stomping",
+  "origin": {
+   "type": "Class",
+   "name": "BEHEMOTH",
+   "base": true
+  },
+  "locked": false,
+  "effect": "This weapon only affects hostile characters. Hit or miss, all hostile characters are pushed out of this attack’s Burst, even through Hardpoint spaces, after the attack is resolved.",
+  "tags": [],
+  "type": "Weapon",
+  "weapon_type": "Superheavy Melee",
+  "attack_bonus": [
+   2,
+   4,
+   6
+  ],
+  "damage": [
+   {
+    "type": "Explosive",
+    "damage": [
+     8,
+     10,
+     12
+    ]
+   }
+  ],
+  "range": [
+   {
+    "type": "Burst",
+    "val": 1
+   }
+  ],
+  "on_hit": "",
+  "accuracy": [
+   -1,
+   -1,
+   -1
+  ],
+  "_spec_raw": "Superheavy Melee, +2/+4/+6, +1 Difficulty [Burst 1][8/10/12 Explosive]"
+ },
+ {
+  "id": "encombat_special_ultra_behemoth",
+  "name": "ULTRA",
+  "origin": {
+   "type": "Class",
+   "name": "BEHEMOTH",
+   "base": true
+  },
+  "locked": false,
+  "effect": "The Behemoth must be equipped with the Ultra Template (stat changes are already included in the above profile) but may not take any Ultra optionals.",
+  "tags": [],
+  "type": "Trait"
+ },
+ {
+  "id": "encombat_special_behemoth_behemoth",
+  "name": "BEHEMOTH",
+  "origin": {
+   "type": "Class",
+   "name": "BEHEMOTH",
+   "base": true
+  },
+  "locked": false,
+  "effect": "The following rules apply to the Behemoth: ● It is Size 5, it occupies the space of a Blast 2 template and has a height of 5 spaces. ● It is unable to Boost. ● It has Immunity to Prone, Intangible and all involuntary movement. ● It ignores Difficult Terrain and automatically destroys all terrain it moves over or into. ● It can never Hide or be Invisible. ● It does not cause or suffer from Engagement. ● Characters may occupy the same space as the Behemoth. ● It must take 1 Behemoth optional per Tier.",
+  "tags": [],
+  "type": "Trait"
+ },
+ {
+  "id": "encombat_special_hardpoints_behemoth",
+  "name": "Hardpoints",
+  "origin": {
+   "type": "Class",
+   "name": "BEHEMOTH",
+   "base": true
+  },
+  "locked": false,
+  "effect": "The Behemoth possesses Hardpoints equal to the number of PCs. Hardpoints are fixed single space points on the Behemoth. They cover the entire height of the Behemoth vertically. Characters may not occupy the spaces of a Hardpoint. If the Behemoth moves and a character occupies the space of a Hardpoint that character is pushed out of the way until they no longer occupy a Hardpoint.",
+  "tags": [],
+  "type": "Trait"
+ },
+ {
+  "id": "encombat_special_auxiliary_nodes_behemoth",
+  "name": "Auxiliary Nodes",
+  "origin": {
+   "type": "Class",
+   "name": "BEHEMOTH",
+   "base": true
+  },
+  "locked": false,
+  "effect": "Each Hardpoint on the Behemoth comes with an Auxiliary Node which permanently occupies it. Auxiliary Nodes are chosen from the Auxiliary Nodes section Auxiliary Nodes: ● Are independent characters and take a single turn each round independent of the Behemoth. ● Share the Behemoth’s stats except they have 15/18/21 HP and no Heat Cap. ● Attacks and effects that affect more than a single target deal half damage to Auxiliary Nodes. ● Move with the Behemoth when it moves and have Immunity to all other forms of movement, Prone. ● Do not cause or suffer from Engagement. ● Do not benefit from any NPC templates applied to the Behemoth. ● Have a single Structure and no Stress. ● Can Overwatch with Superheavy weapons. ● Are destroyed when the Behemoth is. ● Automatically clear Intangible at the end of their turns. Each Auxiliary Node comes equipped with a single Auxiliary Node Trait determining its type.",
+  "tags": [],
+  "type": "Trait"
+ },
+ {
+  "id": "encombat_special_integrated_auto_repair_behemoth",
+  "name": "Integrated Auto Repair",
+  "origin": {
+   "type": "Class",
+   "name": "BEHEMOTH",
+   "base": true
+  },
+  "locked": false,
+  "effect": "When the Behemoth Stabilizes it may spend any number of charges to return that many destroyed Auxiliary Nodes with full HP. If a previously destroyed Auxiliary Node hasn't taken a turn this round, it may take its turn as normal. Each destroyed Auxiliary Node may only be returned once per scene. Whenever the Behemoth takes Structure or Stress damage this system gains 1 charge.",
+  "tags": [
+   {
+    "id": "tg_limited",
+    "val": 1
+   }
+  ],
+  "type": "System"
+ },
+ {
+  "id": "encombat_special_redundant_systems_behemoth",
+  "name": "REDUNDANT SYSTEMS",
+  "origin": {
+   "type": "Class",
+   "name": "BEHEMOTH",
+   "base": true
+  },
+  "locked": false,
+  "effect": "The Behemoth starts each scene with Overshield equal to the number of Auxiliary Nodes it possesses. At the start of each of its turns, it gains Overshield equal to the number of intact Auxiliary Nodes it possesses. The Behemoth's Structure or Stress can never be reduced below the amount of intact Auxiliary Nodes it possesses. If it would take damage or Heat that would bring its Structure or Stress below the amount of its intact Nodes, it instead remains at 1 HP or maximum Heat. If the Behemoth regains any Auxiliary Nodes it does not regain Structure or Stress but is unable to lose any more until the appropriate amount of Nodes are destroyed.",
+  "tags": [],
+  "type": "Trait"
+ },
+ {
+  "id": "encombat_special_gun_emplacement_behemoth",
+  "name": "Gun Emplacement",
+  "origin": {
+   "type": "Class",
+   "name": "BEHEMOTH",
+   "base": false
+  },
+  "locked": false,
+  "effect": "This node comes equipped with a machine gun.",
+  "tags": [
+   {
+    "id": "tg_reliable",
+    "val": "{3/4/5}"
+   }
+  ],
+  "group": "auxiliary_node_trait",
+  "type": "Weapon",
+  "weapon_type": "Superheavy Rifle",
+  "attack_bonus": [
+   1,
+   2,
+   3
+  ],
+  "damage": [
+   {
+    "type": "Kinetic",
+    "damage": [
+     5,
+     7,
+     9
+    ]
+   }
+  ],
+  "range": [
+   {
+    "type": "Range",
+    "val": 10
+   }
+  ],
+  "on_hit": "",
+  "_spec_raw": "Superheavy Rifle, Reliable 3/4/5, +1/+2/+3, [Range 10][5/7/9 Kinetic]"
+ },
+ {
+  "id": "encombat_special_point_defense_behemoth",
+  "name": "Point Defense",
+  "origin": {
+   "type": "Class",
+   "name": "BEHEMOTH",
+   "base": false
+  },
+  "locked": false,
+  "effect": "This node comes equipped with a point defense weapon. This node can Overwatch unlimited times per round.",
+  "tags": [],
+  "group": "auxiliary_node_trait",
+  "type": "Weapon",
+  "weapon_type": "Superheavy CQB",
+  "attack_bonus": [
+   2,
+   4,
+   6
+  ],
+  "damage": [
+   {
+    "type": "Kinetic",
+    "damage": [
+     6,
+     8,
+     10
+    ]
+   }
+  ],
+  "range": [
+   {
+    "type": "Range",
+    "val": 5
+   },
+   {
+    "type": "Threat",
+    "val": 3
+   }
+  ],
+  "on_hit": "",
+  "_spec_raw": "Superheavy CQB, +2/+4/+6, [Range 5] [Threat 3] [6/8/10 Kinetic]"
+ },
+ {
+  "id": "encombat_special_hunter_killer_missile_launcher_behemoth",
+  "name": "Hunter Killer Missile Launcher",
+  "origin": {
+   "type": "Class",
+   "name": "BEHEMOTH",
+   "base": false
+  },
+  "locked": false,
+  "effect": "This node comes equipped with a Hunter Killer Missile Launcher. This Weapon’s damage can’t be reduced in any way – by Armor, Resistance, or otherwise.",
+  "tags": [
+   {
+    "id": "tg_smart"
+   },
+   {
+    "id": "tg_seeking"
+   }
+  ],
+  "group": "auxiliary_node_trait",
+  "type": "Weapon",
+  "weapon_type": "Superheavy Launcher",
+  "attack_bonus": [
+   0,
+   0,
+   0
+  ],
+  "damage": [
+   {
+    "type": "Energy",
+    "damage": [
+     8,
+     10,
+     12
+    ]
+   }
+  ],
+  "range": [
+   {
+    "type": "Range",
+    "val": 15
+   }
+  ],
+  "on_hit": "",
+  "_spec_raw": "Superheavy Launcher, Smart, Seeking, +0/+0/+0, [Range 15] [8/10/12 Energy]"
+ },
+ {
+  "id": "encombat_special_artillery_emplacement_behemoth",
+  "name": "Artillery Emplacement",
+  "origin": {
+   "type": "Class",
+   "name": "BEHEMOTH",
+   "base": false
+  },
+  "locked": false,
+  "effect": "This node comes equipped with an artillery emplacement",
+  "tags": [
+   {
+    "id": "tg_arcing"
+   },
+   {
+    "id": "tg_inaccurate"
+   }
+  ],
+  "group": "auxiliary_node_trait",
+  "type": "Weapon",
+  "weapon_type": "Superheavy Cannon",
+  "attack_bonus": [
+   2,
+   4,
+   6
+  ],
+  "damage": [
+   {
+    "type": "Explosive",
+    "damage": [
+     6,
+     8,
+     10
+    ]
+   }
+  ],
+  "range": [
+   {
+    "type": "Range",
+    "val": 20
+   },
+   {
+    "type": "Blast",
+    "val": 2
+   }
+  ],
+  "on_hit": "",
+  "_spec_raw": "Superheavy Cannon, Arcing, Inaccurate, +2/+4/+6, [Range 20] [Blast 2] [6/8/10 Explosive]"
+ },
+ {
+  "id": "encombat_special_hacking_node_behemoth",
+  "name": "Hacking Node",
+  "origin": {
+   "type": "Class",
+   "name": "BEHEMOTH",
+   "base": false
+  },
+  "locked": false,
+  "effect": "This node comes equipped with a hacking module. This node makes Tech Attacks at +1 Accuracy. When it uses the Full Tech action it may Invade twice.",
+  "tags": [],
+  "group": "auxiliary_node_trait",
+  "type": "Trait",
+  "_unparsed_type_tokens": [
+   "Auxiliary Node"
+  ]
+ },
+ {
+  "id": "encombat_special_flight_deck_behemoth",
+  "name": "Flight Deck",
+  "origin": {
+   "type": "Class",
+   "name": "BEHEMOTH",
+   "base": false
+  },
+  "locked": false,
+  "effect": "As a Full Action this node must create an Ace NPC with the Grunt template in a free adjacent space. It may not take any other actions. It may only have a single Grunt in play. The Grunt immediately takes its turn and proceeds to take its following turns during this node’s turn. If this Node is destroyed, the Grunt begins taking independent turns (starting in the next round if the Grunt already activated this round).",
+  "tags": [],
+  "group": "auxiliary_node_trait",
+  "type": "Trait",
+  "_unparsed_type_tokens": [
+   "Auxiliary Node"
+  ]
+ },
+ {
+  "id": "encombat_special_shield_generator_behemoth",
+  "name": "Shield Generator",
+  "origin": {
+   "type": "Class",
+   "name": "BEHEMOTH",
+   "base": false
+  },
+  "locked": false,
+  "effect": "This node comes equipped with a shield generator. While this node is intact the Behemoth and all non-Shield Generator nodes have Resistance to all damage. As a Full Action, this node may clear all Burn from the Behemoth and all nodes, including itself.",
+  "tags": [],
+  "group": "auxiliary_node_trait",
+  "type": "Trait",
+  "_unparsed_type_tokens": [
+   "Auxiliary Node"
+  ]
+ },
+ {
+  "id": "encombat_special_doomsday_missile_behemoth",
+  "name": "Doomsday Missile",
+  "origin": {
+   "type": "Class",
+   "name": "BEHEMOTH",
+   "base": false
+  },
+  "locked": false,
+  "effect": "Spend a charge to target a Blast 3 area in Range 20. Characters in the area take Explosive damage equal to 2/3/4 times the amount of rounds the Behemoth has participated in the scene. They take half damage on a successful Agility save. Terrain in the area is automatically destroyed.",
+  "tags": [
+   {
+    "id": "tg_full_action"
+   },
+   {
+    "id": "tg_limited",
+    "val": 1
+   }
+  ],
+  "type": "System"
+ },
+ {
+  "id": "encombat_special_tractor_shredder_behemoth",
+  "name": "Tractor Shredder",
+  "origin": {
+   "type": "Class",
+   "name": "BEHEMOTH",
+   "base": false
+  },
+  "locked": false,
+  "effect": "Target a character in Line of Sight, further than 7 spaces away. They become Immobilized. At the end of the Behemoth's turns, the character is pulled 3 spaces towards the Behemoth. If they contact terrain, that terrain is destroyed. If they contact a character, that character is pushed out of the way on the most direct route possible. When they become adjacent to the Behemoth, they suffer 1 Structure damage and this effect ends. This effect also ends if the target or the Behemoth moves, including involuntary movement, except for movement caused by this system. This system can only affect one character at a time. Affected characters may perform a Hull save as a Full Action to end this effect. The Immobilized condition can only be cleared via the ways outlined in this system.",
+  "tags": [
+   {
+    "id": "tg_full_action"
+   }
+  ],
+  "type": "System"
+ },
+ {
+  "id": "encombat_special_ship_class_projected_shield_behemoth",
+  "name": "Ship Class Projected Shield",
+  "origin": {
+   "type": "Class",
+   "name": "BEHEMOTH",
+   "base": false
+  },
+  "locked": false,
+  "effect": "Place two Line 4 shields anywhere completely within range 3. They are 6 spaces high. The shields destroy all terrain they intersect but may not overlap characters. The Behemoth has Resistance to damage from non-arcing or seeking attacks passing through a shield. Characters may freely pass through the shield but take 4/6/8 Burn when they enter or start their turn inside the shield for the first time in a round. The shields last until the Behemoth moves or takes this action again.",
+  "tags": [
+   {
+    "id": "tg_full_action"
+   }
+  ],
+  "type": "System"
+ },
+ {
+  "id": "encombat_special_multi_scanner_behemoth",
+  "name": "Multi Scanner",
+  "origin": {
+   "type": "Class",
+   "name": "BEHEMOTH",
+   "base": false
+  },
+  "locked": false,
+  "effect": "Apply Lock On to all hostile characters, even if they are Hidden. While they have Lock On, they lose Invisible and Hidden and can't gain either effect.",
+  "tags": [
+   {
+    "id": "tg_full_action"
+   }
+  ],
+  "type": "System"
+ },
+ {
+  "id": "encombat_special_supreme_lord_of_war_behemoth",
+  "name": "SUPREME LORD OF WAR",
+  "origin": {
+   "type": "Class",
+   "name": "BEHEMOTH",
+   "base": false
+  },
+  "locked": false,
+  "effect": "The first time it would be destroyed the Behemoth is instead set to 1 Structure and Stress, regains all HP, and clears all Heat. TRAIN",
+  "tags": [],
+  "type": "Trait"
+ },
+ {
+  "id": "encombat_special_slinger_cannon_train",
+  "name": "Slinger Cannon",
+  "origin": {
+   "type": "Class",
+   "name": "TRAIN",
+   "base": true
+  },
+  "locked": false,
+  "effect": "",
+  "tags": [
+   {
+    "id": "tg_arcing"
+   },
+   {
+    "id": "tg_reliable",
+    "val": "{3/4/5}"
+   }
+  ],
+  "type": "Weapon",
+  "weapon_type": "Main Cannon",
+  "attack_bonus": [
+   1,
+   2,
+   3
+  ],
+  "damage": [
+   {
+    "type": "Kinetic",
+    "damage": [
+     5,
+     7,
+     10
+    ]
+   }
+  ],
+  "range": [
+   {
+    "type": "Range",
+    "val": 10
+   }
+  ],
+  "on_hit": "",
+  "_spec_raw": "Main Cannon, Arcing, Reliable 3/4/5, +1/+2/+3, [Range 10][5/7/10 Kinetic]"
+ },
+ {
+  "id": "encombat_special_emergency_shield_generator_train",
+  "name": "Emergency Shield Generator",
+  "origin": {
+   "type": "Class",
+   "name": "TRAIN",
+   "base": true
+  },
+  "locked": false,
+  "effect": "This system remains active until the start of the Train’s next turn. While active, the Train has Resistance to all damage.",
+  "tags": [
+   {
+    "id": "tg_quick_action"
+   },
+   {
+    "id": "tg_recharge",
+    "val": 6
+   }
+  ],
+  "type": "System"
+ },
+ {
+  "id": "encombat_special_engine_of_death_train",
+  "name": "ENGINE OF DEATH",
+  "origin": {
+   "type": "Class",
+   "name": "TRAIN",
+   "base": true
+  },
+  "locked": false,
+  "effect": "The Train takes two separate turns each round. It has +3 Structure and Stress. The Train rolls twice on Structure Damage and Overheating checks and chooses either result. The Train cannot be further modified with templates. At the start of the Train’s turn, it clears one condition. At the end of its turn, it repairs one destroyed weapon or system. Spaces adjacent to the Train count as an Ingress Zone for NPCs as long as the Train is not destroyed.",
+  "tags": [],
+  "type": "Trait"
+ },
+ {
+  "id": "encombat_special_on_rails_train",
+  "name": "ON RAILS",
+  "origin": {
+   "type": "Class",
+   "name": "TRAIN",
+   "base": true
+  },
+  "locked": false,
+  "effect": "The Train is unable to move except via the Crushing Speed trait. The Train is Immune to Involuntary Movement caused by other characters. It can never be forced to leave its route. Whenever the Train moves it is Immune to Engagement and Reactions. Its movement cannot be stopped by ANY means.",
+  "tags": [],
+  "type": "Trait"
+ },
+ {
+  "id": "encombat_special_crushing_speed_train",
+  "name": "CRUSHING SPEED",
+  "origin": {
+   "type": "Class",
+   "name": "TRAIN",
+   "base": true
+  },
+  "locked": false,
+  "effect": "At the end of the round, the Train moves a number of spaces along its predetermined route so that it leaves the battlefield at the end of round 6. The Train will run over characters and objects in its path during its end of round movement. Objects are automatically destroyed while characters (hostile and allied) must make an Agility save or take 10/15/20 Armor-Piercing Kinetic damage and be pushed out of the way and knocked Prone. On a successful save, they take half damage and remain standing but are still pushed out of the way. SECTION 6 - BONUS OBJECTIVE NPCS",
+  "tags": [],
+  "type": "Trait"
+ },
+ {
+  "id": "encombat_special_scout_craft_scout_craft",
+  "name": "SCOUT CRAFT",
+  "origin": {
+   "type": "Class",
+   "name": "SCOUT CRAFT",
+   "base": true
+  },
+  "locked": false,
+  "effect": "The Scout Craft can only be included for the “Scout Craft” Bonus Objective. It takes no turns and must follow the special rules outlined by the Bonus Objective.",
+  "tags": [],
+  "type": "Trait"
+ },
+ {
+  "id": "encombat_special_airborne_scout_craft",
+  "name": "AIRBORNE",
+  "origin": {
+   "type": "Class",
+   "name": "SCOUT CRAFT",
+   "base": true
+  },
+  "locked": false,
+  "effect": "The Scout Craft can fly. It is immune to involuntary movement and Immobilized. The Scout Craft permanently hovers 6 spaces above any surface.",
+  "tags": [],
+  "type": "Trait"
+ },
+ {
+  "id": "encombat_special_stealthy_scout_craft",
+  "name": "STEALTHY",
+  "origin": {
+   "type": "Class",
+   "name": "SCOUT CRAFT",
+   "base": true
+  },
+  "locked": false,
+  "effect": "The Scout Craft is permanently Invisible. After it completes a movement, it becomes HIdden. CONTRACT KILLER",
+  "tags": [],
+  "type": "Trait"
+ },
+ {
+  "id": "encombat_special_mauler_carbine_contract_killer",
+  "name": "“Mauler” Carbine",
+  "origin": {
+   "type": "Class",
+   "name": "CONTRACT KILLER",
+   "base": true
+  },
+  "locked": false,
+  "effect": "This Weapon’s damage can’t be reduced in any way - by Armor, Resistance, or otherwise.",
+  "tags": [
+   {
+    "id": "tg_reliable",
+    "val": "{2/3/4}"
+   }
+  ],
+  "type": "Weapon",
+  "weapon_type": "Heavy Rifle",
+  "attack_bonus": [
+   1,
+   2,
+   3
+  ],
+  "damage": [
+   {
+    "type": "Kinetic",
+    "damage": [
+     6,
+     8,
+     10
+    ]
+   }
+  ],
+  "range": [
+   {
+    "type": "Range",
+    "val": 10
+   }
+  ],
+  "on_hit": "",
+  "_spec_raw": "Heavy Rifle, Reliable 2/3/4, +1/+2/+3 [Range 10][6/8/10 Kinetic]"
+ },
+ {
+  "id": "encombat_special_hunting_knife_contract_killer",
+  "name": "Hunting Knife",
+  "origin": {
+   "type": "Class",
+   "name": "CONTRACT KILLER",
+   "base": true
+  },
+  "locked": false,
+  "effect": "This Weapon’s damage can’t be reduced in any way - by Armor, Resistance, or otherwise.",
+  "tags": [
+   {
+    "id": "tg_thrown",
+    "val": 5
+   }
+  ],
+  "type": "Weapon",
+  "weapon_type": "Auxiliary Melee",
+  "attack_bonus": [
+   2,
+   4,
+   6
+  ],
+  "damage": [
+   {
+    "type": "Kinetic",
+    "damage": [
+     5,
+     6,
+     7
+    ]
+   }
+  ],
+  "range": [
+   {
+    "type": "Threat",
+    "val": 1
+   }
+  ],
+  "on_hit": "",
+  "_spec_raw": "Auxiliary Melee, Thrown 5, +2/+4/+6, [Threat 1][5/6/7 Kinetic]"
+ },
+ {
+  "id": "encombat_special_come_to_collect_contract_killer",
+  "name": "COME TO COLLECT",
+  "origin": {
+   "type": "Class",
+   "name": "CONTRACT KILLER",
+   "base": true
+  },
+  "locked": false,
+  "effect": "The Contract Killer can only be included via the “Contract Killer” Bonus Objective. The Objective randomly determines a PC as the killer’s target. The Contract Killer has +1 Accuracy on all attacks against their target as well as Accuracy on all saves and checks forced by that target. The Contract Killer ignores the Invisible and Hidden conditions on their target.",
+  "tags": [],
+  "type": "Trait"
+ },
+ {
+  "id": "encombat_special_apex_predator_contract_killer",
+  "name": "APEX PREDATOR",
+  "origin": {
+   "type": "Class",
+   "name": "CONTRACT KILLER",
+   "base": true
+  },
+  "locked": false,
+  "effect": "The Contract Killer takes two separate turns each round. It has +2 Structure and Stress. The Contract Killer cannot be further modified with templates.",
+  "tags": [],
+  "type": "Trait"
+ },
+ {
+  "id": "encombat_special_shrug_it_off_contract_killer",
+  "name": "Shrug It Off",
+  "origin": {
+   "type": "Class",
+   "name": "CONTRACT KILLER",
+   "base": true
+  },
+  "locked": false,
+  "effect": "The Contract Killer gains Resistance to the damage.",
+  "tags": [
+   {
+    "id": "tg_round",
+    "val": 1
+   },
+   {
+    "id": "tg_reaction"
+   }
+  ],
+  "type": "Reaction",
+  "trigger": "The Contract Killer takes damage from any source."
+ },
+ {
+  "id": "encombat_special_devana_class_nhp_contract_killer",
+  "name": "Devana Class NHP",
+  "origin": {
+   "type": "Class",
+   "name": "CONTRACT KILLER",
+   "base": true
+  },
+  "locked": false,
+  "effect": "The Contract Killer may spend a charge at any time to activate this system and gain one of the following effects: ● Before making an attack it may declare that the attack automatically hits. ● Before making a Save or Check it may declare that it automatically succeeds. ● It may immediately clear a Status or Condition affecting it.",
+  "tags": [
+   {
+    "id": "tg_limited",
+    "val": 1
+   }
+  ],
+  "type": "System",
+  "_unparsed_type_tokens": [
+   "AI"
+  ]
+ },
+ {
+  "id": "encombat_special_specter_charges_contract_killer",
+  "name": "Specter Charges",
+  "origin": {
+   "type": "Class",
+   "name": "CONTRACT KILLER",
+   "base": true
+  },
+  "locked": false,
+  "effect": "The Contract Killer throws a Specter Charge to a space within Range 5 where it creates a Blast 1 area of concealing smoke; it lasts until the end of the Contract Killer’s next turn. If the Contract Killer ends its turn inside the smoke, it immediately becomes Invisible and Hidden until it makes an attack or leaves the area.",
+  "tags": [
+   {
+    "id": "tg_quick_action"
+   },
+   {
+    "id": "tg_limited",
+    "val": 1
+   }
+  ],
+  "type": "System"
+ },
+ {
+  "id": "encombat_special_disruptor_grenade_contract_killer",
+  "name": "Disruptor Grenade",
+  "origin": {
+   "type": "Class",
+   "name": "CONTRACT KILLER",
+   "base": true
+  },
+  "locked": false,
+  "effect": "The Contract Killer throws a Disruptor Grenade to a space within Range 5 where it explodes in a Blast 2 area of static. Characters in the area become Slowed and must perform a System Save or become Jammed. Both conditions last until the end of the character’s next turn.",
+  "tags": [
+   {
+    "id": "tg_quick_action"
+   },
+   {
+    "id": "tg_limited",
+    "val": 1
+   }
+  ],
+  "type": "System"
+ },
+ {
+  "id": "encombat_special_mutilator_missiles_contract_killer",
+  "name": "Mutilator Missiles",
+  "origin": {
+   "type": "Class",
+   "name": "CONTRACT KILLER",
+   "base": true
+  },
+  "locked": false,
+  "effect": "The Contract Killer launches a Line 8 volley of Mutilator Missiles. All affected characters must succeed an Agility save or take 6/8/10 Burn. On a successful save, they take half Burn. SUPREME LEADER",
+  "tags": [
+   {
+    "id": "tg_quick_action"
+   },
+   {
+    "id": "tg_limited",
+    "val": 1
+   }
+  ],
+  "type": "System"
+ },
+ {
+  "id": "encombat_special_supreme_leader_supreme_leader",
+  "name": "SUPREME LEADER",
+  "origin": {
+   "type": "Class",
+   "name": "SUPREME LEADER",
+   "base": true
+  },
+  "locked": false,
+  "effect": "The Supreme Leader can only be included via the “Decapitation Move” Bonus Objective. The Supreme Leader is not a Scoring Character.",
+  "tags": [],
+  "type": "Trait"
+ },
+ {
+  "id": "encombat_special_shrug_it_off_supreme_leader",
+  "name": "Shrug It Off",
+  "origin": {
+   "type": "Class",
+   "name": "SUPREME LEADER",
+   "base": true
+  },
+  "locked": false,
+  "effect": "The Supreme Leader gains Resistance to the damage.",
+  "tags": [
+   {
+    "id": "tg_round",
+    "val": 1
+   },
+   {
+    "id": "tg_reaction"
+   }
+  ],
+  "type": "Reaction",
+  "trigger": "The Supreme Leader takes damage from any source."
+ },
+ {
+  "id": "encombat_special_above_such_trivial_matters_supreme_leader",
+  "name": "ABOVE SUCH TRIVIAL MATTERS",
+  "origin": {
+   "type": "Class",
+   "name": "SUPREME LEADER",
+   "base": true
+  },
+  "locked": false,
+  "effect": "The only attack the Supreme Leader can perform is Ram. The Supreme Leader cannot take the Hide action.",
+  "tags": [],
+  "type": "Trait"
+ },
+ {
+  "id": "encombat_special_onwards_supreme_leader",
+  "name": "ONWARDS!",
+  "origin": {
+   "type": "Class",
+   "name": "SUPREME LEADER",
+   "base": true
+  },
+  "locked": false,
+  "effect": "Choose an allied character in sensors and Line of Sight, they may immediately Boost.",
+  "tags": [
+   {
+    "id": "tg_quick_action"
+   }
+  ],
+  "type": "Trait"
+ },
+ {
+  "id": "encombat_special_to_victory_supreme_leader",
+  "name": "TO VICTORY!",
+  "origin": {
+   "type": "Class",
+   "name": "SUPREME LEADER",
+   "base": true
+  },
+  "locked": false,
+  "effect": "Choose an allied character in Sensors and Line of Sight. They gain +1 Accuracy on all attacks until the end of their next turn. ARTILLERY",
+  "tags": [
+   {
+    "id": "tg_quick_action"
+   }
+  ],
+  "type": "Trait"
+ },
+ {
+  "id": "encombat_special_inert_artillery_emplacement",
+  "name": "INERT",
+  "origin": {
+   "type": "Class",
+   "name": "ARTILLERY EMPLACEMENT",
+   "base": true
+  },
+  "locked": false,
+  "effect": "Artillery Emplacements are characters but don’t take turns and don't cause Engagement. They are Immune to all movement, conditions and statuses except for Lock On. The Artillery Emplacement is not considered a Scoring character.",
+  "tags": [],
+  "type": "Trait"
+ },
+ {
+  "id": "encombat_special_flame_retardant_artillery_emplacement",
+  "name": "FLAME RETARDANT",
+  "origin": {
+   "type": "Class",
+   "name": "ARTILLERY EMPLACEMENT",
+   "base": true
+  },
+  "locked": false,
+  "effect": "The Artillery Emplacement clears all Burn immediately after the initial damage has been dealt.",
+  "tags": [],
+  "type": "Trait"
+ },
+ {
+  "id": "encombat_special_fire_artillery_emplacement",
+  "name": "FIRE!",
+  "origin": {
+   "type": "Class",
+   "name": "ARTILLERY EMPLACEMENT",
+   "base": true
+  },
+  "locked": false,
+  "effect": "At the end of each round the Artillery Emplacement shoots at a randomly determined PC character on the battlefield. It does not require Line of Sight and has infinite range. Place a Blast 2 explosion on the target. The Blast then deviates and moves 1d6 spaces in a randomly determined direction, determining its final position. Characters in the area suffer 6/8/10 Explosive damage. All terrain in the area is automatically destroyed, if the blast would hit the Artillery Emplacement it does not fire. SECTION 7 - ADDITIONAL REGULAR NPCS",
+  "tags": [],
+  "type": "Trait"
+ }
+]

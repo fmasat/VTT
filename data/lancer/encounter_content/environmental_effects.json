@@ -1,0 +1,481 @@
+{
+ "_meta": {
+  "roll_table_d20": {
+   "1": "Pitch Black",
+   "2": "Eruption",
+   "3": "Strong Winds",
+   "4": "Irradiated Ash",
+   "5": "Heroic Adversaries",
+   "6": "Crumbling Environment",
+   "7": "Choking Miasma",
+   "8": "It Lurks Below",
+   "9": "Hatchery",
+   "10": "Power Stations",
+   "11": "Surprise Attack",
+   "12": "Sand Trap",
+   "13": "Steam Vents",
+   "14": "Sub Zero",
+   "15": "Sinkholes",
+   "16": "Apocalyptic Tempest",
+   "17": "Deep Sea",
+   "18": "Acidic Rain",
+   "19": "War in Orbit",
+   "20": "Metavault"
+  },
+  "source": {
+   "pdf": "EnCombat.pdf (Drive: Lancer Ruleset/Core Rules/EnCombat.pdf)",
+   "book": "Lancer: Enhanced Combat (EnCombat)"
+  },
+  "guidance": {
+   "text": "Informa a los PJ del efecto ambiental antes de la misión para que puedan equiparse; el GM puede no revelarlo si el grupo disfruta la sorpresa.",
+   "provenance": "oficial (EnCombat p. 38)"
+  }
+ },
+ "effects": [
+  {
+   "id": "encombat_environment_01_pitch_black",
+   "number": 1,
+   "name": "Pitch Black",
+   "source": {
+    "pdf": "EnCombat.pdf (Drive: Lancer Ruleset/Core Rules/EnCombat.pdf)",
+    "book": "Lancer: Enhanced Combat (EnCombat)",
+    "printed_pages": "39",
+    "verification": "Texto verbatim del PDF (Drive); se omitió la cita narrativa"
+   },
+   "narrative_integration": "While darkness isn’t much of a hindrance in mech combat thanks to infra-red and thermal sensors, circumstances may impair or outright disable these measures, making it necessary for combatants to rely on more primitive measures to spot the opposition. Electromagnetic storms on a night-world, anomalous radiation in a cave system or active jamming aboard a defunct space station could all be great scenarios to implement this environmental effect. The effect forces PCs to work together in creating line of sight by supporting each other with their flood lights. While arcing and seeking weaponry can penetrate the darkness on account of not needing line of sight, other long-range builds may need the assistance of their allies to be fully effective.",
+   "special_rules": "The Battlefield is swathed in pitch darkness - perhaps it is night, perhaps vision is obscured by other means - so all characters suffer from the Darkness condition which can never be cleared: DARKNESS This character may only draw Line of Sight to spaces within Range 5. Mech characters gain the \"Floodlight\" Free Action. Floodlight Free Action, Cone 5 At the end of your turn you may place a Cone 5 area of Light. It lasts until the start of your next turn and moves when you move, not changing orientation. While it is active all characters ignore their Darkness condition when drawing Line of Sight to you as well as to all spaces inside the Cone.",
+   "mentions_templates": []
+  },
+  {
+   "id": "encombat_environment_02_eruption",
+   "number": 2,
+   "name": "Eruption",
+   "source": {
+    "pdf": "EnCombat.pdf (Drive: Lancer Ruleset/Core Rules/EnCombat.pdf)",
+    "book": "Lancer: Enhanced Combat (EnCombat)",
+    "printed_pages": "39",
+    "verification": "Texto verbatim del PDF (Drive); se omitió la cita narrativa"
+   },
+   "narrative_integration": "Pools of liquid bubble and boil all over the battlefield, they could be lava, acid, mud or a plethora of other liquids making movement difficult and, at times, hazardous. Depending on their contents Characters will have to evaluate the risk of moving close to such a pool as it could randomly expand to engulf them at a moment’s notice. The Eruption environmental effect doesn’t have to be naturally occurring, perhaps the PCs have entered some kind of industrial facility with vats of liquid that are boiling over in some kind of chemical reaction.",
+   "special_rules": "The GM places a number of Blast 1 pools of a Liquid (page 50) of their choice anywhere on the battlefield. At the end of each round the GM rolls a 1d6 for each pool. Depending on their size one of the following effects is applied: Blast 1 Pool: 1-3: Nothing Happens 4-6: The Pool expands to Blast 2 Blast 2 Pool: 1-3: The Pool shrinks to Blast 1 4-6: The Pool expands to Blast 3 Blast 3 Pool: 1-3: The Pool shrinks to Blast 2 4-6: Nothing happens.",
+   "mentions_templates": []
+  },
+  {
+   "id": "encombat_environment_03_strong_winds",
+   "number": 3,
+   "name": "Strong Winds",
+   "source": {
+    "pdf": "EnCombat.pdf (Drive: Lancer Ruleset/Core Rules/EnCombat.pdf)",
+    "book": "Lancer: Enhanced Combat (EnCombat)",
+    "printed_pages": "40",
+    "verification": "Texto verbatim del PDF (Drive); se omitió la cita narrativa"
+   },
+   "narrative_integration": "Winds of great magnitude are commonplace on many worlds in the galaxy, with velocities high enough to pick up even a mechanized chassis and throw it around like a ragdoll. Strong winds reward clever positioning to get the most out of the free repositioning at the end of each round, utilizing terrain to stop movement to gain positional advantages or to mitigate the damage the push could do to positioning. Strong winds are a very basic environmental effect that is simple to use and provides a flavorful environment. If “wind” isn’t a fitting flavor, consider perhaps a strong magnetic field.",
+   "special_rules": "At the start of the scene the GM chooses or randomly determines a battlefield edge. At the end of each round, after scoring potential victory points, all characters are pushed 3 spaces towards that edge.",
+   "mentions_templates": []
+  },
+  {
+   "id": "encombat_environment_04_irradiated_ash",
+   "number": 4,
+   "name": "Irradiated Ash",
+   "source": {
+    "pdf": "EnCombat.pdf (Drive: Lancer Ruleset/Core Rules/EnCombat.pdf)",
+    "book": "Lancer: Enhanced Combat (EnCombat)",
+    "printed_pages": "40",
+    "verification": "Texto verbatim del PDF (Drive); se omitió la cita narrativa"
+   },
+   "narrative_integration": "This environment is hostile to all life. Perhaps a great nuclear calamity transformed this area, or perhaps it was always this irradiated. Whatever the cause, anything that touches the irradiated ash that comprises most of this world’s surface will decay and perish at an alarming rate. Islands of relative safety dot the landscape, perhaps man-made, perhaps naturally occurring. Mechs must carefully navigate around these areas if they wish to make it out intact.",
+   "special_rules": "The GM places a number of Blast 1-3 templates (or otherwise designated areas) spread out on the battlefield; their combined size should be roughly equal to one-third to half the battlefield. These areas represent areas of safety. Made from concrete, raised rock or purified soil. All other spaces on the battlefield are irradiated ash. Characters that end their turn at least partially occupying irradiated ash take 2 Heat.",
+   "mentions_templates": []
+  },
+  {
+   "id": "encombat_environment_05_heroic_adversaries",
+   "number": 5,
+   "name": "Heroic Adversaries",
+   "source": {
+    "pdf": "EnCombat.pdf (Drive: Lancer Ruleset/Core Rules/EnCombat.pdf)",
+    "book": "Lancer: Enhanced Combat (EnCombat)",
+    "printed_pages": "41",
+    "verification": "Texto verbatim del PDF (Drive); se omitió la cita narrativa"
+   },
+   "narrative_integration": "Zealots, fanatics, true believers, those fighting for a righteous cause, copious amounts of combat stims… There are many reasons an adversary may go above and beyond to oppose PCs. With any NPC becoming capable of doubling their output, target priority becomes very important. The GM meanwhile must carefully consider which NPC to “promote” to create the most interesting situation. Don’t be afraid to upgrade an NPC for narrative reasons, perhaps they performed well so far during the combat, perhaps they failed spectacularly and deserve the upgrade to try again? Heroic adversaries are a fun way to make the NPCs opposing the PCs more flavorful and to add another mechanical layer to them.",
+   "special_rules": "1/Scene at the start of any round, the GM may apply the Elite Template to any non-Grunt NPC that started the scene with no more than 1 Structure. The chosen NPC immediately gains +1 Structure and Stress, and will start taking 2 turns instead of 1 starting this round. The NPC keeps their current HP and Heat.",
+   "mentions_templates": [
+    "Elite",
+    "Grunt"
+   ]
+  },
+  {
+   "id": "encombat_environment_06_crumbling_environment",
+   "number": 6,
+   "name": "Crumbling Environment",
+   "source": {
+    "pdf": "EnCombat.pdf (Drive: Lancer Ruleset/Core Rules/EnCombat.pdf)",
+    "book": "Lancer: Enhanced Combat (EnCombat)",
+    "printed_pages": "41",
+    "verification": "Texto verbatim del PDF (Drive); se omitió la cita narrativa"
+   },
+   "narrative_integration": "Warfare, especially at mech scale, leaves behind ruins. These dangerously unstable structures could collapse at any moment, burying unfortunate bystanders beneath tons of rubble. Perhaps instead of ruins, combat is taking place on a planet with dangerously unstable rock formations, porous from centuries of erosion. Crumbling Environment rewards characters for performing creative maneuvers that involve involuntary movement. Get ready to see mechs being smashed into terrain repeatedly, even leveling the battlefield entirely throughout a combat.",
+   "special_rules": "Rock formations and Buildings in this area are crumbling or in bad disrepair, any impact could topple them. Whenever a character's involuntary movement moves them into a space with an Obstruction, that Obstruction is destroyed. If an Obstruction is the same size or larger than the character, it stops the involuntary movement. If a character's involuntary movement is stopped this way, they take 3 Armor-Piercing Kinetic damage.",
+   "mentions_templates": []
+  },
+  {
+   "id": "encombat_environment_07_choking_miasma",
+   "number": 7,
+   "name": "Choking Miasma",
+   "source": {
+    "pdf": "EnCombat.pdf (Drive: Lancer Ruleset/Core Rules/EnCombat.pdf)",
+    "book": "Lancer: Enhanced Combat (EnCombat)",
+    "printed_pages": "42",
+    "verification": "Texto verbatim del PDF (Drive); se omitió la cita narrativa"
+   },
+   "narrative_integration": "Clouds of dense smog, caustic spores, or banks of electro-static smog, choking miasma is clouding the battlefield. While the miasma is so thick that it provides superior cover for those who venture inside it, it also clouds a mech’s sensors completely, leaving pilots blind while they occupy the area. Characters will have to weigh the benefit of receiving Hard Cover against the limitation of being unable to see outside the miasma. Miasma will give melee combatants great opportunities on the approach as they hop from cloud to cloud to engage the enemy. Choking Miasma will severely change up the approach to any combat it is included in.",
+   "special_rules": "The GM places a number of Blast 1 and Blast 2 areas on the battlefield. Characters at least partially occupying these areas gain Hard Cover but are unable to draw Line of Sight outside the area.",
+   "mentions_templates": []
+  },
+  {
+   "id": "encombat_environment_08_it_lurks_below",
+   "number": 8,
+   "name": "It Lurks Below",
+   "source": {
+    "pdf": "EnCombat.pdf (Drive: Lancer Ruleset/Core Rules/EnCombat.pdf)",
+    "book": "Lancer: Enhanced Combat (EnCombat)",
+    "printed_pages": "42",
+    "verification": "Texto verbatim del PDF (Drive); se omitió la cita narrativa"
+   },
+   "narrative_integration": "A great and terrible being lurks underground, perhaps multiple critters that free themselves from underground to grasp their prey. Perhaps it is an artificial security system that grasps intruders with mechanical tentacles? It Lurks Below can be chaotic and violent as characters on both sides are grasped by flailing appendages. This is a potent centerpiece environmental effect that is guaranteed to make for memorable combat. For It Lurks Below to work with the enemy, you may choose to have it only go after the PCs, not forcing its check on the enemy.",
+   "special_rules": "The GM places a number of Blast 1 areas anywhere on the battlefield, they are openings from which it grasps with its appendages. At the end of each round, the closest character within Range 5 of an opening must perform an Agility Check. If two characters are the same distance away the GM chooses the target. On a success, they evade the thing that lurks below. On a failure, they are grasped by a flailing appendage. They are removed from the battlefield and immediately placed in the center of the opening, or as close as possible, where they are Immobilized. The opening is then removed. The GM places an appendage next to them. Appendages are Size 1 Objects with 8 Evasion and E-Defense and 5 HP. The character remains Immobilized and unable to move for any reason until the appendage is destroyed, which is the only way to clear the Immobilized. While Immobilized by an appendage the character takes 5 Kinetic damage at the start of their turn.",
+   "mentions_templates": []
+  },
+  {
+   "id": "encombat_environment_09_hatchery",
+   "number": 9,
+   "name": "Hatchery",
+   "source": {
+    "pdf": "EnCombat.pdf (Drive: Lancer Ruleset/Core Rules/EnCombat.pdf)",
+    "book": "Lancer: Enhanced Combat (EnCombat)",
+    "printed_pages": "43",
+    "verification": "Texto verbatim del PDF (Drive); se omitió la cita narrativa"
+   },
+   "narrative_integration": "Raiding the hive of an alien life form is a classic trope in science fiction. Hatchery is an ideal way to represent that in Lancer combat. The PCs could explore tight corridors looking to destroy eggs before they can hatch into aggressive alien life forms. If the biological angle isn’t for you, consider replacing “Eggs” with inert-appearing subalterns or mechs which could go haywire from the slightest disturbance and go after the players. If you want the enemy to be on the same side as the hatching monstrosities, you can always consider having them only go after the PCs. In that case, only the PCs presence would cause an egg to hatch.",
+   "special_rules": "The GM places a number of Eggs on the Battlefield. They are Size 1 Objects and have 5 Evasion and E-Defense and 10 HP. At the end of each round if there is one or more characters within Range 5 of an egg the GM rolls 1d6. On a 5+ the egg hatches and is replaced by a Monstrosity Grunt NPC. The Grunt immediately takes its turn and must move as close as possible and attack the closest visible non-monstrosity character. From then on forward they take their turn after all other characters have activated and must repeat this behavior. They never count towards any Objectives and are ignored to determine which side is going first in a round. At the end of round 5, all unhatched eggs automatically hatch.",
+   "mentions_templates": [
+    "Grunt"
+   ]
+  },
+  {
+   "id": "encombat_environment_10_power_stations",
+   "number": 10,
+   "name": "Power Stations",
+   "source": {
+    "pdf": "EnCombat.pdf (Drive: Lancer Ruleset/Core Rules/EnCombat.pdf)",
+    "book": "Lancer: Enhanced Combat (EnCombat)",
+    "printed_pages": "43",
+    "verification": "Texto verbatim del PDF (Drive); se omitió la cita narrativa"
+   },
+   "narrative_integration": "Interacting with infrastructure on the battlefield can be a good way to make combat memorable. Power Stations allows characters to hook into the power supply of the region to empower their systems and weapons. When including this environmental effect, you should include a few NPCs that deal energy damage such as Scourers or Operators. If infrastructure isn’t what you are looking for in your combat, you could re-flavor Power Conduits as destroyed mechs which still have some reactor juice left. Destroying conduits before the enemy has a chance to hook in is equally interesting for both sides, alternatively waiting for an enemy to be hooked in and then blowing the conduit for damage is also a valid strategy.",
+   "special_rules": "Place a number of Power Stations on the battlefield. Power Stations are Size 2 Objects with 5 Evasion and E-Defense and 10 HP. Whenever a Power Station is destroyed it violently explodes, dealing 2d6 Armor-Piercing Explosive damage in a Burst 2 area or half as much on a successful Agility Check. Mech Characters gain the following Quick Action: Jack Into Powergrid Quick Action You may only perform this action while adjacent to a Power Station in order to hook into it. While hooked in your weapon attacks that deal Energy damage deal +3 bonus damage. When Overcharging you gain Resistance to Heat caused by the Overcharge. You cease to be hooked into the power grid whenever they lose adjacency to the Power Station.",
+   "mentions_templates": []
+  },
+  {
+   "id": "encombat_environment_11_surprise_attack",
+   "number": 11,
+   "name": "Surprise Attack",
+   "source": {
+    "pdf": "EnCombat.pdf (Drive: Lancer Ruleset/Core Rules/EnCombat.pdf)",
+    "book": "Lancer: Enhanced Combat (EnCombat)",
+    "printed_pages": "44",
+    "verification": "Texto verbatim del PDF (Drive); se omitió la cita narrativa"
+   },
+   "narrative_integration": "Sometimes enemies sneak up on the PCs, Opportunities for this scenario occurring are virtually limitless; subterranean assault, blinkspace incursion, atmospheric entry … enemies could suddenly arrive from anywhere. The Surprise Attack environmental effect represents this, allowing the GM to dump NPCs anywhere on the battlefield. The PCs will be aware of where they come from one round in advance, letting them plan around the incoming reinforcements while still scrambling for good positioning. Keep in mind that once the Blast 2 ingress zone is placed any reinforcements must come from there that round.",
+   "special_rules": "1/Scene, at the start of any round, the GM may place a Blast 2 Ingress Zone anywhere on the battlefield. It could be a tunnel entrance, a teleportation field, an airdrop zone, or any other means of entering the battlefield. Reinforcements that arrive at the end of this round must arrive from this special Ingress Zone; the zone is then removed.",
+   "mentions_templates": []
+  },
+  {
+   "id": "encombat_environment_12_sand_trap",
+   "number": 12,
+   "name": "Sand Trap",
+   "source": {
+    "pdf": "EnCombat.pdf (Drive: Lancer Ruleset/Core Rules/EnCombat.pdf)",
+    "book": "Lancer: Enhanced Combat (EnCombat)",
+    "printed_pages": "44",
+    "verification": "Texto verbatim del PDF (Drive); se omitió la cita narrativa"
+   },
+   "narrative_integration": "Sub Zero lets PCs show off their mech-building prowess as it is an environmental effect that can be entirely negated by equipping the right gear. Systems like the Type-3 Projected shield or long-range weapons with a small heat cost will keep the PCs warmed up and moving unhindered. NPCs meanwhile will have to pay a heat tax each turn if they wish to move quickly, allowing for the PCs to overheat them more readily.",
+   "special_rules": "Characters suffer the Slowed condition at the start of their turn. This lasts until they take any Heat. NPCs may take 2 Heat as a Protocol",
+   "mentions_templates": []
+  },
+  {
+   "id": "encombat_environment_13_steam_vents",
+   "number": 13,
+   "name": "Steam Vents",
+   "source": {
+    "pdf": "EnCombat.pdf (Drive: Lancer Ruleset/Core Rules/EnCombat.pdf)",
+    "book": "Lancer: Enhanced Combat (EnCombat)",
+    "printed_pages": "44",
+    "verification": "Texto verbatim del PDF (Drive); se omitió la cita narrativa"
+   },
+   "narrative_integration": "Alien worlds with fine desert sands could be potentially fatal for a mech’s delicate servos, grinding them to shreds if overexerted. Perhaps the sand is magnetic and actively attracted to a frame? Whatever the explanation, moving too fast is dangerous on this world and characters must evaluate if getting into an optimal position is worth taking the 4 AP damage. When putting together NPCs for this effect, be mindful of including fast NPCs as they may be uniquely hindered by this environment.",
+   "special_rules": "Mech characters that move more than 5 spaces during a turn take 4 Armor-Piercing Kinetic damage at the end of the turn as sand clogs up and damages their servos.",
+   "mentions_templates": []
+  },
+  {
+   "id": "encombat_environment_14_sub_zero",
+   "number": 14,
+   "name": "Sub Zero",
+   "source": {
+    "pdf": "EnCombat.pdf (Drive: Lancer Ruleset/Core Rules/EnCombat.pdf)",
+    "book": "Lancer: Enhanced Combat (EnCombat)",
+    "printed_pages": "44",
+    "verification": "Texto verbatim del PDF (Drive); se omitió la cita narrativa"
+   },
+   "narrative_integration": "Acidic Rain can be a devastating environmental effect for heavily-armored characters as the caustic liquid could negate their heavy armor plating at any moment. PCs will be rewarded by running frames that have no inherent armor value, such as the Everest. Informing them about this effect beforehand so they can switch frames before the mission can be a good idea. When putting together the opfor you should include armored NPCs, as this will make the PCs look forward to the occasional showers of acid rain, instead of dreading them because they are the only ones that brought armor.",
+   "special_rules": "At the start of each round roll 1d6. On a 6 all weapons and damaging effects become Armor-Piercing until the end of the round.",
+   "mentions_templates": []
+  },
+  {
+   "id": "encombat_environment_15_sinkholes",
+   "number": 15,
+   "name": "Sinkholes",
+   "source": {
+    "pdf": "EnCombat.pdf (Drive: Lancer Ruleset/Core Rules/EnCombat.pdf)",
+    "book": "Lancer: Enhanced Combat (EnCombat)",
+    "printed_pages": "45",
+    "verification": "Texto verbatim del PDF (Drive); se omitió la cita narrativa"
+   },
+   "narrative_integration": "Steam Vents provide dynamic zones of cover as well as a mild hazard for both PCs and NPCs, making an interesting twist in combat. Steam Vents could be naturally occurring or industrial in nature. Steam Vents will make characters evaluate where they wish to move and if the potential of having Soft Cover is worth taking 2 Heat.",
+   "special_rules": "The GM places a number of Steam Vents on the battlefield, perhaps they are geysers or mechanical vents for some great machinery. Steam Vents occupy a single space, it remains a Free Space. At the start of each round, the GM rolls 1d6 for each vent, on a 4+ the Vent produces a Burst 3 steam explosion. Characters caught in the area when it erupts take 2 Heat. The steam cloud remains in play until the end of the round and provides Soft Cover to characters at least partially occupying it.",
+   "mentions_templates": []
+  },
+  {
+   "id": "encombat_environment_16_apocalyptic_tempest",
+   "number": 16,
+   "name": "Apocalyptic Tempest",
+   "source": {
+    "pdf": "EnCombat.pdf (Drive: Lancer Ruleset/Core Rules/EnCombat.pdf)",
+    "book": "Lancer: Enhanced Combat (EnCombat)",
+    "printed_pages": "45",
+    "verification": "Texto verbatim del PDF (Drive); se omitió la cita narrativa"
+   },
+   "narrative_integration": "Sinkholes represent areas on the battlefield that, sometimes, could collapse, causing anyone in the vicinity problems. The chance of a sinkhole triggering is rather small so perhaps taking the risk is worth it to get into an advantageous position.",
+   "special_rules": "The GM places a number of Blast 2 and Blast 1 sinkholes on the battlefield, they are areas of ground that could collapse at any moment. Whenever a character enters an area for the first time in a round, they must roll 1d6. On a 6 the ground collapses violently. All characters in the area are knocked Prone.",
+   "mentions_templates": []
+  },
+  {
+   "id": "encombat_environment_17_deep_sea",
+   "number": 17,
+   "name": "Deep Sea",
+   "source": {
+    "pdf": "EnCombat.pdf (Drive: Lancer Ruleset/Core Rules/EnCombat.pdf)",
+    "book": "Lancer: Enhanced Combat (EnCombat)",
+    "printed_pages": "45",
+    "verification": "Texto verbatim del PDF (Drive); se omitió la cita narrativa"
+   },
+   "narrative_integration": "Deep Sea provides an environmental condition to simulate combat on the bottom of an ocean without granting every character involved the ability to fly, which can quickly become chaotic on the tabletop. This version of underwater combat is more akin to a slow “moonwalk” where mechs still sink to the ground but behave much more weightlessly, able to jump higher in the environment. EVA systems are still a requirement in this environment to ensure freedom of movement, but Difficult Terrain can be circumvented by other means, too such as Bulwark Mods or Kai Bioplating, granting more options to make a mech underwater capable.",
+   "special_rules": "These rules replace the usual rules for Zero-G combat when underwater. Characters without EVA or similar propulsion systems move as if in Difficult Terrain. Characters that jump horizontally may also move upwards up to half their speed. All characters are Immune to fall damage. Whenever a character is reduced below half their maximum HP they must succeed on a Hull Check or become Impaired until the end of their next turn, due to explosive decompression.",
+   "mentions_templates": []
+  },
+  {
+   "id": "encombat_environment_18_acidic_rain",
+   "number": 18,
+   "name": "Acidic Rain",
+   "source": {
+    "pdf": "EnCombat.pdf (Drive: Lancer Ruleset/Core Rules/EnCombat.pdf)",
+    "book": "Lancer: Enhanced Combat (EnCombat)",
+    "printed_pages": "46",
+    "verification": "Texto verbatim del PDF (Drive); se omitió la cita narrativa"
+   },
+   "narrative_integration": "Apocalyptic Tempest is a harrowing environmental effect for anyone relying on ranged attacks, making melee combatants shine. As opposed to the Darkness environmental effect there are no ways around it. This effect should be used extremely sparingly for that reason.",
+   "special_rules": "A terrible storm is raging on the battlefield, vastly decreasing the efficacy of ranged weapons. Visibility is poor, beams are distorted, and trajectories are severely thrown off, making ranged combat a nightmare. All ranged weapons have their Range and Threat reduced by half. Line weapons have their Line reduced by half. Cone weapons are reduced by 1 increment. Cone 7 becomes Cone 5 and Cone 5 becomes Cone 3. Cone 3 is unaffected. Burst weapons have their Burst reduced by 1 to a minimum of 1.",
+   "mentions_templates": []
+  },
+  {
+   "id": "encombat_environment_19_war_in_orbit",
+   "number": 19,
+   "name": "War in Orbit",
+   "source": {
+    "pdf": "EnCombat.pdf (Drive: Lancer Ruleset/Core Rules/EnCombat.pdf)",
+    "book": "Lancer: Enhanced Combat (EnCombat)",
+    "printed_pages": "46",
+    "verification": "Texto verbatim del PDF (Drive); se omitió la cita narrativa"
+   },
+   "narrative_integration": "Conflict that requires the intervention of Lancers can be large-scale with orbital fleet engagements warring for void supremacy. Both sides will have the chance to call in orbital strikes on enemy positions, devastating the landscape in the process. Tied up in a fierce space battle, it’ll be difficult to accurately direct these strikes while also engaging the enemy. War in Orbit is a great environmental effect to depict a larger battle that encompasses more than just the theater the PCs operate in, giving a real sense of scale as lance strikes obliterate the environment around them.",
+   "special_rules": "At the start of each round, the PCs collectively and the GM perform a roll-off using a d6. Whoever rolled higher gets to deploy an orbital Lance Strike, on a tie no Lance Strike is deployed. DEPLOY LANCE STRIKE Place a Blast 2 targeting beam anywhere on the battlefield, everyone is aware of its position. At the end of the round a Lance Strike will devastate the area. Terrain in the area is automatically destroyed. Characters in the area must make an Agility check or take 8/10/12 Energy damage or half as much on a success. The area becomes a burning crater for the rest of the scene. Characters that enter the area for the first time in a round or start their turn inside of it take 2 Burn. If the winner of the roll-off rolled a 6, the Lance Strike hits immediately after putting down the targeting beam instead of at the end of the round.",
+   "mentions_templates": []
+  },
+  {
+   "id": "encombat_environment_20_metavault",
+   "number": 20,
+   "name": "Metavault",
+   "source": {
+    "pdf": "EnCombat.pdf (Drive: Lancer Ruleset/Core Rules/EnCombat.pdf)",
+    "book": "Lancer: Enhanced Combat (EnCombat)",
+    "printed_pages": "47-48",
+    "verification": "Texto verbatim del PDF (Drive); se omitió la cita narrativa"
+   },
+   "narrative_integration": "The Meta Vault is an extremely rare and dangerous environment. Constantly shifting, it will throw GMs and PCs for a loop as the very fabric of reality bends and shifts uncontrollably. This environmental effect is a great addition for sitreps just before an Eidolon fight (Wallflower page 198). You could even add this environment to the Eidolon fight itself, making the fight even more challenging and unpredictable.",
+   "special_rules": "At the start of each round roll 1d6. On a 5+ you then roll 1d20 and apply the corresponding effect to all characters on the battlefield. Effects last until the end of the round.",
+   "mentions_templates": [],
+   "sub_effect_table": {
+    "trigger": {
+     "check": "1d6 al inicio de cada ronda",
+     "threshold": 5,
+     "then_roll": "1d20"
+    },
+    "duration": "hasta el final de la ronda",
+    "applies_to": "todos los personajes del campo de batalla",
+    "ui": "tabla consultable durante el combate; cada fila abre su detalle",
+    "entries": [
+     {
+      "roll": 1,
+      "name": "I’ve Been Here Before",
+      "short_summary": "Cada personaje vuelve a su posición inicial al terminar su turno",
+      "detail": "At the start of each character’s turn mark down their current position. At the end of their turn they are Teleported back to that position (or as close as possible).",
+      "page": "47"
+     },
+     {
+      "roll": 2,
+      "name": "Temporal Ebb",
+      "short_summary": "Todos quedan Slowed hasta el final de la ronda",
+      "detail": "All characters become Slowed until the end of the round.",
+      "page": "47",
+      "note": "El PDF imprime \"Temporal Eb\" (posible pérdida de letra)"
+     },
+     {
+      "roll": 3,
+      "name": "Temporal Surge",
+      "short_summary": "Todos pueden hacer Boost 1/ronda como Free Action",
+      "detail": "All characters may, 1/round, Boost as a Free Action.",
+      "page": "47"
+     },
+     {
+      "roll": 4,
+      "name": "Vertigo",
+      "short_summary": "Todos flotan 10 espacios sobre el suelo durante la ronda",
+      "detail": "All characters permanently float exactly 10 spaces above the ground during this round. Their altitude can’t change. At the end of the round they harmlessly land.",
+      "page": "47"
+     },
+     {
+      "roll": 5,
+      "name": "Chosen One",
+      "short_summary": "Un personaje Scoring al azar toma un turno adicional",
+      "detail": "Randomly determine 1 Scoring character on the battlefield. They take an additional turn this round.",
+      "page": "47"
+     },
+     {
+      "roll": 6,
+      "name": "Infinite Corridors",
+      "short_summary": "Seis portales Size 1 permiten teletransportarse 1/ronda",
+      "detail": "The GM places 3 Size 1 portals anywhere on the battlefield. Then the PCs collectively place 3 Size 1 portals. 1/round, a character entering the space of a portal may immediately Teleport adjacent to any other portal on the battlefield. All portals are removed at the end of the round.",
+      "page": "47"
+     },
+     {
+      "roll": 7,
+      "name": "Shattered Images",
+      "short_summary": "Los Scoring son reemplazados por facsímiles de 1 HP y 20 Evasion",
+      "detail": "Replace each scoring character with an imperfect facsimile. Imperfect facsimiles are scoring characters identical to the character they are replacing except they have 1 HP and 20 Evasion. Whenever an imperfect facsimile is destroyed they are removed from the battlefield. Mark down the position at which they were destroyed. At the end of the round, after any potential sitrep scoring, all imperfect facsimiles are replaced with their corresponding character or return to the position where their facsimile was destroyed. Characters that have not yet taken a turn this round then each take a turn, before the round ends in the usual turn order.",
+      "page": "47"
+     },
+     {
+      "roll": 8,
+      "name": "Otherworldly Momentum",
+      "short_summary": "Empujones de 5 espacios; si colisionan, 4/6/8 Kinetic y Prone",
+      "detail": "PCs collectively and GM alternate choosing a Scoring character on the battlefield until all characters have been chosen. Chosen characters are immediately pushed 5 spaces in a straight line. If that causes them to collide with another character or piece of terrain they take 4/6/8 Kinetic damage and are knocked Prone.",
+      "page": "47"
+     },
+     {
+      "roll": 9,
+      "name": "Decay",
+      "short_summary": "Todos quedan Shredded hasta el final de la ronda",
+      "detail": "All characters become Shredded until the end of the round.",
+      "page": "47"
+     },
+     {
+      "roll": 10,
+      "name": "Mayhem",
+      "short_summary": "Nadie baja de 1 HP y todo el daño se duplica",
+      "detail": "Until the end of the round, characters can not be reduced below 1 HP. All damage is doubled this round.",
+      "page": "47"
+     },
+     {
+      "roll": 11,
+      "name": "A Better Future",
+      "short_summary": "Nadie puede atacar durante la ronda",
+      "detail": "Until the end of the round, characters are unable to perform attacks.",
+      "page": "47"
+     },
+     {
+      "roll": 12,
+      "name": "Order",
+      "short_summary": "Todo d20 cuenta como 10",
+      "detail": "D20s are not rolled this round. All instances of a d20 are instead substituted with a result of 10.",
+      "page": "47"
+     },
+     {
+      "roll": 13,
+      "name": "Phase Shift",
+      "short_summary": "Solo la mitad de los Scoring de cada bando queda tangible; el resto, Intangible",
+      "detail": "The GM chooses half the scoring PC characters. The PCs then choose half of the scoring hostile characters. All other characters become Intangible until the end of the round.",
+      "page": "48"
+     },
+     {
+      "roll": 14,
+      "name": "Fraying Causality",
+      "short_summary": "Al recibir daño, un 6 en 1d6 lo evita y cura esa cantidad",
+      "detail": "Until the end of the round, whenever a character takes damage they roll 1d6. On a 6 they do not take the damage and regain an equal amount of HP instead.",
+      "page": "48"
+     },
+     {
+      "roll": 15,
+      "name": "Unnatural Confinement",
+      "short_summary": "Cada personaje crea una burbuja Burst 4; lo de afuera es obstrucción indestructible",
+      "detail": "All characters expel a Burst 4 bubble of reality; this area does not move with them. Any spaces outside these areas are treated as indestructible infinitely high Obstructions, blocking Line of Sight, abilities and effects.",
+      "page": "48"
+     },
+     {
+      "roll": 16,
+      "name": "Delayed Demise",
+      "short_summary": "A 0 HP no se destruye hasta fin de ronda; Structure y Stress se posponen",
+      "detail": "Characters at 0 HP are not destroyed until the end of this round. Characters postpone rolling Structure and Stress checks until the end of this round.",
+      "page": "48"
+     },
+     {
+      "roll": 17,
+      "name": "The Sleeper Stirs",
+      "short_summary": "Todos caen Prone y reciben 4 AP Kinetic",
+      "detail": "All characters are Knocked Prone and take 4 AP Kinetic damage.",
+      "page": "48",
+      "note": "La tabla d20 lista \"Crawling Chaos\" pero el resultado se titula \"The Sleeper Stirs\""
+     },
+     {
+      "roll": 18,
+      "name": "Mesmerized",
+      "short_summary": "Un vórtice Size 1 impide alejarse voluntariamente",
+      "detail": "Place a Size 1 mesmerizing vortex in the center of the battlefield; it lasts until the end of the round. Characters may not voluntarily move away from the vortex.",
+      "page": "48"
+     },
+     {
+      "roll": 19,
+      "name": "Inverted Vaultscape",
+      "short_summary": "El terreno se invierte en agujeros; caída según la altura",
+      "detail": "Until the end of the round all terrain on the battlefield is replaced with holes that are a number of spaces deep equal to the height of the replaced terrain. Characters standing on top of the terrain when it is inverted take the appropriate amount of fall damage. At the end of the round characters inside a hole are placed in the appropriate space occupying the terrain.",
+      "page": "48"
+     },
+     {
+      "roll": 20,
+      "name": "Power Coalescing",
+      "short_summary": "Una nova Size 3 detona al final con Burst igual al Heat acumulado",
+      "detail": "Place a Size 3 nova in the center of the battlefield. Record the value of all self-inflicted Heat generated this round. At the end of the round the nova detonates in a Burst the size equal to the accumulated Heat. Characters inside the area must make an Engineering check. On a failure, they take damage equal to the accumulated Heat or half as much on a successful check.",
+      "page": "48"
+     }
+    ],
+    "source": {
+     "pdf": "EnCombat.pdf (Drive: Lancer Ruleset/Core Rules/EnCombat.pdf)",
+     "book": "Lancer: Enhanced Combat (EnCombat)",
+     "printed_pages": "47-48",
+     "verification": "Texto verbatim del PDF; short_summary es un resumen editorial propio"
+    }
+   }
+  }
+ ]
+}

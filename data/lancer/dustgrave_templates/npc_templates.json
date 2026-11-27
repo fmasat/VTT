@@ -1,0 +1,122 @@
+[
+ {
+  "id": "dustgrave_npct_industrial",
+  "name": "INDUSTRIAL",
+  "description": "Civilian machines built for mining and construction are much more numerous in the galaxy than those purpose-built for combat. Despite their obvious shortcomings, those with little alternatives will often pilot these chassis into battle, turning tools meant to create into tools used to destroy.",
+  "base_features": [
+   "dustgrave_construction_tools_industrial",
+   "dustgrave_civilian_machine_industrial",
+   "dustgrave_bulky_construction_industrial"
+  ],
+  "optional_features": [
+   "dustgrave_rock_drill_industrial",
+   "dustgrave_fusion_cutter_industrial",
+   "dustgrave_rivet_cannon_industrial",
+   "dustgrave_buzzsaw_industrial",
+   "dustgrave_wrecker_industrial",
+   "dustgrave_industrial_clamps_industrial",
+   "dustgrave_rock_drill_terrain_damage_industrial"
+  ],
+  "power": 20,
+  "_source": {
+   "pdf": "Dustgrave_NPC_template.pdf",
+   "book": "Dustgrave (suplemento; Appendix // NPC Templates)",
+   "printed_page": "82-83",
+   "pdf_page": "1-2",
+   "verification": "Texto del PDF con tipos de daño y alcance explícitos (palabras)"
+  },
+  "_resolutions": [
+   {
+    "tema": "Rock Drill 50 AP a terreno",
+    "decision": "OK: trait adicional aparte del daño normal",
+    "aplicado": "feature Trait separada \"Rock Drill: Terrain Damage\""
+   },
+   {
+    "tema": "Rivet Cannon",
+    "decision": "OK",
+    "aplicado": "sin cambios"
+   }
+  ]
+ },
+ {
+  "id": "dustgrave_npct_spec_ops",
+  "name": "SPEC OPS",
+  "description": "Expertly trained and equipped individuals that often deploy in teams to increase their deadly potential even further. Those that end up on the wrong side of such a strike team should exercise extreme caution.",
+  "base_features": [
+   "dustgrave_operatives_spec_ops",
+   "dustgrave_deadly_precision_spec_ops",
+   "dustgrave_coordinated_carnage_spec_ops",
+   "dustgrave_active_camo_spec_ops"
+  ],
+  "optional_features": [
+   "dustgrave_gyro_jet_cannon_spec_ops",
+   "dustgrave_serrated_machete_spec_ops",
+   "dustgrave_bulwark_mods_spec_ops",
+   "dustgrave_special_munitions_spec_ops",
+   "dustgrave_null_perception_coating_spec_ops",
+   "dustgrave_automated_battlefield_awareness_node_spec_ops",
+   "dustgrave_jump_packs_spec_ops",
+   "dustgrave_full_spectrum_sensor_suite_spec_ops"
+  ],
+  "power": 20,
+  "_source": {
+   "pdf": "Dustgrave_NPC_template.pdf",
+   "book": "Dustgrave (suplemento; Appendix // NPC Templates)",
+   "printed_page": "84-85",
+   "pdf_page": "3-4",
+   "verification": "Texto del PDF con tipos de daño y alcance explícitos (palabras)"
+  },
+  "_resolutions": [
+   {
+    "tema": "Deadly Precision",
+    "decision": "OK: agrega daño por tier",
+    "aplicado": "sin cambios"
+   },
+   {
+    "tema": "Coordinated Carnage",
+    "decision": "Es una activación extra compartida entre todos los NPC con el template",
+    "aplicado": "nota en el template (shared_extra_activation)"
+   }
+  ],
+  "shared_extra_activation": true
+ },
+ {
+  "id": "dustgrave_npct_horror",
+  "name": "HORROR",
+  "description": "Artificial horrors beyond human comprehension. From biosynth-hybrid mechs and nanite-swarm gestalt-schools to phase-shifted tachyon phantoms. A horror may come in many forms, but those that are forced to face one in combat will always recognize it for what it is.",
+  "base_features": [
+   "dustgrave_mutations_horror"
+  ],
+  "optional_features": [
+   "dustgrave_assimilation_maw_horror",
+   "dustgrave_disruptor_whip_horror",
+   "dustgrave_superfluous_extremities_horror",
+   "dustgrave_phase_shift_generator_horror",
+   "dustgrave_abominable_horror",
+   "dustgrave_abhorrent_redundancies_horror",
+   "dustgrave_artificial_horror",
+   "dustgrave_quadruped_horror",
+   "dustgrave_terrifying_horror"
+  ],
+  "power": 20,
+  "_source": {
+   "pdf": "Dustgrave_NPC_template.pdf",
+   "book": "Dustgrave (suplemento; Appendix // NPC Templates)",
+   "printed_page": "86-87",
+   "pdf_page": "5-6",
+   "verification": "Texto del PDF con tipos de daño y alcance explícitos (palabras); estructura (cuáles son mutaciones) confirmada con imagen de página"
+  },
+  "_resolutions": [
+   {
+    "tema": "Disruptor Whip",
+    "decision": "OK: no hace daño; quita Overshield",
+    "aplicado": "sin daño; on_hit quita Overshield"
+   },
+   {
+    "tema": "Mutaciones",
+    "decision": "OK: todas las entradas salvo Mutations son mutaciones elegibles",
+    "aplicado": "sin cambios"
+   }
+  ]
+ }
+]
