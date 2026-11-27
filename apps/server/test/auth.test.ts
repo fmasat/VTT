@@ -92,7 +92,7 @@ describe('campañas: crear y unirse', () => {
     expect((await player.inject({ method: 'POST', url: '/api/campaigns/join', payload: { code: 'ZZZZZZ' } })).statusCode).toBe(404)
     const typed = c.joinCode.toLowerCase().slice(0, 3) + '-' + c.joinCode.toLowerCase().slice(3)
     const j = (await player.inject({ method: 'POST', url: '/api/campaigns/join', payload: { code: typed } })).json()
-    expect(j.redirect).toBe(`/pilots.html?campaign=${c.id}`); expect(j.campaign.role).toBe('player'); expect(j.campaign.joinCode).toBeUndefined()
+    expect(j.redirect).toBe(`/campaign.html?id=${c.id}&choose=1`); expect(j.campaign.role).toBe('player'); expect(j.campaign.joinCode).toBeUndefined()
     expect((await player.inject({ method: 'POST', url: '/api/campaigns/join', payload: { code: c.joinCode } })).json().alreadyMember).toBe(true)
     expect((await gm.inject({ method: 'POST', url: '/api/campaigns/join', payload: { code: c.joinCode } })).json().redirect).toBe(`/campaign.html?id=${c.id}`)
 
@@ -115,12 +115,9 @@ describe('campañas: crear y unirse', () => {
     expect((await gm.inject(`/api/campaigns/${c.id}`)).json().members.map((m: any) => m.role)).toEqual(['gm', 'player'])
     expect((await player.inject('/api/campaigns')).json()[0].name).toBe('Cielo Roto')
 
-    // regenerar el código invalida el anterior
-    expect((await player.inject({ method: 'POST', url: `/api/campaigns/${c.id}/code` })).statusCode).toBe(403)
-    const nc = (await gm.inject({ method: 'POST', url: `/api/campaigns/${c.id}/code` })).json().joinCode
-    expect(nc).not.toBe(c.joinCode)
-    expect((await outsider.inject({ method: 'POST', url: '/api/campaigns/join', payload: { code: c.joinCode } })).statusCode).toBe(404)
-    expect((await outsider.inject({ method: 'POST', url: '/api/campaigns/join', payload: { code: nc } })).statusCode).toBe(200)
+    // el código es fijo: no hay endpoint para cambiarlo y el original sigue sirviendo
+    expect((await gm.inject({ method: 'POST', url: `/api/campaigns/${c.id}/code` })).statusCode).toBe(404)
+    expect((await outsider.inject({ method: 'POST', url: '/api/campaigns/join', payload: { code: c.joinCode } })).statusCode).toBe(200)
     await app.close(); storage.close()
   })
 })

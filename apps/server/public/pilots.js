@@ -388,6 +388,14 @@ async function init() {
   $('#btn-delete').onclick = async () => { if (!S.id || !confirm('¿Eliminar este piloto y sus mechas?')) return; await api('/api/pilots/' + S.id, { method: 'DELETE' }); S.id = null; S.pilot = newPilot(); await listPilots(); renderTab(); validate(); status('Eliminado') }
   $('#btn-roster').onclick = showRoster; $('#close-roster').onclick = () => $('#dlg-roster').close(); $('#close-item').onclick = () => $('#dlg-item').close(); $('#close-lic').onclick = () => $('#dlg-lic').close()
   renderTabs(); renderTab(); await Promise.all([listPilots(), validate()])
-  const toOpen = new URLSearchParams(location.search).get('open'); if (toOpen) await open(toOpen)
+  const qs = new URLSearchParams(location.search), toOpen = qs.get('open'), toView = qs.get('view')
+  if (toOpen) await open(toOpen)
+  else if (toView) {
+    // El GM mira el personaje de un jugador: solo lectura
+    const r = await api(`/api/campaigns/${encodeURIComponent(qs.get('campaign'))}/pilots/${encodeURIComponent(toView)}`)
+    S.id = null; S.pilot = r.data; S.mech = 0; renderTab(); await validate()
+    document.querySelectorAll('.bar > :not(#status)').forEach(e => e.hidden = true)
+    status('Solo lectura: personaje de un jugador. Los cambios no se guardan.')
+  }
 }
 init().catch(e => status(e.message, true))

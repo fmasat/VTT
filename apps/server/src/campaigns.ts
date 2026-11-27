@@ -109,9 +109,8 @@ export function registerAuthAndCampaigns(app: FastifyInstance, deps: { storage: 
     const current = storage.campaigns.role(c.id, req.user.id)
     if (!current) storage.campaigns.addMember(c.id, req.user.id, 'player')
     const role = current ?? 'player'
-    const r = rulesetInfo(c.rulesetId)
-    // El jugador va directo a la creación de personaje del ruleset; el GM, a su campaña
-    const redirect = role === 'gm' ? `/campaign.html?id=${c.id}` : `${r?.routes.characterCreation ?? '/campaign.html'}?campaign=${c.id}`
+    // El jugador elige personaje (nuevo, uno suyo sin campaña o un pregenerado); el GM va a su campaña
+    const redirect = role === 'gm' ? `/campaign.html?id=${c.id}` : `/campaign.html?id=${c.id}&choose=1`
     return { campaign: view(c, role), alreadyMember: !!current, redirect }
   })
   app.get('/api/campaigns/:id', async (req) => {
@@ -120,19 +119,16 @@ export function registerAuthAndCampaigns(app: FastifyInstance, deps: { storage: 
     if (!c || !role) throw httpError(404, 'Campaña no encontrada')
     return { ...view(c, role), members: storage.campaigns.members(c.id).map(m => ({ displayName: m.displayName, username: m.username, role: m.role, joinedAt: m.joinedAt })) }
   })
-  app.post('/api/campaigns/:id/code', async (req) => {
-    const c = storage.campaigns.get((req.params as any).id)
-    if (!c || storage.campaigns.role(c.id, req.user.id) !== 'gm') throw httpError(403, 'Solo el GM puede cambiar el código')
-    const code = uniqueCode(); storage.campaigns.setJoinCode(c.id, code); return { joinCode: code }
-  })
 
   /**
    * Alcance de campaña para documentos (encuentros, pilotos) desde `?campaign=`.
-   * Devuelve undefined si no se pidió campaña. Verifica membresía, rol y que el ruleset coincida.
+   * Devuelve undefined si no se pidió campaña y null con `?campaign=none` (solo documentos sueltos).
+   * Verifica membresía, rol y que el ruleset coincida.
    */
-  function campaignScope(req: FastifyRequest, need: 'gm' | 'member', rulesetId?: string): string | undefined {
+  function campaignScope(req: FastifyRequest, need: 'gm' | 'member', rulesetId?: string): string | null | undefined {
     const id = (req.query as any)?.campaign
     if (!id) return undefined
+    if (id === 'none') return null
     const c = storage.campaigns.get(String(id)), role = c && storage.campaigns.role(c.id, req.user.id)
     if (!c || !role) throw httpError(404, 'Campaña no encontrada')
     if (need === 'gm' && role !== 'gm') throw httpError(403, 'Solo el GM de la campaña puede hacer esto')

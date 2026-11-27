@@ -26,6 +26,8 @@ export interface EncounterRecord {
   ownerId: string
   /** Campaña a la que pertenece el documento (null = documento suelto, previo a las campañas). */
   campaignId: string | null
+  /** Pregenerado del GM: 'available' (se puede tomar) o 'claimed' (ya lo tomó un jugador). null = personaje normal. */
+  pregenState: 'available' | 'claimed' | null
   name: string
   data: any
   createdAt: string
@@ -34,7 +36,13 @@ export interface EncounterRecord {
 }
 
 export interface EncounterRepository {
-  create(input: { rulesetId: string; ownerId: string; name: string; data: any; campaignId?: string | null }): EncounterRecord
+  create(input: { rulesetId: string; ownerId: string; name: string; data: any; campaignId?: string | null; pregenState?: 'available' | null }): EncounterRecord
+  /** Lectura sin filtro de dueño (los permisos los verifica quien llama). */
+  getAny(id: string): EncounterRecord | undefined
+  /** Asigna a una campaña un documento suelto del dueño. false si no es suyo o ya tiene campaña. */
+  assignCampaign(id: string, ownerId: string, campaignId: string): boolean
+  /** Cambia el estado de pregenerado solo si está en `from` (atómico). */
+  setPregenState(id: string, from: 'available' | 'claimed' | null, to: 'available' | 'claimed' | null): boolean
   update(id: string, ownerId: string, patch: { name?: string; data?: any }): EncounterRecord | undefined
   get(id: string, ownerId: string): EncounterRecord | undefined
   /** campaignId: undefined = todos; null = solo sueltos; string = solo de esa campaña. */

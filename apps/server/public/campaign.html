@@ -59,13 +59,12 @@
 
       const codeBox = gm ? h('div', { class: 'codebox panel' },
         h('div', {}, h('div', { class: 'muted small' }, 'Código para que se unan los jugadores'), h('span', { class: 'code', id: 'code' }, c.joinCode)),
-        h('button', { onclick: async () => { await navigator.clipboard?.writeText($('#code').textContent); toast('Código copiado') } }, 'Copiar'),
-        h('button', { onclick: async () => { if (!confirm('El código actual deja de funcionar. ¿Generar uno nuevo?')) return; const x = await api(`/api/campaigns/${c.id}/code`, { method: 'POST' }); $('#code').textContent = x.joinCode; toast('Código nuevo') } }, 'Generar otro')) : null
+        h('button', { onclick: async () => { await navigator.clipboard?.writeText($('#code').textContent); toast('Código copiado') } }, 'Copiar')) : null
 
       const tabs = gm
         ? [['enc', 'Encuentros'], ['maps', 'Mapas'], ['party', 'Personajes del grupo'], ['members', 'Miembros']]
         : [['mine', 'Mis personajes'], ['members', 'Miembros']]
-      let tab = q.get('tab') && tabs.some(t => t[0] === q.get('tab')) ? q.get('tab') : tabs[0][0]
+      let tab = q.get('choose') ? 'mine' : q.get('tab') && tabs.some(t => t[0] === q.get('tab')) ? q.get('tab') : tabs[0][0]
       const body = h('section', { id: 'tab-body' })
       const bar = h('div', { class: 'tabs', role: 'tablist' })
       const renderBar = () => bar.replaceChildren(...tabs.map(([k, label]) => h('button', { role: 'tab', 'aria-selected': String(k === tab), onclick: () => { tab = k; renderBar(); renderTab() } }, label)))
@@ -83,14 +82,30 @@
             body.replaceChildren(h('div', { class: 'panel empty' }, h('h3', {}, 'Mapas'), h('p', {}, 'El Map Engine llega en la Fase 3. Desde acá vas a crear y gestionar los mapas de la campaña.'), h('button', { disabled: true }, 'Nuevo mapa')))
           } else if (tab === 'party') {
             const list = await api(`/api/campaigns/${c.id}/pilots`)
-            body.replaceChildren(list.length ? h('div', { class: 'clist' }, ...list.map(p => h('div', { class: 'crow' },
-              h('strong', {}, p.name), h('span', { class: 'muted' }, `${p.player} · LL${p.licenseLevel} · ${p.mechs} mecha(s)`), h('span', { class: p.valid ? (p.complete ? 'good' : 'warn') : 'bad' }, p.valid ? (p.complete ? 'Completo' : 'Pendiente') : 'Con errores'))))
-              : h('p', { class: 'muted' }, 'Los jugadores todavía no crearon personajes. Pasales el código de la campaña.'))
+            const state = (p) => h('span', { class: p.valid ? (p.complete ? 'good' : 'warn') : 'bad' }, p.valid ? (p.complete ? 'Completo' : 'Pendiente') : 'Con errores')
+            const row = (p) => h('a', { class: 'crow', href: `${r.routes.characterCreation}?${cq}&${p.mine ? 'open' : 'view'}=${p.id}` },
+              h('strong', {}, p.name, p.pregenState ? h('span', { class: 'tag' + (p.pregenState === 'available' ? ' gm' : '') }, p.pregenState === 'available' ? 'Pregenerado' : 'Pregenerado tomado') : null),
+              h('span', { class: 'muted' }, `${p.mine ? 'GM' : p.player} · LL${p.licenseLevel} · ${p.mechs} mecha(s)`), state(p))
+            const players = list.filter(p => !p.mine), pregens = list.filter(p => p.mine)
+            body.replaceChildren(
+              h('h3', {}, 'Personajes de los jugadores'),
+              players.length ? h('div', { class: 'clist' }, ...players.map(row)) : h('p', { class: 'muted' }, 'Los jugadores todavía no sumaron personajes. Pasales el código de la campaña.'),
+              h('h3', {}, 'Pregenerados'),
+              h('div', { class: 'actions' }, h('a', { class: 'btn primary', href: `${r.routes.characterCreation}?${cq}` }, 'Nuevo pregenerado')),
+              pregens.length ? h('div', { class: 'clist' }, ...pregens.map(row)) : h('p', { class: 'muted' }, 'Cuando un jugador toma un pregenerado recibe su propia copia y el original queda desactivado.'))
           } else if (tab === 'mine') {
-            const list = await api('/api/pilots?' + cq)
-            body.replaceChildren(h('div', { class: 'actions' }, h('a', { class: 'btn primary', href: `${r.routes.characterCreation}?${cq}` }, list.length ? 'Abrir creación de personaje' : 'Crear mi personaje')),
-              list.length ? h('div', { class: 'clist' }, ...list.map(p => h('a', { class: 'crow', href: `${r.routes.characterCreation}?${cq}&open=${p.id}` },
-                h('strong', {}, p.name), h('span', { class: 'muted' }, `LL${p.licenseLevel} · ${p.mechs} mecha(s)`)))) : null)
+            const [list, free, pregens] = await Promise.all([api('/api/pilots?' + cq), api('/api/pilots?campaign=none'), api(`/api/campaigns/${c.id}/pregens`)])
+            const go = (id) => { location.href = `${r.routes.characterCreation}?${cq}&open=${id}` }
+            const act = async (url, pilotId) => { try { const x = await api(url, { method: 'POST', body: { pilotId } }); go(x.id) } catch (e) { toast(e.message) } }
+            const info = (p) => h('span', { class: 'muted' }, `LL${p.licenseLevel} · ${p.mechs} mecha(s)`)
+            body.replaceChildren(
+              list.length ? h('div', {}, h('h3', {}, 'En esta campaña'), h('div', { class: 'clist' }, ...list.map(p => h('a', { class: 'crow', href: `${r.routes.characterCreation}?${cq}&open=${p.id}` }, h('strong', {}, p.name), info(p), h('span', {}))))) : null,
+              h('h3', {}, list.length ? 'Sumar otro personaje' : 'Elegí tu personaje'),
+              h('div', { class: 'actions' }, h('a', { class: 'btn primary', href: `${r.routes.characterCreation}?${cq}` }, 'Crear uno nuevo')),
+              free.length ? h('div', {}, h('h3', {}, 'Usar uno tuyo (sin campaña)'), h('div', { class: 'clist' }, ...free.map(p => h('div', { class: 'crow' }, h('strong', {}, p.name), info(p),
+                h('button', { class: 'mini', onclick: () => act(`/api/campaigns/${c.id}/assign-pilot`, p.id) }, 'Usar en esta campaña'))))) : null,
+              pregens.length ? h('div', {}, h('h3', {}, 'Pregenerados del GM'), h('div', { class: 'clist' }, ...pregens.map(p => h('div', { class: 'crow' }, h('strong', {}, p.name), info(p),
+                h('button', { class: 'mini', onclick: () => act(`/api/campaigns/${c.id}/claim-pregen`, p.id) }, 'Tomar'))))) : null)
           } else if (tab === 'members') {
             body.replaceChildren(h('div', { class: 'clist' }, ...c.members.map(m => h('div', { class: 'crow' }, h('strong', {}, m.displayName), h('span', { class: 'muted' }, '@' + m.username), h('span', { class: 'tag' + (m.role === 'gm' ? ' gm' : '') }, m.role === 'gm' ? 'GM' : 'Jugador')))))
           }

@@ -16,6 +16,7 @@ export function createSqliteStorage(path: string): Storage {
   for (const table of ['encounters', 'pilots']) {
     const cols = db.prepare(`PRAGMA table_info(${table})`).all() as any[]
     if (!cols.some(c => c.name === 'campaign_id')) db.exec(`ALTER TABLE ${table} ADD COLUMN campaign_id TEXT`)
+    if (!cols.some(c => c.name === 'pregen_state')) db.exec(`ALTER TABLE ${table} ADD COLUMN pregen_state TEXT`)
     db.exec(`CREATE INDEX IF NOT EXISTS idx_${table}_campaign ON ${table} (campaign_id)`)
   }
 
@@ -32,12 +33,12 @@ export function createSqliteStorage(path: string): Storage {
     clear: (rulesetId) => { db.prepare('DELETE FROM content WHERE ruleset_id=?').run(rulesetId) }
   }
 
-  const toDoc = (r: any): EncounterRecord => ({ id: r.id, rulesetId: r.ruleset_id, ownerId: r.owner_id, campaignId: r.campaign_id ?? null, name: r.name, data: JSON.parse(r.data), version: r.version, createdAt: r.created_at, updatedAt: r.updated_at })
+  const toDoc = (r: any): EncounterRecord => ({ id: r.id, rulesetId: r.ruleset_id, ownerId: r.owner_id, campaignId: r.campaign_id ?? null, pregenState: r.pregen_state ?? null, name: r.name, data: JSON.parse(r.data), version: r.version, createdAt: r.created_at, updatedAt: r.updated_at })
   /** Repositorio de documentos (encuentros, pilotos) sobre una tabla con la misma forma. */
   const documents = (table: 'encounters' | 'pilots'): EncounterRepository => ({
-    create({ rulesetId, ownerId, name, data, campaignId }) {
+    create({ rulesetId, ownerId, name, data, campaignId, pregenState }) {
       const id = randomUUID(), now = new Date().toISOString()
-      db.prepare(`INSERT INTO ${table} (id, ruleset_id, owner_id, campaign_id, name, data, version, created_at, updated_at) VALUES (?,?,?,?,?,?,1,?,?)`).run(id, rulesetId, ownerId, campaignId ?? null, name, JSON.stringify(data), now, now)
+      db.prepare(`INSERT INTO ${table} (id, ruleset_id, owner_id, campaign_id, pregen_state, name, data, version, created_at, updated_at) VALUES (?,?,?,?,?,?,?,1,?,?)`).run(id, rulesetId, ownerId, campaignId ?? null, pregenState ?? null, name, JSON.stringify(data), now, now)
       return toDoc(db.prepare(`SELECT * FROM ${table} WHERE id=?`).get(id))
     },
     update(id, ownerId, patch) {
@@ -55,6 +56,11 @@ export function createSqliteStorage(path: string): Storage {
       else if (campaignId !== undefined) { where.push('campaign_id=?'); args.push(campaignId) }
       return db.prepare(`SELECT * FROM ${table} WHERE ${where.join(' AND ')} ORDER BY updated_at DESC`).all(...args).map(toDoc)
     },
+    getAny: (id) => { const r = db.prepare(`SELECT * FROM ${table} WHERE id=?`).get(id); return r ? toDoc(r) : undefined },
+    assignCampaign: (id, ownerId, campaignId) => db.prepare(`UPDATE ${table} SET campaign_id=?, updated_at=? WHERE id=? AND owner_id=? AND campaign_id IS NULL`).run(campaignId, new Date().toISOString(), id, ownerId).changes > 0,
+    setPregenState: (id, from, to) => (from === null
+      ? db.prepare(`UPDATE ${table} SET pregen_state=? WHERE id=? AND pregen_state IS NULL`).run(to, id)
+      : db.prepare(`UPDATE ${table} SET pregen_state=? WHERE id=? AND pregen_state=?`).run(to, id, from)).changes > 0,
     listByCampaign: (campaignId) => db.prepare(`SELECT * FROM ${table} WHERE campaign_id=? ORDER BY updated_at DESC`).all(campaignId).map(toDoc),
     delete: (id, ownerId) => db.prepare(`DELETE FROM ${table} WHERE id=? AND owner_id=?`).run(id, ownerId).changes > 0,
     reassignOwner: (from, to) => db.prepare(`UPDATE ${table} SET owner_id=? WHERE owner_id=?`).run(to, from).changes

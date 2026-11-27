@@ -175,7 +175,9 @@ export async function buildApp(opts: AppOptions) {
   app.post('/api/pilots', async (req, reply) => {
     const campaignId = campaignScope(req, 'member', 'lancer') ?? null
     const data = normalizePilot(req.body)
-    const rec = storage.pilots.create({ rulesetId: 'lancer', ownerId: owner(req), name: pilotName(data), data, campaignId })
+    // Lo que crea el GM dentro de su campaña es un pregenerado
+    const pregenState = campaignId && storage.campaigns.role(campaignId, owner(req)) === 'gm' ? 'available' as const : null
+    const rec = storage.pilots.create({ rulesetId: 'lancer', ownerId: owner(req), name: pilotName(data), data, campaignId, pregenState })
     reply.status(201); return { ...rec, validation: validatePilot(rec.data, pc) }
   })
   app.post('/api/pilots/import', async (req, reply) => {
@@ -213,7 +215,39 @@ export async function buildApp(opts: AppOptions) {
     const id = (req.params as any).id
     if (storage.campaigns.role(id, owner(req)) !== 'gm') throw httpError(403, 'Solo el GM de la campaña puede ver los pilotos del grupo')
     const names = new Map(storage.campaigns.members(id).map(m => [m.userId, m.displayName]))
-    return storage.pilots.listByCampaign(id).map(r => ({ ...pilotSummary(r), player: names.get(r.ownerId) ?? '—' }))
+    return storage.pilots.listByCampaign(id).map(r => ({ ...pilotSummary(r), player: names.get(r.ownerId) ?? '—', mine: r.ownerId === owner(req), pregenState: r.pregenState }))
+  })
+  // El GM abre (solo lectura) un piloto de su campaña
+  app.get('/api/campaigns/:id/pilots/:pilotId', async (req) => {
+    const { id, pilotId } = req.params as any
+    if (storage.campaigns.role(id, owner(req)) !== 'gm') throw httpError(403, 'Solo el GM de la campaña puede ver los pilotos del grupo')
+    const rec = storage.pilots.getAny(pilotId); if (!rec || rec.campaignId !== id) throw httpError(404, 'Piloto no encontrado')
+    return { ...rec, validation: validatePilot(rec.data, pc) }
+  })
+  // Pregenerados disponibles para los miembros
+  app.get('/api/campaigns/:id/pregens', async (req) => {
+    const id = (req.params as any).id
+    if (!storage.campaigns.role(id, owner(req))) throw httpError(404, 'Campaña no encontrada')
+    return storage.pilots.listByCampaign(id).filter(r => r.pregenState === 'available').map(pilotSummary)
+  })
+  // El jugador lleva a la campaña un personaje suyo que no tenga campaña
+  app.post('/api/campaigns/:id/assign-pilot', async (req) => {
+    const id = (req.params as any).id, pilotId = String((req.body as any)?.pilotId ?? '')
+    const c = storage.campaigns.get(id); if (!c || !storage.campaigns.role(id, owner(req))) throw httpError(404, 'Campaña no encontrada')
+    const rec = storage.pilots.get(pilotId, owner(req)); if (!rec) throw httpError(404, 'Piloto no encontrado')
+    if (rec.rulesetId !== c.rulesetId) throw httpError(400, `La campaña usa el ruleset ${c.rulesetId}`)
+    if (!storage.pilots.assignCampaign(pilotId, owner(req), id)) throw httpError(409, 'Ese piloto ya está en una campaña')
+    return { id: pilotId, campaignId: id }
+  })
+  // El jugador toma un pregenerado: recibe una copia propia y el original queda desactivado
+  app.post('/api/campaigns/:id/claim-pregen', async (req, reply) => {
+    const id = (req.params as any).id, pilotId = String((req.body as any)?.pilotId ?? '')
+    if (storage.campaigns.role(id, owner(req)) !== 'player') throw httpError(403, 'Solo los jugadores toman pregenerados')
+    const src = storage.pilots.getAny(pilotId)
+    if (!src || src.campaignId !== id || src.pregenState !== 'available') throw httpError(404, 'Pregenerado no disponible')
+    if (!storage.pilots.setPregenState(pilotId, 'available', 'claimed')) throw httpError(409, 'Otro jugador ya tomó ese pregenerado')
+    const rec = storage.pilots.create({ rulesetId: src.rulesetId, ownerId: owner(req), name: src.name, data: structuredClone(src.data), campaignId: id })
+    reply.status(201); return { id: rec.id, campaignId: id }
   })
   app.get('/api/roster', async (req) => storage.pilots.list(owner(req), 'lancer', campaignScope(req, 'member')).flatMap(r => {
     const v = validatePilot(r.data as PilotData, pc)

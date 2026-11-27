@@ -17,8 +17,16 @@
       </a>
       <button class="choice" id="btn-join">
         <strong>Unirme a una campaña</strong>
-        <span>Ingresás el código que te pasó el GM y vas directo a crear tu personaje.</span>
+        <span>Ingresás el código que te pasó el GM y elegís tu personaje.</span>
       </button>
+      <button class="choice" id="btn-char">
+        <strong>Crear personaje</strong>
+        <span>Sin campaña: elegís el sistema y armás un personaje para usarlo después.</span>
+      </button>
+    </div>
+    <div id="char" class="panel" hidden>
+      <p class="step">¿Para qué sistema?</p>
+      <div id="char-rulesets" class="choices"></div>
     </div>
     <form id="join" class="join panel" hidden novalidate>
       <label for="code">Código de la campaña</label>
@@ -39,7 +47,12 @@
     mountUserBadge(user)
     $('#hello').textContent = `Hola, ${user.displayName}. ¿Qué querés hacer?`
 
-    $('#btn-join').onclick = () => { $('#join').hidden = false; $('#code').focus() }
+    $('#btn-join').onclick = () => { $('#char').hidden = true; $('#join').hidden = false; $('#code').focus() }
+    $('#btn-char').onclick = async () => {
+      $('#join').hidden = true; $('#char').hidden = false
+      const rs = await api('/api/rulesets')
+      $('#char-rulesets').replaceChildren(...rs.map(r => h('a', { class: 'choice', href: r.routes.characterCreation }, h('strong', {}, r.name), h('span', {}, 'Creación de personajes'))))
+    }
     $('#code').oninput = (e) => { e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6) }
     $('#join').onsubmit = async (e) => {
       e.preventDefault()
