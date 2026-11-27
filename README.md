@@ -1,4 +1,4 @@
-# VTT · Lancer — Fase 1 (Encounter Builder) y Fase 2 (Character Manager y Mech Roster)
+# VTT · Lancer — Fase 1 (Encounter Builder), Fase 2 (Character Manager y Mech Roster) y Fase 3 (Map Engine)
 
 Núcleo funcional del Encounter Builder: base de datos de NPC, templates, métricas de dificultad en dos modos, guardado y recuperación, y exportación JSON validada contra el esquema derivado de tus ejemplos. Corre en local y se puede abrir desde otras PC de la misma red.
 
@@ -28,13 +28,29 @@ Variables opcionales: `PORT` (3000), `HOST` (0.0.0.0), `VTT_DB` (ruta del archiv
 ## Login y campañas
 - **Login** (`/login.html`): usuario y contraseña. Contraseñas con scrypt (sin guardar en claro), sesión en cookie HttpOnly de 30 días (en la base solo se guarda el hash del token) y bloqueo tras 10 intentos fallidos en 15 minutos. El login con Google queda para la migración a Supabase Auth: el servidor usa el puerto `AuthProvider` (`packages/core/src/auth.ts`) y se reemplaza la implementación sin tocar los módulos.
 - **Inicio** (`/home.html`): crear una campaña o unirse a una, y la lista de tus campañas.
-- **Crear** → Campaign Manager (`/campaign.html`): 1) elegir ruleset, 2) nombre. Quedás como GM, con un código fijo de 6 caracteres para invitar. Pestañas: Encuentros (abre el Encounter Builder dentro de la campaña), Mapas (Fase 3), Personajes del grupo (los de los jugadores en solo lectura, y los pregenerados del GM) y Miembros.
+- **Crear** → Campaign Manager (`/campaign.html`): 1) elegir ruleset, 2) nombre. Quedás como GM, con un código fijo de 6 caracteres para invitar. Pestañas: Encuentros (abre el Encounter Builder dentro de la campaña), Mapas (Map Engine), Personajes del grupo (los de los jugadores en solo lectura, y los pregenerados del GM) y Miembros.
 - **Unirse** → código → elegir personaje: crear uno nuevo, usar uno propio sin campaña o tomar un pregenerado del GM (el jugador recibe una copia y el original queda desactivado).
 - **Crear personaje** (sin campaña) → elegir ruleset → creación de personajes de ese ruleset.
 - **Permisos (en el servidor):** solo el GM crea y lista encuentros de la campaña, ve el código y los personajes del grupo; los jugadores crean sus personajes dentro de la campaña. Toda la API exige sesión salvo `/api/auth/*` y `/api/health`.
 - **Migración:** el primer usuario que se registra hereda los encuentros y pilotos guardados antes del login. Los documentos previos quedan sueltos (sin campaña) y se siguen abriendo desde los módulos sin `?campaign=`.
 
 API: `POST /api/auth/{register,login,logout}` · `GET /api/auth/me` · `GET /api/rulesets` · `GET|POST /api/campaigns` · `POST /api/campaigns/join` · `GET /api/campaigns/:id` · `GET /api/campaigns/:id/pilots[/:pilotId]` · `GET /api/campaigns/:id/pregens` · `POST /api/campaigns/:id/{assign-pilot,claim-pregen}`. Los endpoints de encuentros, pilotos y roster aceptan `?campaign=<id>`.
+
+## Map Engine (Fase 3)
+Pestaña **Mapas** del Campaign Manager → editor `/maps.html?id=…`. El motor es del VTT Core (no conoce reglas): cada ruleset aporta un **perfil de mapa** con sus marcas de terreno, tipos de zona, rango de altura y valores por defecto de la grilla, con la fuente documental de cada uno.
+
+- **Grilla** cuadrada o hexagonal (punta arriba o lado plano arriba), tamaño de celda, desfase X/Y, columnas y filas (hasta 200×200), color, opacidad y escala por casilla. "Ajustar a la imagen" calcula filas y columnas; al subir la primera imagen se ajusta sola. En cuadrada, la forma de contar diagonales es configurable.
+- **Imagen de fondo**: PNG, JPEG, WebP o GIF de hasta 20 MB. El servidor verifica el tipo y las dimensiones leyendo el archivo; se guarda fuera de la base, en el puerto `BlobStore` (carpeta `storage/assets/` junto a la base; en Supabase sería un bucket).
+- **Capas**: fondo, terreno, zonas y notas. "Visible" es solo para tu pantalla; "Solo GM" la oculta a los jugadores.
+- **Herramientas** (atajo): Inspeccionar (V), Mover vista (H, barra espaciadora o botón central), Medir (M), Terreno (B), Borrar (E), Altura (A), Zonas (Z), Nota (N). Pincel con radio 0–5 (`[` y `]`); Mayús + arrastrar quita. Rueda: zoom. `0`: encuadrar. Ctrl+Z / Ctrl+Y: deshacer y rehacer. Ctrl+S: guardar.
+- **Zonas** con nombre, color y "solo GM" (p. ej. una IZ que los jugadores no deberían ver). **Notas** por celda, solo GM por defecto.
+- **Encuentro asociado**: un encuentro de la misma campaña (el servidor lo verifica).
+- **Jugadores**: ven solo los mapas marcados "Visible para los jugadores", sin capas, zonas ni notas "solo GM" y sin el encuentro asociado (el filtrado se hace en el servidor, también para la imagen). Pueden inspeccionar celdas, medir y ver la leyenda.
+- **Concurrencia**: cada guardado manda la versión; si el mapa cambió en otra pestaña u otro GM, el servidor responde 409 y no pisa nada.
+
+Perfil Lancer (`packages/lancer/src/map-profile.ts`): cobertura blanda y dura (p. 66), terreno difícil y peligroso (p. 62), obstrucción (p. 62; definición completa pendiente de verificar), zonas ADZ, EDZ, CZ, EZ, IZ y Objetivo (p. 266), casillas hex o cuadradas y 10 ft por casilla (p. 59), aviso si el mapa supera ~40 casillas de lado (p. 266). Las marcas solo etiquetan; sus efectos los aplicará el Rules Engine (Fase 4).
+
+API: `GET /api/rulesets/:id/map-profile` · `GET|POST /api/campaigns/:id/maps` · `GET|PUT|DELETE /api/maps/:id` (PUT exige `version`) · `GET|PUT|DELETE /api/maps/:id/background` (PUT con la imagen como cuerpo) · `GET /lib/map-geometry.js` (geometría compartida servidor/navegador).
 
 ## Datos
 - `data/lancer/` contiene el dataset: NPC y contenido de encuentros (Fase 1) y contenido de PJ (Fase 2: `pc_content/`, ver su README). Al iniciar se importa a SQLite (1.620 registros).
@@ -44,7 +60,7 @@ API: `POST /api/auth/{register,login,logout}` · `GET /api/auth/me` · `GET /api
 ## Arquitectura (resumen)
 | Paquete | Rol |
 |---|---|
-| `packages/core` | VTT Core: puertos (`ContentRepository`, `EncounterRepository`, `AuthProvider`, `Storage`, `Ruleset`). Sin reglas de ningún sistema. |
+| `packages/core` | VTT Core: puertos (`ContentRepository`, `EncounterRepository`, `MapRepository`, `BlobStore`, `AuthProvider`, `Storage`, `Ruleset`), modelo de mapa y geometría de grilla (`src/map/`). Sin reglas de ningún sistema. |
 | `packages/lancer` | Ruleset Lancer: catálogo, motor de dificultad, reglas de tiers, avisos de templates y exportador. Sin dependencia de SQLite, Supabase ni HTTP. |
 | `packages/schemas` | JSON Schema derivados de tus ejemplos (`npc.schema.json`, `encounter.schema.json`) y validadores (AJV). |
 | `packages/adapter-sqlite` | Implementa los puertos con SQLite (`sql/001_init.sql`). Para Supabase se escribe un adaptador equivalente (Postgres + JSONB) sin tocar `core` ni `lancer`. |
@@ -71,6 +87,13 @@ API: `GET /api/lancer/pc/{meta,licenses,frames,weapons,systems,mods,talents,core
 
 ## API principal
 `GET /api/lancer/{meta,classes,classes/:id,templates,templates/:id,sitreps,environments,objectives}` · `POST /api/lancer/metrics` · `GET|POST /api/encounters` · `GET|PUT|DELETE /api/encounters/:id` · `GET /api/encounters/:id/export` (valida antes de devolver) · `POST /api/validate/encounter`.
+
+## Decisiones de Fase 3 que conviene confirmar
+- Grilla **hexagonal punta arriba** por defecto en Lancer (el manual admite hex o cuadrada).
+- En grilla cuadrada la **diagonal cuenta 1** por defecto: no encontré en el Core Rulebook cómo contar diagonales; queda configurable por mapa.
+- La **altura** es un número entero por celda (en casillas, de −20 a 20). El manual mide trepar y caer en casillas, pero la representación es mía.
+- **Obstrucción** como marca: el manual usa el término en Movimiento (p. 62), pero no verifiqué su definición completa.
+- Sin tokens ni tiempo real todavía: los jugadores ven el último guardado con "Actualizar".
 
 ## Decisiones tomadas por mí que conviene confirmar
 - Objetivo de power en el **punto medio** (1,75 por PJ) por defecto, y multiplicador del Sitrep en el punto medio cuando es un rango (p. ej. Breach and Clear 1x-2x).

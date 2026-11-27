@@ -63,7 +63,7 @@
 
       const tabs = gm
         ? [['enc', 'Encuentros'], ['maps', 'Mapas'], ['party', 'Personajes del grupo'], ['members', 'Miembros']]
-        : [['mine', 'Mis personajes'], ['members', 'Miembros']]
+        : [['mine', 'Mis personajes'], ['maps', 'Mapas'], ['members', 'Miembros']]
       let tab = q.get('choose') ? 'mine' : q.get('tab') && tabs.some(t => t[0] === q.get('tab')) ? q.get('tab') : tabs[0][0]
       const body = h('section', { id: 'tab-body' })
       const bar = h('div', { class: 'tabs', role: 'tablist' })
@@ -79,7 +79,22 @@
                 h('strong', {}, e.name), h('span', { class: 'muted' }, `LL${e.licenseLevel} · ${e.playerCount} PJ · ${e.units} NPC`), h('span', { class: 'muted small' }, new Date(e.updatedAt).toLocaleString()))))
                 : h('p', { class: 'muted' }, 'Todavía no hay encuentros en esta campaña.'))
           } else if (tab === 'maps') {
-            body.replaceChildren(h('div', { class: 'panel empty' }, h('h3', {}, 'Mapas'), h('p', {}, 'El Map Engine llega en la Fase 3. Desde acá vas a crear y gestionar los mapas de la campaña.'), h('button', { disabled: true }, 'Nuevo mapa')))
+            const list = await api(`/api/campaigns/${c.id}/maps`)
+            const open = (id) => `maps.html?id=${encodeURIComponent(id)}`
+            const row = (m) => h('a', { class: 'crow', href: open(m.id) },
+              h('strong', {}, m.name, gm ? h('span', { class: 'tag' + (m.visibleToPlayers ? ' gm' : '') }, m.visibleToPlayers ? 'Visible' : 'Oculto') : null),
+              h('span', { class: 'muted' }, `${m.grid.type === 'hex' ? 'Hex' : 'Cuadrada'} ${m.grid.cols}×${m.grid.rows}${m.hasBackground ? ' · con imagen' : ''}${m.encounter ? ' · ' + (m.encounter.name ?? 'encuentro') : ''}`),
+              h('span', { class: 'muted small' }, new Date(m.updatedAt).toLocaleString()))
+            const create = async (e) => {
+              e.preventDefault()
+              const btn = e.target.querySelector('button'); btn.disabled = true
+              try { const m = await api(`/api/campaigns/${c.id}/maps`, { method: 'POST', body: { name: e.target.querySelector('input').value } }); location.href = open(m.id) }
+              catch (err) { toast(err.message); btn.disabled = false }
+            }
+            body.replaceChildren(
+              gm ? h('form', { class: 'newmap', onsubmit: create }, h('input', { maxlength: '80', placeholder: 'Nombre del mapa nuevo', 'aria-label': 'Nombre del mapa nuevo' }), h('button', { class: 'primary' }, 'Nuevo mapa')) : null,
+              list.length ? h('div', { class: 'clist' }, ...list.map(row))
+                : h('p', { class: 'muted' }, gm ? 'Todavía no hay mapas. Creá uno, subí la imagen de fondo y ajustá la grilla.' : 'El GM todavía no compartió mapas.'))
           } else if (tab === 'party') {
             const list = await api(`/api/campaigns/${c.id}/pilots`)
             const state = (p) => h('span', { class: p.valid ? (p.complete ? 'good' : 'warn') : 'bad' }, p.valid ? (p.complete ? 'Completo' : 'Pendiente') : 'Con errores')

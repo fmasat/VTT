@@ -1,12 +1,27 @@
 import Database from 'better-sqlite3'
 import { randomUUID } from 'node:crypto'
-import { readFileSync, mkdirSync } from 'node:fs'
-import { dirname } from 'node:path'
-import type { CampaignRepository, CampaignRole, ContentRecord, ContentRepository, EncounterRecord, EncounterRepository, SessionRepository, Storage, UserRepository } from '@vtt/core'
+import { readFileSync, mkdirSync, writeFileSync, rmSync, existsSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import type { BlobStore, MapRecord, MapRepository, CampaignRepository, CampaignRole, ContentRecord, ContentRepository, EncounterRecord, EncounterRepository, SessionRepository, Storage, UserRepository } from '@vtt/core'
 
-const SQL = ['001_init.sql', '002_pilots.sql', '003_auth_campaigns.sql'].map(f => readFileSync(new URL(`../sql/${f}`, import.meta.url), 'utf8')).join('\n')
+const SQL = ['001_init.sql', '002_pilots.sql', '003_auth_campaigns.sql', '004_maps.sql'].map(f => readFileSync(new URL(`../sql/${f}`, import.meta.url), 'utf8')).join('\n')
 
-export function createSqliteStorage(path: string): Storage {
+/** Archivos en disco (una carpeta). Las claves se validan para que no puedan salir de la carpeta. */
+export function createFileBlobStore(dir: string): BlobStore {
+  const file = (key: string) => { if (!/^[\w-]{1,100}$/.test(key)) throw new Error('Clave de archivo inválida'); return join(dir, key) }
+  return {
+    put(key, bytes) { mkdirSync(dir, { recursive: true }); writeFileSync(file(key), bytes) },
+    get(key) { const f = file(key); return existsSync(f) ? readFileSync(f) : undefined },
+    delete(key) { rmSync(file(key), { force: true }) }
+  }
+}
+export function createMemoryBlobStore(): BlobStore {
+  const m = new Map<string, Uint8Array>()
+  return { put: (k, b) => { m.set(k, Uint8Array.from(b)) }, get: (k) => m.get(k), delete: (k) => { m.delete(k) } }
+}
+
+/** `blobDir`: carpeta de imágenes; por defecto `assets/` junto a la base (en memoria si la base es :memory:). */
+export function createSqliteStorage(path: string, opts: { blobDir?: string } = {}): Storage {
   if (path !== ':memory:') mkdirSync(dirname(path), { recursive: true })
   const db = new Database(path)
   db.pragma('journal_mode = WAL')
@@ -107,5 +122,25 @@ export function createSqliteStorage(path: string): Storage {
       .map((r: any) => ({ userId: r.id, username: r.username, displayName: r.display_name, role: r.role, joinedAt: r.joined_at }))
   }
 
-  return { content, encounters, pilots, users, sessions, campaigns, close: () => db.close() }
+  const toMap = (r: any): MapRecord => ({ id: r.id, campaignId: r.campaign_id, ownerId: r.owner_id, name: r.name, visibleToPlayers: !!r.visible_to_players, data: JSON.parse(r.data), version: r.version, createdAt: r.created_at, updatedAt: r.updated_at })
+  const getMap = (id: string) => { const r = db.prepare('SELECT * FROM maps WHERE id=?').get(id); return r ? toMap(r) : undefined }
+  const maps: MapRepository = {
+    create({ campaignId, ownerId, name, data }) {
+      const id = randomUUID(), now = new Date().toISOString()
+      db.prepare('INSERT INTO maps (id, campaign_id, owner_id, name, visible_to_players, data, version, created_at, updated_at) VALUES (?,?,?,?,0,?,1,?,?)').run(id, campaignId, ownerId, name, JSON.stringify(data), now, now)
+      return getMap(id)!
+    },
+    get: getMap,
+    listByCampaign: (campaignId) => db.prepare('SELECT * FROM maps WHERE campaign_id=? ORDER BY updated_at DESC').all(campaignId).map(toMap),
+    update(id, expectedVersion, patch) {
+      const cur = getMap(id); if (!cur) return undefined
+      const res = db.prepare('UPDATE maps SET name=?, visible_to_players=?, data=?, version=version+1, updated_at=? WHERE id=? AND version=?').run(
+        patch.name ?? cur.name, (patch.visibleToPlayers ?? cur.visibleToPlayers) ? 1 : 0, JSON.stringify(patch.data ?? cur.data), new Date().toISOString(), id, expectedVersion)
+      return res.changes ? getMap(id) : 'conflict'
+    },
+    delete: (id) => db.prepare('DELETE FROM maps WHERE id=?').run(id).changes > 0
+  }
+  const blobs = opts.blobDir ? createFileBlobStore(opts.blobDir) : path === ':memory:' ? createMemoryBlobStore() : createFileBlobStore(join(dirname(path), 'assets'))
+
+  return { content, encounters, pilots, users, sessions, campaigns, maps, blobs, close: () => db.close() }
 }

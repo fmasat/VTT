@@ -1,0 +1,80 @@
+import { describe, expect, it } from 'vitest'
+import { GENERIC_MAP_PROFILE, defaultMapData, normalizeMapData, playerView, mapGeometry as G } from '../src/index'
+
+const sq = (metric: any = 'chebyshev') => ({ type: 'square' as const, metric, cellSize: 50, offsetX: 0, offsetY: 0, cols: 20, rows: 20 })
+const hex = (orientation: 'pointy' | 'flat') => ({ type: 'hex' as const, orientation, cellSize: 50, offsetX: 7, offsetY: -3, cols: 20, rows: 20 })
+
+describe('geometría de grilla', () => {
+  it('distancias en grilla cuadrada según la métrica', () => {
+    const a = { c: 0, r: 0 }, b = { c: 4, r: 3 }
+    expect(G.distance(sq('chebyshev'), a, b)).toBe(4)
+    expect(G.distance(sq('manhattan'), a, b)).toBe(7)
+    expect(G.distance(sq('alternating'), a, b)).toBe(5) // 3 diagonales: 1+2+1 = 4, + 1 recta
+    expect(G.distance(sq('euclidean'), a, b)).toBe(5)
+  })
+
+  it('hex: pixel → celda → centro es estable en ambas orientaciones', () => {
+    for (const o of ['pointy', 'flat'] as const) {
+      const g = hex(o)
+      for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+        const p = G.cellCenter(g, c, r)
+        expect(G.cellAt(g, p.x, p.y)).toEqual({ c, r })
+        expect(G.cellAt(g, p.x + 10, p.y - 8)).toEqual({ c, r }) // dentro del hexágono
+      }
+    }
+  })
+
+  it('hex: los 6 vecinos están a distancia 1 y son 6 en el interior', () => {
+    for (const o of ['pointy', 'flat'] as const) {
+      const g = hex(o)
+      for (const [c, r] of [[5, 5], [6, 5], [5, 6], [6, 6]]) {
+        const n = G.neighbors(g, c, r)
+        expect(n).toHaveLength(6)
+        for (const x of n) expect(G.distance(g, { c, r }, x)).toBe(1)
+        // y los vecinos geométricos (centros a ~cellSize) coinciden
+        const ctr = G.cellCenter(g, c, r)
+        for (const x of n) { const p = G.cellCenter(g, x.c, x.r); expect(Math.hypot(p.x - ctr.x, p.y - ctr.y)).toBeCloseTo(50, 5) }
+      }
+    }
+  })
+
+  it('pincel por radio y ajuste de la grilla a la imagen', () => {
+    expect(G.cellsInRadius(hex('pointy'), 5, 5, 1)).toHaveLength(7)
+    expect(G.cellsInRadius(sq(), 5, 5, 1)).toHaveLength(9)
+    expect(G.cellsInRadius(sq(), 0, 0, 1)).toHaveLength(4) // recorta en el borde
+    expect(G.fitGridToImage(sq(), 1000, 760)).toEqual({ cols: 20, rows: 15 })
+    const g = { ...hex('pointy'), offsetX: 0, offsetY: 0 }, fit = G.fitGridToImage(g, 1000, 800)
+    const size = G.gridPixelSize({ ...g, ...fit })
+    expect(size.width).toBeLessThanOrEqual(1000); expect(size.height).toBeLessThanOrEqual(800)
+    expect(G.gridPixelSize({ ...g, cols: fit.cols + 1, rows: fit.rows }).width).toBeGreaterThan(1000)
+  })
+})
+
+describe('modelo de mapa', () => {
+  it('valores por defecto y límites', () => {
+    const d = defaultMapData()
+    expect(d.grid).toMatchObject({ type: 'square', cols: 20, rows: 15, cellSize: 50 })
+    expect(d.layers.terrain).toEqual({ visible: true, gmOnly: false })
+    const n = normalizeMapData({ grid: { cols: 9999, cellSize: 2, color: 'red', opacity: 4 } })
+    expect(n.grid).toMatchObject({ cols: 200, cellSize: 16, color: '#000000', opacity: 1 })
+  })
+
+  it('rechaza marcas, zonas o grillas que el perfil no define y descarta celdas fuera de la grilla', () => {
+    expect(() => normalizeMapData({ terrain: { '1,1': { marks: ['lava'] } } })).toThrow(/desconocida/)
+    expect(() => normalizeMapData({ zones: [{ type: 'adz', cells: ['1,1'] }] })).toThrow(/desconocido/)
+    expect(() => normalizeMapData({ grid: { type: 'hex' } }, { ...GENERIC_MAP_PROFILE, grid: { ...GENERIC_MAP_PROFILE.grid, allowed: ['square'] } })).toThrow(/no permitido/)
+    const n = normalizeMapData({ grid: { cols: 5, rows: 5 }, terrain: { '1,1': { marks: ['cover', 'cover'], elevation: 2 }, '9,9': { marks: ['cover'] }, '2,2': { marks: [] } }, zones: [{ type: 'zone', cells: ['0,0', '7,7'] }, { type: 'zone', cells: ['8,8'] }] })
+    expect(n.terrain).toEqual({ '1,1': { marks: ['cover'], elevation: 2 } })
+    expect(n.zones).toHaveLength(1); expect(n.zones[0].cells).toEqual(['0,0'])
+  })
+
+  it('la vista de jugador oculta lo marcado solo GM', () => {
+    const d = normalizeMapData({
+      layers: { terrain: { gmOnly: true } }, terrain: { '1,1': { marks: ['cover'] } }, encounterId: 'e1',
+      zones: [{ type: 'zone', cells: ['0,0'] }, { type: 'zone', cells: ['1,0'], gmOnly: true }],
+      notes: [{ cell: '0,0', text: 'trampa' }, { cell: '0,0', text: 'cartel', gmOnly: false }]
+    })
+    const p = playerView(d)
+    expect(p.terrain).toEqual({}); expect(p.zones).toHaveLength(1); expect(p.notes.map(n => n.text)).toEqual(['cartel']); expect(p.encounterId).toBeNull()
+  })
+})
