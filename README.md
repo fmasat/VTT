@@ -42,13 +42,13 @@ Pestaña **Mapas** del Campaign Manager → editor `/maps.html?id=…`. El motor
 - **Grilla** cuadrada o hexagonal (punta arriba o lado plano arriba), tamaño de celda libre (deslizador o valor exacto, de 4 a 300 px), desfase X/Y, columnas y filas (hasta 200×200), color, opacidad y escala por casilla. **Ajustar a la imagen**: "40 hexágonos a lo ancho" (o a lo alto) calcula el tamaño exacto para que calcen en ese eje y completa el otro hasta cubrir la imagen. Al subir la primera imagen se ajusta sola. En cuadrada, la forma de contar diagonales es configurable.
 - **Imagen de fondo**: PNG, JPEG, WebP o GIF de hasta 20 MB. El servidor verifica el tipo y las dimensiones leyendo el archivo; se guarda fuera de la base, en el puerto `BlobStore` (carpeta `storage/assets/` junto a la base; en Supabase sería un bucket).
 - **Capas**: fondo, terreno, zonas y notas. "Visible" es solo para tu pantalla; "Solo GM" la oculta a los jugadores.
-- **Herramientas** (atajo): Inspeccionar (V), Mover vista (H, barra espaciadora o botón central), Medir (M), Terreno (B), Borrar (E), Altura (A), Zonas (Z), Nota (N). Pincel con radio 0–5 (`[` y `]`); Mayús + arrastrar quita. Rueda: zoom. `0`: encuadrar. Ctrl+Z / Ctrl+Y: deshacer y rehacer. Ctrl+S: guardar.
+- **Herramientas** (atajo): Inspeccionar (V), Mover vista (H, barra espaciadora o botón central), Medir (M; con **Ctrl** el tramo nuevo sigue desde el final del anterior y suma el total), Terreno (B), Borrar (E), Altura (A; valor **Hn** elegible en el panel o con `+`/`−`, positivo o negativo), Zonas (Z), Nota (N). Pincel con radio 0–5 (`[` y `]`) y modo **Agregar/Quitar**; clic derecho o Mayús hacen lo contrario (sirve para sacar hexes sueltos de una zona). Rueda: zoom. `0`: encuadrar. Ctrl+Z / Ctrl+Y: deshacer y rehacer. Ctrl+S: guardar.
 - **Zonas** con nombre, color y "solo GM" (p. ej. una IZ que los jugadores no deberían ver). **Notas** por celda, solo GM por defecto.
 - **Encuentro asociado**: un encuentro de la misma campaña (el servidor lo verifica).
 - **Jugadores**: ven solo los mapas marcados "Visible para los jugadores", sin capas, zonas ni notas "solo GM" y sin el encuentro asociado (el filtrado se hace en el servidor, también para la imagen). Pueden inspeccionar celdas, medir y ver la leyenda.
 - **Concurrencia**: cada guardado manda la versión; si el mapa cambió en otra pestaña u otro GM, el servidor responde 409 y no pisa nada.
 
-Perfil Lancer (`packages/lancer/src/map-profile.ts`): cobertura blanda y dura (p. 66), terreno difícil y peligroso (p. 62), obstrucción (p. 62; definición completa pendiente de verificar), zonas ADZ, EDZ, CZ, EZ, IZ y Objetivo (p. 266), casillas hex o cuadradas y 10 ft por casilla (p. 59), aviso si el mapa supera ~40 casillas de lado (p. 266). Las marcas solo etiquetan; sus efectos los aplicará el Rules Engine (Fase 4).
+Perfil Lancer (`packages/lancer/src/map-profile.ts`): cobertura blanda y dura (p. 66), terreno difícil y peligroso (p. 62), obstrucción (p. 62; definición completa pendiente de verificar), zonas ADZ, EDZ, CZ, EZ, IZ y Objetivo (p. 266), **solo grilla hexagonal y medición en hexes, sin equivalencias** (decisión del proyecto; el manual admite hex o cuadrada, p. 59), aviso si el mapa supera ~40 casillas de lado (p. 266). Las marcas solo etiquetan; sus efectos los aplicará el Rules Engine (Fase 4).
 
 API: `GET /api/rulesets/:id/map-profile` · `GET|POST /api/campaigns/:id/maps` · `GET|PUT|DELETE /api/maps/:id` (PUT exige `version`) · `GET|PUT|DELETE /api/maps/:id/background` (PUT con la imagen como cuerpo) · `GET /lib/map-geometry.js` (geometría compartida servidor/navegador).
 
@@ -89,8 +89,7 @@ API: `GET /api/lancer/pc/{meta,licenses,frames,weapons,systems,mods,talents,core
 `GET /api/lancer/{meta,classes,classes/:id,templates,templates/:id,sitreps,environments,objectives}` · `POST /api/lancer/metrics` · `GET|POST /api/encounters` · `GET|PUT|DELETE /api/encounters/:id` · `GET /api/encounters/:id/export` (valida antes de devolver) · `POST /api/validate/encounter`.
 
 ## Decisiones de Fase 3 que conviene confirmar
-- Grilla **hexagonal punta arriba** por defecto en Lancer (el manual admite hex o cuadrada).
-- En grilla cuadrada la **diagonal cuenta 1** por defecto: no encontré en el Core Rulebook cómo contar diagonales; queda configurable por mapa.
+- Lancer usa **solo hexes** (confirmado): sin grilla cuadrada ni equivalencias en pies/metros. El Core sigue soportando cuadrada para otros rulesets (con diagonal configurable).
 - La **altura** es un número entero por celda (en casillas, de −20 a 20). El manual mide trepar y caer en casillas, pero la representación es mía.
 - **Obstrucción** como marca: el manual usa el término en Movimiento (p. 62), pero no verifiqué su definición completa.
 - Sin tokens ni tiempo real todavía: los jugadores ven el último guardado con "Actualizar".

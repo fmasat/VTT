@@ -42,7 +42,8 @@ describe('Map Engine: API', () => {
     expect((await outsider.inject(`/api/campaigns/${c.id}/maps`)).statusCode).toBe(404)
     expect((await gm.inject({ method: 'POST', url: `/api/campaigns/${c.id}/maps`, payload: { name: 'x', grid: { type: 'triangular' } } })).statusCode).toBe(400)
     const full = (await gm.inject(`/api/maps/${r.json().id}`)).json()
-    expect(full.role).toBe('gm'); expect(full.profile.rulesetId).toBe('lancer'); expect(full.map.data.grid.scale).toEqual({ value: 10, unit: 'ft' })
+    expect(full.role).toBe('gm'); expect(full.profile.rulesetId).toBe('lancer'); expect(full.map.data.grid.scale).toEqual({ value: 1, unit: 'hex' })
+    expect((await gm.inject({ method: 'POST', url: `/api/campaigns/${c.id}/maps`, payload: { name: 'x', grid: { type: 'square' } } })).statusCode).toBe(400) // Lancer: solo hex
     await done()
   })
 

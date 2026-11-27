@@ -87,6 +87,11 @@ describe('modelo de mapa', () => {
     expect(n.zones).toHaveLength(1); expect(n.zones[0].cells).toEqual(['0,0'])
   })
 
+  it('sin escala en el perfil, la escala queda fija', () => {
+    const prof = { ...GENERIC_MAP_PROFILE, grid: { ...GENERIC_MAP_PROFILE.grid, showScale: false, defaults: { ...GENERIC_MAP_PROFILE.grid.defaults, scale: { value: 1, unit: 'hex' } } } }
+    expect(normalizeMapData({ grid: { scale: { value: 10, unit: 'ft' } } }, prof).grid.scale).toEqual({ value: 1, unit: 'hex' })
+  })
+
   it('la vista de jugador oculta lo marcado solo GM', () => {
     const d = normalizeMapData({
       layers: { terrain: { gmOnly: true } }, terrain: { '1,1': { marks: ['cover'] } }, encounterId: 'e1',

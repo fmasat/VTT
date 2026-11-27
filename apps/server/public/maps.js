@@ -19,10 +19,10 @@ let dirty = false
 const undo = [], redo = []
 const view = { zoom: 1, x: 0, y: 0 }
 let tool = 'select'
-const brush = { mark: null, radius: 0, elevation: 1, zoneId: null }
+const brush = { mark: null, radius: 0, elevation: 1, zoneId: null, remove: false }
 let selected = null   // celda {c,r}
 let hover = null      // celda bajo el puntero
-let measure = null    // { from, to }
+let measure = null    // { pts: [celda, …] } — Ctrl encadena tramos
 let bgImg = null, bgKey = ''
 const LAYER_NAMES = { background: 'Imagen de fondo', terrain: 'Terreno', zones: 'Zonas', notes: 'Notas' }
 
@@ -172,7 +172,7 @@ function paint() {
         ctx.lineWidth = 3 * px; ctx.strokeStyle = '#000a'; ctx.fillStyle = '#fff'
         const label = defs.map(d => d.short).join(' ')
         if (label) { ctx.strokeText(label, ctr.x, ctr.y - (t.elevation ? fs * 0.55 : 0)); ctx.fillText(label, ctr.x, ctr.y - (t.elevation ? fs * 0.55 : 0)) }
-        if (t.elevation) { const e = (t.elevation > 0 ? '▲' : '▼') + Math.abs(t.elevation); ctx.fillStyle = t.elevation > 0 ? '#ffd27a' : '#9cc7ff'; ctx.strokeText(e, ctr.x, ctr.y + (label ? fs * 0.6 : 0)); ctx.fillText(e, ctr.x, ctr.y + (label ? fs * 0.6 : 0)) }
+        if (t.elevation) { const e = elevLabel(t.elevation); ctx.fillStyle = t.elevation > 0 ? '#ffd27a' : '#9cc7ff'; ctx.strokeText(e, ctr.x, ctr.y + (label ? fs * 0.6 : 0)); ctx.fillText(e, ctr.x, ctr.y + (label ? fs * 0.6 : 0)) }
       } else if (t.elevation) { const ctr = G.cellCenter(g, p.c, p.r); ctx.fillStyle = t.elevation > 0 ? '#ffd27a' : '#9cc7ff'; ctx.fillRect(ctr.x - 2 * px, ctr.y - 2 * px, 4 * px, 4 * px) }
     }
   }
@@ -223,28 +223,39 @@ function paint() {
   } else if (hover && tool !== 'pan') { poly(hover.c, hover.r); ctx.strokeStyle = '#ffffff88'; ctx.lineWidth = 1.5 * px; ctx.stroke() }
   if (selected) { poly(selected.c, selected.r); ctx.strokeStyle = '#f2a516'; ctx.lineWidth = 3 * px; ctx.stroke() }
   if (measure) {
-    const a = G.cellCenter(g, measure.from.c, measure.from.r), b = G.cellCenter(g, measure.to.c, measure.to.r)
+    const pts = measure.pts.map(p => G.cellCenter(g, p.c, p.r))
     ctx.strokeStyle = '#f2a516'; ctx.lineWidth = 3 * px; ctx.setLineDash([8 * px, 5 * px])
-    ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); ctx.setLineDash([])
-    for (const p of [measure.from, measure.to]) { poly(p.c, p.r); ctx.stroke() }
-    const d = G.distance(g, measure.from, measure.to), label = `${d} casilla${d === 1 ? '' : 's'} · ${fmt(d * g.scale.value)} ${g.scale.unit}`
-    ctx.font = `600 ${15 * px}px Bahnschrift, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom'
-    ctx.lineWidth = 4 * px; ctx.strokeStyle = '#000d'; ctx.fillStyle = '#fff'; ctx.strokeText(label, b.x, b.y - 12 * px); ctx.fillText(label, b.x, b.y - 12 * px)
+    ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)); ctx.stroke(); ctx.setLineDash([])
+    for (const p of measure.pts) { poly(p.c, p.r); ctx.stroke() }
+    ctx.font = `600 ${13 * px}px Bahnschrift, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom'; ctx.lineWidth = 4 * px; ctx.strokeStyle = '#000d'
+    if (measure.pts.length > 2) for (let i = 1; i < measure.pts.length - 1; i++) { // parciales en los puntos intermedios
+      const d = G.distance(g, measure.pts[i - 1], measure.pts[i]); ctx.fillStyle = '#ffd27a'; ctx.strokeText(String(d), pts[i].x, pts[i].y - 10 * px); ctx.fillText(String(d), pts[i].x, pts[i].y - 10 * px)
+    }
+    const end = pts[pts.length - 1], label = (measure.pts.length > 2 ? 'Total ' : '') + distLabel(measureTotal())
+    ctx.font = `600 ${15 * px}px Bahnschrift, sans-serif`; ctx.fillStyle = '#fff'; ctx.strokeText(label, end.x, end.y - 12 * px); ctx.fillText(label, end.x, end.y - 12 * px)
   }
   hud()
 }
 const fmt = (n) => Number.isInteger(n) ? String(n) : n.toFixed(1)
+const showScale = () => profile.grid.showScale !== false
+/** "5 hex" o "5 casillas · 50 ft", según el perfil del ruleset. */
+function distLabel(d) {
+  const g = data.grid, base = g.type === 'hex' ? `${d} hex` : `${d} casilla${d === 1 ? '' : 's'}`
+  return showScale() ? `${base} · ${fmt(d * g.scale.value)} ${g.scale.unit}` : base
+}
+const measureTotal = () => measure.pts.slice(1).reduce((t, p, i) => t + G.distance(data.grid, measure.pts[i], p), 0)
+const elevLabel = (e) => `H${e}`
 
 function hud() {
   const bits = [`${Math.round(view.zoom * 100)}%`]
   if (hover) {
     bits.push(`celda ${hover.c},${hover.r}`)
     const t = data.terrain[key(hover)]
-    if (t) bits.push([...t.marks.map(m => markDef(m)?.name ?? m), t.elevation ? `altura ${t.elevation > 0 ? '+' : ''}${t.elevation}` : ''].filter(Boolean).join(', '))
+    if (t) bits.push([...t.marks.map(m => markDef(m)?.name ?? m), t.elevation ? elevLabel(t.elevation) : ''].filter(Boolean).join(', '))
     const zs = data.zones.filter(z => z.cells.includes(key(hover))).map(z => z.label)
     if (zs.length) bits.push('zona ' + zs.join(', '))
   }
-  if (measure) { const d = G.distance(data.grid, measure.from, measure.to); bits.push(`medición: ${d} casillas (${fmt(d * data.grid.scale.value)} ${data.grid.scale.unit})`) }
+  if (measure) { const segs = measure.pts.slice(1).map((p, i) => G.distance(data.grid, measure.pts[i], p)); bits.push(`medición: ${segs.length > 1 ? segs.join(' + ') + ' = ' : ''}${distLabel(measureTotal())}`) }
   $('#hud').textContent = bits.join(' · ')
 }
 
@@ -252,15 +263,16 @@ function hud() {
 const TOOLS = [
   { id: 'select', label: 'Inspeccionar', key: 'v', all: true, help: 'Clic en una celda para ver sus marcas, zonas y notas.' },
   { id: 'pan', label: 'Mover vista', key: 'h', all: true, help: 'Arrastrá para desplazar. También: botón central o barra espaciadora.' },
-  { id: 'measure', label: 'Medir', key: 'm', all: true, help: 'Arrastrá de una celda a otra para medir la distancia en casillas.' },
-  { id: 'paint', label: 'Terreno', key: 'b', help: 'Pinta la marca elegida. Mayús + arrastrar la quita.' },
+  { id: 'measure', label: 'Medir', key: 'm', all: true, help: 'Arrastrá de una celda a otra para medir. Con Ctrl, el nuevo tramo sigue desde el final del anterior y se suma.' },
+  { id: 'paint', label: 'Terreno', key: 'b', help: 'Pinta la marca elegida. Modo Quitar, clic derecho o Mayús: la quita.' },
   { id: 'erase', label: 'Borrar', key: 'e', help: 'Quita todas las marcas y la altura de las celdas.' },
-  { id: 'elevation', label: 'Altura', key: 'a', help: 'Asigna la altura elegida. Mayús + arrastrar la vuelve a 0.' },
-  { id: 'zone', label: 'Zonas', key: 'z', help: 'Agrega celdas a la zona activa. Mayús + arrastrar las quita.' },
+  { id: 'elevation', label: 'Altura', key: 'a', help: 'Asigna la altura elegida en el panel (+ y − la cambian). Modo Quitar, clic derecho o Mayús: la vuelve a 0.' },
+  { id: 'zone', label: 'Zonas', key: 'z', help: 'Agrega celdas a la zona activa. Modo Quitar, clic derecho o Mayús: saca celdas sueltas de la zona.' },
   { id: 'note', label: 'Nota', key: 'n', help: 'Clic en una celda para agregar una nota.' }
 ]
 function setTool(id) {
   tool = id; if (id !== 'measure') measure = null
+  if (gm() && ['paint', 'erase', 'elevation', 'zone'].includes(id)) side = 'paint'
   canvas.dataset.tool = id
   renderTools(); renderSide(); draw()
 }
@@ -288,10 +300,13 @@ function applyBrush(cell, remove) {
       const v = remove ? undefined : brush.elevation || undefined
       if (t.elevation !== v) { if (v === undefined) delete t.elevation; else t.elevation = v; changed = true }
     } else if (tool === 'zone') {
-      const z = data.zones.find(x => x.id === brush.zoneId); if (!z) return false
-      const i = z.cells.indexOf(k)
-      if (remove && i >= 0) { z.cells.splice(i, 1); changed = true }
-      if (!remove && i < 0) { z.cells.push(k); changed = true }
+      const z = data.zones.find(x => x.id === brush.zoneId)
+      if (remove) { // saca la celda de la zona activa; sin zona activa, de todas las zonas que la contengan
+        for (const zz of z ? [z] : data.zones) { const i = zz.cells.indexOf(k); if (i >= 0) { zz.cells.splice(i, 1); changed = true } }
+        continue
+      }
+      if (!z) return false
+      if (!z.cells.includes(k)) { z.cells.push(k); changed = true }
       continue
     }
     if (t.marks.length || t.elevation) data.terrain[k] = t; else delete data.terrain[k]
@@ -302,13 +317,20 @@ function applyBrush(cell, remove) {
 // ---------------- puntero y teclado
 let drag = null, spaceDown = false
 canvas.addEventListener('pointerdown', (ev) => {
-  ev.preventDefault() // que el clic en el lienzo no le saque el foco al panel (p. ej. la nota recién creada)
+  document.activeElement?.blur?.() // confirma lo que se estaba escribiendo en el panel (p. ej. la altura)
+  ev.preventDefault()
   canvas.setPointerCapture(ev.pointerId)
   const panning = tool === 'pan' || ev.button === 1 || spaceDown
   if (panning) { drag = { kind: 'pan', sx: ev.clientX, sy: ev.clientY, vx: view.x, vy: view.y }; canvas.classList.add('grabbing'); return }
-  if (ev.button !== 0) return
+  if (ev.button !== 0 && ev.button !== 2) return
   const cell = cellFromEvent(ev); if (!cell) return
-  if (tool === 'measure') { measure = { from: cell, to: cell }; drag = { kind: 'measure' }; draw(); return }
+  if (tool === 'measure') {
+    if (ev.button !== 0) return
+    if ((ev.ctrlKey || ev.metaKey) && measure) measure.pts.push(cell) // tramo nuevo desde el final del anterior
+    else measure = { pts: [cell, cell] }
+    drag = { kind: 'measure' }; draw(); return
+  }
+  if (ev.button === 2 && !['paint', 'elevation', 'zone', 'erase'].includes(tool)) return
   if (tool === 'select') { selected = cell; renderSide(); draw(); return }
   if (!gm()) return
   if (tool === 'note') {
@@ -316,9 +338,10 @@ canvas.addEventListener('pointerdown', (ev) => {
     change(() => { const id = 'n' + Date.now().toString(36); data.notes.push({ id, cell: key(cell), text: 'Nota nueva', gmOnly: true }); selected = cell; brush.noteFocus = id })
     return
   }
-  if (tool === 'zone' && !data.zones.some(z => z.id === brush.zoneId)) { setStatus('Creá o elegí una zona en el panel de la derecha', true); return }
+  const removing = brush.remove !== (ev.shiftKey || ev.button === 2)
+  if (tool === 'zone' && !removing && !data.zones.some(z => z.id === brush.zoneId)) { setStatus('Creá o elegí una zona en el panel de la derecha', true); return }
   const snap = JSON.stringify({ data, name: rec.name, visibleToPlayers: rec.visibleToPlayers })
-  drag = { kind: 'brush', remove: ev.shiftKey, snap, changed: false, last: null, lastPt: toMap(ev) }
+  drag = { kind: 'brush', remove: removing, snap, changed: false, last: null, lastPt: toMap(ev) }
   stroke(cell)
 })
 function stroke(cell) {
@@ -342,7 +365,7 @@ canvas.addEventListener('pointermove', (ev) => {
   if ((cell?.c !== hover?.c) || (cell?.r !== hover?.r)) { hover = cell; draw() }
   if (drag?.kind === 'brush') strokeTo(ev)
   if (!cell) return
-  if (drag?.kind === 'measure') { measure.to = cell; draw() }
+  if (drag?.kind === 'measure') { measure.pts[measure.pts.length - 1] = cell; draw() }
 })
 const endDrag = () => {
   if (drag?.kind === 'brush' && drag.changed) { undo.push(drag.snap); if (undo.length > 80) undo.shift(); redo.length = 0; setDirty(true); renderSide() }
@@ -359,6 +382,7 @@ canvas.addEventListener('wheel', (ev) => {
   draw()
 }, { passive: false })
 canvas.addEventListener('auxclick', (ev) => ev.preventDefault())
+canvas.addEventListener('contextmenu', (ev) => ev.preventDefault())
 
 window.addEventListener('keydown', (ev) => {
   const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName ?? '')
@@ -370,6 +394,7 @@ window.addEventListener('keydown', (ev) => {
   if (ev.key === ' ') { spaceDown = true; canvas.classList.add('grab'); ev.preventDefault(); return }
   if (ev.key === '0') { fit(); return }
   if (ev.key === '[' || ev.key === ']') { brush.radius = Math.max(0, Math.min(5, brush.radius + (ev.key === ']' ? 1 : -1))); renderSide(); draw(); return }
+  if ((ev.key === '+' || ev.key === '-') && gm()) { stepElevation(ev.key === '+' ? 1 : -1); if (tool !== 'elevation') setTool('elevation'); else renderSide(); return }
   if (ev.key === 'Escape') { measure = null; selected = null; renderSide(); draw(); return }
   const t = TOOLS.find(x => x.key === ev.key.toLowerCase() && (x.all || gm()))
   if (t) setTool(t.id)
@@ -413,17 +438,46 @@ function markButton(m, on, onclick) {
     h('i', { style: `background:${m.color}` }), h('span', {}, m.name), h('small', {}, m.short))
 }
 
+/** Altura del pincel. 0 no es una altura (para eso está "Quitar altura"): se saltea. */
+function setElevation(v) {
+  const e = profile.elevation, n = Math.max(e.min, Math.min(e.max, Math.round(Number(v))))
+  if (Number.isFinite(n) && n !== 0) brush.elevation = n
+}
+function stepElevation(dir) {
+  let n = brush.elevation + dir; if (n === 0) n += dir
+  setElevation(n)
+}
+function elevationBlock(active) {
+  const e = profile.elevation
+  return h('div', { class: 'panel sub' + (active ? ' hl' : '') },
+    h('strong', {}, 'Altura a pintar'),
+    h('div', { class: 'elevrow' },
+      h('button', { 'aria-label': 'Bajar altura', onclick: () => { stepElevation(-1); if (tool !== 'elevation') setTool('elevation'); else renderSide() } }, '−'),
+      h('input', { id: 'elev', type: 'number', min: String(e.min), max: String(e.max), step: '1', value: String(brush.elevation), 'aria-label': `Altura (${e.unit})`,
+        oninput: (ev) => { if (ev.target.value !== '' && ev.target.value !== '-') setElevation(ev.target.value) }, onchange: () => { if (tool !== 'elevation') setTool('elevation'); else renderSide() } }),
+      h('button', { 'aria-label': 'Subir altura', onclick: () => { stepElevation(1); if (tool !== 'elevation') setTool('elevation'); else renderSide() } }, '+'),
+      h('span', { class: 'elevtag' }, elevLabel(brush.elevation))),
+    h('small', { class: 'muted' }, `De ${e.min} a ${e.max} ${e.unit}. Teclas + y −.`), source(e.source))
+}
+function modeSwitch() {
+  const lbl = tool === 'zone' ? ['Agregar celdas', 'Quitar celdas'] : tool === 'elevation' ? ['Poner altura', 'Quitar altura'] : ['Pintar', 'Quitar marca']
+  return h('div', { class: 'seg', role: 'group', 'aria-label': 'Modo del pincel' },
+    h('button', { class: brush.remove ? '' : 'on', 'aria-pressed': String(!brush.remove), onclick: () => { brush.remove = false; renderSide() } }, lbl[0]),
+    h('button', { class: brush.remove ? 'on' : '', 'aria-pressed': String(brush.remove), onclick: () => { brush.remove = true; renderSide() } }, lbl[1]))
+}
+
 function sidePaint() {
   const zoneSel = data.zones.find(z => z.id === brush.zoneId)
+  const toolHint = { paint: 'Pincel: Terreno', elevation: 'Pincel: Altura', zone: 'Pincel: Zonas', erase: 'Pincel: Borrar terreno' }[tool]
   return [
+    toolHint ? h('div', { class: 'toolhead' }, h('strong', {}, toolHint), tool !== 'erase' ? modeSwitch() : null,
+      h('small', { class: 'muted' }, 'Clic derecho o Mayús hacen lo contrario del modo elegido.')) : null,
+    tool === 'elevation' && profile.elevation.enabled ? elevationBlock(true) : null,
     h('h3', {}, 'Marcas de terreno'),
     h('div', { class: 'marks' }, ...profile.marks.map(m => markButton(m, brush.mark === m.id, () => { brush.mark = m.id; if (tool !== 'paint') setTool('paint'); else renderSide() }))),
     brush.mark ? h('details', {}, h('summary', {}, markDef(brush.mark).name), h('p', {}, markDef(brush.mark).description), source(markDef(brush.mark).source)) : null,
     field(`Radio del pincel: ${brush.radius}`, h('input', { type: 'range', min: '0', max: '5', value: String(brush.radius), oninput: (e) => { brush.radius = Number(e.target.value); e.target.previousElementSibling.textContent = `Radio del pincel: ${brush.radius}`; draw() } }), 'Teclas [ y ] para cambiarlo.'),
-    profile.elevation.enabled ? h('div', {},
-      h('h3', {}, 'Altura'),
-      field(`Valor (${profile.elevation.unit})`, h('input', { type: 'number', min: String(profile.elevation.min), max: String(profile.elevation.max), value: String(brush.elevation), onchange: (e) => { brush.elevation = Math.max(profile.elevation.min, Math.min(profile.elevation.max, Math.round(Number(e.target.value) || 0))); if (tool !== 'elevation') setTool('elevation') } })),
-      source(profile.elevation.source)) : null,
+    profile.elevation.enabled && tool !== 'elevation' ? h('div', {}, h('h3', {}, 'Altura'), elevationBlock(false)) : null,
     h('h3', {}, 'Zonas'),
     data.zones.length ? h('div', { class: 'zlist' }, ...data.zones.map(z => h('div', { class: 'zrow' + (z.id === brush.zoneId ? ' on' : '') },
       h('button', { class: 'zpick', 'aria-pressed': String(z.id === brush.zoneId), onclick: () => { brush.zoneId = z.id; if (tool !== 'zone') setTool('zone'); else { renderSide(); draw() } } },
@@ -442,7 +496,7 @@ function sidePaint() {
         checkpoint(); data.zones.push({ id, type: t.id, label: n ? `${t.short} ${n + 1}` : t.short, color: t.color, gmOnly: false, cells: [] })
         brush.zoneId = id; setDirty(true); setTool('zone'); setStatus('Pintá las celdas de la zona nueva')
       } }, 'Nueva zona')),
-    h('p', { class: 'muted small' }, 'Las zonas vacías no se guardan.'),
+    h('p', { class: 'muted small' }, 'Para sacar hexes sueltos de una zona: herramienta Zonas en modo "Quitar celdas" (o clic derecho). Sin zona activa, los saca de cualquier zona. Las zonas vacías no se guardan.'),
     h('details', {}, h('summary', {}, 'Tipos de zona del ruleset'), ...profile.zoneTypes.map(z => h('p', {}, h('strong', {}, `${z.short} · ${z.name}: `), z.description)), source(profile.zoneTypes[0]?.source))
   ]
 }
@@ -453,7 +507,7 @@ function sideCell() {
   return [
     h('h3', {}, `Celda ${selected.c},${selected.r}`),
     t?.marks.length ? h('div', {}, ...t.marks.map(id => { const m = markDef(id); return m ? h('details', {}, h('summary', {}, h('i', { class: 'sw', style: `background:${m.color}` }), m.name), h('p', {}, m.description), source(m.source)) : null })) : h('p', { class: 'muted' }, 'Sin marcas de terreno.'),
-    t?.elevation ? h('p', {}, `Altura: ${t.elevation > 0 ? '+' : ''}${t.elevation} ${profile.elevation.unit}`) : null,
+    t?.elevation ? h('p', {}, `Altura: ${elevLabel(t.elevation)} (${t.elevation} ${profile.elevation.unit})`) : null,
     zones.length ? h('p', {}, 'Zonas: ', zones.map(z => `${z.label} (${zoneDef(z.type)?.name ?? z.type})`).join(', ')) : null,
     h('h3', {}, 'Notas'),
     notes.length ? h('div', {}, ...notes.map(n => gm()
@@ -475,7 +529,7 @@ function sideLegend() {
     marks.length ? h('div', {}, ...marks.map(m => h('details', {}, h('summary', {}, h('i', { class: 'sw', style: `background:${m.color}` }), `${m.short} · ${m.name}`), h('p', {}, m.description), source(m.source)))) : h('p', { class: 'muted' }, 'Sin marcas visibles.'),
     h('h3', {}, 'Zonas'),
     zt.size ? h('div', {}, ...profile.zoneTypes.filter(z => zt.has(z.id)).map(z => h('details', {}, h('summary', {}, h('i', { class: 'sw', style: `background:${z.color}` }), `${z.short} · ${z.name}`), h('p', {}, z.description), source(z.source)))) : h('p', { class: 'muted' }, 'Sin zonas visibles.'),
-    h('p', { class: 'muted small' }, `Cada casilla: ${fmt(data.grid.scale.value)} ${data.grid.scale.unit}.`)
+    showScale() ? h('p', { class: 'muted small' }, `Cada casilla: ${fmt(data.grid.scale.value)} ${data.grid.scale.unit}.`) : null
   ]
 }
 
@@ -485,7 +539,7 @@ function sideGrid() {
   const num = (k, label, attrs = {}) => field(label, h('input', { type: 'number', value: String(g[k]), onchange: set(k), ...attrs }))
   const recMax = profile.grid.recommendedMaxSide, longest = Math.max(g.cols, g.rows)
   return [
-    field('Tipo', h('select', { onchange: set('type', String) }, ...profile.grid.allowed.map(t => h('option', { value: t, selected: g.type === t }, t === 'hex' ? 'Hexagonal' : 'Cuadrada')))),
+    profile.grid.allowed.length < 2 ? null : field('Tipo', h('select', { onchange: set('type', String) }, ...profile.grid.allowed.map(t => h('option', { value: t, selected: g.type === t }, t === 'hex' ? 'Hexagonal' : 'Cuadrada')))),
     g.type === 'hex'
       ? field('Orientación', h('select', { onchange: set('orientation', String) }, h('option', { value: 'pointy', selected: g.orientation === 'pointy' }, 'Punta arriba'), h('option', { value: 'flat', selected: g.orientation === 'flat' }, 'Lado plano arriba')))
       : field('Diagonales', h('select', { onchange: set('metric', String) },
@@ -514,7 +568,7 @@ function sideGrid() {
     h('div', { class: 'grid2' },
       field('Color de líneas', h('input', { type: 'color', value: g.color, onchange: set('color', String) })),
       field(`Opacidad: ${Math.round(g.opacity * 100)}%`, h('input', { type: 'range', min: '0', max: '1', step: '0.05', value: String(g.opacity), onchange: set('opacity') }))),
-    h('div', { class: 'grid2' },
+    !showScale() ? null : h('div', { class: 'grid2' },
       field('Escala por casilla', h('input', { type: 'number', min: '0.01', step: 'any', value: String(g.scale.value), onchange: (e) => change(() => { g.scale.value = Math.max(0.01, Number(e.target.value) || 1) }) })),
       field('Unidad', h('input', { value: g.scale.unit, maxlength: '20', onchange: (e) => change(() => { g.scale.unit = e.target.value.trim() || 'casilla' }) }))),
     source(profile.grid.source), ...(profile.notes ?? []).map(n => h('p', { class: 'src' }, n))

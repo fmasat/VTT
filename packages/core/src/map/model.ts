@@ -57,6 +57,8 @@ export interface MapProfile {
     /** Medida de diagonales en grilla cuadrada: si el sistema no la define, queda como decisión de diseño. */
     metricNote?: string
     recommendedMaxSide?: { cells: number; source?: string }
+    /** false: el ruleset mide solo en casillas (sin equivalencia en pies/metros); la escala queda fija en la de `defaults`. */
+    showScale?: boolean
     source?: string
   }
   notes?: string[]
@@ -114,7 +116,9 @@ export function normalizeMapData(input: any, profile: MapProfile = GENERIC_MAP_P
     rows: num(g.rows, d.rows ?? 15, 1, MAP_LIMITS.maxSide, true),
     color: color(g.color, '#000000'),
     opacity: num(g.opacity, 0.35, 0, 1),
-    scale: { value: num(g.scale?.value, d.scale?.value ?? 1, 0.01, 100000), unit: str(g.scale?.unit ?? d.scale?.unit ?? 'casilla', 20) || 'casilla' }
+    scale: profile.grid.showScale === false
+      ? { value: d.scale?.value ?? 1, unit: d.scale?.unit ?? 'casilla' }
+      : { value: num(g.scale?.value, d.scale?.value ?? 1, 0.01, 100000), unit: str(g.scale?.unit ?? d.scale?.unit ?? 'casilla', 20) || 'casilla' }
   }
 
   const layers = {} as Record<LayerId, MapLayer>

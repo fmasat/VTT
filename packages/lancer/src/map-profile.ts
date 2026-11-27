@@ -26,11 +26,11 @@ export const LANCER_MAP_PROFILE: MapProfile = {
   ],
   elevation: { enabled: true, min: -20, max: 20, unit: 'casillas', source: `${CRB} pp. 59 y 63 (SIZE es también altura; trepar y caer se miden en casillas). Representar la altura como número por celda es decisión de diseño.` },
   grid: {
-    allowed: ['hex', 'square'],
-    defaults: { type: 'hex', orientation: 'pointy', metric: 'chebyshev', cellSize: 50, cols: 30, rows: 20, scale: { value: 10, unit: 'ft' } },
-    source: `${CRB} p. 59: las casillas equivalen a hexágonos o cuadrados; por defecto cada casilla son 10 pies (3 m), la escala puede cambiar.`,
-    metricNote: 'El Core Rulebook no define cómo contar diagonales en grilla cuadrada (no verificado). Por defecto la diagonal cuenta 1 (decisión de diseño, configurable).',
+    allowed: ['hex'],
+    defaults: { type: 'hex', orientation: 'pointy', cellSize: 50, cols: 30, rows: 20, scale: { value: 1, unit: 'hex' } },
+    showScale: false,
+    source: `${CRB} p. 59: distancias, alcances y áreas se miden en casillas (hexágonos o cuadrados).`,
     recommendedMaxSide: { cells: 40, source: `${CRB} p. 266: la mayoría de los sitreps asume un mapa más o menos rectangular de no más de ~40 casillas en su lado más largo.` }
   },
-  notes: ['Grilla hexagonal por defecto: decisión de diseño del proyecto (el manual admite hex o cuadrada).']
+  notes: ['Solo grilla hexagonal y medición en hexes, sin equivalencia en pies o metros: decisión del proyecto (el manual admite hex o cuadrada).']
 }
