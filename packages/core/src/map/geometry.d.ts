@@ -22,3 +22,4 @@ export function neighbors(grid: GridGeometry, c: number, r: number): Cell[]
 export function cellsInRadius(grid: GridGeometry, c: number, r: number, radius: number): Cell[]
 export function gridPixelSize(grid: GridGeometry): { width: number; height: number }
 export function fitGridToImage(grid: GridGeometry, width: number, height: number): { cols: number; rows: number }
+export function gridFromCount(grid: GridGeometry, width: number, height: number, count: number, axis?: 'x' | 'y'): { cellSize: number; cols: number; rows: number }

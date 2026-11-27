@@ -50,13 +50,32 @@ describe('geometría de grilla', () => {
   })
 })
 
+describe('ajuste por cantidad de celdas', () => {
+  const W = 1500, H = 1000
+  for (const [name, base] of [['hex punta arriba', hex('pointy')], ['hex lado plano', hex('flat')], ['cuadrada', sq()]] as const) {
+    for (const axis of ['x', 'y'] as const) {
+      it(`${name}: 40 celdas a lo ${axis === 'x' ? 'ancho' : 'alto'} cubren la imagen y completan el otro eje`, () => {
+        const r = G.gridFromCount(base, W, H, 40, axis)
+        const g = { ...base, offsetX: 0, offsetY: 0, ...r }
+        expect(axis === 'x' ? r.cols : r.rows).toBe(40)
+        const size = G.gridPixelSize(g)
+        expect(axis === 'x' ? size.width : size.height).toBeCloseTo(axis === 'x' ? W : H, 6) // calza justo en el eje pedido
+        expect(size.width).toBeGreaterThanOrEqual(W - 1e-6); expect(size.height).toBeGreaterThanOrEqual(H - 1e-6) // cubre todo
+        const less = axis === 'x' ? { ...g, rows: g.rows - 1 } : { ...g, cols: g.cols - 1 }
+        const s2 = G.gridPixelSize(less)
+        expect(axis === 'x' ? s2.height : s2.width).toBeLessThan(axis === 'x' ? H : W) // y no sobra una fila/columna entera
+      })
+    }
+  }
+})
+
 describe('modelo de mapa', () => {
   it('valores por defecto y límites', () => {
     const d = defaultMapData()
     expect(d.grid).toMatchObject({ type: 'square', cols: 20, rows: 15, cellSize: 50 })
     expect(d.layers.terrain).toEqual({ visible: true, gmOnly: false })
     const n = normalizeMapData({ grid: { cols: 9999, cellSize: 2, color: 'red', opacity: 4 } })
-    expect(n.grid).toMatchObject({ cols: 200, cellSize: 16, color: '#000000', opacity: 1 })
+    expect(n.grid).toMatchObject({ cols: 200, cellSize: 4, color: '#000000', opacity: 1 })
   })
 
   it('rechaza marcas, zonas o grillas que el perfil no define y descarta celdas fuera de la grilla', () => {

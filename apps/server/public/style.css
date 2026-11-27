@@ -212,3 +212,4 @@ body.readonly #btn-undo, body.readonly #btn-redo, body.readonly #btn-save { disp
 
 /* Lista de mapas en el Campaign Manager */
 .newmap { display:grid; grid-template-columns:1fr auto; gap:8px; max-width:520px; margin-bottom:12px }
+.fitrow { display:grid; grid-template-columns:70px 1fr auto; gap:6px; margin:6px 0 }

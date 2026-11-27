@@ -78,7 +78,7 @@ export const GENERIC_MAP_PROFILE: MapProfile = {
 export class MapValidationError extends Error { statusCode = 400 }
 const fail = (msg: string): never => { throw new MapValidationError(msg) }
 
-export const MAP_LIMITS = { maxSide: 200, minCellSize: 16, maxCellSize: 300, maxZones: 200, maxNotes: 500, maxNoteLength: 2000, maxLabel: 60 }
+export const MAP_LIMITS = { maxSide: 200, minCellSize: 4, maxCellSize: 300, maxZones: 200, maxNotes: 500, maxNoteLength: 2000, maxLabel: 60 }
 
 const COLOR = /^#[0-9a-fA-F]{6}$/
 const color = (v: unknown, def: string) => (typeof v === 'string' && COLOR.test(v) ? v.toLowerCase() : def)

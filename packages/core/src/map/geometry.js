@@ -120,3 +120,25 @@ export function fitGridToImage(grid, width, height) {
   if (isPointy(grid)) return { cols: Math.max(1, Math.floor((w - s / 2) / s)), rows: Math.max(1, Math.floor((h - 2 * R) / (1.5 * R)) + 1) }
   return { cols: Math.max(1, Math.floor((w - 2 * R) / (1.5 * R)) + 1), rows: Math.max(1, Math.floor((h - s / 2) / s)) }
 }
+
+/**
+ * Tamaño de celda para que entren exactamente `count` celdas a lo largo del ancho (axis 'x') o del alto ('y')
+ * de una imagen, y cantidad de filas/columnas para cubrir el otro eje por completo (redondeo hacia arriba).
+ * Devuelve { cellSize, cols, rows }; el desfase queda en 0.
+ */
+export function gridFromCount(grid, width, height, count, axis = 'x') {
+  const n = Math.max(1, Math.round(count)), hex = grid.type === 'hex', pointy = grid.orientation !== 'flat'
+  // Largo que ocupan k celdas sobre el eje, en unidades de cellSize (s). En hex: R = s / √3.
+  const k = SQRT3
+  const span = (cells, ax) => {
+    if (!hex) return cells
+    if ((ax === 'x') === pointy) return cells + 0.5 // eje "de lados planos": s por celda + media celda de corrimiento
+    return (2 + 1.5 * (cells - 1)) / k                                               // eje "de vértices": 2R + 1,5R por celda extra
+  }
+  const along = axis === 'y' ? height : width, other = axis === 'y' ? width : height
+  const cellSize = along / span(n, axis)
+  const otherAxis = axis === 'y' ? 'x' : 'y'
+  let m = 1
+  while (span(m, otherAxis) * cellSize < other - 1e-6 && m < 10000) m++
+  return axis === 'y' ? { cellSize, cols: m, rows: n } : { cellSize, cols: n, rows: m }
+}

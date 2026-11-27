@@ -492,9 +492,25 @@ function sideGrid() {
         ...[['chebyshev', 'Cuentan 1'], ['alternating', 'Alternan 1 y 2'], ['manhattan', 'Sin diagonales'], ['euclidean', 'Distancia real (redondeo arriba)']].map(([v, l]) => h('option', { value: v, selected: g.metric === v }, l))), profile.grid.metricNote),
     h('div', { class: 'grid2' }, num('cols', 'Columnas', { min: '1', max: '200' }), num('rows', 'Filas', { min: '1', max: '200' })),
     recMax && longest > recMax.cells ? h('div', { class: 'alert' }, `El lado más largo tiene ${longest} casillas; la recomendación es hasta ~${recMax.cells}.`, source(recMax.source)) : null,
-    num('cellSize', 'Tamaño de celda (px de la imagen)', { min: '16', max: '300', step: '0.5' }),
-    h('div', { class: 'grid2' }, num('offsetX', 'Desfase X (px)', { step: '0.5' }), num('offsetY', 'Desfase Y (px)', { step: '0.5' })),
-    data.background ? h('button', { onclick: () => change(() => { Object.assign(g, G.fitGridToImage(g, data.background.width, data.background.height)); clampGrid() }) }, 'Ajustar filas y columnas a la imagen') : null,
+    data.background ? h('div', { class: 'panel sub' },
+      h('strong', {}, `Ajustar ${g.type === 'hex' ? 'hexágonos' : 'casillas'} a la imagen`),
+      h('div', { class: 'fitrow' },
+        h('input', { id: 'fit-count', type: 'number', min: '1', max: '200', step: '1', value: String(fitPref.count ?? (fitPref.axis === 'y' ? g.rows : g.cols)), 'aria-label': 'Cantidad', onchange: (e) => { fitPref.count = Number(e.target.value) } }),
+        h('select', { id: 'fit-axis', 'aria-label': 'Eje', onchange: (e) => { fitPref.axis = e.target.value; fitPref.count = null; renderSide() } },
+          h('option', { value: 'x', selected: fitPref.axis !== 'y' }, 'a lo ancho'), h('option', { value: 'y', selected: fitPref.axis === 'y' }, 'a lo alto')),
+        h('button', { class: 'primary', onclick: () => {
+          const n = Math.round(Number($('#fit-count').value))
+          if (!(n >= 1 && n <= 200)) return setStatus('Poné una cantidad entre 1 y 200', true)
+          change(() => { Object.assign(g, G.gridFromCount(g, data.background.width, data.background.height, n, fitPref.axis === 'y' ? 'y' : 'x'), { offsetX: 0, offsetY: 0 }); clampGrid() })
+          setStatus(`Ajustado: ${g.cols} × ${g.rows}, celda de ${fmt(Math.round(g.cellSize * 100) / 100)} px`)
+        } }, 'Ajustar')),
+      h('small', { class: 'muted' }, `La imagen mide ${data.background.width} × ${data.background.height} px. El otro eje se completa solo hasta cubrir la imagen.`)) : null,
+    field(`Tamaño de celda: ${fmt(Math.round(g.cellSize * 100) / 100)} px`, h('input', { type: 'range', min: '4', max: '300', step: '0.1', value: String(g.cellSize),
+      oninput: (e) => { if (!sliding) { checkpoint(); sliding = true } g.cellSize = Number(e.target.value); e.target.previousElementSibling.textContent = `Tamaño de celda: ${fmt(Math.round(g.cellSize * 100) / 100)} px`; setDirty(true); draw() },
+      onchange: () => { sliding = false; clampGrid(); renderSide() } }), 'Arrastrá para ajustar a ojo, o escribí el valor exacto abajo.'),
+    num('cellSize', 'Tamaño de celda exacto (px de la imagen)', { min: '4', max: '300', step: 'any' }),
+    h('div', { class: 'grid2' }, num('offsetX', 'Desfase X (px)', { step: 'any' }), num('offsetY', 'Desfase Y (px)', { step: 'any' })),
+    data.background ? h('button', { onclick: () => change(() => { Object.assign(g, G.fitGridToImage(g, data.background.width, data.background.height)); clampGrid() }) }, 'Recalcular filas y columnas') : null,
     h('div', { class: 'grid2' },
       field('Color de líneas', h('input', { type: 'color', value: g.color, onchange: set('color', String) })),
       field(`Opacidad: ${Math.round(g.opacity * 100)}%`, h('input', { type: 'range', min: '0', max: '1', step: '0.05', value: String(g.opacity), onchange: set('opacity') }))),
@@ -504,10 +520,12 @@ function sideGrid() {
     source(profile.grid.source), ...(profile.notes ?? []).map(n => h('p', { class: 'src' }, n))
   ]
 }
+const fitPref = { axis: 'x', count: null }
+let sliding = false
 /** Mismos límites que el servidor; descarta lo que queda fuera al achicar la grilla. */
 function clampGrid() {
   const g = data.grid, cl = (v, a, b, d) => Number.isFinite(v) ? Math.min(b, Math.max(a, v)) : d
-  g.cols = Math.round(cl(g.cols, 1, 200, 20)); g.rows = Math.round(cl(g.rows, 1, 200, 15)); g.cellSize = cl(g.cellSize, 16, 300, 50)
+  g.cols = Math.round(cl(g.cols, 1, 200, 20)); g.rows = Math.round(cl(g.rows, 1, 200, 15)); g.cellSize = cl(g.cellSize, 4, 300, 50)
   g.offsetX = cl(g.offsetX, -300, 300, 0); g.offsetY = cl(g.offsetY, -300, 300, 0); g.opacity = cl(g.opacity, 0, 1, 0.35)
   const ok = (k) => { const p = G.parseKey(k); return p && G.inBounds(g, p.c, p.r) }
   for (const k of Object.keys(data.terrain)) if (!ok(k)) delete data.terrain[k]
