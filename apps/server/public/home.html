@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>VTT · Inicio</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header><h1>VTT <small>inicio</small></h1></header>
+  <main class="narrow">
+    <h2 id="hello" class="lead">¿Qué querés hacer?</h2>
+    <div class="choices">
+      <a class="choice" href="campaign.html?new=1">
+        <strong>Crear una campaña</strong>
+        <span>Elegís el sistema y vas al Campaign Manager: encuentros y mapas. Sos el GM.</span>
+      </a>
+      <button class="choice" id="btn-join">
+        <strong>Unirme a una campaña</strong>
+        <span>Ingresás el código que te pasó el GM y vas directo a crear tu personaje.</span>
+      </button>
+    </div>
+    <form id="join" class="join panel" hidden novalidate>
+      <label for="code">Código de la campaña</label>
+      <div class="join-row">
+        <input id="code" class="code-input" maxlength="7" autocomplete="off" spellcheck="false" placeholder="ABC234" aria-describedby="join-err">
+        <button class="primary" id="join-go">Unirme</button>
+      </div>
+      <p id="join-err" class="form-err" role="alert"></p>
+    </form>
+    <section id="mine" hidden>
+      <h3>Tus campañas</h3>
+      <div id="list" class="clist"></div>
+    </section>
+  </main>
+  <script type="module">
+    import { $, h, api, requireUser, mountUserBadge } from './session.js'
+    const user = await requireUser()
+    mountUserBadge(user)
+    $('#hello').textContent = `Hola, ${user.displayName}. ¿Qué querés hacer?`
+
+    $('#btn-join').onclick = () => { $('#join').hidden = false; $('#code').focus() }
+    $('#code').oninput = (e) => { e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6) }
+    $('#join').onsubmit = async (e) => {
+      e.preventDefault()
+      const code = $('#code').value
+      if (code.length !== 6) return ($('#join-err').textContent = 'El código tiene 6 caracteres')
+      $('#join-go').disabled = true; $('#join-err').textContent = ''
+      try { const r = await api('/api/campaigns/join', { method: 'POST', body: { code } }); location.href = r.redirect }
+      catch (err) { $('#join-err').textContent = err.message; $('#join-go').disabled = false }
+    }
+
+    const list = await api('/api/campaigns')
+    if (list.length) {
+      $('#mine').hidden = false
+      $('#list').append(...list.map(c => h('a', { class: 'crow', href: 'campaign.html?id=' + c.id },
+        h('strong', {}, c.name), h('span', { class: 'muted' }, c.ruleset?.name ?? c.rulesetId), h('span', { class: 'tag' + (c.role === 'gm' ? ' gm' : '') }, c.role === 'gm' ? 'GM' : 'Jugador'))))
+    }
+  </script>
+</body>
+</html>

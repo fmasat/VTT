@@ -3,13 +3,14 @@ import { describe, expect, it } from 'vitest'
 import { createSqliteStorage } from '@vtt/adapter-sqlite'
 import { validateNpcExport } from '@vtt/schemas'
 import { buildApp } from '../src/app'
+import { authed } from './helpers'
 
 const fx = (n: string) => JSON.parse(readFileSync(new URL(`../../../packages/schemas/fixtures/${n}`, import.meta.url), 'utf8'))
 
 describe('API de compatibilidad con COMP/CON', () => {
   it('importa encuentro y NPC de COMP/CON, y exporta un NPC suelto', async () => {
     const storage = createSqliteStorage(':memory:')
-    const { app } = await buildApp({ storage })
+    const app = await authed(await buildApp({ storage }))
     const r = await app.inject({ method: 'POST', url: '/api/encounters/import', payload: fx('encounter.example.json') })
     expect(r.statusCode).toBe(201)
     const rec = r.json(); expect(rec.data.units.length).toBe(2); expect(rec.metrics.total.activations.current).toBeGreaterThan(0)

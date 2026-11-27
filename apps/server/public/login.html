@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>VTT · Ingresar</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="gate">
+  <main class="gate-box">
+    <h1 class="brand">VTT <small>mesa virtual</small></h1>
+    <div class="seg" role="tablist">
+      <button role="tab" id="tab-login" aria-selected="true">Ingresar</button>
+      <button role="tab" id="tab-register" aria-selected="false">Crear cuenta</button>
+    </div>
+    <form id="form" class="stack" novalidate>
+      <label>Usuario <input id="username" name="username" autocomplete="username" required minlength="3" maxlength="32" autofocus></label>
+      <label class="reg" hidden><span>Nombre visible <span class="muted">(opcional)</span></span><input id="displayName" maxlength="60" autocomplete="nickname"></label>
+      <label>Contraseña <input id="password" type="password" autocomplete="current-password" required></label>
+      <label class="reg" hidden>Repetir contraseña <input id="password2" type="password" autocomplete="new-password"></label>
+      <p id="err" class="form-err" role="alert"></p>
+      <button class="primary big" id="submit">Ingresar</button>
+    </form>
+  </main>
+  <script type="module">
+    import { $ } from './session.js'
+    const next = (() => { const n = new URLSearchParams(location.search).get('next'); return n && n.startsWith('/') && !n.startsWith('//') && !n.startsWith('/login') ? n : '/home.html' })()
+    // Si ya hay sesión, seguir de largo
+    fetch('/api/auth/me').then(r => { if (r.ok) location.replace(next) })
+
+    let mode = 'login'
+    const setMode = (m) => {
+      mode = m
+      $('#tab-login').setAttribute('aria-selected', m === 'login'); $('#tab-register').setAttribute('aria-selected', m === 'register')
+      document.querySelectorAll('.reg').forEach(e => e.hidden = m !== 'register')
+      $('#password').autocomplete = m === 'login' ? 'current-password' : 'new-password'
+      $('#submit').textContent = m === 'login' ? 'Ingresar' : 'Crear cuenta'
+      $('#err').textContent = ''
+    }
+    $('#tab-login').onclick = () => setMode('login'); $('#tab-register').onclick = () => setMode('register')
+
+    $('#form').onsubmit = async (e) => {
+      e.preventDefault()
+      const username = $('#username').value.trim(), password = $('#password').value
+      if (!username || !password) return ($('#err').textContent = 'Completá usuario y contraseña')
+      if (mode === 'register' && password !== $('#password2').value) return ($('#err').textContent = 'Las contraseñas no coinciden')
+      $('#submit').disabled = true; $('#err').textContent = ''
+      try {
+        const r = await fetch('/api/auth/' + mode, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ username, password, displayName: $('#displayName').value }) })
+        const j = await r.json().catch(() => ({}))
+        if (!r.ok) throw new Error(j.error || `Error ${r.status}`)
+        location.replace(next)
+      } catch (err) { $('#err').textContent = err.message; $('#submit').disabled = false }
+    }
+  </script>
+</body>
+</html>

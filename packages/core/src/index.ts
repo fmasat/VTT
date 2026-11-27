@@ -24,6 +24,8 @@ export interface EncounterRecord {
   id: string
   rulesetId: string
   ownerId: string
+  /** Campaña a la que pertenece el documento (null = documento suelto, previo a las campañas). */
+  campaignId: string | null
   name: string
   data: any
   createdAt: string
@@ -32,17 +34,18 @@ export interface EncounterRecord {
 }
 
 export interface EncounterRepository {
-  create(input: { rulesetId: string; ownerId: string; name: string; data: any }): EncounterRecord
+  create(input: { rulesetId: string; ownerId: string; name: string; data: any; campaignId?: string | null }): EncounterRecord
   update(id: string, ownerId: string, patch: { name?: string; data?: any }): EncounterRecord | undefined
   get(id: string, ownerId: string): EncounterRecord | undefined
-  list(ownerId: string, rulesetId?: string): EncounterRecord[]
+  /** campaignId: undefined = todos; null = solo sueltos; string = solo de esa campaña. */
+  list(ownerId: string, rulesetId?: string, campaignId?: string | null): EncounterRecord[]
+  /** Todos los documentos de una campaña, de cualquier dueño (para la vista del GM). */
+  listByCampaign(campaignId: string): EncounterRecord[]
   delete(id: string, ownerId: string): boolean
+  /** Reasigna documentos de un dueño a otro (migración del usuario 'local' al primer usuario registrado). */
+  reassignOwner(fromOwnerId: string, toOwnerId: string): number
 }
 
-/** Puerto de autenticación: hoy un usuario local; mañana Supabase Auth. */
-export interface AuthProvider {
-  currentUser(headers: Record<string, string | string[] | undefined>): { id: string; role: 'gm' | 'player' }
-}
 
 /** Personajes (pilotos) guardados: mismo contrato que los encuentros. */
 export type PilotRecord = EncounterRecord
@@ -52,6 +55,9 @@ export interface Storage {
   content: ContentRepository
   encounters: EncounterRepository
   pilots: PilotRepository
+  users: UserRepository
+  sessions: SessionRepository
+  campaigns: CampaignRepository
   close(): void
 }
 
@@ -66,6 +72,37 @@ export interface Ruleset {
   exportCharacter?(id: string, character: any, ctx?: any): any
 }
 
-export class LocalAuth implements AuthProvider {
-  currentUser(_headers?: Record<string, string | string[] | undefined>) { return { id: 'local', role: 'gm' as const } }
+// ---- Usuarios, sesiones y campañas (independientes de cualquier Ruleset)
+
+export interface User { id: string; username: string; displayName: string; createdAt: string }
+export interface UserRepository {
+  create(input: { username: string; displayName: string; passwordHash: string }): User
+  /** Búsqueda sin distinguir mayúsculas. Devuelve también el hash para verificar la contraseña. */
+  findByUsername(username: string): (User & { passwordHash: string }) | undefined
+  get(id: string): User | undefined
+  count(): number
 }
+
+export interface SessionRepository {
+  /** Se guarda el hash del token, nunca el token. */
+  create(input: { tokenHash: string; userId: string; expiresAt: string }): void
+  find(tokenHash: string): { userId: string; expiresAt: string } | undefined
+  delete(tokenHash: string): void
+  purgeExpired(now: string): number
+}
+
+export type CampaignRole = 'gm' | 'player'
+export interface Campaign { id: string; name: string; rulesetId: string; ownerId: string; joinCode: string; createdAt: string }
+export interface CampaignMember { userId: string; username: string; displayName: string; role: CampaignRole; joinedAt: string }
+export interface CampaignRepository {
+  create(input: { name: string; rulesetId: string; ownerId: string; joinCode: string }): Campaign
+  get(id: string): Campaign | undefined
+  findByCode(joinCode: string): Campaign | undefined
+  setJoinCode(id: string, joinCode: string): void
+  addMember(campaignId: string, userId: string, role: CampaignRole): void
+  role(campaignId: string, userId: string): CampaignRole | undefined
+  listForUser(userId: string): (Campaign & { role: CampaignRole })[]
+  members(campaignId: string): CampaignMember[]
+}
+
+export * from './auth'

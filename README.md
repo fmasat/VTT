@@ -13,7 +13,7 @@ Manual:
 ```bash
 npm install
 npm run dev        # servidor con recarga; escucha en 0.0.0.0:3000
-npm test           # 95 tests (encuentros, reglas de PJ, compatibilidad COMP/CON, esquemas, SQLite y flujos de aceptación)
+npm test           # 103 tests (encuentros, reglas de PJ, compatibilidad COMP/CON, esquemas, SQLite y flujos de aceptación)
 ```
 Al iniciar se imprimen las direcciones: `http://localhost:3000` y `http://<IP de tu PC>:3000`. El Character Manager está en `/pilots.html` (enlace en la cabecera).
 
@@ -23,7 +23,17 @@ Variables opcionales: `PORT` (3000), `HOST` (0.0.0.0), `VTT_DB` (ruta del archiv
 1. En tu PC ejecuta `npm run dev` y anota la línea `Red: http://192.168.x.x:3000`.
 2. Desde la otra PC abre esa dirección en el navegador.
 3. Si no conecta: permite el puerto 3000 en el firewall (Windows: "Permitir una aplicación" para Node.js o una regla de entrada TCP 3000).
-4. Todas las PC comparten la misma base de datos: es una prueba en red de confianza. **No hay autenticación todavía** (usuario local único).
+4. Todas las PC comparten la misma base de datos. Cada persona entra con su propio usuario (ver *Login y campañas*). La cookie de sesión viaja sin cifrar por HTTP: sirve para la red local, no para exponer el servidor a internet sin HTTPS.
+
+## Login y campañas
+- **Login** (`/login.html`): usuario y contraseña. Contraseñas con scrypt (sin guardar en claro), sesión en cookie HttpOnly de 30 días (en la base solo se guarda el hash del token) y bloqueo tras 10 intentos fallidos en 15 minutos. El login con Google queda para la migración a Supabase Auth: el servidor usa el puerto `AuthProvider` (`packages/core/src/auth.ts`) y se reemplaza la implementación sin tocar los módulos.
+- **Inicio** (`/home.html`): crear una campaña o unirse a una, y la lista de tus campañas.
+- **Crear** → Campaign Manager (`/campaign.html`): 1) elegir ruleset, 2) nombre. Quedás como GM, con un código de 6 caracteres para invitar (copiar o regenerar). Pestañas: Encuentros (abre el Encounter Builder dentro de la campaña), Mapas (Fase 3), Personajes del grupo y Miembros.
+- **Unirse** → código → directo a la creación de personaje del ruleset de la campaña (`/pilots.html?campaign=…`).
+- **Permisos (en el servidor):** solo el GM crea y lista encuentros de la campaña, ve el código y los personajes del grupo; los jugadores crean sus personajes dentro de la campaña. Toda la API exige sesión salvo `/api/auth/*` y `/api/health`.
+- **Migración:** el primer usuario que se registra hereda los encuentros y pilotos guardados antes del login. Los documentos previos quedan sueltos (sin campaña) y se siguen abriendo desde los módulos sin `?campaign=`.
+
+API: `POST /api/auth/{register,login,logout}` · `GET /api/auth/me` · `GET /api/rulesets` · `GET|POST /api/campaigns` · `POST /api/campaigns/join` · `GET /api/campaigns/:id` · `POST /api/campaigns/:id/code` · `GET /api/campaigns/:id/pilots`. Los endpoints de encuentros, pilotos y roster aceptan `?campaign=<id>`.
 
 ## Datos
 - `data/lancer/` contiene el dataset: NPC y contenido de encuentros (Fase 1) y contenido de PJ (Fase 2: `pc_content/`, ver su README). Al iniciar se importa a SQLite (1.620 registros).

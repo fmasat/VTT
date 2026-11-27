@@ -1,3 +1,4 @@
+import { mountModuleHeader, withCampaign, toLogin } from './session.js'
 const $ = (s) => document.querySelector(s)
 const h = (tag, attrs = {}, ...kids) => {
   const e = document.createElement(tag)
@@ -12,6 +13,7 @@ const h = (tag, attrs = {}, ...kids) => {
 }
 const api = async (path, opts) => {
   const r = await fetch(path, opts && opts.body ? { ...opts, headers: { 'content-type': 'application/json' }, body: JSON.stringify(opts.body) } : opts)
+  if (r.status === 401) { toLogin(); throw new Error('Sesión vencida') }
   if (r.status === 204) return null
   const j = await r.json().catch(() => ({}))
   if (!r.ok) throw new Error(j.error || `Error ${r.status}`)
@@ -298,12 +300,12 @@ function renderMetrics() {
 
 // ---------- Guardar / abrir / exportar
 async function listEncounters() {
-  S.encList = await api('/api/encounters')
+  S.encList = await api(withCampaign('/api/encounters'))
   const sel = $('#sel-open'); sel.replaceChildren(h('option', { value: '' }, 'Abrir encuentro…'), ...S.encList.map(e => h('option', { value: e.id, selected: e.id === S.encId }, `${e.name} · ${e.units} u. · ${new Date(e.updatedAt).toLocaleString()}`)))
 }
 async function save() {
   try {
-    const rec = S.encId ? await api('/api/encounters/' + S.encId, { method: 'PUT', body: S.encounter }) : await api('/api/encounters', { method: 'POST', body: S.encounter })
+    const rec = S.encId ? await api('/api/encounters/' + S.encId, { method: 'PUT', body: S.encounter }) : await api(withCampaign('/api/encounters'), { method: 'POST', body: S.encounter })
     S.encId = rec.id; S.encounter = rec.data; S.metrics = rec.metrics; await listEncounters(); renderEnc(); status(`Guardado (v${rec.version})`)
   } catch (e) { status(e.message, true) }
 }
@@ -327,7 +329,7 @@ async function importCompcon(file) {
     const isEnc = list.some(x => String(x?.itemType ?? '').toLowerCase() === 'encounter' || Array.isArray(x?.npcs))
     const warn = (w) => w?.length ? ' · Avisos: ' + w.map(x => x.message).join(' | ') : ''
     if (isEnc) {
-      const rec = await api('/api/encounters/import', { method: 'POST', body: json })
+      const rec = await api(withCampaign('/api/encounters/import'), { method: 'POST', body: json })
       S.encId = rec.id; S.encounter = rec.data; S.metrics = rec.metrics; await listEncounters(); renderEnc(); refresh()
       status('Encuentro importado' + warn(rec.warnings), !!rec.warnings?.length)
     } else {
@@ -348,6 +350,7 @@ async function exportJson() {
 
 // ---------- Inicio
 async function init() {
+  await mountModuleHeader()
   S.meta = await api('/api/lancer/meta')
   ;[S.tmplList, S.sitreps, S.envs, S.objectives] = await Promise.all([api('/api/lancer/templates'), api('/api/lancer/sitreps'), api('/api/lancer/environments'), api('/api/lancer/objectives')])
   S.encounter = newEnc()
@@ -367,5 +370,6 @@ async function init() {
   $('#btn-delete').onclick = async () => { if (!S.encId || !confirm('¿Eliminar este encuentro?')) return; await api('/api/encounters/' + S.encId, { method: 'DELETE' }); S.encId = null; S.encounter = newEnc(); await listEncounters(); renderEnc(); refresh(); status('Eliminado') }
   await Promise.all([loadClasses(), listEncounters()])
   renderEnc(); refresh()
+  const toOpen = new URLSearchParams(location.search).get('open'); if (toOpen) await open(toOpen)
 }
 init().catch(e => status(e.message, true))
