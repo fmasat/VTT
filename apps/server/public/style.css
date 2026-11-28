@@ -177,3 +177,45 @@ a.crow:hover { background:var(--raise) } .tag.gm { color:var(--acc); border-colo
 .panel.empty { text-align:center; padding:28px } .panel.empty p { color:var(--muted) }
 @media (max-width:600px) { .crow { grid-template-columns:1fr } .codebox { flex-wrap:wrap } }
 .stack [hidden], [hidden] { display:none !important }
+
+/* Map Engine: herramientas | lienzo | panel. El lienzo es la pieza protagonista; el resto, sobrio. */
+body.map-page { height:100vh; display:flex; flex-direction:column; overflow:hidden }
+.map-layout { flex:1; min-height:0; display:grid; grid-template-columns:136px minmax(0,1fr) 320px }
+.map-tools { display:flex; flex-direction:column; gap:4px; padding:8px; border-right:1px solid var(--line); background:var(--panel); overflow:auto }
+.map-tools button { display:flex; justify-content:space-between; align-items:center; gap:4px; text-align:left; font-size:12.5px; padding:7px 8px }
+.map-tools button.on { border-color:var(--acc); color:var(--acc); background:color-mix(in srgb, var(--acc) 10%, var(--bg)) }
+kbd { font:11px/1 var(--display); color:var(--muted); border:1px solid var(--line); border-radius:2px; padding:2px 4px }
+.map-stage { position:relative; min-width:0; overflow:hidden; background:#0b0c0e }
+.map-stage canvas { display:block; touch-action:none; cursor:crosshair }
+.map-stage canvas[data-tool=pan], .map-stage canvas.grab { cursor:grab } .map-stage canvas.grabbing { cursor:grabbing }
+.map-stage canvas[data-tool=select] { cursor:default }
+.map-hud { position:absolute; left:10px; bottom:8px; padding:3px 8px; background:#000b; border-radius:var(--r); font:12px/1.4 var(--display); color:var(--muted); pointer-events:none; max-width:calc(100% - 20px); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-variant-numeric:tabular-nums }
+.map-side { border-left:1px solid var(--line); background:var(--panel); padding:8px 12px; overflow:auto }
+.map-side .tabs { flex-wrap:wrap } .map-side .tabs button { padding:4px 8px; font-size:12.5px }
+.map-side h3:first-child { margin-top:6px }
+.map-side input:not([type=checkbox]):not([type=range]):not([type=color]), .map-side select, .map-side textarea { width:100% }
+.map-side input[type=color] { width:100%; height:32px; padding:2px }
+.marks { display:flex; flex-direction:column; gap:4px }
+button.mark, button.zpick { display:grid; grid-template-columns:14px 1fr auto; align-items:center; gap:8px; text-align:left; width:100% }
+button.zpick { grid-template-columns:14px auto 1fr }
+button.mark i, button.zpick i, i.sw { width:14px; height:14px; border-radius:2px; display:inline-block; border:1px solid #0006 } i.sw { vertical-align:-2px; margin-right:6px }
+button.mark small { color:var(--muted); font:11px var(--display) }
+button.mark.on, .zrow.on button.zpick { border-color:var(--acc); background:color-mix(in srgb, var(--acc) 10%, var(--bg)) }
+.zlist { display:flex; flex-direction:column; gap:4px }
+.newzone { display:grid; grid-template-columns:1fr auto; gap:6px; margin-top:8px }
+.panel.sub { padding:8px; margin:6px 0; background:var(--raise) }
+.layer { display:grid; grid-template-columns:1fr auto auto; gap:10px; align-items:center; padding:6px 0; border-bottom:1px solid var(--line) }
+.src { font-size:11.5px; color:var(--muted); margin:4px 0; font-style:italic }
+.note { white-space:pre-wrap; background:var(--raise); border-left:3px solid var(--acc); padding:5px 8px; margin:4px 0 }
+body.readonly #btn-undo, body.readonly #btn-redo, body.readonly #btn-save { display:none }
+@media (max-width:900px) { .map-layout { grid-template-columns:1fr; grid-template-rows:auto minmax(320px,1fr) auto } .map-tools { flex-direction:row; flex-wrap:wrap; border-right:0; border-bottom:1px solid var(--line) } .map-side { border-left:0; border-top:1px solid var(--line); max-height:45vh } }
+
+/* Lista de mapas en el Campaign Manager */
+.newmap { display:grid; grid-template-columns:1fr auto; gap:8px; max-width:520px; margin-bottom:12px }
+.fitrow { display:grid; grid-template-columns:70px 1fr auto; gap:6px; margin:6px 0 }
+.toolhead { display:flex; flex-direction:column; gap:6px; padding:8px; margin:4px 0 8px; border:1px solid var(--acc); border-radius:var(--r); background:color-mix(in srgb, var(--acc) 6%, var(--bg)) }
+.seg { display:grid; grid-template-columns:1fr 1fr } .seg button { border-radius:0 } .seg button:first-child { border-radius:var(--r) 0 0 var(--r) } .seg button:last-child { border-radius:0 var(--r) var(--r) 0; border-left:0 }
+.seg button.on { border-color:var(--acc); color:var(--acc); background:color-mix(in srgb, var(--acc) 12%, var(--bg)) }
+.elevrow { display:grid; grid-template-columns:36px 1fr 36px auto; gap:6px; align-items:center; margin:6px 0 }
+.elevrow button { padding:6px 0; font-size:16px } .elevtag { font:700 18px var(--display); color:#ffd27a; min-width:46px; text-align:center }
+.panel.sub.hl { border-color:#ffd27a }

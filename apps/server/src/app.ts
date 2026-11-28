@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url'
 import type { Storage } from '@vtt/core'
 import { PasswordAuth } from '@vtt/core'
 import { registerAuthAndCampaigns } from './campaigns'
+import { registerMaps } from './maps'
 import { validateEncounterExport, validatePilotExport } from '@vtt/schemas'
 import { DEFAULT_CONFIG, LancerCatalog, PcCatalog, THRESHOLDS, availableItems, exportUnit, importCompconEncounter, importCompconNpcs, createLancerRuleset, evaluateEncounter, exportPilot, importPilot, loadDataset, mergeConfig, normalizePilot, progression, validatePilot, type EncounterData, type PilotData, type Tier, type UnitInstance } from '@vtt/lancer'
 
@@ -68,6 +69,7 @@ export async function buildApp(opts: AppOptions) {
   app.setErrorHandler((err: any, _req, reply) => { reply.status(err.statusCode ?? 500).send({ error: err.message }) })
 
   const { campaignScope } = registerAuthAndCampaigns(app, { storage, auth, httpError })
+  registerMaps(app, { storage, httpError })
 
   app.get('/api/health', async () => ({ ok: true, content: storage.content.count('lancer') }))
   app.post('/api/admin/reimport', async () => { const n = importDataset(storage, opts.datasetDir ?? DEFAULT_DATASET_DIR); catalog.reload(); pc.reload(); return { imported: n } })

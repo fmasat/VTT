@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>VTT · Map Engine</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="map-page">
+  <header>
+    <h1 id="title">Map Engine</h1>
+    <nav class="nav"></nav>
+    <div class="bar">
+      <button id="btn-undo" title="Deshacer (Ctrl+Z)" disabled>Deshacer</button>
+      <button id="btn-redo" title="Rehacer (Ctrl+Y)" disabled>Rehacer</button>
+      <button id="btn-fit" title="Encuadrar el mapa (0)">Encuadrar</button>
+      <button id="btn-reload" title="Traer la última versión guardada">Actualizar</button>
+      <button id="btn-save" class="primary" title="Guardar (Ctrl+S)">Guardar</button>
+      <span id="status" role="status" aria-live="polite"></span>
+    </div>
+  </header>
+  <div class="map-layout">
+    <div class="map-tools" id="tools" role="toolbar" aria-label="Herramientas" aria-orientation="vertical"></div>
+    <div class="map-stage" id="stage">
+      <canvas id="canvas" aria-label="Mapa"></canvas>
+      <div class="map-hud" id="hud" aria-live="polite"></div>
+    </div>
+    <aside class="map-side">
+      <div class="tabs" id="side-tabs" role="tablist"></div>
+      <div id="side-body"></div>
+    </aside>
+  </div>
+  <script type="module" src="maps.js"></script>
+</body>
+</html>

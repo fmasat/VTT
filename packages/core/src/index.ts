@@ -66,6 +66,9 @@ export interface Storage {
   users: UserRepository
   sessions: SessionRepository
   campaigns: CampaignRepository
+  maps: MapRepository
+  /** Archivos binarios (imágenes de fondo). En Supabase: un bucket de Storage. */
+  blobs: BlobStore
   close(): void
 }
 
@@ -113,4 +116,36 @@ export interface CampaignRepository {
   members(campaignId: string): CampaignMember[]
 }
 
+// ---- Map Engine (independiente de cualquier Ruleset)
+
+export interface MapRecord {
+  id: string
+  campaignId: string
+  ownerId: string
+  name: string
+  /** Si los jugadores de la campaña pueden verlo (filtrado por playerView). */
+  visibleToPlayers: boolean
+  data: MapData
+  version: number
+  createdAt: string
+  updatedAt: string
+}
+export interface MapRepository {
+  create(input: { campaignId: string; ownerId: string; name: string; data: MapData }): MapRecord
+  get(id: string): MapRecord | undefined
+  listByCampaign(campaignId: string): MapRecord[]
+  /** Actualiza solo si `expectedVersion` coincide con la versión guardada; si no, devuelve 'conflict'. */
+  update(id: string, expectedVersion: number, patch: { name?: string; visibleToPlayers?: boolean; data?: MapData }): MapRecord | 'conflict' | undefined
+  delete(id: string): boolean
+}
+
+export interface BlobStore {
+  put(key: string, bytes: Uint8Array): void
+  get(key: string): Uint8Array | undefined
+  delete(key: string): void
+}
+
 export * from './auth'
+export * from './map/model'
+export * as mapGeometry from './map/geometry.js'
+import type { MapData } from './map/model'
