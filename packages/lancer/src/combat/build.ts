@@ -1,0 +1,134 @@
+/**
+ * Armado de combatientes a partir de lo que ya existe en la campaña:
+ * - PJ: piloto + mecha activo, con los stats derivados del Character Manager (Fase 2).
+ * - NPC: unidad del encuentro (Fase 1): clase al tier elegido + templates + opcionales.
+ */
+import { randomUUID } from 'node:crypto'
+import type { LancerCatalog } from '../catalog'
+import { deriveUnit } from '../difficulty'
+import type { PcCatalog } from '../pc/catalog'
+import { deriveMech, grit } from '../pc/rules'
+import type { PilotData } from '../pc/types'
+import type { UnitInstance } from '../types'
+import { tierValue } from './dice'
+import type { Combatant, CombatStats, SystemState, Tag, WeaponState } from './types'
+
+const tagsOf = (item: any): Tag[] => [...(item?.tags ?? []), ...(item?.profiles?.[0]?.tags ?? [])].map((t: any) => ({ id: String(t.id), ...(t.val !== undefined ? { val: t.val } : {}) }))
+export const tagOf = (tags: Tag[], id: string) => tags.find(t => t.id === id)
+/** 'kinetic' -> 'Kinetic': parte de los datos de NPC viene en minúsculas y las reglas comparan por tipo. */
+export const normType = (t: any) => { const v = String(t ?? 'Kinetic').trim(); return v ? v[0].toUpperCase() + v.slice(1).toLowerCase() : 'Kinetic' }
+const num = (v: any, d = 0) => { const n = Number(v); return Number.isFinite(n) ? n : d }
+
+function base(partial: Partial<Combatant> & Pick<Combatant, 'kind' | 'side' | 'name' | 'stats'>): Combatant {
+  const s = partial.stats
+  return {
+    id: randomUUID(), controller: null, label: '', ref: {}, tags: [],
+    hp: s.hp, heat: 0, structure: s.structure, stress: s.stress, repairs: s.repcap, burn: 0, overshield: 0,
+    cp: partial.kind === 'pc', overchargeCount: 0, statuses: [], conditions: [], resist: [], immune: [], weapons: [], systems: [],
+    cell: null, deployed: true, revealed: true, scanned: false, activations: 1, turnsThisRound: 0, turnCount: 0,
+    reactionsUsed: [], lastReactionTurn: null, braceUntilTurn: null, bolsterUntilTurn: null, meltdownAtTurn: null,
+    pendingChoices: [], dangerousCheckedRound: null, notes: '',
+    ...partial
+  }
+}
+
+/** Mecha activo del piloto como combatiente. `controller` = usuario dueño del piloto. */
+export function buildPcCombatant(pilotId: string, p: PilotData, cat: PcCatalog, controller: string | null): Combatant {
+  const mech = p.mechs.find(m => m.id === p.activeMechId) ?? p.mechs[0]
+  if (!mech) throw Object.assign(new Error(`${p.callsign || p.name}: el piloto no tiene mecha`), { statusCode: 400 })
+  const d = deriveMech(p, mech, cat)
+  if (!d.stats) throw Object.assign(new Error(`${p.callsign || p.name}: el mecha no tiene un frame válido`), { statusCode: 400 })
+  const st = d.stats, ms = p.mechSkills
+  const stats: CombatStats = {
+    hp: st.hp, armor: st.armor, evasion: st.evasion, edef: st.edef, speed: st.speed, sensors: st.sensor_range, save: st.save,
+    heatcap: st.heatcap, size: st.size, structure: st.structure, stress: st.stress, repcap: st.repcap,
+    techAttack: st.tech_attack, attackBonus: st.attack_bonus, hull: ms.hull, agi: ms.agi, sys: ms.sys, eng: ms.eng, tierBonus: grit(p.licenseLevel)
+  }
+  const weapons: WeaponState[] = []
+  for (const m of d.mounts) {
+    const refs = m.type === 'Integrated' ? (m.integratedId ? [{ id: m.integratedId, slot: 0, damageType: undefined as string | undefined }] : []) : m.weapons
+    for (const w of refs) {
+      const wd = cat.weapon(w.id); if (!wd) continue
+      const tags = tagsOf(wd), lim = tagOf(tags, 'tg_limited')
+      const dmg = (wd.damage ?? wd.profiles?.[0]?.damage ?? []).map((x: any) => ({ type: normType(x.type === 'Variable' && w.damageType ? w.damageType : x.type), val: x.val }))
+      const maxUses = lim ? num(lim.val) + st.limited_bonus : null
+      weapons.push({
+        key: `${m.key}:${w.slot}`, id: wd.id, name: wd.name, size: wd.mount, wtype: wd.type, mount: m.key, tags,
+        range: wd.range ?? wd.profiles?.[0]?.range ?? [], damage: dmg, attackBonus: null, accuracy: m.accuracy ?? 0,
+        loaded: true, uses: maxUses, maxUses, recharge: null, charged: true, destroyed: false,
+        effect: String(wd.effect ?? wd.profiles?.[0]?.effect ?? ''), onHit: String(wd.on_hit ?? wd.profiles?.[0]?.on_hit ?? ''),
+        integrated: m.type === 'Integrated'
+      })
+    }
+  }
+  const systems: SystemState[] = []
+  const sysIds = [...mech.systems.map(id => ({ id, integrated: false })), ...d.integratedSystems.map((x: any) => ({ id: x.id, integrated: true }))]
+  sysIds.forEach((s, i) => {
+    const sd = cat.system(s.id); if (!sd) return
+    const tags = tagsOf(sd), lim = tagOf(tags, 'tg_limited'), maxUses = lim ? num(lim.val) + st.limited_bonus : null
+    systems.push({ key: `s${i}`, id: sd.id, name: sd.name, kind: 'system', effect: String(sd.effect ?? ''), tags, uses: maxUses, maxUses, recharge: null, charged: true, destroyed: false, integrated: s.integrated })
+  })
+  const core = d.frame?.core_system
+  if (core) systems.push({ key: 'core', id: `${d.frame!.id}_core`, name: core.active_name ? `${core.name}: ${core.active_name}` : core.name, kind: 'core', effect: String(core.active_effect ?? core.passive_effect ?? core.description ?? ''), tags: [], uses: null, maxUses: null, recharge: null, charged: true, destroyed: false })
+  for (const t of d.frame?.traits ?? []) systems.push({ key: `t:${t.name}`, id: `${d.frame!.id}_${t.name}`, name: t.name, kind: 'trait', effect: String(t.description ?? ''), tags: [], uses: null, maxUses: null, recharge: null, charged: true, destroyed: false })
+  return base({
+    kind: 'pc', side: 'player', name: p.callsign || p.name || 'Piloto', controller, label: `${mech.name || 'Mecha'} · ${d.frame?.name ?? ''}`.trim(),
+    ref: { pilotId, mechId: mech.id, frameId: d.frame?.id }, tags: ['Mech'], stats, weapons, systems
+  })
+}
+
+/** Unidad del encuentro como combatiente NPC (lo controla el GM). */
+export function buildNpcCombatant(u: UnitInstance, cat: LancerCatalog, players: number): Combatant {
+  const cls = cat.getClass(u.classId)
+  if (!cls) throw Object.assign(new Error(`Clase NPC desconocida: ${u.classId}`), { statusCode: 400 })
+  const t = u.tier, i = t - 1, s = cls.stats ?? {}
+  const at = (k: string, d = 0) => num(Array.isArray(s[k]) ? s[k][i] ?? s[k][0] : s[k], d)
+  const sizeOpt = s.size?.[i] ?? s.size?.[0] ?? [1]
+  const der = deriveUnit(u, cat, players)
+  // features: clase (base + opcionales elegidos) y templates (base + opcionales elegidos)
+  const fids: string[] = [...(cls.base_features ?? []), ...(cls.optional_features ?? []).filter((x: string) => u.optionalFeatureIds.includes(x))]
+  const templateNames: string[] = []
+  for (const tid of u.templateIds) {
+    const tp = cat.getTemplate(tid); if (!tp) continue
+    templateNames.push(tp.name)
+    fids.push(...(tp.base_features ?? []), ...(tp.optional_features ?? []).filter((x: string) => u.optionalFeatureIds.includes(x)))
+  }
+  const feats = [...new Set(fids)].map(id => cat.getFeature(id)).filter(Boolean)
+  const bonus = (k: string) => feats.reduce((a: number, f: any) => a + (tierValue(f.bonus?.[k], t) ?? 0), 0)
+  const override = (k: string) => { for (const f of feats) { const v = tierValue((f as any).override?.[k], t); if (v !== null) return v } return null }
+  const stats: CombatStats = {
+    hp: override('hp') ?? at('hp', 1) + bonus('hp'), armor: Math.min(4, at('armor') + bonus('armor')), evasion: at('evade', 5) + bonus('evade'), edef: at('edef', 8) + bonus('edef'),
+    speed: at('speed') + bonus('speed'), sensors: at('sensor', 10) + bonus('sensor'), save: at('save', 10) + bonus('save'), heatcap: at('heatcap') + bonus('heatcap'),
+    size: override('size') ?? num(sizeOpt[0], 1), structure: Math.max(1, der.structure), stress: Math.max(1, der.stress), repcap: 0,
+    techAttack: at('systems'), attackBonus: 0, hull: at('hull'), agi: at('agility'), sys: at('systems'), eng: at('engineering'), tierBonus: t
+  }
+  const weapons: WeaponState[] = [], systems: SystemState[] = []
+  feats.forEach((f: any, n: number) => {
+    const tags = tagsOf(f), rech = tagOf(tags, 'tg_recharge'), lim = tagOf(tags, 'tg_limited')
+    const common = { recharge: rech ? num(rech.val, 6) : null, charged: true, destroyed: false, uses: lim ? num(lim.val) : null, maxUses: lim ? num(lim.val) : null }
+    if (f.type === 'Weapon') {
+      const [size, ...rest] = String(f.weapon_type ?? 'Main Rifle').split(' ')
+      const opts: string[] | undefined = f.damage_type_options
+      weapons.push({
+        key: `f${n}`, id: f.id, name: f.name, size, wtype: rest.join(' '), mount: `f${n}`, tags, range: f.range ?? [],
+        damage: (f.damage ?? []).map((x: any) => ({ type: normType(/variable/i.test(x.type) && opts?.length ? opts[0] : x.type), val: tierValue(x.damage, t) ?? 0 })),
+        attackBonus: tierValue(f.attack_bonus, t) ?? 0, accuracy: tierValue(f.accuracy, t) ?? 0, loaded: true, ...common,
+        effect: String(f.effect ?? ''), onHit: String(f.on_hit ?? ''), ...(opts?.length ? { damageTypeOptions: opts } : {})
+      })
+    } else {
+      systems.push({
+        key: `f${n}`, id: f.id, name: f.name, kind: f.type === 'Tech' ? 'tech' : f.type === 'Trait' ? 'trait' : f.type === 'Reaction' ? 'reaction' : 'system',
+        effect: [f.trigger ? `Trigger: ${f.trigger}` : '', f.effect ?? ''].filter(Boolean).join('\n'), tags, ...common,
+        ...(f.type === 'Tech' ? { attackBonus: tierValue(f.attack_bonus, t), accuracy: tierValue(f.accuracy, t) ?? 0, techType: f.tech_type } : {})
+      })
+    }
+  })
+  const resist = [...new Set(feats.flatMap((f: any) => f.resistance ?? []).map(String))]
+  const immune = [...new Set(feats.flatMap((f: any) => f.immunity ?? []).map(String))]
+  return base({
+    kind: 'npc', side: u.side === 'ally' ? 'player' : 'hostile', name: u.name || cls.name, label: `${cls.name} T${t}${templateNames.length ? ' · ' + templateNames.join(', ') : ''}`,
+    ref: { unitId: u.id, classId: u.classId, tier: t, templateIds: u.templateIds }, tags: [String(cls.role ?? '')].filter(Boolean),
+    stats, weapons, systems, resist, immune, activations: Math.max(1, der.activations), deployed: !u.reinforcement, revealed: false, cp: false,
+    notes: der.notes.join('\n')
+  })
+}

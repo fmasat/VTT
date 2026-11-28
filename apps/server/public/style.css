@@ -219,3 +219,51 @@ body.readonly #btn-undo, body.readonly #btn-redo, body.readonly #btn-save { disp
 .elevrow { display:grid; grid-template-columns:36px 1fr 36px auto; gap:6px; align-items:center; margin:6px 0 }
 .elevrow button { padding:6px 0; font-size:16px } .elevtag { font:700 18px var(--display); color:#ffd27a; min-width:46px; text-align:center }
 .panel.sub.hl { border-color:#ffd27a }
+
+/* Combat Manager: orden de turnos | mapa | ficha y acciones. El mapa con los tokens es la pieza protagonista. */
+.combat-layout { flex:1; min-height:0; display:grid; grid-template-columns:260px minmax(0,1fr) 380px }
+.tracker { border-right:1px solid var(--line); background:var(--panel); padding:6px 10px; overflow:auto }
+.tracker h3 { margin:10px 0 4px }
+.trow { border:1px solid var(--line); border-left:3px solid var(--line); border-radius:var(--r); padding:5px 8px; margin:5px 0; cursor:pointer; background:var(--bg) }
+.trow:hover { border-color:var(--muted) } .trow.sel { border-color:var(--acc) } .trow.now { border-left-color:#fff; box-shadow:0 0 0 1px #fff3 inset }
+.trow.done { opacity:.72 } .trow.out { opacity:.45 }
+.trow > button { margin-top:4px; width:100% }
+.tname { display:flex; align-items:center; gap:6px } .tname strong { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap } .tname .tag { margin-left:0 }
+.turns { font:600 12px var(--display); color:var(--muted) }
+.dot { width:10px; height:10px; border-radius:50%; display:inline-block; flex:none } .dot.p { background:#4f8fe0 } .dot.a { background:#3fb26b } .dot.h { background:#e0524a }
+.side-p { color:#4f8fe0 } .side-h { color:#e0524a }
+.tbars, .sbars { display:grid; gap:3px; margin:4px 0 } .sbars { margin:8px 0 }
+.cbar { position:relative; height:14px; border:1px solid var(--line); border-radius:2px; background:#0b0c0e; overflow:hidden }
+.cbar i { position:absolute; inset:0 auto 0 0; display:block } .cbar span { position:relative; display:block; font:600 10.5px/13px var(--display); text-align:center; color:#fff; font-variant-numeric:tabular-nums; text-shadow:0 1px 2px #000 }
+.cbar.hp i { background:#2f8a55 } .cbar.heat i { background:#b8612a } .cbar.heat.dz i { background:#e0524a }
+.sbars .cbar { height:18px } .sbars .cbar span { line-height:17px; font-size:12px }
+.pp { display:flex; gap:8px; align-items:center; font:600 11px var(--display); color:var(--muted) }
+.pips { display:inline-flex; gap:2px } .pips i { width:9px; height:9px; border:1px solid var(--muted); border-radius:1px; display:inline-block } .pips.st i.on { background:#d9d6cf } .pips.ss i.on { background:#e8782a }
+.chips { display:flex; flex-wrap:wrap; gap:3px; margin:3px 0 } .chips:empty { display:none }
+.chip { font:600 10.5px/16px var(--display); padding:0 5px; border-radius:2px; background:var(--raise); border:1px solid var(--line); color:var(--txt); letter-spacing:.02em }
+.chip.cond { border-color:#b7791f; color:#f6c66b } .chip.dz, .chip.bad, .chip.burn { border-color:var(--bad); color:#ff9a8f } .chip.st-exposed { border-color:var(--bad); color:#ff9a8f } .chip.st-hidden { border-style:dashed }
+.health { font:600 12px var(--display) } .h-healthy { color:var(--ok) } .h-damaged { color:var(--warn) } .h-critical, .h-destroyed { color:var(--bad) }
+.round-chip { font:500 14px var(--display); color:var(--muted) } .round-chip strong { color:var(--txt) }
+.combat-side { border-left:1px solid var(--line); background:var(--panel); padding:8px 12px; overflow:auto } .combat-side .tabs button { padding:4px 10px }
+.cstats { grid-template-columns:repeat(3, 1fr); gap:1px 12px; font-size:12.5px; margin:6px 0 }
+.turnbox { border:1px solid var(--acc); border-radius:var(--r); padding:8px; margin:8px 0; background:color-mix(in srgb, var(--acc) 5%, var(--bg)) }
+.turninfo { display:flex; flex-wrap:wrap; gap:4px 12px; font:500 12.5px var(--display); margin-bottom:6px }
+.turnbox .actions { gap:5px; margin:5px 0 } .turnbox .actions button { padding:4px 9px }
+.builder { border:1px solid var(--line); border-left:3px solid var(--acc); border-radius:var(--r); padding:8px; margin:8px 0; background:var(--panel) }
+.builder .seg { margin-bottom:4px } .builder input[type=number] { width:52px } .builder label input:not([type=checkbox]) { width:100% }
+.wcard { border:1px solid var(--line); border-radius:var(--r); padding:6px 8px; margin:5px 0 } .wcard.on { border-color:var(--acc) } .wcard.off, .syscard.off { opacity:.5 }
+.wh { display:flex; gap:6px; align-items:baseline; flex-wrap:wrap } .wh strong { font:600 14px var(--display) }
+.wstat { margin-right:10px; font:600 12.5px var(--display) } .wstat.dmg { color:var(--acc) }
+.syscard summary { display:flex; gap:6px; align-items:baseline; flex-wrap:wrap } .syscard p { font-size:12.5px }
+.gmgrid { display:grid; grid-template-columns:repeat(4, 1fr); gap:4px } .gmnum { display:flex; flex-direction:column; font-size:11px; color:var(--muted) } .gmnum input { width:100% !important }
+.toggles .mini { font-size:10.5px }
+.mode-bar { position:absolute; top:10px; left:50%; transform:translateX(-50%); display:flex; gap:10px; align-items:center; background:#000d; border:1px solid var(--acc); border-radius:var(--r); padding:6px 10px; font:500 13px var(--display) }
+.pending-box { position:absolute; top:52px; right:12px; width:min(360px, 90%); display:flex; flex-direction:column; gap:6px }
+.pend { background:#14110a; border:1px solid var(--acc); border-left:4px solid var(--acc); border-radius:var(--r); padding:8px 10px; display:flex; flex-direction:column; gap:4px; box-shadow:0 8px 24px #000a }
+.log { display:flex; flex-direction:column; gap:2px; font-size:12.5px; margin-top:6px }
+.lg { padding:3px 6px; border-left:2px solid var(--line) } .lg-attack { border-left-color:var(--acc) } .lg-damage { border-left-color:var(--bad) } .lg-destroyed { border-left-color:var(--bad); color:#ff9a8f; font-weight:600 }
+.lg-structure, .lg-stress { border-left-color:#e8782a } .lg-turn, .lg-round { border-left-color:#fff; color:var(--muted) } .lg-round { font-weight:600; color:var(--txt) } .lg.gmonly { background:#1d1a10 }
+@media (max-width:1100px) { .combat-layout { grid-template-columns:220px minmax(0,1fr) 320px } }
+@media (max-width:900px) { .combat-layout { grid-template-columns:1fr; grid-template-rows:auto minmax(360px,1fr) auto } .tracker { border-right:0; border-bottom:1px solid var(--line); max-height:30vh } .combat-side { max-height:50vh } }
+.combat-side input[type=number] { width:56px } .combat-side .line input:not([type=checkbox]):not([type=number]) { flex:1; min-width:0 }
+.combat-side label > input:not([type=checkbox]) { width:100% } .combat-side .gmnum input { width:100% }

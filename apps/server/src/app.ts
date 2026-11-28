@@ -7,10 +7,11 @@ import type { Storage } from '@vtt/core'
 import { PasswordAuth } from '@vtt/core'
 import { registerAuthAndCampaigns } from './campaigns'
 import { registerMaps } from './maps'
+import { registerCombat } from './combat'
 import { validateEncounterExport, validatePilotExport } from '@vtt/schemas'
 import { DEFAULT_CONFIG, LancerCatalog, PcCatalog, THRESHOLDS, availableItems, exportUnit, importCompconEncounter, importCompconNpcs, createLancerRuleset, evaluateEncounter, exportPilot, importPilot, loadDataset, mergeConfig, normalizePilot, progression, validatePilot, type EncounterData, type PilotData, type Tier, type UnitInstance } from '@vtt/lancer'
 
-export interface AppOptions { storage: Storage; datasetDir?: string; logger?: boolean }
+export interface AppOptions { storage: Storage; datasetDir?: string; logger?: boolean; rng?: () => number }
 
 export const DEFAULT_DATASET_DIR = fileURLToPath(new URL('../../../data/lancer', import.meta.url))
 
@@ -70,6 +71,7 @@ export async function buildApp(opts: AppOptions) {
 
   const { campaignScope } = registerAuthAndCampaigns(app, { storage, auth, httpError })
   registerMaps(app, { storage, httpError })
+  registerCombat(app, { storage, ruleset, catalog, pc, httpError, rng: opts.rng })
 
   app.get('/api/health', async () => ({ ok: true, content: storage.content.count('lancer') }))
   app.post('/api/admin/reimport', async () => { const n = importDataset(storage, opts.datasetDir ?? DEFAULT_DATASET_DIR); catalog.reload(); pc.reload(); return { imported: n } })

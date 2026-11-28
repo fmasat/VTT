@@ -142,3 +142,35 @@ export function gridFromCount(grid, width, height, count, axis = 'x') {
   while (span(m, otherAxis) * cellSize < other - 1e-6 && m < 10000) m++
   return axis === 'y' ? { cellSize, cols: m, rows: n } : { cellSize, cols: n, rows: m }
 }
+
+function fromCube(grid, x, z) {
+  if (isPointy(grid)) return { c: x + (z - (z & 1)) / 2, r: z }
+  return { c: x, r: z + (x - (x & 1)) / 2 }
+}
+
+/**
+ * Celdas que atraviesa la línea entre los centros de a y b (incluye ambas puntas), en orden.
+ * `nudge` desplaza levemente los extremos (±1e-6 en hex) para resolver la línea que pasa justo por un borde:
+ * se usa para probar las dos variantes y ver si alguna queda libre (flanqueo, línea de visión).
+ */
+export function lineCells(grid, a, b, nudge = 0) {
+  const n = distance(grid, a, b)
+  if (n === 0) return [{ c: a.c, r: a.r }]
+  const out = []
+  if (grid.type === 'hex') {
+    const p = toCube(grid, a.c, a.r), q = toCube(grid, b.c, b.r), e = nudge * 1e-6
+    const px = p.x + e, pz = p.z + e, qx = q.x + e, qz = q.z + e
+    for (let i = 0; i <= n; i++) {
+      const t = i / n
+      const k = cubeRound(px + (qx - px) * t, pz + (qz - pz) * t)
+      out.push(fromCube(grid, k.q, k.r))
+    }
+  } else {
+    const steps = Math.max(Math.abs(b.c - a.c), Math.abs(b.r - a.r)), e = nudge * 1e-6
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps
+      out.push({ c: Math.round(a.c + (b.c - a.c) * t + e), r: Math.round(a.r + (b.r - a.r) * t + e) })
+    }
+  }
+  return out.filter((p, i) => i === 0 || p.c !== out[i - 1].c || p.r !== out[i - 1].r)
+}

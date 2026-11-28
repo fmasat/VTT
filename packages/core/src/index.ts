@@ -69,6 +69,7 @@ export interface Storage {
   maps: MapRepository
   /** Archivos binarios (imágenes de fondo). En Supabase: un bucket de Storage. */
   blobs: BlobStore
+  combats: CombatRepository
   close(): void
 }
 
@@ -81,6 +82,8 @@ export interface Ruleset {
   /** Personajes (opcional por Ruleset): validación de reglas y exportación. */
   validateCharacter?(character: any): any
   exportCharacter?(id: string, character: any, ctx?: any): any
+  /** Combate (opcional por Ruleset): reglas que aplica el Combat Manager. */
+  combat?: CombatRules
 }
 
 // ---- Usuarios, sesiones y campañas (independientes de cualquier Ruleset)
@@ -146,6 +149,8 @@ export interface BlobStore {
 }
 
 export * from './auth'
+export * from './combat'
+import type { CombatRepository, CombatRules } from './combat'
 export * from './map/model'
 export * as mapGeometry from './map/geometry.js'
 import type { MapData } from './map/model'
