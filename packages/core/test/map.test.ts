@@ -87,6 +87,12 @@ describe('modelo de mapa', () => {
     expect(n.zones).toHaveLength(1); expect(n.zones[0].cells).toEqual(['0,0'])
   })
 
+  it('estructura sólida: altura entera 1..max; 0 la quita; sin soporte del perfil → error', () => {
+    const n = normalizeMapData({ terrain: { '1,1': { marks: [], structure: 2.6 }, '2,2': { marks: [], structure: 99 }, '3,3': { marks: [], structure: 0 } } })
+    expect(n.terrain).toEqual({ '1,1': { marks: [], structure: 3 }, '2,2': { marks: [], structure: 20 } })
+    expect(() => normalizeMapData({ terrain: { '1,1': { marks: [], structure: 2 } } }, { ...GENERIC_MAP_PROFILE, structure: undefined })).toThrow(/estructuras/)
+  })
+
   it('sin escala en el perfil, la escala queda fija', () => {
     const prof = { ...GENERIC_MAP_PROFILE, grid: { ...GENERIC_MAP_PROFILE.grid, showScale: false, defaults: { ...GENERIC_MAP_PROFILE.grid.defaults, scale: { value: 1, unit: 'hex' } } } }
     expect(normalizeMapData({ grid: { scale: { value: 10, unit: 'ft' } } }, prof).grid.scale).toEqual({ value: 1, unit: 'hex' })

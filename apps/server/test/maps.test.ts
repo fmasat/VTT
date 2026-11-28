@@ -34,6 +34,7 @@ describe('Map Engine: API', () => {
     const prof = (await gm.inject('/api/rulesets/lancer/map-profile')).json()
     expect(prof.zoneTypes.map((z: any) => z.id)).toContain('adz')
     expect(prof.marks.every((m: any) => m.source)).toBe(true)
+    expect(prof.structure).toMatchObject({ enabled: true, statsSource: expect.stringContaining('p. 67') })
 
     const r = await gm.inject({ method: 'POST', url: `/api/campaigns/${c.id}/maps`, payload: { name: 'Ruinas de Hercynia' } })
     expect(r.statusCode).toBe(201)
@@ -51,10 +52,10 @@ describe('Map Engine: API', () => {
     const { gm, player, c, done } = await setup()
     const id = (await gm.inject({ method: 'POST', url: `/api/campaigns/${c.id}/maps`, payload: { name: 'M' } })).json().id
     const { map } = (await gm.inject(`/api/maps/${id}`)).json()
-    const data = { ...map.data, terrain: { '2,3': { marks: ['hard_cover'], elevation: 2 } }, zones: [{ type: 'adz', cells: ['0,0', '1,0'] }] }
+    const data = { ...map.data, terrain: { '2,3': { marks: ['hard_cover'], elevation: 2 }, '4,4': { marks: [], structure: 3 } }, zones: [{ type: 'adz', cells: ['0,0', '1,0'] }] }
 
     const ok = await gm.inject({ method: 'PUT', url: `/api/maps/${id}`, payload: { version: map.version, data, name: 'M2' } })
-    expect(ok.statusCode).toBe(200); expect(ok.json().map.version).toBe(2); expect(ok.json().map.data.zones[0].label).toBe('ADZ')
+    expect(ok.statusCode).toBe(200); expect(ok.json().map.version).toBe(2); expect(ok.json().map.data.terrain['4,4']).toEqual({ marks: [], structure: 3 }); expect(ok.json().map.data.zones[0].label).toBe('ADZ')
     // versión vieja → conflicto (otra pestaña / otro GM)
     expect((await gm.inject({ method: 'PUT', url: `/api/maps/${id}`, payload: { version: 1, name: 'pisa' } })).statusCode).toBe(409)
     expect((await gm.inject({ method: 'PUT', url: `/api/maps/${id}`, payload: { name: 'sin versión' } })).statusCode).toBe(400)

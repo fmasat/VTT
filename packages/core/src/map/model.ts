@@ -27,7 +27,11 @@ export type LayerId = 'background' | 'terrain' | 'zones' | 'notes'
 export const LAYER_IDS: LayerId[] = ['background', 'terrain', 'zones', 'notes']
 export interface MapLayer { visible: boolean; gmOnly: boolean }
 
-export interface TerrainCell { marks: string[]; elevation?: number }
+/**
+ * Marcas, altura del suelo (se camina) y estructura sólida (muro/edificio: no se pisa, tiene altura propia).
+ * Si una estructura se destruye en juego, se borra del hex.
+ */
+export interface TerrainCell { marks: string[]; elevation?: number; structure?: number }
 export interface MapZone { id: string; type: string; label: string; color: string; gmOnly: boolean; cells: string[] }
 export interface MapNote { id: string; cell: string; text: string; gmOnly: boolean }
 export interface MapBackground { width: number; height: number; mime: string; updatedAt: string }
@@ -51,6 +55,8 @@ export interface MapProfile {
   marks: MapMarkDef[]
   zoneTypes: MapMarkDef[]
   elevation: { enabled: boolean; min: number; max: number; unit: string; source?: string }
+  /** Estructura sólida con altura (1..max). De su altura el Rules Engine deriva bloqueo, cobertura y línea de visión. */
+  structure?: { enabled: boolean; max: number; name: string; short: string; color: string; description: string; source?: string; stats?: string; statsSource?: string }
   grid: {
     allowed: GridType[]
     defaults: Partial<Pick<MapGrid, 'type' | 'orientation' | 'metric' | 'cellSize' | 'cols' | 'rows' | 'scale'>>
@@ -74,6 +80,7 @@ export const GENERIC_MAP_PROFILE: MapProfile = {
   ],
   zoneTypes: [{ id: 'zone', name: 'Zona', short: 'Z', color: '#3182ce', description: 'Zona genérica.' }],
   elevation: { enabled: true, min: -10, max: 10, unit: 'nivel' },
+  structure: { enabled: true, max: 20, name: 'Estructura sólida', short: 'E', color: '#4a5568', description: 'Muro, edificio u objeto sólido con altura propia.' },
   grid: { allowed: ['square', 'hex'], defaults: { type: 'square', cellSize: 50, cols: 20, rows: 15, scale: { value: 1, unit: 'casilla' } } }
 }
 
@@ -143,7 +150,11 @@ export function normalizeMapData(input: any, profile: MapProfile = GENERIC_MAP_P
       const e = num(t.elevation, 0, profile.elevation.min, profile.elevation.max)
       if (e !== 0) cell.elevation = e
     }
-    if (cell.marks.length || cell.elevation !== undefined) terrain[key] = cell
+    if (t.structure !== undefined && t.structure !== null && t.structure !== '' && Number(t.structure) !== 0) {
+      if (!profile.structure?.enabled) fail('El ruleset no usa estructuras sólidas')
+      cell.structure = num(t.structure, 1, 1, profile.structure!.max, true)
+    }
+    if (cell.marks.length || cell.elevation !== undefined || cell.structure !== undefined) terrain[key] = cell
   }
 
   const zonesIn: any[] = Array.isArray(input?.zones) ? input.zones : []

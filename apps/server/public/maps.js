@@ -19,7 +19,7 @@ let dirty = false
 const undo = [], redo = []
 const view = { zoom: 1, x: 0, y: 0 }
 let tool = 'select'
-const brush = { mark: null, radius: 0, elevation: 1, zoneId: null, remove: false }
+const brush = { mark: null, radius: 0, elevation: 1, structure: 1, zoneId: null, remove: false }
 let selected = null   // celda {c,r}
 let hover = null      // celda bajo el puntero
 let measure = null    // { pts: [celda, …] } — Ctrl encadena tramos
@@ -164,16 +164,22 @@ function paint() {
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
     for (const [k, t] of Object.entries(data.terrain)) {
       const p = G.parseKey(k); if (!p || !inRange(p.c, p.r)) continue
-      const defs = t.marks.map(markDef).filter(Boolean)
-      if (defs.length) { poly(p.c, p.r); ctx.fillStyle = hexA(defs[0].color, 0.5); ctx.fill(); if (defs.length > 1) { ctx.strokeStyle = defs[1].color; ctx.lineWidth = 3 * px; ctx.stroke() } }
-      if (cellPx >= 26) {
-        const ctr = G.cellCenter(g, p.c, p.r), fs = Math.min(18, g.cellSize * 0.3)
-        ctx.font = `600 ${fs}px Bahnschrift, "Arial Narrow", sans-serif`
-        ctx.lineWidth = 3 * px; ctx.strokeStyle = '#000a'; ctx.fillStyle = '#fff'
-        const label = defs.map(d => d.short).join(' ')
-        if (label) { ctx.strokeText(label, ctr.x, ctr.y - (t.elevation ? fs * 0.55 : 0)); ctx.fillText(label, ctr.x, ctr.y - (t.elevation ? fs * 0.55 : 0)) }
-        if (t.elevation) { const e = elevLabel(t.elevation); ctx.fillStyle = t.elevation > 0 ? '#ffd27a' : '#9cc7ff'; ctx.strokeText(e, ctr.x, ctr.y + (label ? fs * 0.6 : 0)); ctx.fillText(e, ctr.x, ctr.y + (label ? fs * 0.6 : 0)) }
-      } else if (t.elevation) { const ctr = G.cellCenter(g, p.c, p.r); ctx.fillStyle = t.elevation > 0 ? '#ffd27a' : '#9cc7ff'; ctx.fillRect(ctr.x - 2 * px, ctr.y - 2 * px, 4 * px, 4 * px) }
+      const defs = t.marks.map(markDef).filter(Boolean), sd = profile.structure
+      if (t.structure && sd) { // estructura: casi opaca, con borde marcado
+        poly(p.c, p.r); ctx.fillStyle = hexA(sd.color, 0.88); ctx.fill(); ctx.strokeStyle = '#cbd5e0'; ctx.lineWidth = 1.5 * px; ctx.stroke()
+      } else if (defs.length) { poly(p.c, p.r); ctx.fillStyle = hexA(defs[0].color, 0.5); ctx.fill() }
+      if (defs.length > (t.structure ? 0 : 1)) { poly(p.c, p.r); ctx.strokeStyle = defs[t.structure ? 0 : 1].color; ctx.lineWidth = 3 * px; ctx.stroke() }
+      // textos: estructura (■n) · marcas · altura del suelo (Hn), uno por línea
+      const lines = []
+      if (t.structure && sd) lines.push([structLabel(t.structure), '#e2e8f0'])
+      if (defs.length) lines.push([defs.map(d => d.short).join(' '), '#fff'])
+      if (t.elevation) lines.push([elevLabel(t.elevation), t.elevation > 0 ? '#ffd27a' : '#9cc7ff'])
+      const ctr = G.cellCenter(g, p.c, p.r)
+      if (cellPx >= 26 && lines.length) {
+        const fs = Math.min(18, g.cellSize * (lines.length > 2 ? 0.24 : 0.3))
+        ctx.font = `600 ${fs}px Bahnschrift, "Arial Narrow", sans-serif`; ctx.lineWidth = 3 * px; ctx.strokeStyle = '#000a'
+        lines.forEach(([txt, col], i) => { const y = ctr.y + (i - (lines.length - 1) / 2) * fs * 1.1; ctx.fillStyle = col; ctx.strokeText(txt, ctr.x, y); ctx.fillText(txt, ctr.x, y) })
+      } else if (t.elevation) { ctx.fillStyle = t.elevation > 0 ? '#ffd27a' : '#9cc7ff'; ctx.fillRect(ctr.x - 2 * px, ctr.y - 2 * px, 4 * px, 4 * px) }
     }
   }
 
@@ -217,7 +223,7 @@ function paint() {
   }
 
   // pincel / selección / medición
-  if (hover && ['paint', 'erase', 'elevation', 'zone'].includes(tool) && gm()) {
+  if (hover && ['paint', 'erase', 'elevation', 'zone', 'structure'].includes(tool) && gm()) {
     ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5 * px
     for (const c of G.cellsInRadius(g, hover.c, hover.r, brush.radius)) { poly(c.c, c.r); ctx.stroke() }
   } else if (hover && tool !== 'pan') { poly(hover.c, hover.r); ctx.strokeStyle = '#ffffff88'; ctx.lineWidth = 1.5 * px; ctx.stroke() }
@@ -245,13 +251,14 @@ function distLabel(d) {
 }
 const measureTotal = () => measure.pts.slice(1).reduce((t, p, i) => t + G.distance(data.grid, measure.pts[i], p), 0)
 const elevLabel = (e) => `H${e}`
+const structLabel = (n) => `${profile.structure?.short ?? 'E'}${n}`
 
 function hud() {
   const bits = [`${Math.round(view.zoom * 100)}%`]
   if (hover) {
     bits.push(`celda ${hover.c},${hover.r}`)
     const t = data.terrain[key(hover)]
-    if (t) bits.push([...t.marks.map(m => markDef(m)?.name ?? m), t.elevation ? elevLabel(t.elevation) : ''].filter(Boolean).join(', '))
+    if (t) bits.push([t.structure ? `${profile.structure?.name ?? 'Estructura'} ${structLabel(t.structure)}` : '', ...t.marks.map(m => markDef(m)?.name ?? m), t.elevation ? elevLabel(t.elevation) : ''].filter(Boolean).join(', '))
     const zs = data.zones.filter(z => z.cells.includes(key(hover))).map(z => z.label)
     if (zs.length) bits.push('zona ' + zs.join(', '))
   }
@@ -267,17 +274,18 @@ const TOOLS = [
   { id: 'paint', label: 'Terreno', key: 'b', help: 'Pinta la marca elegida. Modo Quitar, clic derecho o Mayús: la quita.' },
   { id: 'erase', label: 'Borrar', key: 'e', help: 'Quita todas las marcas y la altura de las celdas.' },
   { id: 'elevation', label: 'Altura', key: 'a', help: 'Asigna la altura elegida en el panel (+ y − la cambian). Modo Quitar, clic derecho o Mayús: la vuelve a 0.' },
+  { id: 'structure', label: 'Estructura', key: 'w', help: 'Muros y edificios: pinta una estructura sólida con la altura elegida en el panel (+ y − la cambian). Modo Quitar, clic derecho o Mayús: la borra (p. ej. si la destruyen).' },
   { id: 'zone', label: 'Zonas', key: 'z', help: 'Agrega celdas a la zona activa. Modo Quitar, clic derecho o Mayús: saca celdas sueltas de la zona.' },
   { id: 'note', label: 'Nota', key: 'n', help: 'Clic en una celda para agregar una nota.' }
 ]
 function setTool(id) {
   tool = id; if (id !== 'measure') measure = null
-  if (gm() && ['paint', 'erase', 'elevation', 'zone'].includes(id)) side = 'paint'
+  if (gm() && ['paint', 'erase', 'elevation', 'zone', 'structure'].includes(id)) side = 'paint'
   canvas.dataset.tool = id
   renderTools(); renderSide(); draw()
 }
 function renderTools() {
-  const list = TOOLS.filter(t => t.all || gm())
+  const list = TOOLS.filter(t => (t.all || gm()) && (t.id !== 'structure' || profile.structure?.enabled))
   $('#tools').replaceChildren(...list.map(t => h('button', { class: tool === t.id ? 'on' : '', 'aria-pressed': String(tool === t.id), title: `${t.help} (${t.key.toUpperCase()})`, onclick: () => setTool(t.id) },
     t.label, h('kbd', {}, t.key.toUpperCase()))))
   canvas.dataset.tool = tool
@@ -299,6 +307,9 @@ function applyBrush(cell, remove) {
     } else if (tool === 'elevation') {
       const v = remove ? undefined : brush.elevation || undefined
       if (t.elevation !== v) { if (v === undefined) delete t.elevation; else t.elevation = v; changed = true }
+    } else if (tool === 'structure') {
+      const v = remove ? undefined : brush.structure
+      if (t.structure !== v) { if (v === undefined) delete t.structure; else t.structure = v; changed = true }
     } else if (tool === 'zone') {
       const z = data.zones.find(x => x.id === brush.zoneId)
       if (remove) { // saca la celda de la zona activa; sin zona activa, de todas las zonas que la contengan
@@ -309,7 +320,7 @@ function applyBrush(cell, remove) {
       if (!z.cells.includes(k)) { z.cells.push(k); changed = true }
       continue
     }
-    if (t.marks.length || t.elevation) data.terrain[k] = t; else delete data.terrain[k]
+    if (t.marks.length || t.elevation || t.structure) data.terrain[k] = t; else delete data.terrain[k]
   }
   return changed
 }
@@ -330,8 +341,8 @@ canvas.addEventListener('pointerdown', (ev) => {
     else measure = { pts: [cell, cell] }
     drag = { kind: 'measure' }; draw(); return
   }
-  if (ev.button === 2 && !['paint', 'elevation', 'zone', 'erase'].includes(tool)) return
-  if (tool === 'select') { selected = cell; renderSide(); draw(); return }
+  if (ev.button === 2 && !['paint', 'elevation', 'zone', 'structure', 'erase'].includes(tool)) return
+  if (tool === 'select') { selected = cell; side = 'cell'; renderSide(); draw(); return }
   if (!gm()) return
   if (tool === 'note') {
     side = 'cell'
@@ -394,9 +405,9 @@ window.addEventListener('keydown', (ev) => {
   if (ev.key === ' ') { spaceDown = true; canvas.classList.add('grab'); ev.preventDefault(); return }
   if (ev.key === '0') { fit(); return }
   if (ev.key === '[' || ev.key === ']') { brush.radius = Math.max(0, Math.min(5, brush.radius + (ev.key === ']' ? 1 : -1))); renderSide(); draw(); return }
-  if ((ev.key === '+' || ev.key === '-') && gm()) { stepElevation(ev.key === '+' ? 1 : -1); if (tool !== 'elevation') setTool('elevation'); else renderSide(); return }
+  if ((ev.key === '+' || ev.key === '-') && gm()) { const d = ev.key === '+' ? 1 : -1; if (tool === 'structure') setStructure(brush.structure + d); else { stepElevation(d); if (tool !== 'elevation') { setTool('elevation'); return } } renderSide(); return }
   if (ev.key === 'Escape') { measure = null; selected = null; renderSide(); draw(); return }
-  const t = TOOLS.find(x => x.key === ev.key.toLowerCase() && (x.all || gm()))
+  const t = TOOLS.find(x => x.key === ev.key.toLowerCase() && (x.all || gm()) && (x.id !== 'structure' || profile.structure?.enabled))
   if (t) setTool(t.id)
 })
 window.addEventListener('keyup', (ev) => { if (ev.key === ' ') { spaceDown = false; canvas.classList.remove('grab') } })
@@ -459,8 +470,22 @@ function elevationBlock(active) {
       h('span', { class: 'elevtag' }, elevLabel(brush.elevation))),
     h('small', { class: 'muted' }, `De ${e.min} a ${e.max} ${e.unit}. Teclas + y −.`), source(e.source))
 }
+function setStructure(v) { const n = Math.round(Number(v)); if (Number.isFinite(n)) brush.structure = Math.max(1, Math.min(profile.structure?.max ?? 20, n)) }
+function structureBlock(active) {
+  const sd = profile.structure, go = () => { if (tool !== 'structure') setTool('structure'); else renderSide() }
+  return h('div', { class: 'panel sub' + (active ? ' hl' : '') },
+    h('strong', {}, `${sd.name}: altura`),
+    h('div', { class: 'elevrow' },
+      h('button', { 'aria-label': 'Bajar altura de la estructura', onclick: () => { setStructure(brush.structure - 1); go() } }, '−'),
+      h('input', { id: 'struct', type: 'number', min: '1', max: String(sd.max), step: '1', value: String(brush.structure), 'aria-label': 'Altura de la estructura (hexes)',
+        oninput: (ev) => { if (ev.target.value !== '') setStructure(ev.target.value) }, onchange: go }),
+      h('button', { 'aria-label': 'Subir altura de la estructura', onclick: () => { setStructure(brush.structure + 1); go() } }, '+'),
+      h('span', { class: 'elevtag', style: 'color:#e2e8f0' }, structLabel(brush.structure))),
+    h('small', { class: 'muted' }, `De 1 a ${sd.max} hexes. Teclas + y −.`),
+    h('details', {}, h('summary', {}, 'Cómo funciona'), h('p', {}, sd.description), source(sd.source), sd.stats ? h('p', {}, h('strong', {}, 'Stats: '), sd.stats) : null, source(sd.statsSource)))
+}
 function modeSwitch() {
-  const lbl = tool === 'zone' ? ['Agregar celdas', 'Quitar celdas'] : tool === 'elevation' ? ['Poner altura', 'Quitar altura'] : ['Pintar', 'Quitar marca']
+  const lbl = tool === 'zone' ? ['Agregar celdas', 'Quitar celdas'] : tool === 'structure' ? ['Poner estructura', 'Quitar estructura'] : tool === 'elevation' ? ['Poner altura', 'Quitar altura'] : ['Pintar', 'Quitar marca']
   return h('div', { class: 'seg', role: 'group', 'aria-label': 'Modo del pincel' },
     h('button', { class: brush.remove ? '' : 'on', 'aria-pressed': String(!brush.remove), onclick: () => { brush.remove = false; renderSide() } }, lbl[0]),
     h('button', { class: brush.remove ? 'on' : '', 'aria-pressed': String(brush.remove), onclick: () => { brush.remove = true; renderSide() } }, lbl[1]))
@@ -468,16 +493,18 @@ function modeSwitch() {
 
 function sidePaint() {
   const zoneSel = data.zones.find(z => z.id === brush.zoneId)
-  const toolHint = { paint: 'Pincel: Terreno', elevation: 'Pincel: Altura', zone: 'Pincel: Zonas', erase: 'Pincel: Borrar terreno' }[tool]
+  const toolHint = { paint: 'Pincel: Terreno', elevation: 'Pincel: Altura', zone: 'Pincel: Zonas', erase: 'Pincel: Borrar terreno', structure: `Pincel: ${profile.structure?.name ?? 'Estructura'}` }[tool]
   return [
     toolHint ? h('div', { class: 'toolhead' }, h('strong', {}, toolHint), tool !== 'erase' ? modeSwitch() : null,
       h('small', { class: 'muted' }, 'Clic derecho o Mayús hacen lo contrario del modo elegido.')) : null,
     tool === 'elevation' && profile.elevation.enabled ? elevationBlock(true) : null,
+    tool === 'structure' && profile.structure?.enabled ? structureBlock(true) : null,
     h('h3', {}, 'Marcas de terreno'),
     h('div', { class: 'marks' }, ...profile.marks.map(m => markButton(m, brush.mark === m.id, () => { brush.mark = m.id; if (tool !== 'paint') setTool('paint'); else renderSide() }))),
     brush.mark ? h('details', {}, h('summary', {}, markDef(brush.mark).name), h('p', {}, markDef(brush.mark).description), source(markDef(brush.mark).source)) : null,
     field(`Radio del pincel: ${brush.radius}`, h('input', { type: 'range', min: '0', max: '5', value: String(brush.radius), oninput: (e) => { brush.radius = Number(e.target.value); e.target.previousElementSibling.textContent = `Radio del pincel: ${brush.radius}`; draw() } }), 'Teclas [ y ] para cambiarlo.'),
-    profile.elevation.enabled && tool !== 'elevation' ? h('div', {}, h('h3', {}, 'Altura'), elevationBlock(false)) : null,
+    profile.structure?.enabled && tool !== 'structure' ? h('div', {}, h('h3', {}, 'Muros y edificios'), structureBlock(false)) : null,
+    profile.elevation.enabled && tool !== 'elevation' ? h('div', {}, h('h3', {}, 'Altura del suelo'), elevationBlock(false)) : null,
     h('h3', {}, 'Zonas'),
     data.zones.length ? h('div', { class: 'zlist' }, ...data.zones.map(z => h('div', { class: 'zrow' + (z.id === brush.zoneId ? ' on' : '') },
       h('button', { class: 'zpick', 'aria-pressed': String(z.id === brush.zoneId), onclick: () => { brush.zoneId = z.id; if (tool !== 'zone') setTool('zone'); else { renderSide(); draw() } } },
@@ -507,7 +534,11 @@ function sideCell() {
   return [
     h('h3', {}, `Celda ${selected.c},${selected.r}`),
     t?.marks.length ? h('div', {}, ...t.marks.map(id => { const m = markDef(id); return m ? h('details', {}, h('summary', {}, h('i', { class: 'sw', style: `background:${m.color}` }), m.name), h('p', {}, m.description), source(m.source)) : null })) : h('p', { class: 'muted' }, 'Sin marcas de terreno.'),
-    t?.elevation ? h('p', {}, `Altura: ${elevLabel(t.elevation)} (${t.elevation} ${profile.elevation.unit})`) : null,
+    t?.structure && profile.structure ? h('div', { class: 'panel sub' },
+      h('strong', {}, `${profile.structure.name} ${structLabel(t.structure)} (altura ${t.structure})`),
+      h('p', { class: 'small' }, profile.structure.description), profile.structure.stats ? h('p', { class: 'small' }, h('strong', {}, 'Stats: '), profile.structure.stats) : null, source(profile.structure.statsSource),
+      gm() ? h('button', { class: 'danger mini', onclick: () => change(() => { delete t.structure; if (!t.marks.length && !t.elevation) delete data.terrain[k] }) }, 'Destruida: quitar de este hex') : null) : null,
+    t?.elevation ? h('p', {}, `Altura del suelo: ${elevLabel(t.elevation)} (${t.elevation} ${profile.elevation.unit})`) : null,
     zones.length ? h('p', {}, 'Zonas: ', zones.map(z => `${z.label} (${zoneDef(z.type)?.name ?? z.type})`).join(', ')) : null,
     h('h3', {}, 'Notas'),
     notes.length ? h('div', {}, ...notes.map(n => gm()
@@ -527,6 +558,7 @@ function sideLegend() {
   return [
     h('h3', {}, 'Terreno en este mapa'),
     marks.length ? h('div', {}, ...marks.map(m => h('details', {}, h('summary', {}, h('i', { class: 'sw', style: `background:${m.color}` }), `${m.short} · ${m.name}`), h('p', {}, m.description), source(m.source)))) : h('p', { class: 'muted' }, 'Sin marcas visibles.'),
+    Object.values(data.terrain).some(t => t.structure) && profile.structure ? h('details', {}, h('summary', {}, h('i', { class: 'sw', style: `background:${profile.structure.color}` }), `${profile.structure.short}n · ${profile.structure.name}`), h('p', {}, profile.structure.description), source(profile.structure.source)) : null,
     h('h3', {}, 'Zonas'),
     zt.size ? h('div', {}, ...profile.zoneTypes.filter(z => zt.has(z.id)).map(z => h('details', {}, h('summary', {}, h('i', { class: 'sw', style: `background:${z.color}` }), `${z.short} · ${z.name}`), h('p', {}, z.description), source(z.source)))) : h('p', { class: 'muted' }, 'Sin zonas visibles.'),
     showScale() ? h('p', { class: 'muted small' }, `Cada casilla: ${fmt(data.grid.scale.value)} ${data.grid.scale.unit}.`) : null
