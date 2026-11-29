@@ -8,7 +8,7 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
 import { getRandomValues } from 'node:crypto'
 import { playerView, type CombatRecord, type CombatViewer, type Ruleset, type Storage } from '@vtt/core'
-import { buildNpcCombatant, buildPcCombatant, newCombatState, type LancerCatalog, type PcCatalog, type Tier } from '@vtt/lancer'
+import { buildNpcCombatant, buildPcCombatant, buildPilotCombatant, manualRng, mechCondition, newCombatState, Tactical, type LancerCatalog, type PcCatalog, type Tier } from '@vtt/lancer'
 import { mapProfile } from './maps'
 
 /** Dados del servidor: crypto (no Math.random). */
@@ -60,18 +60,35 @@ export function registerCombat(app: FastifyInstance, deps: { storage: Storage; r
   /** Personajes jugadores de la campaña (sin pregenerados del GM). */
   const campaignPilots = (campaignId: string) => storage.pilots.listByCampaign(campaignId).filter(p => !p.pregenState)
 
-  /** Coloca a cada bando en su zona de despliegue (ADZ para jugadores y aliados, EDZ para hostiles; p. 266). */
+  /** Coloca a cada bando en su zona de despliegue (ADZ para jugadores y aliados, EDZ para hostiles; p. 266), respetando la huella por SIZE. */
   function autoPlace(state: any, map: any) {
     if (!map) return
-    const used = new Set<string>()
-    const free = (k: string) => !used.has(k) && !(map.terrain?.[k]?.structure > 0) && !(map.terrain?.[k]?.marks ?? []).includes('obstruction')
+    const t = new Tactical(map, state)
     const zoneCells = (type: string) => (map.zones ?? []).filter((z: any) => z.type === type).flatMap((z: any) => z.cells)
     for (const [side, type] of [['player', 'adz'], ['hostile', 'edz']] as const) {
-      const cells: string[] = zoneCells(type).filter(free)
-      for (const c of state.combatants.filter((x: any) => x.side === side && x.deployed && !x.cell)) {
-        const k = cells.find(free); if (!k) break
-        c.cell = k; used.add(k)
+      const cells: string[] = zoneCells(type)
+      for (const c of state.combatants.filter((x: any) => x.side === side && x.deployed && !x.cell && x.kind !== 'pilot')) {
+        const k = cells.find(k2 => t.fits(c, k2) && t.footprintAt(k2, c.stats.size).every(x => cells.includes(x))) ?? cells.find(k2 => t.fits(c, k2))
+        if (k) c.cell = k
       }
+    }
+  }
+  /** Mecha + piloto vinculados (el piloto empieza montado, fuera del mapa). */
+  function pcPair(p: any) {
+    const mech = buildPcCombatant(p.id, p.data, pc, p.ownerId)
+    const pilot = buildPilotCombatant(p.id, p.data, pc, p.ownerId, mech.id)
+    mech.linkId = pilot.id
+    return [mech, pilot]
+  }
+  /** Al terminar el combate, el estado de cada mecha y piloto queda guardado en su ficha (p. 82: lo borra una FULL REPAIR). */
+  function saveConditions(rec: CombatRecord) {
+    for (const c of rec.state.combatants) {
+      if (c.kind !== 'pc' || !c.ref?.pilotId) continue
+      const p = storage.pilots.getAny(c.ref.pilotId); if (!p) continue
+      const pilot = rec.state.combatants.find((x: any) => x.id === c.linkId)
+      const data = { ...p.data, mechs: p.data.mechs.map((m: any) => (m.id === c.ref.mechId ? { ...m, condition: mechCondition(c, rec.id) } : m)) }
+      if (pilot) data.pilotCondition = { hp: pilot.statuses.includes('destroyed') ? 0 : pilot.hp, downAndOut: pilot.statuses.includes('down_and_out'), updatedAt: new Date().toISOString() }
+      storage.pilots.update(p.id, p.ownerId, { data })
     }
   }
 
@@ -103,7 +120,7 @@ export function registerCombat(app: FastifyInstance, deps: { storage: Storage; r
     const pilots = campaignPilots(campaign.id).filter(p => !Array.isArray(b.pilotIds) || b.pilotIds.includes(p.id))
     const combatants = []
     const warnings: string[] = []
-    for (const p of pilots) { try { combatants.push(buildPcCombatant(p.id, p.data, pc, p.ownerId)) } catch (e: any) { warnings.push(e.message) } }
+    for (const p of pilots) { try { combatants.push(...pcPair(p)) } catch (e: any) { warnings.push(e.message) } }
     const players = Math.max(1, pilots.length || enc?.data.playerCount || 1)
     for (const u of enc?.data.units ?? []) { try { combatants.push(buildNpcCombatant(u, catalog, players)) } catch (e: any) { warnings.push(e.message) } }
     const name = String(b.name ?? '').trim().slice(0, 80) || enc?.name || 'Combate'
@@ -136,11 +153,21 @@ export function registerCombat(app: FastifyInstance, deps: { storage: Storage; r
       if (role !== 'gm') throw httpError(403, 'Solo el GM suma personajes')
       const p = storage.pilots.getAny(String(action.pilotId))
       if (!p || p.campaignId !== combat.campaignId) throw httpError(404, 'Piloto no encontrado en la campaña')
-      action = { type: 'add_combatant', combatant: buildPcCombatant(p.id, p.data, pc, p.ownerId) }
+      const [mech, pilot] = pcPair(p)
+      combat.state = { ...combat.state, combatants: [...combat.state.combatants, pilot] }
+      action = { type: 'add_combatant', combatant: mech }
     }
-    const res = rules.apply(combat.state, action, ctxFor(combat, viewer))
+    // Dados físicos: si el usuario los eligió, la acción trae los resultados; si faltan, se piden (428) y no se guarda nada
+    const manual = (combat.state.settings?.manualDice ?? []).includes(req.user.id) && !b.autoDice
+    const mr = manual ? manualRng(Array.isArray(b.dice) ? b.dice : []) : null
+    const ctx = { ...ctxFor(combat, viewer), ...(mr ? { rng: mr } : {}) }
+    const res = rules.apply(combat.state, action, ctx)
+    if (mr && mr.missing.length) {
+      const e: any = httpError(428, 'Cargá los resultados de tus dados'); e.needDice = { provided: (b.dice ?? []).length, dice: mr.missing }; throw e
+    }
     const rec = storage.combats.update(combat.id, combat.version, { state: res.state, status: rules.status(res.state) })
     if (rec === 'conflict' || !rec) throw httpError(409, 'El combate cambió mientras se resolvía la acción. Probá de nuevo.')
+    if (combat.state.phase !== 'ended' && res.state.phase === 'ended') saveConditions(rec)
     notify(rec.id, rec.version)
     return { ...full(rec, viewer), events: res.events.filter((e: any) => viewer.role === 'gm' || !e.gmOnly) }
   })

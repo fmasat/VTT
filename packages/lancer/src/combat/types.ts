@@ -12,8 +12,8 @@ export const DAMAGE_TYPES: DamageType[] = ['Kinetic', 'Explosive', 'Energy', 'Bu
 export type ConditionId = 'immobilized' | 'impaired' | 'jammed' | 'lock_on' | 'shredded' | 'slowed' | 'stunned'
 export const CONDITIONS: ConditionId[] = ['immobilized', 'impaired', 'jammed', 'lock_on', 'shredded', 'slowed', 'stunned']
 /** Estados (p. 77) que se guardan. ENGAGED y DANGER ZONE se calculan (no se guardan). */
-export type StatusId = 'exposed' | 'hidden' | 'invisible' | 'prone' | 'shut_down' | 'destroyed' | 'braced'
-export const STATUSES: StatusId[] = ['exposed', 'hidden', 'invisible', 'prone', 'shut_down', 'destroyed', 'braced']
+export type StatusId = 'exposed' | 'hidden' | 'invisible' | 'prone' | 'shut_down' | 'destroyed' | 'braced' | 'down_and_out'
+export const STATUSES: StatusId[] = ['exposed', 'hidden', 'invisible', 'prone', 'shut_down', 'destroyed', 'braced', 'down_and_out']
 
 export interface Condition {
   id: ConditionId
@@ -85,7 +85,8 @@ export interface CombatStats {
 
 export interface Combatant {
   id: string
-  kind: 'pc' | 'npc'
+  /** pc = mecha de un jugador; pilot = el piloto a pie (p. 74); drone y object = desplegados (p. 105). */
+  kind: 'pc' | 'npc' | 'pilot' | 'drone' | 'object'
   side: Side
   name: string
   /** Usuario que lo controla (jugador dueño del piloto). null = el GM. */
@@ -131,6 +132,20 @@ export interface Combatant {
   /** Ronda en la que ya hizo el chequeo de terreno peligroso (una vez por ronda, p. 62). */
   dangerousCheckedRound: number | null
   notes: string
+  /** Vuelo (p. 63): altura sobre la superficie y si es estacionario (hover). */
+  flying?: boolean
+  altitude?: number
+  hover?: boolean
+  /** Piloto ↔ mecha: id del combatiente vinculado (el piloto apunta a su mecha y viceversa). */
+  linkId?: string | null
+  /** Mecha: el piloto está adentro. Piloto: está montado (no está en el mapa). */
+  mounted?: boolean
+  /** Piloto que hace JOCKEY sobre este mecha (p. 75). */
+  jockeyOn?: string | null
+  /** Usos por escena de rasgos y sistemas "1/scene" (la escena = el combate). */
+  sceneUses?: Record<string, number>
+  /** EJECT ya usado (p. 71): no se puede volver a eyectar hasta una FULL REPAIR. */
+  ejected?: boolean
 }
 
 export interface TurnState {
@@ -154,6 +169,9 @@ export interface TurnState {
   /** KNOCKBACK disponible para este turno: objetivo → casillas (p. 105). */
   knockback: Record<string, number>
 }
+
+/** GRAPPLE (p. 69): pares agarrador → agarrado. `larger` = quién cuenta como más grande (empates por HULL). */
+export interface Grapple { id: string; attackerId: string; defenderId: string; larger: string | null }
 
 export type Pending =
   | { id: string; kind: 'overwatch'; moverId: string; action: any; opportunities: { combatantId: string; weaponKeys: string[] }[] }
@@ -179,8 +197,10 @@ export interface CombatSettings {
   dangerousDamageType: DamageType
   /** Mostrar a los jugadores los números exactos de los NPC sin escanear. */
   showNpcNumbers: boolean
-  /** Tirar automáticamente las salvaciones de la explosión de un reactor. */
+  /** Tirar automáticamente los chequeos de AGILITY de la explosión de un reactor. */
   autoMeltdownSaves: boolean
+  /** Dados: 'auto' los tira el servidor; 'manual' cada uno carga el resultado de sus dados físicos. Por usuario en `manualDice`. */
+  manualDice?: string[]
 }
 
 export interface CombatState {
@@ -196,6 +216,7 @@ export interface CombatState {
   turnSeq: number
   combatants: Combatant[]
   pending: Pending[]
+  grapples?: Grapple[]
   log: LogEntry[]
   logSeq: number
   settings: CombatSettings

@@ -9,6 +9,7 @@ let selectedId = null, sideTab = 'sheet', mode = null, reach = null, targetInfo 
 let busy = false, lastTurnSeq = 0
 const viewState = { x: 0, y: 0, zoom: 1 }
 let ab = null  // constructor de ataque
+let areaPreview = null, areaKey = ''
 let tb = null  // constructor de tech
 
 const gm = () => role === 'gm'
@@ -25,6 +26,12 @@ const COND = { immobilized: 'IMMOBILIZED', impaired: 'IMPAIRED', jammed: 'JAMMED
 const STAT = { exposed: 'EXPOSED', hidden: 'HIDDEN', invisible: 'INVISIBLE', prone: 'PRONE', shut_down: 'SHUT DOWN', destroyed: 'DESTRUIDO', braced: 'BRACE' }
 const SKILLS = [['hull', 'HULL'], ['agi', 'AGILITY'], ['sys', 'SYSTEMS'], ['eng', 'ENGINEERING']]
 const DMG = ['Kinetic', 'Explosive', 'Energy', 'Burn', 'Heat']
+const frameImgs = new Map()
+function frameImg(id) {
+  if (!id) return null
+  if (!frameImgs.has(id)) { const img = new Image(); img.onload = () => draw(); img.onerror = () => { const base = id.replace(/_alt_.*$/, ''); if (base !== id) { const b = new Image(); b.onload = () => draw(); b.src = `/tokens/frames/${base}.png`; frameImgs.set(id, b) } else frameImgs.set(id, null) }; img.src = `/tokens/frames/${id}.png`; frameImgs.set(id, img) }
+  const img = frameImgs.get(id); return img?.complete && img.naturalWidth ? img : null
+}
 const memberName = (uid) => members.find(m => m.userId === uid)?.displayName ?? '—'
 
 // ================================================================ datos
@@ -49,11 +56,27 @@ function apply(r) {
   if (mode?.kind === 'move') loadReach()
   if (ab?.active) loadTargets(ab.active)
 }
+/** Dados físicos: el servidor pide los resultados que faltan (428) y se reenvía la acción con ellos. */
+function askDice(need, prev) {
+  return new Promise((resolve) => {
+    const dlg = h('dialog', { class: 'dicedlg' })
+    const inputs = need.dice.map(d => h('input', { type: 'number', min: '1', max: String(d.sides), 'aria-label': `d${d.sides} ${d.label ?? ''}` }))
+    const close = (v) => { dlg.close(); dlg.remove(); resolve(v) }
+    dlg.append(h('h3', {}, 'Resultados de tus dados'), ...need.dice.map((d, i) => h('label', { class: 'line' }, h('span', { class: 'grow' }, `d${d.sides} · ${d.label ?? ''}`), inputs[i])),
+      h('div', { class: 'actions' }, h('button', { class: 'primary', onclick: () => { const vals = inputs.map((x, i) => Math.min(need.dice[i].sides, Math.max(1, Math.round(Number(x.value))))); if (vals.some(v => !v)) return toast('Completá todos los dados', true); close([...prev, ...vals]) } }, 'Confirmar'),
+        h('button', { onclick: () => close(null) }, 'Cancelar'), h('button', { onclick: () => close('auto') }, 'Tirar automático esta vez')))
+    document.body.append(dlg); dlg.showModal(); inputs[0]?.focus()
+  })
+}
 async function act(action, { quiet } = {}) {
   if (busy) return
   busy = true; setStatus('…')
   try {
-    const r = await api(`/api/combats/${combatId}/actions`, { method: 'POST', body: { version: rec.version, action } })
+    let dice = [], r
+    for (;;) {
+      try { r = await api(`/api/combats/${combatId}/actions`, { method: 'POST', body: { version: rec.version, action, ...(dice === 'auto' ? { autoDice: true } : { dice }) } }); break }
+      catch (e) { if (e.status !== 428 || !e.body?.needDice) throw e; const v = await askDice(e.body.needDice, dice === 'auto' ? [] : dice); if (!v) { setStatus(''); return } dice = v }
+    }
     apply(r); setStatus('')
     const last = (r.events ?? []).filter(e => ['attack', 'destroyed', 'structure', 'stress', 'pending'].includes(e.kind)).slice(-1)[0]
     if (last && !quiet) toast(last.text)
@@ -114,7 +137,7 @@ function renderTracker() {
     const can = view.phase === 'active' && !t && alive(c) && c.remainingTurns > 0 && (gm() || (c.mine && c.side === 'player')) && (c.side === view.nextSide || gm())
     return h('div', { class: 'trow' + (c.id === selectedId ? ' sel' : '') + (t?.actorId === c.id ? ' now' : '') + (!alive(c) ? ' out' : '') + (c.remainingTurns === 0 ? ' done' : ''), onclick: () => select(c.id) },
       h('div', { class: 'tname' }, h('i', { class: 'dot ' + (c.side === 'player' ? (c.kind === 'pc' ? 'p' : 'a') : 'h') }), h('strong', {}, c.name), c.mine ? h('span', { class: 'tag ok' }, 'vos') : null,
-        !c.deployed ? h('span', { class: 'tag rf' }, 'refuerzo') : null, gm() && c.kind === 'npc' && !c.revealed ? h('span', { class: 'tag' }, 'oculto') : null,
+        c.kind === 'pilot' && c.mounted ? h('span', { class: 'tag' }, 'montado') : c.jockeyOn ? h('span', { class: 'tag' }, 'JOCKEY') : !c.deployed ? h('span', { class: 'tag rf' }, 'refuerzo') : null, gm() && c.kind === 'npc' && !c.revealed ? h('span', { class: 'tag' }, 'oculto') : null,
         h('span', { class: 'turns', title: 'Turnos que le quedan esta ronda' }, c.activations > 1 ? `${c.remainingTurns}/${c.activations}` : c.remainingTurns ? '●' : '○')),
       c.statuses.includes('destroyed') ? h('div', { class: 'muted small' }, 'Destruido') : c.hp === null
         ? h('div', { class: 'health h-' + c.health }, { healthy: 'Entero', damaged: 'Dañado', critical: 'Muy dañado' }[c.health] ?? '')
@@ -199,7 +222,15 @@ function sheetPanel() {
   if (c.systems?.length) out.push(h('h3', {}, 'Sistemas y rasgos'), ...c.systems.map(s => systemCard(c, s)))
   if (c.notes && gm()) out.push(h('details', {}, h('summary', {}, 'Notas'), h('p', {}, c.notes)))
   if (gm()) out.push(...gmUnitPanel(c))
+  else if (c.mine && view.phase !== 'ended') out.push(selfPanel(c))
   return out
+}
+/** El jugador anota a mano el daño o calor que recibe por efectos que no resolvió la app. */
+function selfPanel(c) {
+  const amt = h('input', { type: 'number', min: '0', value: '1', 'aria-label': 'Cantidad' }), type = h('select', {}, ...DMG.map(d => h('option', {}, d))), ap = h('input', { type: 'checkbox' })
+  return h('details', { class: 'small' }, h('summary', {}, 'Anotar daño o curación'), h('div', { class: 'line' }, amt, type, h('label', { class: 'chk' }, ap, 'AP'),
+    h('button', { class: 'mini', onclick: () => act({ type: 'damage', id: c.id, parts: [{ type: type.value, amount: Number(amt.value), ap: ap.checked }] }) }, 'Recibir'),
+    h('button', { class: 'mini', onclick: () => act({ type: 'heal', id: c.id, amount: Number(amt.value) }) }, 'Curar')))
 }
 
 function choicePanel(c, ch) {
@@ -243,11 +274,56 @@ function turnPanel(c) {
       c.statuses.includes('shut_down') ? h('button', { class: 'mini', onclick: () => act({ type: 'bootup', id: c.id }) }, 'Boot up') : h('button', { class: 'mini', onclick: () => act({ type: 'shutdown', id: c.id }) }, 'Shut down'),
       h('button', { class: 'mini danger', onclick: () => { if (confirm(`¿Autodestruir a ${c.name}? Explota al final de su próximo turno.`)) act({ type: 'self_destruct', id: c.id }) } }, 'Self-destruct')),
     Object.keys(t.knockback ?? {}).length ? h('div', { class: 'actions' }, ...Object.entries(t.knockback).filter(([, n]) => n > 0).map(([id, n]) => h('button', { class: 'mini', onclick: () => setMode({ kind: 'push', id, by: c.id }) }, `Empujar a ${byId(id)?.name ?? '?'} (${n})`))) : null,
+    extraActions(c),
     checkRow(c)))
   if (ab && ab.ownerId === c.id) out.push(attackBuilder(c))
   if (tb && tb.ownerId === c.id) out.push(techBuilder(c))
   return out
 }
+const cellBtn = (label, prompt, then) => h('button', { class: 'mini', onclick: () => map ? setMode({ kind: 'cell', label: prompt, then }) : then(null) }, label)
+/** Vuelo, pilotos (p. 71–75), GRAPPLE (p. 69), drones y desplegables (p. 105), fusión. */
+function extraActions(c) {
+  const rows = []
+  const alt = h('input', { id: 'fly-alt', type: 'number', min: '0', max: '99', value: String(c.altitude ?? 1), title: 'Altura (en casillas). El movimiento vertical cuenta.' })
+  rows.push(h('div', { class: 'line' }, c.flying ? h('button', { class: 'mini on', onclick: () => act({ type: 'fly', id: c.id, on: false }) }, 'Aterrizar') : h('button', { class: 'mini', onclick: () => act({ type: 'fly', id: c.id, on: true, altitude: Number(alt.value) || 1 }) }, 'Volar'),
+    'Altura', alt, c.flying ? h('button', { class: 'mini', onclick: () => act({ type: 'fly', id: c.id, on: true, altitude: Number(alt.value), hover: !c.hover }) }, c.hover ? 'Sin estacionario' : 'Estacionario') : null,
+    h('span', { class: 'muted small' }, 'Las caídas las resuelve el GM.')))
+  const pilot = c.kind === 'pc' && c.linkId ? byId(c.linkId) : null
+  if (c.kind === 'pc') rows.push(h('div', { class: 'actions' },
+    pilot?.mounted ? cellBtn('Dismount', 'Dismount: casilla adyacente para el piloto', (k) => act({ type: 'dismount', id: c.id, ...(k ? { cell: k } : {}) })) : null,
+    pilot?.mounted && !c.ejected ? cellBtn('Eject', 'Eject: casilla hasta 6 de distancia', (k) => act({ type: 'eject', id: c.id, ...(k ? { cell: k } : {}) })) : null,
+    c.jockeyOn ? h('button', { class: 'mini', onclick: () => act({ type: 'shake_off', id: c.id }) }, 'Sacarse al piloto de encima') : null))
+  if (c.kind === 'pilot') {
+    const opt = h('select', {}, h('option', { value: 'distract' }, 'Distract'), h('option', { value: 'shred' }, 'Shred'), h('option', { value: 'damage' }, 'Damage'))
+    const wsel = h('select', {}, ...c.weapons.filter(w => !w.destroyed).map(w => h('option', { value: w.key }, w.name)))
+    rows.push(h('div', { class: 'actions' },
+      !c.mounted && c.linkId ? h('button', { class: 'mini', onclick: () => act({ type: 'mount', id: c.id }) }, 'Mount') : null,
+      c.jockeyOn ? h('button', { class: 'mini', onclick: () => act({ type: 'jockey', id: c.id, option: opt.value }) }, 'Jockey') : pickBtnX(c, 'Jockey', (id) => act({ type: 'jockey', id: c.id, target: id, option: opt.value })), opt,
+      c.jockeyOn ? cellBtn('Bajarse', 'Bajarse: casilla adyacente', (k) => act({ type: 'jump_off', id: c.id, ...(k ? { cell: k } : {}) })) : null),
+      c.weapons.length ? h('div', { class: 'actions' }, wsel, pickBtnX(c, 'Fight', (id) => act({ type: 'fight', id: c.id, weapon: wsel.value, target: id })), h('button', { class: 'mini', onclick: () => act({ type: 'reload', id: c.id, weapon: wsel.value }) }, 'Reload')) : null)
+  }
+  for (const gp of view.grapples ?? []) {
+    if (gp.attackerId !== c.id && gp.defenderId !== c.id) continue
+    const other = byId(gp.attackerId === c.id ? gp.defenderId : gp.attackerId)
+    rows.push(h('div', { class: 'line' }, h('span', { class: 'grow small' }, `GRAPPLE con ${other?.name ?? '?'}`),
+      gp.attackerId === c.id ? h('button', { class: 'mini', onclick: () => act({ type: 'grapple_end', id: c.id, target: other?.id }) }, 'Soltar') : h('button', { class: 'mini', onclick: () => act({ type: 'grapple_break', id: c.id }) }, 'Romper (HULL)'),
+      h('button', { class: 'mini', onclick: () => act({ type: 'grapple_contest', id: c.id }) }, 'Disputar control')))
+  }
+  if (c.meltdownAtTurn !== null && c.meltdownAtTurn !== undefined) rows.push(h('div', { class: 'alert bad' }, 'El reactor va a explotar. ', h('button', { class: 'mini', onclick: () => act({ type: 'retry_meltdown', id: c.id }) }, 'Evitar la fusión (ENGINEERING, completa)')))
+  rows.push(deployForm(c))
+  return h('div', {}, ...rows)
+}
+function deployForm(c, sys) {
+  const f = { kind: h('select', {}, h('option', { value: 'object' }, 'Desplegable'), h('option', { value: 'drone' }, 'Dron')), name: h('input', { value: sys?.name ?? '', placeholder: 'Nombre' }),
+    size: h('input', { type: 'number', step: '0.5', min: '0.5', value: '0.5' }), hp: h('input', { type: 'number', min: '1', value: '5' }), evasion: h('input', { type: 'number', min: '0', value: '10' }), edef: h('input', { type: 'number', min: '0', value: '10' }), armor: h('input', { type: 'number', min: '0', value: '0' }), range: h('input', { type: 'number', min: '1', value: '1' }),
+    cost: h('select', {}, ...[['quick', 'rápida'], ['full', 'completa'], ['free', 'libre'], ['protocol', 'protocolo'], ['none', 'sin costo']].map(([k, l]) => h('option', { value: k }, l))) }
+  if (sys && /drone/i.test(sys.tags?.map(t => t.id).join(' ') ?? '')) f.kind.value = 'drone'
+  const go = (k) => act({ type: 'deploy_item', id: c.id, kind: f.kind.value, name: f.name.value || undefined, size: Number(f.size.value), hp: Number(f.hp.value), evasion: Number(f.evasion.value), edef: Number(f.edef.value), armor: Number(f.armor.value), range: Number(f.range.value), cost: f.cost.value, ...(sys ? { system: sys.key } : {}), ...(k ? { cell: k } : {}) })
+  return h('details', { class: 'small' }, h('summary', {}, sys ? `Desplegar ${sys.name}` : 'Desplegar dron u objeto'), h('p', { class: 'muted' }, 'Cargá los valores del sistema (p. 105: si no dice otra cosa, SIZE ½, 5 HP, EVASION 10, E-DEF 10, adyacente).'),
+    h('div', { class: 'gmgrid' }, ...Object.entries({ Tipo: f.kind, Nombre: f.name, SIZE: f.size, HP: f.hp, EVASION: f.evasion, 'E-DEF': f.edef, ARMOR: f.armor, Alcance: f.range, Costo: f.cost }).map(([l, el]) => h('label', { class: 'gmnum' }, l, el))),
+    h('div', { class: 'actions' }, cellBtn('Elegir casilla y desplegar', 'Desplegar: elegí la casilla', go)))
+}
+const pickBtnX = (c, label, then) => h('button', { class: 'mini', onclick: () => setMode({ kind: 'pick', label: `${label}: elegí el objetivo`, then }) }, label)
 const pickBtn = (c, label, type) => h('button', { class: 'mini', onclick: () => setMode({ kind: 'pick', label: `${label}: elegí el objetivo`, then: (id) => act({ type, id: c.id, target: id }) }) }, label)
 
 function checkRow(c) {
@@ -280,7 +356,7 @@ function attackBuilder(c) {
   const opts = ab.opts
   const list = [...ab.weapons, ...ab.aux]
   const go = () => {
-    const attacks = list.map(k => ({ weapon: k, targets: ab.targets[k] ?? [], ...(ab.center[k] ? { center: ab.center[k] } : {}), ...(ab.aux.includes(k) ? { aux: true } : {}), ...(ab.dt?.[k] ? { damageType: ab.dt[k] } : {}) }))
+    const attacks = list.map(k => ({ weapon: k, targets: ab.targets[k] ?? [], ...(ab.center[k] ? { center: ab.center[k], aim: ab.center[k] } : {}), ...(ab.aux.includes(k) ? { aux: true } : {}), ...(ab.dt?.[k] ? { damageType: ab.dt[k] } : {}) }))
     const bonusDamage = opts.bonus.trim() ? opts.bonus.split(',').map(x => { const [val, type] = x.trim().split(/\s+/); return { val, type: type ? type[0].toUpperCase() + type.slice(1).toLowerCase() : 'Kinetic' } }) : []
     act({ type: 'attack', id: c.id, mode: ab.mode, attacks, options: { acc: Number(opts.acc) || 0, diff: Number(opts.diff) || 0, consumeLockOn: opts.consumeLockOn, bonusDamage } }).then(r => { if (r) { ab = null; cancelMode() } })
   }
@@ -288,7 +364,7 @@ function attackBuilder(c) {
     h('div', { class: 'seg' }, ...[['skirmish', 'Skirmish (rápida)'], ['barrage', 'Barrage (completa)']].map(([k, l]) => h('button', { class: ab.mode === k ? 'on' : '', onclick: () => { ab.mode = k; renderSide() } }, l))),
     h('p', { class: 'muted small' }, ab.mode === 'skirmish' ? 'Un arma (+ un auxiliar distinto del mismo montaje).' : 'Dos armas o una superpesada (+ auxiliares de los montajes usados).'),
     ...list.map(k => { const w = c.weapons.find(x => x.key === k)
-      return h('div', { class: 'line' }, h('strong', { class: 'grow' }, w?.name), h('span', { class: 'small' }, (ab.targets[k] ?? []).map(id => byId(id)?.name).join(', ') || h('em', { class: 'muted' }, 'sin objetivo')), ab.center[k] ? h('span', { class: 'chip' }, 'centro ' + ab.center[k]) : null,
+      return h('div', { class: 'line' }, h('strong', { class: 'grow' }, w?.name), h('span', { class: 'small' }, (ab.targets[k] ?? []).map(id => byId(id)?.name).join(', ') || h('em', { class: 'muted' }, 'sin objetivo')), ab.center[k] ? h('button', { class: 'mini chip', title: 'Volver a elegir', onclick: () => { delete ab.center[k]; ab.targets[k] = []; ab.active = k; setMode({ kind: 'target' }); renderSide() } }, 'área en ' + ab.center[k] + ' ✕') : null,
         h('button', { class: 'mini' + (ab.active === k ? ' on' : ''), onclick: () => { ab.active = k; setMode({ kind: 'target' }); loadTargets(k); renderSide() } }, 'Apuntar'),
         w?.damageTypeOptions ? h('select', { onchange: (e) => { ab.dt = { ...(ab.dt ?? {}), [k]: e.target.value } } }, ...w.damageTypeOptions.map(o => h('option', {}, o))) : null) }),
     !list.length ? h('p', { class: 'muted small' }, 'Tocá "Usar" en un arma de abajo.') : null,
@@ -326,12 +402,14 @@ function stabilizeDialog(c) {
 
 function systemCard(c, s) {
   const can = controls(c) && view.phase === 'active' && !s.destroyed
-  const costSel = h('select', { class: 'mini' }, ...[['quick', 'rápida'], ['full', 'completa'], ['free', 'libre'], ['protocol', 'protocolo'], ['reaction', 'reacción'], ['none', 'sin costo']].map(([k, l]) => h('option', { value: k, selected: (s.tags.some(t => t.id === 'tg_full_action') && k === 'full') || (s.tags.some(t => t.id === 'tg_reaction') && k === 'reaction') || (s.tags.some(t => t.id === 'tg_protocol') && k === 'protocol') }, l)))
+  const grant = h('input', { type: 'checkbox', checked: /quick action as a free action/i.test(s.effect ?? '') })
+  const costSel = h('select', { class: 'mini' }, ...[['quick', 'rápida'], ['full', 'completa'], ['free', 'libre'], ['protocol', 'protocolo'], ['reaction', 'reacción'], ['none', 'sin costo']].map(([k, l]) => h('option', { value: k, selected: (s.kind === 'trait' && /free action/i.test(s.effect ?? '') && k === 'free') || (s.tags.some(t => t.id === 'tg_full_action') && k === 'full') || (s.tags.some(t => t.id === 'tg_reaction') && k === 'reaction') || (s.tags.some(t => t.id === 'tg_protocol') && k === 'protocol') }, l)))
   const state = s.destroyed ? 'DESTRUIDO' : !s.charged ? `RECHARGE ${s.recharge}+` : s.uses === 0 ? 'SIN USOS' : ''
   return h('details', { class: 'feat syscard' + (s.destroyed ? ' off' : '') },
     h('summary', {}, h('strong', {}, s.name), ' ', h('span', { class: 'muted small' }, { system: 'sistema', tech: 'tech', trait: 'rasgo', reaction: 'reacción', core: 'core system', talent: 'talento' }[s.kind]), state ? h('span', { class: 'chip bad' }, state) : null, s.uses !== null ? h('span', { class: 'chip' }, `${s.uses}/${s.maxUses}`) : null),
     s.effect ? h('p', {}, s.effect) : null,
-    can && s.kind !== 'trait' && s.kind !== 'core' ? h('div', { class: 'line' }, costSel, h('button', { class: 'mini', onclick: () => act({ type: 'activate', id: c.id, system: s.key, cost: costSel.value }) }, 'Activar')) : null)
+    can && s.kind !== 'core' ? h('div', { class: 'line' }, costSel, h('label', { class: 'chk', title: 'Si el efecto da una acción rápida gratis (p. ej. la Initiative del Everest)' }, grant, 'da una rápida gratis'), h('button', { class: 'mini', onclick: () => act({ type: 'activate', id: c.id, system: s.key, cost: costSel.value, grantQuick: grant.checked }) }, 'Activar')) : null,
+    can && s.tags.some(t => t.id === 'tg_deployable' || t.id === 'tg_drone') ? deployForm(c, s) : null)
 }
 
 // ---- GM: unidad seleccionada
@@ -347,7 +425,7 @@ function gmUnitPanel(c) {
     h('div', { class: 'chips toggles' }, ...Object.entries(STAT).map(([k, l]) => { const on = c.statuses.includes(k); return h('button', { class: 'mini' + (on ? ' on' : ''), onclick: () => act({ type: 'status', id: c.id, status: k, on: !on }) }, l) })),
     h('div', { class: 'actions' },
       c.kind === 'npc' ? h('button', { class: 'mini', onclick: () => act({ type: 'reveal', id: c.id, revealed: !c.revealed }) }, c.revealed ? 'Ocultar a jugadores' : 'Mostrar a jugadores') : null,
-      !c.deployed ? h('button', { class: 'mini primary', onclick: () => act({ type: 'deploy', id: c.id }).then(() => map && setMode({ kind: 'place', id: c.id, force: true })) }, 'Desplegar refuerzo') : null,
+      !c.deployed && c.kind !== 'pilot' ? h('button', { class: 'mini primary', onclick: () => act({ type: 'deploy', id: c.id }).then(() => map && setMode({ kind: 'place', id: c.id, force: true })) }, 'Desplegar refuerzo') : null,
       map ? h('button', { class: 'mini', onclick: () => setMode({ kind: 'place', id: c.id, force: true }) }, 'Reubicar') : null,
       c.kind === 'pc' ? h('button', { class: 'mini', onclick: () => act({ type: 'adjust', id: c.id, patch: { cp: !c.cp } }) }, c.cp ? 'Quitar CP' : 'Dar CP') : null,
       h('button', { class: 'mini danger', onclick: () => { if (confirm(`¿Sacar a ${c.name} del combate?`)) act({ type: 'remove', id: c.id }) } }, 'Sacar')),
@@ -400,7 +478,9 @@ function logPanel() {
   const expr = h('input', { placeholder: '2d6+3', 'aria-label': 'Dados' })
   const roll = () => expr.value.trim() && act({ type: 'roll', id: sel() && controls(sel()) ? sel().id : undefined, expr: expr.value.trim() })
   const list = h('div', { class: 'log' }, ...[...view.log].reverse().map(e => h('div', { class: 'lg lg-' + e.kind + (e.gmOnly ? ' gmonly' : '') }, h('span', { class: 'muted small' }, `R${e.round}`), ' ', e.text)))
-  return [h('div', { class: 'line' }, expr, h('button', { class: 'mini', onclick: roll }, 'Tirar')), list]
+  const manual = (view.settings.manualDice ?? []).includes(user.id)
+  return [h('label', { class: 'chk small', title: 'Las acciones gastan su costo y te piden los resultados de los dados que tiraste en la mesa' }, h('input', { type: 'checkbox', checked: manual, onchange: (e) => act({ type: 'dice_mode', manual: e.target.checked }) }), 'Tiro dados físicos (cargo los resultados a mano)'),
+    h('div', { class: 'line' }, expr, h('button', { class: 'mini', onclick: roll }, 'Tirar')), list]
 }
 
 // ================================================================ mapa
@@ -419,7 +499,16 @@ function fit() {
 const toMapXY = (ev) => { const r = canvas.getBoundingClientRect(); return { x: (ev.clientX - r.left - viewState.x) / viewState.zoom, y: (ev.clientY - r.top - viewState.y) / viewState.zoom } }
 const cellFromEvent = (ev) => { if (!map) return null; const p = toMapXY(ev), c = G.cellAt(map.grid, p.x, p.y); return G.inBounds(map.grid, c.c, c.r) ? c : null }
 let raf = 0
-function draw() { if (!raf) raf = requestAnimationFrame(() => { raf = 0; paint() }) }
+function draw() { if (!raf) raf = requestAnimationFrame(() => { raf = 0; paint() }); refreshArea() }
+const areaOf = (w) => w?.range.find(r => ['Blast', 'Burst', 'Cone', 'Line'].includes(r.type))
+async function refreshArea() {
+  const c = sel(), w = ab?.active ? c?.weapons.find(x => x.key === ab.active) : null, pat = areaOf(w)
+  if (!pat || !map || !c?.cell) { if (areaPreview) { areaPreview = null; draw() } areaKey = ''; return }
+  const aim = ab.center[ab.active] ?? (pat.type === 'Burst' ? null : hover && G.cellKey(hover.c, hover.r))
+  const key = `${c.id}|${w.key}|${aim}`; if (key === areaKey) return; areaKey = key
+  if (pat.type !== 'Burst' && !aim) { areaPreview = null; return }
+  try { const r = await query({ type: 'area', id: c.id, weapon: w.key, aim }); if (areaKey === key) { areaPreview = r; draw() } } catch { /* fuera del mapa */ }
+}
 function poly(c, r) { const pts = G.cellPolygon(map.grid, c, r); ctx.beginPath(); ctx.moveTo(pts[0].x, pts[0].y); for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y); ctx.closePath() }
 const hexA = (color, a) => { const n = parseInt(color.slice(1), 16); return `rgba(${n >> 16 & 255},${n >> 8 & 255},${n & 255},${a})` }
 
@@ -450,24 +539,35 @@ function paint() {
   if (mode?.kind === 'move' && reach) {
     for (const x of reach.cells) { const p = G.parseKey(x.cell); poly(p.c, p.r); ctx.fillStyle = x.stop ? '#e8782a40' : '#4f8fe03a'; ctx.fill() }
   }
-  if ((mode?.kind === 'place' || mode?.kind === 'push') && hover) { poly(hover.c, hover.r); ctx.strokeStyle = '#f2a516'; ctx.lineWidth = 3 * px; ctx.stroke() }
+  if ((mode?.kind === 'place' || mode?.kind === 'push' || mode?.kind === 'cell') && hover) { poly(hover.c, hover.r); ctx.strokeStyle = '#f2a516'; ctx.lineWidth = 3 * px; ctx.stroke() }
   // área de BLAST
-  const w = ab?.active ? sel()?.weapons.find(x => x.key === ab.active) : null, blast = w?.range.find(r => r.type === 'Blast'), burst = w?.range.find(r => r.type === 'Burst')
-  if (blast && (ab.center[ab.active] || hover)) { const cc = ab.center[ab.active] ? G.parseKey(ab.center[ab.active]) : hover; for (const p of G.cellsInRadius(g, cc.c, cc.r, blast.val)) { poly(p.c, p.r); ctx.fillStyle = '#e0524a30'; ctx.fill() } }
-  if (burst && sel()?.cell) { const cc = G.parseKey(sel().cell); for (const p of G.cellsInRadius(g, cc.c, cc.r, burst.val)) { poly(p.c, p.r); ctx.fillStyle = '#e0524a24'; ctx.fill() } }
+  // áreas (BLAST, BURST, CONE, LINE; p. 64): las calcula el servidor
+  if (areaPreview) for (const k of areaPreview.cells) { const p = G.parseKey(k); if (p) { poly(p.c, p.r); ctx.fillStyle = '#e0524a33'; ctx.fill() } }
   // tokens
   for (const c of cs()) {
     if (!c.cell || !c.deployed) continue
-    const p = G.parseKey(c.cell), ctr = G.cellCenter(g, p.c, p.r), dead = c.statuses.includes('destroyed')
-    const rad = g.cellSize * 0.4 * (c.stats.size >= 2 ? Math.min(1.6, 0.8 + c.stats.size * 0.3) : c.stats.size < 1 ? 0.75 : 1)
+    const p = G.parseKey(c.cell), dead = c.statuses.includes('destroyed'), size = c.stats.size ?? 1
+    // huella por SIZE (p. 59): 1 hex, triángulo de 3, 7, 12, 19…; SIZE ½ y pilotos, más chicos dentro de su hex
+    const fp = G.footprint(g, p.c, p.r, size), cens = fp.map(x => G.cellCenter(g, x.c, x.r))
+    const ctr = { x: cens.reduce((a, b) => a + b.x, 0) / cens.length, y: cens.reduce((a, b) => a + b.y, 0) / cens.length }
+    const small = c.kind === 'pilot' || c.kind === 'drone' || c.kind === 'object' ? 0.55 : size < 1 ? 0.7 : 1
+    const rad = (Math.max(0, ...cens.map(q => Math.hypot(q.x - ctr.x, q.y - ctr.y))) + g.cellSize * 0.48) * small
     const col = c.side === 'player' ? (c.kind === 'pc' ? '#4f8fe0' : '#3fb26b') : '#e0524a'
-    ctx.beginPath(); ctx.arc(ctr.x, ctr.y, rad, 0, Math.PI * 2)
-    ctx.fillStyle = dead ? '#2a2d33' : hexA(col, 0.9); ctx.fill()
+    const shape = () => { ctx.beginPath(); for (const x of fp) { const pts = G.cellPolygon(g, x.c, x.r).map(q => ({ x: ctr.x + (q.x - ctr.x) * small, y: ctr.y + (q.y - ctr.y) * small })); ctx.moveTo(pts[0].x, pts[0].y); for (let k = 1; k < pts.length; k++) ctx.lineTo(pts[k].x, pts[k].y); ctx.closePath() } }
+    if (c.kind === 'pilot') { ctx.beginPath(); ctx.arc(ctr.x, ctr.y, rad * 0.8, 0, Math.PI * 2) } else shape()
+    ctx.fillStyle = dead ? '#2a2d33' : hexA(col, c.kind === 'pc' ? 0.55 : 0.85); ctx.fill()
+    const img = c.kind === 'pc' && !dead ? frameImg(c.ref?.frameId) : null
+    if (img) { ctx.save(); shape(); ctx.clip(); const sz = rad * 2; ctx.drawImage(img, ctr.x - sz / 2, ctr.y - sz / 2, sz, sz); ctx.restore() }
+    if (c.kind === 'pilot') { ctx.beginPath(); ctx.arc(ctr.x, ctr.y, rad * 0.8, 0, Math.PI * 2) } else shape()
     ctx.lineWidth = (c.id === selectedId ? 4 : 2) * px; ctx.strokeStyle = c.id === selectedId ? '#f2a516' : turn()?.actorId === c.id ? '#fff' : '#000c'
     if (c.statuses.includes('hidden')) ctx.setLineDash([5 * px, 4 * px])
     ctx.stroke(); ctx.setLineDash([])
     if (turn()?.actorId === c.id) { ctx.beginPath(); ctx.arc(ctr.x, ctr.y, rad + 5 * px, 0, Math.PI * 2); ctx.strokeStyle = '#ffffffaa'; ctx.lineWidth = 2 * px; ctx.stroke() }
-    ctx.fillStyle = dead ? '#9097a0' : '#fff'; ctx.font = `700 ${Math.max(9, rad * 0.7)}px Bahnschrift, sans-serif`; ctx.fillText(initials(c.name), ctr.x, ctr.y + px)
+    // NPC: nombre de la clase; PJ sin arte: nombre del frame; resto: iniciales
+    const label = c.kind === 'npc' ? (c.name || '?') : c.kind === 'pc' && !img ? (c.label?.split(' · ').pop() || initials(c.name)) : img ? '' : c.kind === 'pilot' ? 'P' : initials(c.name)
+    if (label) { ctx.fillStyle = dead ? '#9097a0' : '#fff'; let fs = Math.max(8, rad * 0.42); ctx.font = `700 ${fs}px Bahnschrift, sans-serif`; while (fs > 7 && ctx.measureText(label).width > rad * 1.7) { fs -= 1; ctx.font = `700 ${fs}px Bahnschrift, sans-serif` } ctx.fillText(label, ctr.x, ctr.y + px) }
+    if (c.flying || c.altitude) { ctx.fillStyle = '#111d'; ctx.fillRect(ctr.x - rad * 0.95, ctr.y - rad * 0.95, 26 * px, 14 * px); ctx.fillStyle = '#7fd4ff'; ctx.font = `700 ${10 * px}px Bahnschrift, sans-serif`; ctx.fillText(`↑${c.altitude ?? 0}`, ctr.x - rad * 0.95 + 13 * px, ctr.y - rad * 0.95 + 7 * px) }
+    if (c.jockeyOn) { ctx.fillStyle = '#f2a516'; ctx.font = `700 ${11 * px}px Bahnschrift, sans-serif`; ctx.fillText('J', ctr.x + rad * 0.75, ctr.y + rad * 0.6) }
     if (dead) { ctx.strokeStyle = '#e0524a'; ctx.lineWidth = 3 * px; ctx.beginPath(); ctx.moveTo(ctr.x - rad * 0.6, ctr.y - rad * 0.6); ctx.lineTo(ctr.x + rad * 0.6, ctr.y + rad * 0.6); ctx.moveTo(ctr.x + rad * 0.6, ctr.y - rad * 0.6); ctx.lineTo(ctr.x - rad * 0.6, ctr.y + rad * 0.6); ctx.stroke() }
     // barra de HP debajo
     if (!dead && c.hp !== null && c.stats.hp) { const bw = rad * 1.8, y = ctr.y + rad + 3 * px; ctx.fillStyle = '#000b'; ctx.fillRect(ctr.x - bw / 2, y, bw, 4 * px); ctx.fillStyle = '#3fb26b'; ctx.fillRect(ctr.x - bw / 2, y, bw * Math.max(0, c.hp / c.stats.hp), 4 * px) }
@@ -520,20 +620,23 @@ async function onCell(cell) {
   const k = G.cellKey(cell.c, cell.r), tok = tokenAt(k)
   if (mode?.kind === 'move') {
     const c = sel(); if (!reach?.cells.some(x => x.cell === k)) return toast('No llegás a esa casilla', true)
-    const r = await act({ type: 'move', id: c.id, to: k }, { quiet: true }); if (r) { mode = null; reach = null; renderAll() }
+    const r = await act({ type: 'move', id: c.id, to: k, ...(c.flying ? { altitude: Number($('#fly-alt')?.value ?? c.altitude) } : {}) }, { quiet: true }); if (r) { mode = null; reach = null; renderAll() }
     return
   }
   if (mode?.kind === 'place') { const r = await act({ type: 'place', id: mode.id, cell: k }, { quiet: true }); if (r) cancelMode(); return }
+  if (mode?.kind === 'cell') { const then = mode.then; const r = await then(k); if (r) cancelMode(); return }
   if (mode?.kind === 'push') { const r = await act({ type: 'forced_move', id: mode.id, by: mode.by, to: k }); if (r) cancelMode(); return }
   if (mode?.kind === 'pick') { if (!tok) return; const then = mode.then; mode = null; renderModeBar(); await then(tok.id); return }
   if (mode?.kind === 'target' && ab?.active) {
-    const w = sel()?.weapons.find(x => x.key === ab.active), blast = w?.range.find(r => r.type === 'Blast'), burst = w?.range.find(r => r.type === 'Burst')
-    if (blast) { // el centro define los objetivos: todos los que están dentro
+    const w = sel()?.weapons.find(x => x.key === ab.active), pat = areaOf(w)
+    if (pat && pat.type !== 'Burst' && !ab.center[ab.active]) { // BLAST: centro · CONE/LINE: dirección. Entran todos los que toca el área
       ab.center[ab.active] = k
-      ab.targets[ab.active] = cs().filter(c => alive(c) && c.cell && c.id !== sel().id && G.distance(map.grid, cell, G.parseKey(c.cell)) <= blast.val).map(c => c.id)
-    } else if (tok && tok.id !== sel()?.id) {
+      try { const r = await query({ type: 'area', id: sel().id, weapon: w.key, aim: k }); ab.targets[ab.active] = r.targets; areaPreview = r } catch (e) { toast(e.message, true) }
+    } else if (pat?.type === 'Burst' && !(ab.targets[ab.active] ?? []).length) {
+      try { const r = await query({ type: 'area', id: sel().id, weapon: w.key }); ab.targets[ab.active] = r.targets } catch (e) { toast(e.message, true) }
+    } else if (tok && tok.id !== sel()?.id) { // se puede sacar o sumar a mano (p. ej. aliados que el GM excluye)
       const L = ab.targets[ab.active] ?? (ab.targets[ab.active] = []), i = L.indexOf(tok.id)
-      if (i >= 0) L.splice(i, 1); else if (burst || w?.range.some(r => r.type === 'Cone' || r.type === 'Line')) L.push(tok.id); else { L.length = 0; L.push(tok.id) }
+      if (i >= 0) L.splice(i, 1); else if (pat) L.push(tok.id); else { L.length = 0; L.push(tok.id) }
     }
     renderSide(); draw(); return
   }

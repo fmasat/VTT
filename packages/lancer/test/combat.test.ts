@@ -183,3 +183,65 @@ describe('Vista de jugador', () => {
     expect((v.combatants[1] as any).health).toBe('healthy')
   })
 })
+
+describe('Fase 4 (ampliación): huellas, áreas, vuelo, pilotos, GRAPPLE', () => {
+  it('SIZE 2 ocupa 3 hexes (triángulo) y SIZE 3 ocupa 7 (p. 59); el alcance se mide de borde a borde', () => {
+    const big = mk({ cell: '5,5', stats: { size: 2 } }), huge = mk({ kind: 'npc', side: 'hostile', controller: null, cell: '10,5', stats: { size: 3 } })
+    const m = map(); const s = active([big, huge], { map: m })
+    expect((queryCombat as any)(s, { type: 'footprint', id: big.id }, ctx({ map: m })).cells.length).toBe(3)
+    expect((queryCombat as any)(s, { type: 'footprint', id: huge.id }, ctx({ map: m })).cells.length).toBe(7)
+    expect(() => act(s, { type: 'place', id: big.id, cell: '9,5' }, { map: m })).toThrow(/huella/)
+    const los = (queryCombat as any)(s, { type: 'los', from: big.id, to: huge.id }, ctx({ map: m }))
+    expect(los.distance).toBeLessThan(5)
+  })
+  it('CONE 3 empieza con 1 de ancho y se abre; LINE 3 son 3 casillas en línea recta (p. 64)', () => {
+    const a = mk({ cell: '5,5' }); const m = map(); const s = active([a], { map: m })
+    const cone = (queryCombat as any)(s, { type: 'area', id: a.id, pattern: 'Cone', val: 3, aim: '8,5' }, ctx({ map: m })).cells
+    const line = (queryCombat as any)(s, { type: 'area', id: a.id, pattern: 'Line', val: 3, aim: '9,5' }, ctx({ map: m })).cells
+    expect(line).toEqual(['6,5', '7,5', '8,5'])
+    expect(cone).toContain('6,5'); expect(cone).toContain('8,5'); expect(cone.length).toBeGreaterThan(4); expect(cone).not.toContain('5,4')
+  })
+  it('vuelo: pasa por encima de una obstrucción en línea recta y es inmune a PRONE (p. 63)', () => {
+    const a = mk({ cell: '2,5', stats: { speed: 5 } })
+    const m = map({ '3,5': { marks: ['obstruction'] }, '3,4': { marks: ['obstruction'] }, '3,6': { marks: ['obstruction'] } })
+    let s = active([a], { map: m })
+    s = act(s, { type: 'start_turn', id: a.id }, { map: m })
+    expect(() => act(s, { type: 'move', id: a.id, to: '5,5' }, { map: m })).toThrow()
+    s = act(s, { type: 'fly', id: a.id, on: true, altitude: 1 }, { map: m })
+    s = act(s, { type: 'move', id: a.id, to: '5,5', altitude: 2 }, { map: m })
+    expect(by(s, a.id)).toMatchObject({ cell: '5,5', altitude: 2, flying: true })
+  })
+  it('piloto: DISMOUNT al lado; si el mecha cae, el piloto tiene su propio turno (p. 71, 74)', () => {
+    const mech = mk({ cell: '5,5' }), pilot = mk({ kind: 'pilot', stats: { size: 0.5, hp: 6, heatcap: 0 }, deployed: false, mounted: true, activations: 0, linkId: mech.id })
+    mech.linkId = pilot.id; mech.mounted = true
+    const m = map(); let s = active([mech, pilot], { map: m })
+    s = act(s, { type: 'start_turn', id: mech.id }, { map: m })
+    s = act(s, { type: 'dismount', id: mech.id }, { map: m })
+    expect(by(s, pilot.id)).toMatchObject({ mounted: false, deployed: true })
+    expect(by(s, pilot.id).cell).not.toBeNull()
+    expect(() => act(s, { type: 'boost', id: mech.id }, { map: m })).toThrow(/piloto/)
+    s = act(s, { type: 'end_turn' }, { map: m })
+    s = act(s, { type: 'status', id: mech.id, status: 'destroyed', on: true }, { map: m })
+    s = act(s, { type: 'start_turn', id: pilot.id, force: true }, { map: m })
+    expect(s.turn!.actorId).toBe(pilot.id)
+  })
+  it('GRAPPLE: el más grande arrastra al agarrado; se puede soltar (p. 69)', () => {
+    const a = mk({ cell: '5,5', stats: { size: 2, speed: 4 }, weapons: [] }), b = mk({ kind: 'npc', side: 'hostile', controller: null, cell: '5,7' })
+    const m = map(); let s = active([a, b], { map: m })
+    s = act(s, { type: 'start_turn', id: a.id }, { map: m })
+    s = act(s, { type: 'grapple', id: a.id, target: b.id }, { map: m, rng: fixed(0.99) })
+    expect(s.grapples!.length).toBe(1)
+    s = act(s, { type: 'move', id: a.id, to: '2,5' }, { map: m })
+    expect(s.grapples!.length).toBe(1)                    // sigue adyacente: lo arrastró
+    s = act(s, { type: 'grapple_end', id: a.id }, { map: m })
+    expect(s.grapples!.length).toBe(0)
+  })
+  it('explosión del reactor: AGILITY check contra 10 (regla de la mesa) a quienes estén a 2', () => {
+    const a = mk({ cell: '5,5', stress: 1, meltdownAtTurn: 1 }), b = mk({ cell: '6,5', stats: { hp: 30 } })
+    const m = map(); let s = active([a, b], { map: m })
+    s = act(s, { type: 'start_turn', id: a.id }, { map: m })
+    s = act(s, { type: 'end_turn' }, { map: m, rng: fixed(0.99) })
+    expect(by(s, a.id).statuses).toContain('destroyed')
+    expect(s.log.some(e => /AGILITY check \(explosión del reactor\).* vs 10/.test(e.text))).toBe(true)
+  })
+})

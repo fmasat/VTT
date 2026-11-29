@@ -70,11 +70,35 @@ export function buildPcCombatant(pilotId: string, p: PilotData, cat: PcCatalog, 
   })
   const core = d.frame?.core_system
   if (core) systems.push({ key: 'core', id: `${d.frame!.id}_core`, name: core.active_name ? `${core.name}: ${core.active_name}` : core.name, kind: 'core', effect: String(core.active_effect ?? core.passive_effect ?? core.description ?? ''), tags: [], uses: null, maxUses: null, recharge: null, charged: true, destroyed: false })
-  for (const t of d.frame?.traits ?? []) systems.push({ key: `t:${t.name}`, id: `${d.frame!.id}_${t.name}`, name: t.name, kind: 'trait', effect: String(t.description ?? ''), tags: [], uses: null, maxUses: null, recharge: null, charged: true, destroyed: false })
-  return base({
+  for (const t of d.frame?.traits ?? []) {
+    // rasgos activables: "1/scene", "1/round"… (la escena = el combate); el resto queda como texto
+    const per = /(\d+)\s*\/\s*(scene|round|turn|mission)/i.exec(String(t.description ?? ''))
+    const n = per ? Number(per[1]) : null
+    systems.push({ key: `t:${t.name}`, id: `${d.frame!.id}_${t.name}`, name: t.name, kind: 'trait', effect: String(t.description ?? ''), tags: per ? [{ id: `per_${per[2].toLowerCase()}`, val: n }] : [], uses: per && /scene|mission/i.test(per[2]) ? n : null, maxUses: per && /scene|mission/i.test(per[2]) ? n : null, recharge: null, charged: true, destroyed: false })
+  }
+  const c0 = base({
     kind: 'pc', side: 'player', name: p.callsign || p.name || 'Piloto', controller, label: `${mech.name || 'Mecha'} · ${d.frame?.name ?? ''}`.trim(),
-    ref: { pilotId, mechId: mech.id, frameId: d.frame?.id }, tags: ['Mech'], stats, weapons, systems
+    ref: { pilotId, mechId: mech.id, frameId: d.frame?.id }, tags: ['Mech'], stats, weapons, systems, mounted: true
   })
+  // estado que dejó el combate anterior de la misión (se guarda al terminar; FULL REPAIR lo limpia)
+  const cond = mech.condition
+  if (cond) {
+    Object.assign(c0, { hp: Math.min(cond.hp, stats.hp) || stats.hp, heat: Math.min(cond.heat, stats.heatcap), structure: Math.min(cond.structure, stats.structure), stress: Math.min(cond.stress, stats.stress), repairs: Math.min(cond.repairs, stats.repcap), burn: cond.burn, cp: cond.cp, overchargeCount: cond.overchargeCount })
+    for (const x of [...c0.weapons, ...c0.systems]) { if (cond.destroyedItems.includes(x.key)) x.destroyed = true; if (cond.uses[x.key] !== undefined && x.maxUses !== null) x.uses = Math.min(cond.uses[x.key], x.maxUses) }
+    if (cond.destroyed) c0.statuses.push('destroyed')
+  }
+  return c0
+}
+
+/** Estado del mecha para guardar en el piloto al terminar el combate. */
+export function mechCondition(c: Combatant, combatId?: string) {
+  return {
+    hp: c.hp, heat: c.heat, structure: c.structure, stress: c.stress, repairs: c.repairs, burn: c.burn, cp: c.cp, overchargeCount: c.overchargeCount,
+    destroyed: c.statuses.includes('destroyed'),
+    destroyedItems: [...c.weapons, ...c.systems].filter(x => x.destroyed).map(x => x.key),
+    uses: Object.fromEntries([...c.weapons, ...c.systems].filter(x => x.maxUses !== null && (x as any).kind !== 'trait').map(x => [x.key, x.uses ?? 0])),
+    ...(combatId ? { combatId } : {}), updatedAt: new Date().toISOString()
+  }
 }
 
 /** Unidad del encuentro como combatiente NPC (lo controla el GM). */
@@ -131,4 +155,49 @@ export function buildNpcCombatant(u: UnitInstance, cat: LancerCatalog, players: 
     stats, weapons, systems, resist, immune, activations: Math.max(1, der.activations), deployed: !u.reinforcement, revealed: false, cp: false,
     notes: der.notes.join('\n')
   })
+}
+
+/**
+ * El piloto a pie como combatiente (p. 28, 74): HP 6 + GRIT, EVASION 10, E-DEF 10, SIZE 1/2, SPEED 4, ARMOR 0,
+ * modificados por el hardsuit; armas de piloto del loadout. BIOLOGICAL: sin HEAT CAP (el calor es daño de energía).
+ * Empieza montado (fuera del mapa) y se vincula con su mecha.
+ */
+export function buildPilotCombatant(pilotId: string, p: PilotData, cat: PcCatalog, controller: string | null, mechCombatantId: string): Combatant {
+  const g = grit(p.licenseLevel)
+  let hp = 6 + g, evasion = 10, edef = 10, speed = 4, armor = 0
+  for (const id of p.loadout?.armor ?? []) {
+    for (const b of cat.pilotGear(id)?.bonuses ?? []) {
+      const v = Number(b.val) || 0
+      if (b.id === 'pilot_hp') hp += v
+      if (b.id === 'pilot_armor') armor = b.replace ? v : armor + v
+      if (b.id === 'pilot_evasion') evasion = b.replace ? v : evasion + v
+      if (b.id === 'pilot_edef') edef = b.replace ? v : edef + v
+      if (b.id === 'pilot_speed') speed = b.replace ? v : speed + v
+    }
+  }
+  const weapons: WeaponState[] = (p.loadout?.weapons ?? []).map((ref, i) => {
+    const wd = cat.pilotGear(ref.id); if (!wd) return null
+    const tags = tagsOf(wd), lim = tagOf(tags, 'tg_limited')
+    return {
+      key: `pw${i}`, id: wd.id, name: wd.name, size: 'Pilot', wtype: (wd.range ?? []).some((x: any) => x.type === 'Range') ? 'Pilot Ranged' : 'Pilot Melee', mount: `pw${i}`, tags,
+      range: wd.range ?? [], damage: (wd.damage ?? []).map((x: any) => ({ type: normType(x.type === 'Variable' && ref.damageType ? ref.damageType : x.type), val: x.val })),
+      attackBonus: null, accuracy: 0, loaded: true, uses: lim ? num(lim.val) : null, maxUses: lim ? num(lim.val) : null, recharge: null, charged: true, destroyed: false,
+      effect: String(wd.effect ?? ''), onHit: String(wd.on_hit ?? '')
+    } as WeaponState
+  }).filter(Boolean) as WeaponState[]
+  const stats: CombatStats = { hp, armor, evasion, edef, speed, sensors: 5, save: 10, heatcap: 0, size: 0.5, structure: 1, stress: 1, repcap: 0, techAttack: 0, attackBonus: g, hull: g, agi: g, sys: g, eng: g, tierBonus: g }
+  const saved = p.pilotCondition
+  return base({
+    ...(saved ? { hp: Math.min(saved.hp, hp) } : {}),
+    kind: 'pilot', side: 'player', name: `${p.callsign || p.name || 'Piloto'} (a pie)`, controller, label: 'Piloto', ref: { pilotId }, tags: ['Biological'],
+    stats, weapons, cp: false, deployed: false, mounted: true, linkId: mechCombatantId, activations: 0
+  })
+}
+
+/** Dron o desplegable (p. 105): dron = personaje SIZE 1/2, EVASION 10, 5 HP, ARMOR 0; desplegable = objeto, EVASION 5, 10 HP por SIZE. */
+export function buildDeployed(owner: Combatant, opts: { kind: 'drone' | 'object'; name: string; size?: number; hp?: number; evasion?: number; edef?: number; armor?: number; systemKey?: string }): Combatant {
+  const drone = opts.kind === 'drone', size = Math.max(0.5, Number(opts.size) || (drone ? 0.5 : 1))
+  const hp = Number(opts.hp) || (drone ? 5 : 10 * Math.max(1, Math.ceil(size)))
+  const stats: CombatStats = { hp, armor: Number(opts.armor) || 0, evasion: Number(opts.evasion) || (drone ? 10 : 5), edef: Number(opts.edef) || (drone ? 10 : 0), speed: 0, sensors: 0, save: owner.stats.save, heatcap: 0, size, structure: 1, stress: 1, repcap: 0, techAttack: 0, attackBonus: 0, hull: 0, agi: 0, sys: 0, eng: 0, tierBonus: 0 }
+  return base({ kind: opts.kind, side: owner.side, name: opts.name.slice(0, 60), controller: owner.controller, label: `${drone ? 'Dron' : 'Desplegable'} de ${owner.name}`, ref: { ...(opts.systemKey ? { unitId: opts.systemKey } : {}) }, tags: [drone ? 'Drone' : 'Deployable'], stats, cp: false, activations: 0, revealed: owner.revealed, linkId: owner.id })
 }

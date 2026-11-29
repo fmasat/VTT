@@ -40,7 +40,8 @@ describe('Combat Manager: API', () => {
     const r = await gm.inject({ method: 'POST', url: `/api/campaigns/${c.id}/combats`, payload: { encounterId: enc.id, mapId: map.id } })
     expect(r.statusCode).toBe(201)
     const cb = (await gm.inject(`/api/combats/${r.json().id}`)).json()
-    const [oda, assault, refuerzo] = cb.view.combatants
+    const [oda, piloto, assault, refuerzo] = cb.view.combatants
+    expect(piloto).toMatchObject({ kind: 'pilot', mounted: true, deployed: false, linkId: oda.id })
     expect(oda).toMatchObject({ kind: 'pc', name: 'Oda', side: 'player', cell: '1,1' })
     expect(oda.stats.hp).toBe(14)                        // Everest + HULL 2 (p. 36)
     expect(oda.weapons.map((w: any) => w.name)).toContain('Anti-Materiel Rifle')
@@ -48,7 +49,7 @@ describe('Combat Manager: API', () => {
     expect(assault.stats.hp).toBe(15)                    // Assault T1
     expect(refuerzo).toMatchObject({ deployed: false })
     expect(refuerzo.stats.hp).toBe(1)                    // Grunt: 1 HP
-    expect(cb.view.combatants.length).toBe(3)
+    expect(cb.view.combatants.length).toBe(4)
     await done()
   })
 
@@ -57,9 +58,9 @@ describe('Combat Manager: API', () => {
     const id = (await gm.inject({ method: 'POST', url: `/api/campaigns/${c.id}/combats`, payload: { encounterId: enc.id, mapId: map.id } })).json().id
     expect((await outsider.inject(`/api/combats/${id}`)).statusCode).toBe(404)
     let v = (await player.inject(`/api/combats/${id}`)).json()
-    expect(v.view.combatants.map((x: any) => x.name)).toEqual(['Oda'])   // los NPC no revelados no se ven
+    expect(v.view.combatants.map((x: any) => x.name)).toEqual(['Oda', 'Oda (a pie)'])   // los NPC no revelados no se ven
     const send = (who: any, action: any, version: number) => who.inject({ method: 'POST', url: `/api/combats/${id}/actions`, payload: { version, action } })
-    const assault = (await gm.inject(`/api/combats/${id}`)).json().view.combatants[1]
+    const assault = (await gm.inject(`/api/combats/${id}`)).json().view.combatants.find((x: any) => x.kind === 'npc')
     let g = (await send(gm, { type: 'reveal', id: assault.id, revealed: true }, v.combat.version)).json()
     v = (await player.inject(`/api/combats/${id}`)).json()
     const npc = v.view.combatants.find((x: any) => x.kind === 'npc')
@@ -85,6 +86,34 @@ describe('Combat Manager: API', () => {
     const u = (await gm.inject({ method: 'POST', url: `/api/combats/${id}/undo` })).json()
     expect(u.combat.version).toBe(before + 1)
     expect(u.view.log.some((e: any) => e.kind === 'attack')).toBe(false)
+    await done()
+  })
+
+  it('dados físicos: se piden los resultados (428) y con ellos se resuelve; al terminar se guarda el estado en la ficha', async () => {
+    const { gm, player, c, enc, map, pl, done } = await setup()
+    const id = (await gm.inject({ method: 'POST', url: `/api/campaigns/${c.id}/combats`, payload: { encounterId: enc.id, mapId: map.id } })).json().id
+    const send = (who: any, action: any, version: number, dice?: number[]) => who.inject({ method: 'POST', url: `/api/combats/${id}/actions`, payload: { version, action, ...(dice ? { dice } : {}) } })
+    let g = (await gm.inject(`/api/combats/${id}`)).json()
+    g = (await send(player, { type: 'dice_mode', manual: true }, g.combat.version)).json()
+    g = (await send(gm, { type: 'start' }, g.combat.version)).json()
+    const oda = g.view.combatants[0], npc = g.view.combatants.find((x: any) => x.kind === 'npc')
+    g = (await send(player, { type: 'start_turn', id: oda.id }, g.combat.version)).json()
+    g = (await send(gm, { type: 'place', id: npc.id, cell: '2,2' }, g.combat.version)).json()
+    const atk = { type: 'attack', id: oda.id, mode: 'skirmish', attacks: [{ weapon: 'm0:0', targets: [npc.id] }] }
+    const r1 = await send(player, atk, g.combat.version)
+    expect(r1.statusCode).toBe(428)
+    expect(r1.json().needDice.dice[0]).toMatchObject({ sides: 20 })
+    const r2 = await send(player, atk, g.combat.version, [20, 6, 6])
+    expect(r2.statusCode).toBe(200)
+    expect(r2.json().view.log.some((e: any) => /d20 20 .*dif 6→-6.*impacta/.test(e.text))).toBe(true)
+    // el jugador anota daño recibido a mano
+    g = (await send(player, { type: 'damage', id: oda.id, parts: [{ type: 'Kinetic', amount: 3 }] }, r2.json().combat.version)).json()
+    expect(g.view.combatants[0].hp).toBe(11)
+    g = (await send(gm, { type: 'end' }, g.combat.version)).json()
+    const saved = (await player.inject(`/api/pilots/${pl.id}`)).json()
+    expect(saved.data.mechs[0].condition).toMatchObject({ hp: 11, structure: 4 })
+    const rep = (await player.inject({ method: 'POST', url: `/api/pilots/${pl.id}/full-repair` })).json()
+    expect(rep.data.mechs[0].condition).toBeUndefined()
     await done()
   })
 

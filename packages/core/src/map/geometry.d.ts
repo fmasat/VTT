@@ -24,3 +24,4 @@ export function gridPixelSize(grid: GridGeometry): { width: number; height: numb
 export function fitGridToImage(grid: GridGeometry, width: number, height: number): { cols: number; rows: number }
 export function gridFromCount(grid: GridGeometry, width: number, height: number, count: number, axis?: 'x' | 'y'): { cellSize: number; cols: number; rows: number }
 export function lineCells(grid: GridGeometry, a: Cell, b: Cell, nudge?: number): Cell[]
+export function footprint(grid: GridGeometry, c: number, r: number, size: number): Cell[]

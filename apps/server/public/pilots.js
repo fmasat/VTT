@@ -385,6 +385,13 @@ async function init() {
   $('#btn-save').onclick = save; $('#btn-export').onclick = exportJson
   $('#sel-open').onchange = (e) => open(e.target.value)
   $('#file-import').onchange = (e) => { const f = e.target.files?.[0]; if (f) importJson(f); e.target.value = '' }
+  $('#btn-repair').onclick = async () => {
+    if (!S.id) return
+    const dmg = (S.pilot.mechs ?? []).filter(m => m.condition).map(m => `${m.name}: ${m.condition.hp} HP, STRUCTURE ${m.condition.structure}, STRESS ${m.condition.stress}`)
+    if (!dmg.length && !S.pilot.pilotCondition) return status('No hay daño guardado de combates')
+    if (!confirm(`FULL REPAIR: se restaura todo.\n${dmg.join('\n')}`)) return
+    const r = await api(`/api/pilots/${S.id}/full-repair`, { method: 'POST' }); S.pilot = r.data; renderTab(); await validate(); status('Reparado')
+  }
   $('#btn-delete').onclick = async () => { if (!S.id || !confirm('¿Eliminar este piloto y sus mechas?')) return; await api('/api/pilots/' + S.id, { method: 'DELETE' }); S.id = null; S.pilot = newPilot(); await listPilots(); renderTab(); validate(); status('Eliminado') }
   $('#btn-roster').onclick = showRoster; $('#close-roster').onclick = () => $('#dlg-roster').close(); $('#close-item').onclick = () => $('#dlg-item').close(); $('#close-lic').onclick = () => $('#dlg-lic').close()
   renderTabs(); renderTab(); await Promise.all([listPilots(), validate()])

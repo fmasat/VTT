@@ -5,7 +5,7 @@
  */
 import type { CombatContext, CombatViewer } from '@vtt/core'
 import { d3, die, parseDice, rollAccuracy, rollCheck, rollDamage, type Rng } from './dice'
-import { tagOf } from './build'
+import { buildDeployed, tagOf } from './build'
 import { Tactical, alive, cellOf, parse, type Cover } from './geo'
 import { CONDITIONS, STATUSES, type Combatant, type CombatState, type ConditionId, type DamagePacket, type DamagePart, type DamageType, type Pending, type Side, type StatusId, type TurnState, type WeaponState } from './types'
 
@@ -14,7 +14,7 @@ const fail = (msg: string): never => { throw new RuleError(msg) }
 const forbid = (msg: string): never => { throw Object.assign(new RuleError(msg), { statusCode: 403 }) }
 
 const CONDITION_NAMES: Record<ConditionId, string> = { immobilized: 'IMMOBILIZED', impaired: 'IMPAIRED', jammed: 'JAMMED', lock_on: 'LOCK ON', shredded: 'SHREDDED', slowed: 'SLOWED', stunned: 'STUNNED' }
-const STATUS_NAMES: Record<StatusId, string> = { exposed: 'EXPOSED', hidden: 'HIDDEN', invisible: 'INVISIBLE', prone: 'PRONE', shut_down: 'SHUT DOWN', destroyed: 'DESTRUIDO', braced: 'BRACE' }
+const STATUS_NAMES: Record<StatusId, string> = { exposed: 'EXPOSED', hidden: 'HIDDEN', invisible: 'INVISIBLE', prone: 'PRONE', shut_down: 'SHUT DOWN', destroyed: 'DESTRUIDO', braced: 'BRACE', down_and_out: 'DOWN AND OUT' }
 const SKILL_NAMES: Record<string, string> = { hull: 'HULL', agi: 'AGILITY', sys: 'SYSTEMS', eng: 'ENGINEERING' }
 
 export function newCombatState(input: { name: string; combatants: Combatant[]; encounterId?: string | null; mapId?: string | null; sitrepId?: string; gmNotes?: string }): CombatState {
@@ -62,14 +62,27 @@ const delStatus = (c: Combatant, id: StatusId) => { c.statuses = c.statuses.filt
 export const dangerZone = (c: Combatant) => isMech(c) && c.heat >= c.stats.heatcap / 2
 /** STUNNED: EVASION máxima 5 (p. 78). */
 const evasionOf = (c: Combatant) => (hasCond(c, 'stunned') || hasStatus(c, 'shut_down') ? Math.min(5, c.stats.evasion) : c.stats.evasion)
-const remaining = (c: Combatant) => alive(c) && c.turnsThisRound < c.activations
-const canAct = (c: Combatant) => !hasCond(c, 'stunned') && !hasStatus(c, 'shut_down') && !hasStatus(c, 'destroyed')
+/**
+ * ¿Le queda turno esta ronda? El jugador juega su turno con el mecha (el piloto comparte esas acciones, p. 74);
+ * el piloto a pie solo tiene turno propio si su mecha ya no está. Drones y desplegables no tienen turno.
+ */
+const remainingIn = (s: CombatState) => (c: Combatant) => {
+  if (c.kind === 'drone' || c.kind === 'object') return false
+  if (c.kind === 'pilot') { const m = s.combatants.find(x => x.id === c.linkId); return alive(c) && !c.mounted && (!m || !alive(m)) && c.turnsThisRound < 1 }
+  return alive(c) && c.turnsThisRound < c.activations
+}
+const canAct = (c: Combatant) => !hasCond(c, 'stunned') && !hasStatus(c, 'shut_down') && !hasStatus(c, 'destroyed') && !hasStatus(c, 'down_and_out')
+/** Es el turno de este combatiente (o del mecha/piloto vinculado, que comparten acciones). */
+const onTurn = (r: Run, c: Combatant) => !!r.s.turn && (r.s.turn.actorId === c.id || r.s.turn.actorId === c.linkId)
+const grappling = (r: Run, c: Combatant) => (r.s.grapples ?? []).filter(g => g.attackerId === c.id || g.defenderId === c.id)
 
 function canReact(r: Run, c: Combatant, name: string) {
   if (!alive(c) || !canAct(c) || hasCond(c, 'jammed')) return false            // JAMMED: sin reacciones (p. 78)
   if (c.braceUntilTurn !== null) return false                                      // BRACE: sin reacciones hasta el fin de su próximo turno (p. 73)
   if (c.reactionsUsed.includes(name)) return false                                 // cada reacción 1/ronda (p. 73)
   if (c.lastReactionTurn === r.s.turnSeq) return false                             // una reacción por turno (p. 61)
+  if (grappling(r, c).length) return false                                         // GRAPPLE: sin reacciones (p. 69)
+  if (c.kind === 'object') return false
   return true
 }
 function useReaction(r: Run, c: Combatant, name: string) { c.reactionsUsed.push(name); c.lastReactionTurn = r.s.turnSeq; delStatus(c, 'hidden') }
@@ -79,8 +92,9 @@ type Cost = 'quick' | 'full' | 'free' | 'protocol' | 'reaction' | 'none'
 function spend(r: Run, c: Combatant, name: string, cost: Cost, force = false) {
   if (cost === 'none' || cost === 'reaction') return
   const turn = r.s.turn
-  if (force && r.gm) { if (turn?.actorId === c.id) turn.actions.push(name); return }
-  if (!turn || turn.actorId !== c.id) fail(`No es el turno de ${c.name}`)
+  if (force && r.gm) { if (turn && onTurn(r, c)) turn.actions.push(name); return }
+  if (!turn || !onTurn(r, c)) fail(`No es el turno de ${c.name}`)
+  if (c.kind === 'pc' && c.mounted === false) fail(`${c.name} no tiene a su piloto adentro (p. 74)`)
   if (!canAct(c)) fail(`${c.name} está ${hasStatus(c, 'shut_down') ? 'SHUT DOWN' : 'STUNNED'}: no puede actuar (p. 78)`)
   const t = turn!
   if (t.braceRestricted && cost !== 'quick') fail('Después de BRACE solo podés tomar una acción rápida (p. 73)')
@@ -107,7 +121,7 @@ function check(r: Run, c: Combatant, skill: 'hull' | 'agi' | 'sys' | 'eng', targ
   let net = opts.acc ?? 0
   if (hasCond(c, 'impaired')) net -= 1                                               // IMPAIRED: +1 dificultad (p. 78)
   if (c.bolsterUntilTurn !== null) { net += 2; c.bolsterUntilTurn = null }           // BOLSTER: +2 accuracy (p. 69)
-  const roll = rollCheck(r.rng, c.stats[skill], net)
+  const roll = rollCheck(r.rng, c.stats[skill], net, `${c.name}: ${opts.label ?? SKILL_NAMES[skill]}`)
   const success = roll.total >= target
   r.log(opts.save ? 'save' : 'check', `${c.name}: ${opts.label ?? SKILL_NAMES[skill]} ${roll.total} (d20 ${roll.d20} ${fmtSigned(c.stats[skill])}${roll.acc.dice.length ? ` ${fmtAcc(roll.acc)}` : ''}) vs ${target} → ${success ? 'éxito' : 'falla'}`, { actorId: c.id, rolls: roll })
   return { success, total: roll.total, auto: false }
@@ -160,6 +174,7 @@ export function applyPacket(r: Run, c: Combatant, packet: DamagePacket, opts: { 
 
 /** Resta HP; a 0 HP: 1 de structure, chequeo, HP al máximo y se aplica el excedente (p. 80). NPC de 1 structure: destruido (p. 281). */
 function takeHp(r: Run, c: Combatant, amount: number) {
+  if (c.kind === 'pilot') return pilotHp(r, c, amount)
   let left = amount
   if (c.overshield > 0) { const a = Math.min(c.overshield, left); c.overshield -= a; left -= a; if (a) r.log('info', `OVERSHIELD absorbe ${a}.`, { actorId: c.id }) }
   while (left > 0 && alive(c)) {
@@ -174,18 +189,37 @@ function takeHp(r: Run, c: Combatant, amount: number) {
   }
 }
 
+/** Piloto a pie a 0 HP (p. 49): 1d6 — 6 vuelve a 1 HP; 2–5 DOWN AND OUT (STUNNED, EVASION 5); 1 muere. Más daño estando DOWN AND OUT: muere. */
+function pilotHp(r: Run, c: Combatant, amount: number) {
+  if (hasStatus(c, 'down_and_out')) return destroy(r, c, 'recibe daño estando DOWN AND OUT: muere')
+  c.hp -= amount; if (c.hp > 0) return
+  c.hp = 0
+  const n = die(r.rng, 6, `${c.name}: piloto a 0 HP (6 = 1 HP, 2–5 Down and Out, 1 muere)`)
+  if (n === 6) { c.hp = 1; return r.log('structure', `${c.name} [${n}]: se salva por poco, queda con 1 HP.`, { actorId: c.id }) }
+  if (n === 1) return destroy(r, c, `[${n}] el piloto muere`)
+  addStatus(c, 'down_and_out'); addCond(r, c, 'stunned', 'manual', 'down and out')
+  r.log('structure', `${c.name} [${n}]: DOWN AND OUT — inconsciente y STUNNED; si recibe más daño, muere.`, { actorId: c.id })
+}
+
 function destroy(r: Run, c: Combatant, why: string, annihilate = false) {
   addStatus(c, 'destroyed'); delStatus(c, 'hidden'); delStatus(c, 'braced')
   c.hp = 0
-  if (annihilate) c.cell = null
+  r.s.grapples = (r.s.grapples ?? []).filter(g => g.attackerId !== c.id && g.defenderId !== c.id)
+  if (c.kind === 'drone' || c.kind === 'object' || c.kind === 'pilot') { c.cell = null; return r.log('destroyed', `${c.name} queda fuera de combate (${why}).`, { actorId: c.id }) }
+  const pilot = c.linkId ? r.s.combatants.find(x => x.id === c.linkId && x.kind === 'pilot') : undefined
+  if (annihilate) {
+    c.cell = null
+    if (pilot && pilot.mounted) { addStatus(pilot, 'destroyed'); r.log('destroyed', `${pilot.name} estaba adentro: muere en la fusión (p. 81).`, { actorId: pilot.id }) }
+  } else if (pilot && pilot.mounted) r.log('info', `${pilot.name} puede salir del mecha destruido (DISMOUNT o EJECT, p. 80).`, { actorId: c.id })
   r.log('destroyed', `${c.name} queda DESTRUIDO (${why}).${annihilate ? ' No quedan restos.' : ' Los restos dan cobertura dura y son terreno difícil (p. 82).'}`, { actorId: c.id })
 }
 
 /** Tabla de daño de STRUCTURE (p. 80): 1d6 por cada structure marcado, vale el más bajo. */
 function structureCheck(r: Run, c: Combatant) {
   const marked = c.stats.structure - c.structure
-  const dice = Array.from({ length: Math.max(1, marked) }, () => die(r.rng, 6)), low = Math.min(...dice), ones = dice.filter(x => x === 1).length
+  const dice = Array.from({ length: Math.max(1, marked) }, () => die(r.rng, 6, `${c.name}: tabla de STRUCTURE`)), low = Math.min(...dice), ones = dice.filter(x => x === 1).length
   const roll = `[${dice.join(', ')}] → ${low}`
+  flyingNotice(r, c, 'STRUCTURE')
   if (ones >= 2) return destroy(r, c, `Crushing Hit ${roll}`)
   if (low >= 5) { addCond(r, c, 'impaired'); return r.log('structure', `Glancing Blow ${roll}: ${c.name} queda IMPAIRED hasta el fin de su próximo turno.`, { actorId: c.id }) }
   if (low >= 2) return systemTrauma(r, c, roll)
@@ -211,10 +245,12 @@ function systemTrauma(r: Run, c: Combatant, roll: string) {
   c.pendingChoices.push({ id: `pc${r.s.logSeq + 1}`, kind, note })
   r.log('structure', `System Trauma ${roll}: ${c.name} — ${note} (p. 80)`, { actorId: c.id })
 }
-const d3Like = (r: Run) => die(r.rng, 6)
+const d3Like = (r: Run) => die(r.rng, 6, 'System Trauma: 1–3 montaje, 4–6 sistema')
 
 /** Calor (p. 81). Pasar el HEAT CAP: 1 stress, chequeo, se limpia el calor y se aplica el excedente. NPC de 1 stress: EXPOSED (p. 281). */
 export function addHeat(r: Run, c: Combatant, amount: number, source: string) {
+  // FAQ (p. 281): un Grunt que recibe calor externo queda destruido, sin fusión del reactor
+  if (c.kind === 'npc' && (c.ref.templateIds ?? []).includes('npct_grunt') && amount > 0 && !/OVERCHARGE|SELF|OVERKILL/.test(source)) return destroy(r, c, `Grunt que recibe calor (${source}); FAQ p. 281`)
   if (!isMech(c)) return applyPacket(r, c, { parts: [{ type: 'Energy', amount, ap: true }], source: `${source} (calor como energía)` })
   if (hasStatus(c, 'shut_down')) { r.log('info', `${c.name} está SHUT DOWN: el calor se descarta (p. 72).`, { actorId: c.id }) }
   const before = dangerZone(c)
@@ -236,16 +272,17 @@ export function addHeat(r: Run, c: Combatant, amount: number, source: string) {
 }
 function overheatCheck(r: Run, c: Combatant) {
   const marked = c.stats.stress - c.stress
-  const dice = Array.from({ length: Math.max(1, marked) }, () => die(r.rng, 6)), low = Math.min(...dice), ones = dice.filter(x => x === 1).length
+  const dice = Array.from({ length: Math.max(1, marked) }, () => die(r.rng, 6, `${c.name}: tabla de sobrecalentamiento`)), low = Math.min(...dice), ones = dice.filter(x => x === 1).length
   const roll = `[${dice.join(', ')}] → ${low}`
+  flyingNotice(r, c, 'STRESS')
   if (ones >= 2) { c.meltdownAtTurn = c.turnCount + 1; return r.log('stress', `Irreversible Meltdown ${roll}: el reactor de ${c.name} explota al final de su próximo turno.`, { actorId: c.id }) }
   if (low >= 5) { addCond(r, c, 'impaired'); return r.log('stress', `Emergency Shunt ${roll}: ${c.name} queda IMPAIRED hasta el fin de su próximo turno.`, { actorId: c.id }) }
   if (low >= 2) { addStatus(c, 'exposed'); return r.log('stress', `Destabilized Power Plant ${roll}: ${c.name} queda EXPOSED.`, { actorId: c.id }) }
   if (c.stress >= 3) { addStatus(c, 'exposed'); return r.log('stress', `Meltdown ${roll}: con ${c.stress} STRESS, ${c.name} queda EXPOSED.`, { actorId: c.id }) }
   if (c.stress === 2) {
     if (check(r, c, 'eng', 10, { label: 'Meltdown: chequeo de ENGINEERING' }).success) { addStatus(c, 'exposed'); return r.log('stress', `Meltdown ${roll}: supera el ENGINEERING; queda EXPOSED.`, { actorId: c.id }) }
-    const n = die(r.rng, 6); c.meltdownAtTurn = c.turnCount + n
-    return r.log('stress', `Meltdown ${roll}: falla el ENGINEERING; el reactor explota en ${n} turnos suyos (1d6). Se puede evitar volviendo a tirar en la tabla como acción completa (p. 81).`, { actorId: c.id, gmOnly: true })
+    const n = die(r.rng, 6, `${c.name}: turnos hasta la fusión (1d6, la tira el GM)`); c.meltdownAtTurn = c.turnCount + n
+    return r.log('stress', `Meltdown ${roll}: falla el ENGINEERING; el reactor explota en ${n} turnos suyos (1d6). Errata: se puede evitar repitiendo el chequeo de ENGINEERING como acción completa (p. 81).`, { actorId: c.id, gmOnly: true })
   }
   c.meltdownAtTurn = c.turnCount + 1
   r.log('stress', `Meltdown ${roll}: con 1 STRESS, el reactor de ${c.name} explota al final de su próximo turno.`, { actorId: c.id })
@@ -254,20 +291,20 @@ function overheatCheck(r: Run, c: Combatant) {
 /** Fusión del reactor (p. 81) y SELF-DESTRUCT (p. 72): BURST 2, 4d6 explosivo, AGILITY save para la mitad. */
 function meltdown(r: Run, c: Combatant) {
   const here = cellOf(c)
-  const roll = rollDamage(r.rng, '4d6')
+  const roll = rollDamage(r.rng, '4d6', {})
   r.log('destroyed', `¡El reactor de ${c.name} explota! BURST 2, ${roll.total} explosivo (4d6: ${roll.dice.join(', ')}).`, { actorId: c.id, gmOnly: false })
   const victims = here && r.t.hasMap ? r.s.combatants.filter(o => o.id !== c.id && alive(o) && o.cell && (r.t.between(c, o) ?? 99) <= 2) : []
   destroy(r, c, 'fusión del reactor', true)
   for (const v of victims) {
-    // DECISIÓN: el manual no fija el número de la salvación; se usa el SAVE TARGET del mecha que explota.
-    const ok = r.s.settings.autoMeltdownSaves ? check(r, v, 'agi', c.stats.save, { save: true, label: 'AGILITY save (explosión)' }).success : false
+    // REGLA DE LA MESA: el manual pide un AGILITY save sin número (p. 81); acá se tira un AGILITY check contra 10 (p. 13).
+    const ok = r.s.settings.autoMeltdownSaves ? check(r, v, 'agi', 10, { label: 'AGILITY check (explosión del reactor)' }).success : false
     applyPacket(r, v, { parts: [{ type: 'Explosive', amount: ok ? halfUp(roll.total) : roll.total, ap: false }], source: `explosión de ${c.name}` })
   }
   if (!r.t.hasMap) r.log('info', 'Sin mapa: el GM aplica el daño de la explosión a quienes estén a 2 casillas.')
 }
 
 // ============================================================ turnos (p. 60)
-function sideHasTurns(s: CombatState, side: Side) { return s.combatants.some(c => c.side === side && remaining(c)) }
+function sideHasTurns(s: CombatState, side: Side) { return s.combatants.some(c => c.side === side && remainingIn(s)(c)) }
 function nextSideAfter(s: CombatState, last: Side): Side {
   const other: Side = last === 'player' ? 'hostile' : 'player'
   return sideHasTurns(s, other) ? other : last
@@ -278,12 +315,12 @@ function startTurn(r: Run, c: Combatant, force: boolean) {
   if (s.phase !== 'active') fail('El combate no empezó')
   if (s.turn) fail(`Todavía está el turno de ${r.get(s.turn.actorId).name}`)
   if (!alive(c)) fail(`${c.name} no puede tomar turnos`)
-  if (!remaining(c)) fail(`${c.name} ya tomó ${c.activations > 1 ? 'todos sus turnos' : 'su turno'} esta ronda`)
+  if (!remainingIn(s)(c)) fail(`${c.name} ya tomó ${c.activations > 1 ? 'todos sus turnos' : 'su turno'} esta ronda`)
   if (!force && c.side !== s.nextSide) fail(`Ahora elige el bando ${s.nextSide === 'player' ? 'de los jugadores' : 'hostil'} (p. 60)`)
   if (!r.gm && c.side !== 'player') forbid('Solo el GM inicia turnos hostiles')
   s.turnSeq++
   c.turnCount++; c.turnsThisRound++; c.reactionsUsed = []
-  const stuck = hasCond(c, 'immobilized') || !canAct(c)
+  const stuck = hasCond(c, 'immobilized') || !canAct(c) || grappleHeld(r, c)
   const turn: TurnState = {
     actorId: c.id, seq: s.turnSeq, side: c.side, standardLeft: stuck ? 0 : c.stats.speed, boostLeft: 0, moved: false,
     quickUsed: 0, fullUsed: false, actions: [], techOptions: [], overchargeFree: 0, overcharged: false, disengaged: false,
@@ -295,7 +332,7 @@ function startTurn(r: Run, c: Combatant, force: boolean) {
   // Recharge (p. 281): una tirada por NPC al inicio de su turno
   const pend = [...c.weapons, ...c.systems].filter(x => x.recharge !== null && !x.charged && !x.destroyed)
   if (pend.length) {
-    const n = die(r.rng, 6), ok = pend.filter(x => n >= (x.recharge ?? 7))
+    const n = die(r.rng, 6, `${c.name}: Recharge`), ok = pend.filter(x => n >= (x.recharge ?? 7))
     ok.forEach(x => { x.charged = true })
     r.log('recharge', `${c.name}: Recharge ${n}${ok.length ? ` — recarga ${ok.map(x => x.name).join(', ')}` : ' — nada'}.`, { actorId: c.id })
   }
@@ -308,7 +345,9 @@ function endTurn(r: Run) {
   if (s.pending.length) fail('Hay reacciones pendientes de resolver')
   const c = r.get(s.turn!.actorId)
   // Efectos de fin de turno (p. 68): terreno peligroso, burn, fusión, expiraciones
-  if (alive(c) && c.cell && r.t.marks(c.cell).includes('dangerous')) dangerousCheck(r, c)
+  if (alive(c) && c.cell && !c.flying && r.t.marks(c.cell).includes('dangerous')) dangerousCheck(r, c)
+  if (alive(c) && c.flying && !c.hover && !s.turn!.moved) r.log('flight', `${c.name} vuela y no se movió este turno: empieza a caer (p. 63). La caída la resuelve el GM.`, { actorId: c.id })
+  if (alive(c) && c.flying && (hasCond(c, 'immobilized') || hasCond(c, 'stunned'))) r.log('flight', `${c.name} vuela pero no puede moverse: empieza a caer (p. 63). La caída la resuelve el GM.`, { actorId: c.id })
   if (alive(c) && c.burn > 0) {
     if (check(r, c, 'eng', 10, { label: `Burn ${c.burn}: chequeo de ENGINEERING` }).success) { c.burn = 0; r.log('status', `${c.name} apaga el burn.`, { actorId: c.id }) }
     else applyPacket(r, c, { parts: [{ type: 'Burn', amount: c.burn, ap: true }], source: 'burn marcado' }, { noMark: true })
@@ -320,7 +359,7 @@ function endTurn(r: Run) {
   if (c.braceUntilTurn !== null && c.braceUntilTurn <= c.turnCount) { c.braceUntilTurn = null; delStatus(c, 'braced') }
   s.lastSide = s.turn!.side
   s.turn = null
-  if (!s.combatants.some(remaining)) {
+  if (!s.combatants.some(remainingIn(s))) {
     s.round++
     for (const x of s.combatants) x.turnsThisRound = 0
     s.nextSide = nextSideAfter(s, s.lastSide)
@@ -339,21 +378,33 @@ function dangerousCheck(r: Run, c: Combatant) {
 }
 
 // ============================================================ movimiento (p. 62–63, 69)
-function doMove(r: Run, c: Combatant, to: string, kind: 'standard' | 'boost', path?: string[]) {
+function doMove(r: Run, c: Combatant, to: string, kind: 'standard' | 'boost', path?: string[], altitude?: number) {
+  void kind
   const t = r.s.turn!
   if (!r.t.hasMap) { t.moved = true; r.log('move', `${c.name} se mueve.`, { actorId: c.id }); return }
   if (!c.cell) fail(`${c.name} no está en el mapa`)
-  const budget = t.standardLeft + t.boostLeft
+  let budget = t.standardLeft + t.boostLeft
+  if (c.kind === 'pilot') budget = Math.min(budget, c.stats.speed)   // el piloto usa el movimiento del turno con su propio SPEED
   const reach = r.t.reachable(c, budget, { disengage: t.disengaged })
   const node = reach.get(to)
   if (!node) fail('No llegás a esa casilla (movimiento, obstrucciones o enganche)')
   if (!node!.end) fail('No podés terminar el movimiento en una casilla ocupada (p. 62)')
   const route = path ?? r.t.path(reach, to)
   let cost = node!.cost
+  // vuelo: subir o bajar también cuesta; vale el mayor entre lo horizontal y lo vertical (INFERENCIA sobre p. 63)
+  const alt = c.flying && altitude !== undefined ? Math.max(0, Math.round(altitude)) : c.altitude ?? 0
+  if (c.flying) cost = Math.max(cost, Math.abs(alt - (c.altitude ?? 0)))
+  if (cost > budget) fail(`No te alcanza el movimiento (${cost} > ${budget})`)
+  if (cost === 0 && to === c.cell) fail('Elegí otra casilla o cambiá la altura')
+  const shown = cost
   const fromStd = Math.min(cost, t.standardLeft); t.standardLeft -= fromStd; cost -= fromStd; t.boostLeft -= cost
+  const prevCell = c.cell
   c.cell = to; t.moved = true
-  r.log('move', `${c.name} se mueve ${node!.cost} (${route.length - 1} casillas)${node!.stop ? ' y queda ENGAGED: se detiene (p. 62)' : ''}.`, { actorId: c.id })
-  for (const k of route.slice(1)) if (r.t.marks(k).includes('dangerous')) { dangerousCheck(r, c); break }
+  if (c.flying) c.altitude = alt
+  r.log('move', `${c.name} se mueve ${shown} (${route.length - 1} casillas${c.flying ? `, vuela a altura ${alt}` : ''})${node!.stop ? ' y queda ENGAGED: se detiene (p. 62)' : ''}.`, { actorId: c.id })
+  if (c.flying && alt > 10) r.log('flight', `${c.name} está a más de 10 casillas sobre la superficie: solo puede moverse y hacer BOOST, sin reacciones (p. 63).`, { actorId: c.id })
+  if (!c.flying) for (const k of route.slice(1)) if (r.t.marks(k).includes('dangerous')) { dangerousCheck(r, c); break }
+  dragGrappled(r, c, prevCell!)
   if (node!.stop) { t.standardLeft = 0; t.boostLeft = 0 }
 }
 
@@ -378,7 +429,7 @@ const isMelee = (w: WeaponState) => /melee/i.test(w.wtype)
 const threatOf = (w: WeaponState) => Number(rangeOf(w, 'Threat') ?? 1)
 const patternOf = (w: WeaponState) => w.range.find(x => ['Blast', 'Burst', 'Cone', 'Line'].includes(x.type))
 
-interface AttackSpec { weapon: string; targets: string[]; center?: string; damageType?: string; aux?: boolean }
+interface AttackSpec { weapon: string; targets: string[]; center?: string; aim?: string; damageType?: string; aux?: boolean }
 interface AttackOpts { acc?: number; diff?: number; consumeLockOn?: boolean; bonusDamage?: { type: string; val: string | number }[]; ignoreRange?: boolean }
 
 function attackAccuracy(r: Run, a: Combatant, target: Combatant, w: WeaponState | null, kind: 'melee' | 'ranged' | 'tech', cover: Cover, opts: AttackOpts) {
@@ -420,22 +471,24 @@ function resolveWeaponAttack(r: Run, a: Combatant, w: WeaponState, spec: AttackS
   }
   if (targets.length > 1 && !pattern) fail(`${w.name} ataca a un solo objetivo`)
   // alcance, área y línea de visión
-  let origin: { cell: any; base: number; size: number } | null = null
+  let origin: { cells: string[]; base: number; size: number } | null = null
   if (r.t.hasMap && !opts.ignoreRange) {
     if (!a.cell) fail(`${a.name} no está en el mapa`)
     const range = Number(rangeOf(w, 'Range') ?? 0), threat = threatOf(w)
-    if (pattern?.type === 'Blast') {
-      if (!spec.center) fail('BLAST: elegí el centro del área')
-      const cc = parse(spec.center!); if (!cc) fail('Centro inválido')
-      const d = r.t.dist(cellOf(a)!, cc!)
-      if (d > Math.max(range, melee ? threat : 0) + (Math.ceil(a.stats.size) - 1)) fail(`El centro del BLAST está fuera de alcance (${d} > ${range})`)
-      const s = r.t.sight({ cell: cellOf(a)!, base: r.t.elev(a.cell!), size: a.stats.size }, { cell: cc!, base: r.t.elev(spec.center!), size: 1 })
-      if (!s.los && !arcing && !seeking) fail('No hay línea de visión al centro del BLAST (p. 64)')
-      origin = { cell: cc, base: r.t.elev(spec.center!), size: 0.5 }
-      for (const x of targets) if (!x.cell || r.t.dist(cc!, cellOf(x)!) > pattern.val + (Math.ceil(x.stats.size) - 1)) fail(`${x.name} no está dentro del BLAST ${pattern.val}`)
-    } else if (pattern) {
-      const reach = pattern.val + (range ? range : 0)
-      for (const x of targets) { const d = r.t.between(a, x); if (d === null || d > reach) fail(`${x.name} está fuera del ${pattern.type.toUpperCase()} ${pattern.val}`) }
+    if (pattern) {
+      // Áreas (p. 64): se elige el punto (centro del BLAST o dirección de LINE/CONE); entran todos los que toca el área
+      const aim = spec.center ?? spec.aim ?? null
+      if (pattern.type !== 'Burst' && !aim) fail(`${pattern.type.toUpperCase()}: elegí ${pattern.type === 'Blast' ? 'el centro' : 'la dirección'} del área`)
+      if (pattern.type === 'Blast') {
+        const cc = parse(aim!); if (!cc) fail('Centro inválido')
+        const d = Math.min(...r.t.cells(a).map(k => r.t.dist(parse(k)!, cc!)))
+        if (d > Math.max(range, melee ? threat : 0)) fail(`El centro del BLAST está fuera de alcance (${d} > ${range})`)
+        const s2 = r.t.sight(r.t.profile(a), { cells: [aim!], base: r.t.elev(aim!), size: 1 })
+        if (!s2.los && !arcing && !seeking) fail('No hay línea de visión al centro del BLAST (p. 64)')
+        origin = { cells: [aim!], base: r.t.elev(aim!), size: 0.5 }   // cobertura y visión desde el centro del BLAST (p. 64)
+      }
+      const area = r.t.area(a, pattern.type, pattern.val, aim)
+      for (const x of targets) if (!x.cell || !r.t.inArea(x, area)) fail(`${x.name} no está dentro del ${pattern.type.toUpperCase()} ${pattern.val}`)
     } else {
       const x = targets[0], d = r.t.between(a, x)
       if (d === null) fail(`${x.name} no está en el mapa`)
@@ -473,15 +526,15 @@ function resolveWeaponAttack(r: Run, a: Combatant, w: WeaponState, spec: AttackS
     if (x.id === a.id) fail('No podés atacarte a vos mismo (p. 65)')
     if (hasStatus(x, 'hidden') && !pattern) fail(`${x.name} está HIDDEN: no se lo puede atacar directamente, solo con áreas (p. 69)`)
     const sight = origin && r.t.hasMap
-      ? (() => { const s = r.t.sight(origin!, { cell: cellOf(x)!, base: r.t.elev(x.cell!), size: x.stats.size }); return { los: s.los, cover: s.cover } })()
+      ? (() => { const s3 = r.t.sight(origin!, r.t.profile(x)); return { los: s3.los, cover: s3.cover } })()
       : r.t.sightBetween(a, x)
     if (!sight.los && !arcing && !seeking && r.t.hasMap && !opts.ignoreRange) fail(`Sin línea de visión a ${x.name} (p. 65)`)
     const cover: Cover = melee && !tagOf(w.tags, 'tg_thrown') ? 'none' : seeking ? 'none' : sight.cover
     const acc = attackAccuracy(r, a, x, w, melee ? 'melee' : 'ranged', cover, opts)
     // INVISIBLE: 50 % de fallar antes de tirar (p. 65)
-    if (hasStatus(x, 'invisible') && die(r.rng, 2) === 1) { r.log('attack', `${a.name} → ${x.name} con ${w.name}: falla por INVISIBLE (50 %).`, { actorId: a.id }); continue }
+    if (hasStatus(x, 'invisible') && die(r.rng, 2, `INVISIBLE: 1 = falla (${x.name})`) === 1) { r.log('attack', `${a.name} → ${x.name} con ${w.name}: falla por INVISIBLE (50 %).`, { actorId: a.id }); continue }
     const bonus = isNpc ? (w.attackBonus ?? 0) : a.stats.attackBonus
-    const ck = rollCheck(r.rng, bonus, acc.net)
+    const ck = rollCheck(r.rng, bonus, acc.net, `${a.name} → ${x.name} (${w.name})`)
     const def = smart ? (x.stats.edef || 8) : evasionOf(x)
     const hit = ck.total >= def
     const crit = hit && !isNpc && ck.total >= 20 && !x.immune.some(i => /critical/i.test(i))   // críticos: 20+ (p. 64); los NPC no hacen críticos (p. 281)
@@ -557,6 +610,67 @@ function attackAction(r: Run, a: Combatant, act: any) {
   deliver(r, all)
 }
 
+
+// ============================================================ vuelo y GRAPPLE
+/** Vuelo (p. 63, FAQ): con daño de STRUCTURE o STRESS en vuelo, AGILITY check o empieza a caer. La caída la resuelve el GM. */
+function flyingNotice(r: Run, c: Combatant, what: string) {
+  if (c.flying) r.log('flight', `${c.name} vuela y recibió daño de ${what}: AGILITY check o empieza a caer (errata del FAQ: check, no save). La caída la resuelve el GM.`, { actorId: c.id })
+}
+/**
+ * GRAPPLE (p. 69): se suman los SIZE de cada lado. El más grande arrastra al más chico (que queda inmovilizado);
+ * con el mismo SIZE manda quien ganó el último HULL enfrentado.
+ */
+function largerOf(r: Run, a: Combatant, d: Combatant): Combatant | null {
+  const gs = (r.s.grapples ?? []).filter(g => g.defenderId === d.id)
+  const sa = gs.reduce((t, g) => t + r.get(g.attackerId).stats.size, 0) || a.stats.size
+  const g0 = gs.find(g => g.attackerId === a.id)
+  if (sa === d.stats.size) return g0?.larger ? r.get(g0.larger) : null
+  return sa > d.stats.size ? a : d
+}
+/** ¿Está retenido por un GRAPPLE (no es el más grande)? */
+function grappleHeld(r: Run, c: Combatant) {
+  return (r.s.grapples ?? []).some(g => {
+    if (g.attackerId !== c.id && g.defenderId !== c.id) return false
+    const lg = largerOf(r, r.get(g.attackerId), r.get(g.defenderId))
+    return lg ? lg.id !== c.id : true
+  })
+}
+/** El más grande se mueve y arrastra al agarrado a la casilla libre adyacente más cercana a donde estaba. */
+function dragGrappled(r: Run, mover: Combatant, _from: string) {
+  if (!r.t.hasMap) return
+  for (const g of r.s.grapples ?? []) {
+    if (g.attackerId !== mover.id && g.defenderId !== mover.id) continue
+    const other = r.get(g.attackerId === mover.id ? g.defenderId : g.attackerId)
+    if (largerOf(r, r.get(g.attackerId), r.get(g.defenderId))?.id !== mover.id || !other.cell) continue
+    if (r.t.adjacent(mover, other)) continue
+    const prev = parse(other.cell)!
+    const options = r.t.cells(mover).flatMap(k => r.t.cellsInRadius(parse(k)!, 1 + Math.ceil(other.stats.size)))
+      .filter(k => r.t.fits(other, k)).map(k => ({ k, d: r.t.dist(parse(k)!, prev) }))
+      .sort((x, y) => x.d - y.d)
+    const pick = options.find(o => { const save = other.cell; other.cell = o.k; const ok = r.t.adjacent(mover, other); other.cell = save; return ok })
+    if (pick) { other.cell = pick.k; r.log('move', `${other.name} es arrastrado por ${mover.name} (GRAPPLE, p. 69).`, { actorId: other.id }) }
+  }
+  pruneGrapples(r)
+}
+/** El GRAPPLE termina si se rompe la adyacencia (p. 69). */
+function pruneGrapples(r: Run) {
+  if (!r.t.hasMap) return
+  const before = r.s.grapples ?? []
+  r.s.grapples = before.filter(g => { const a = r.get(g.attackerId), d = r.get(g.defenderId); return alive(a) && alive(d) && r.t.adjacent(a, d) })
+  for (const g of before) if (!r.s.grapples.includes(g)) r.log('info', `Termina el GRAPPLE entre ${r.get(g.attackerId).name} y ${r.get(g.defenderId).name}.`)
+}
+/** Celda libre adyacente para un piloto que baja (o queda) junto a su mecha. */
+function freeAdjacent(r: Run, of: Combatant, who: Combatant, prefer?: string) {
+  if (prefer) {
+    if (!r.t.fits(who, prefer)) fail('Esa casilla no está libre')
+    const save = who.cell; who.cell = prefer; const ok = r.t.adjacent(of, who); who.cell = save
+    if (!ok) fail('Tiene que ser una casilla adyacente')
+    return prefer
+  }
+  for (const k of r.t.cells(of)) for (const n of r.t.cellsInRadius(parse(k)!, 1)) if (r.t.fits(who, n)) return n
+  return fail('No hay casillas libres alrededor')
+}
+
 // ============================================================ acciones
 type Handler = (r: Run, act: any) => void
 
@@ -583,7 +697,7 @@ const H: Record<string, Handler> = {
     if (!r.gm && (c.controller !== r.ctx.viewer.userId || r.s.phase !== 'setup')) forbid('Solo el GM mueve tokens libremente (los jugadores colocan el suyo antes de empezar)')
     if (act.cell === null) { c.cell = null; return }
     const p = parse(String(act.cell)); if (!p || !r.t.inBounds(p)) fail('Celda fuera del mapa')
-    if (r.t.occupants(act.cell, c.id).some(o => alive(o))) fail('Esa celda está ocupada')
+    if (!r.t.fits(c, act.cell, { flying: !!c.flying })) fail(`No entra ahí: la huella de SIZE ${c.stats.size} pisa algo ocupado u obstruido (p. 59)`)
     c.cell = act.cell
     if (act.deploy) { c.deployed = true }
     r.log('place', `${c.name} se coloca en el mapa.`, { actorId: c.id, gmOnly: !c.revealed })
@@ -594,15 +708,16 @@ const H: Record<string, Handler> = {
     r.log('place', `Llegan refuerzos: ${c.name}.`, { actorId: c.id })
   },
   reveal(r, act) { if (!r.gm) forbid('Solo el GM'); const c = r.get(act.id); c.revealed = !!act.revealed; if (c.revealed) r.log('place', `${c.name} aparece en el campo.`, { actorId: c.id }) },
-  remove(r, act) { if (!r.gm) forbid('Solo el GM'); const c = r.get(act.id); r.s.combatants = r.s.combatants.filter(x => x.id !== c.id); r.s.pending = r.s.pending.filter(p => (p.kind === 'brace' ? p.targetId : p.moverId) !== c.id); if (r.s.turn?.actorId === c.id) r.s.turn = null; r.log('info', `${c.name} sale del combate.`, { gmOnly: true }) },
+  remove(r, act) { const c = r.get(act.id); if (!r.gm && !((c.kind === 'drone' || c.kind === 'object') && c.controller === r.ctx.viewer.userId)) forbid('Solo el GM'); r.s.combatants = r.s.combatants.filter(x => x.id !== c.id); r.s.pending = r.s.pending.filter(p => (p.kind === 'brace' ? p.targetId : p.moverId) !== c.id); if (r.s.turn?.actorId === c.id) r.s.turn = null; r.log('info', `${c.name} sale del combate.`, { gmOnly: true }) },
   add_combatant(r, act) {
     if (!r.gm) forbid('Solo el GM'); const c: Combatant = act.combatant
     if (!c?.id || r.s.combatants.some(x => x.id === c.id)) fail('Combatiente inválido')
     r.s.combatants.push(c); r.log('place', `Se suma ${c.name}${c.deployed ? '' : ' (refuerzo, sin desplegar)'}.`, { actorId: c.id })
   },
   adjust(r, act) {
-    if (!r.gm) forbid('Solo el GM ajusta valores a mano'); const c = r.get(act.id)
-    const allowed = ['hp', 'heat', 'structure', 'stress', 'repairs', 'burn', 'overshield', 'overchargeCount', 'activations', 'name', 'side', 'controller', 'notes']
+    const c = r.get(act.id); r.control(c)
+    // el jugador anota a mano el estado de lo suyo (efectos que el sistema no aplica solo); el GM ajusta todo
+    const allowed = r.gm ? ['hp', 'heat', 'structure', 'stress', 'repairs', 'burn', 'overshield', 'overchargeCount', 'activations', 'name', 'side', 'controller', 'notes', 'altitude'] : ['hp', 'heat', 'structure', 'stress', 'repairs', 'burn', 'overshield', 'notes']
     const changes: string[] = []
     for (const [k, v] of Object.entries(act.patch ?? {})) {
       if (!allowed.includes(k)) fail(`Campo no ajustable: ${k}`)
@@ -614,7 +729,7 @@ const H: Record<string, Handler> = {
     }
     if (act.patch?.cp !== undefined) c.cp = !!act.patch.cp
     if (c.hp > 0 && hasStatus(c, 'destroyed') && act.patch?.structure > 0) delStatus(c, 'destroyed')
-    r.log('gm', `GM ajusta ${c.name}: ${changes.join(', ') || (act.patch?.cp !== undefined ? `CP ${c.cp ? 'disponible' : 'usado'}` : '—')}.`, { actorId: c.id })
+    r.log('gm', `${r.gm ? 'GM' : 'Jugador'} ajusta ${c.name}: ${changes.join(', ') || (act.patch?.cp !== undefined ? `CP ${c.cp ? 'disponible' : 'usado'}` : '—')}.`, { actorId: c.id })
   },
   condition(r, act) {
     const c = r.get(act.id); const id = act.condition as ConditionId
@@ -632,12 +747,12 @@ const H: Record<string, Handler> = {
     r.log('status', `${c.name}: ${act.on ? '+' : '−'}${STATUS_NAMES[id]}.`, { actorId: c.id })
   },
   damage(r, act) {
-    if (!r.gm) forbid('Solo el GM aplica daño a mano'); const c = r.get(act.id)
+    const c = r.get(act.id); r.control(c)   // GM sobre cualquiera; el jugador anota daño recibido en lo suyo
     const parts: DamagePart[] = (act.parts ?? []).map((p: any) => ({ type: p.type, amount: Math.max(0, Math.round(Number(p.amount) || 0)), ap: !!p.ap || p.type === 'Burn' }))
     if (!parts.length) fail('Falta el daño')
-    applyPacket(r, c, { parts, source: act.source || 'GM' }, { brace: !!act.brace })
+    applyPacket(r, c, { parts, source: act.source || (r.gm ? 'GM' : 'anotado por el jugador') }, { brace: !!act.brace })
   },
-  heal(r, act) { if (!r.gm) forbid('Solo el GM'); const c = r.get(act.id); const n = Math.max(0, Math.round(Number(act.amount) || 0)); c.hp = Math.min(c.stats.hp, c.hp + n); r.log('gm', `${c.name} recupera ${n} HP.`, { actorId: c.id }) },
+  heal(r, act) { const c = r.get(act.id); r.control(c); const n = Math.max(0, Math.round(Number(act.amount) || 0)); c.hp = Math.min(c.stats.hp, c.hp + n); r.log('gm', `${c.name} recupera ${n} HP.`, { actorId: c.id }) },
   settings(r, act) {
     if (!r.gm) forbid('Solo el GM')
     const st = r.s.settings
@@ -645,6 +760,13 @@ const H: Record<string, Handler> = {
     if (act.showNpcNumbers !== undefined) st.showNpcNumbers = !!act.showNpcNumbers
     if (act.autoMeltdownSaves !== undefined) st.autoMeltdownSaves = !!act.autoMeltdownSaves
     if (act.name) r.s.name = String(act.name).slice(0, 80)
+  },
+  /** Dados físicos: cada usuario elige si el servidor tira por él o si carga sus resultados a mano. */
+  dice_mode(r, act) {
+    const uid = r.gm && act.userId ? String(act.userId) : r.ctx.viewer.userId
+    const L = new Set(r.s.settings.manualDice ?? [])
+    if (act.manual) L.add(uid); else L.delete(uid)
+    r.s.settings.manualDice = [...L]
   },
   set_next_side(r, act) { if (!r.gm) forbid('Solo el GM'); r.s.nextSide = act.side === 'hostile' ? 'hostile' : 'player'; r.log('gm', `El GM pasa la elección del próximo turno al bando ${r.s.nextSide === 'player' ? 'de los jugadores' : 'hostil'}.`) },
   note(r, act) { if (!r.gm) forbid('Solo el GM'); r.log('gm', String(act.text ?? '').slice(0, 1000), { gmOnly: !!act.gmOnly }) },
@@ -663,22 +785,24 @@ const H: Record<string, Handler> = {
   // ---- movimiento
   move(r, act) {
     const c = actor(r, act), t = r.s.turn
-    if (!t || t.actorId !== c.id) fail(`No es el turno de ${c.name}`)
+    if (!t || !onTurn(r, c)) fail(`No es el turno de ${c.name}`)
+    if (grappleHeld(r, c)) fail(`${c.name} está agarrado (GRAPPLE): se mueve con quien lo agarra (p. 69)`)
     if (!canAct(c) || hasCond(c, 'immobilized')) fail(`${c.name} no puede moverse (${hasCond(c, 'immobilized') ? 'IMMOBILIZED' : 'STUNNED'})`)
     if (t!.braceRestricted) fail('Después de BRACE no podés moverte normalmente (p. 73)')
     if (r.s.pending.length) fail('Hay reacciones pendientes')
     const opps = overwatchOpportunities(r, c)
     if (opps.length) {
-      r.s.pending.push({ id: `p${r.s.logSeq + 1}`, kind: 'overwatch', moverId: c.id, action: { to: act.to, kind: 'standard' }, opportunities: opps })
+      r.s.pending.push({ id: `p${r.s.logSeq + 1}`, kind: 'overwatch', moverId: c.id, action: { to: act.to, kind: 'standard', altitude: act.altitude }, opportunities: opps })
       r.log('pending', `${c.name} empieza a moverse dentro de la THREAT de ${opps.map(o => r.get(o.combatantId).name).join(', ')}: pueden hacer OVERWATCH (p. 73).`, { actorId: c.id })
       return
     }
-    doMove(r, c, String(act.to), 'standard')
+    doMove(r, c, String(act.to ?? c.cell), 'standard', undefined, act.altitude)
   },
   boost(r, act) {
     const c = actor(r, act)
     if (hasCond(c, 'slowed')) fail('SLOWED: solo el movimiento estándar (p. 78)')
     if (hasCond(c, 'immobilized')) fail('IMMOBILIZED: no puede moverse')
+    if (grappling(r, c).length) fail('GRAPPLE: no se puede hacer BOOST mientras dure (p. 69)')
     spend(r, c, 'BOOST', act.free ? 'free' : 'quick', act.force)
     r.s.turn!.boostLeft += c.stats.speed
     delStatus(c, 'hidden')                 // BOOST hace perder HIDDEN (p. 69)
@@ -687,7 +811,7 @@ const H: Record<string, Handler> = {
   },
   stand(r, act) {
     const c = actor(r, act), t = r.s.turn
-    if (!t || t.actorId !== c.id) fail(`No es el turno de ${c.name}`)
+    if (!t || !onTurn(r, c)) fail(`No es el turno de ${c.name}`)
     if (!hasStatus(c, 'prone')) fail(`${c.name} no está PRONE`)
     if (hasCond(c, 'immobilized')) fail('IMMOBILIZED: no puede pararse (p. 77)')
     if (t!.moved || t!.standardLeft < c.stats.speed) fail('Pararse reemplaza el movimiento estándar (p. 77)')
@@ -701,8 +825,9 @@ const H: Record<string, Handler> = {
     const from = cellOf(c)!, to = parse(act.to)!, d = r.t.hasMap ? r.t.dist(from, to) : 0
     if (!r.gm && d > allowance) fail(`KNOCKBACK ${allowance}: no podés empujar ${d} casillas`)
     if (by?.cell && r.t.hasMap && r.t.dist(cellOf(by)!, to) <= r.t.dist(cellOf(by)!, from)) fail('El empujón tiene que alejar al objetivo en línea recta (p. 105)')
-    if (r.t.occupants(act.to, c.id).length || r.t.structure(act.to) > 0 || r.t.marks(act.to).includes('obstruction')) fail('La celda de destino está obstruida')
-    c.cell = act.to; if (by && r.s.turn) r.s.turn.knockback[c.id] = Math.max(0, allowance - d)
+    if (!r.t.fits(c, act.to, { flying: !!c.flying })) fail('La celda de destino está obstruida')
+    const prev = c.cell
+    c.cell = act.to; dragGrappled(r, c, prev!); pruneGrapples(r); if (by && r.s.turn) r.s.turn.knockback[c.id] = Math.max(0, allowance - d)
     r.log('move', `${c.name} es empujado ${d} casillas (movimiento involuntario: no provoca reacciones, p. 62).`, { actorId: c.id })
   },
   disengage(r, act) { const c = actor(r, act); spend(r, c, 'DISENGAGE', 'full', act.force); r.s.turn!.disengaged = true; r.log('action', `${c.name}: DISENGAGE (ignora enganche y reacciones al moverse este turno, p. 71).`, { actorId: c.id }) },
@@ -715,7 +840,7 @@ const H: Record<string, Handler> = {
     if (r.t.hasMap && !r.t.adjacent(a, x)) fail('IMPROVISED ATTACK: objetivo adyacente (p. 71)')
     const npc = a.kind === 'npc', bonus = npc ? a.stats.tierBonus : a.stats.attackBonus
     const acc = attackAccuracy(r, a, x, null, 'melee', 'none', act.options ?? {})
-    const ck = rollCheck(r.rng, bonus, acc.net), hit = ck.total >= evasionOf(x)
+    const ck = rollCheck(r.rng, bonus, acc.net, `${a.name} → ${x.name} (melee)`), hit = ck.total >= evasionOf(x)
     if (acc.lock) delCond(x, 'lock_on')
     r.log('attack', `${a.name} → ${x.name}: IMPROVISED ATTACK ${ck.total} vs EVASION ${evasionOf(x)} → ${hit ? 'impacta' : 'falla'}`, { actorId: a.id, rolls: ck })
     delStatus(a, 'hidden')
@@ -731,11 +856,12 @@ const H: Record<string, Handler> = {
     if (x.stats.size > a.stats.size) fail('RAM: el objetivo tiene que ser de tu SIZE o menor (p. 70)')
     const bonus = a.kind === 'npc' ? a.stats.tierBonus : a.stats.attackBonus
     const acc = attackAccuracy(r, a, x, null, 'melee', 'none', act.options ?? {})
-    const ck = rollCheck(r.rng, bonus, acc.net), hit = ck.total >= evasionOf(x)
+    const ck = rollCheck(r.rng, bonus, acc.net, `${a.name} → ${x.name} (melee)`), hit = ck.total >= evasionOf(x)
     if (acc.lock) delCond(x, 'lock_on')
     r.log('attack', `${a.name} → ${x.name}: RAM ${ck.total} vs EVASION ${evasionOf(x)} → ${hit ? 'impacta: queda PRONE' : 'falla'}`, { actorId: a.id, rolls: ck })
     delStatus(a, 'hidden')
-    if (hit) { addStatus(x, 'prone'); if (r.s.turn) r.s.turn.knockback[x.id] = (r.s.turn.knockback[x.id] ?? 0) + 1 }
+    if (hit && x.flying) r.log('info', `${x.name} vuela: inmune a PRONE (p. 63).`, { actorId: x.id })
+    if (hit) { if (!x.flying) addStatus(x, 'prone'); if (r.s.turn) r.s.turn.knockback[x.id] = (r.s.turn.knockback[x.id] ?? 0) + 1 }
   },
   grapple(r, act) {
     const a = actor(r, act), x = r.get(act.target)
@@ -743,14 +869,39 @@ const H: Record<string, Handler> = {
     if (r.t.hasMap && !r.t.adjacent(a, x)) fail('GRAPPLE: objetivo adyacente (p. 69)')
     const bonus = a.kind === 'npc' ? a.stats.tierBonus : a.stats.attackBonus
     const acc = attackAccuracy(r, a, x, null, 'melee', 'none', act.options ?? {})
-    const ck = rollCheck(r.rng, bonus, acc.net), hit = ck.total >= evasionOf(x)
+    const ck = rollCheck(r.rng, bonus, acc.net, `${a.name} → ${x.name} (melee)`), hit = ck.total >= evasionOf(x)
     if (acc.lock) delCond(x, 'lock_on')
     delStatus(a, 'hidden')
     r.log('attack', `${a.name} → ${x.name}: GRAPPLE ${ck.total} vs EVASION ${evasionOf(x)} → ${hit ? 'agarra' : 'falla'}`, { actorId: a.id, rolls: ck })
     if (!hit) return
-    const smaller = a.stats.size === x.stats.size ? null : a.stats.size < x.stats.size ? a : x
-    if (smaller) addCond(r, smaller, 'immobilized', 'manual', 'grapple')
-    r.log('info', `GRAPPLE: ninguno de los dos puede hacer BOOST ni reaccionar mientras dure${smaller ? `; ${smaller.name} queda IMMOBILIZED y se mueve con el más grande` : '; mismo SIZE: chequeos de HULL enfrentados al inicio de cada turno'} (p. 69).`, { actorId: a.id })
+    ;(r.s.grapples ??= []).push({ id: `g${r.s.logSeq}`, attackerId: a.id, defenderId: x.id, larger: null })
+    const lg = largerOf(r, a, x)
+    r.log('info', `GRAPPLE: los dos quedan ENGAGED, sin BOOST ni reacciones mientras dure${lg ? `; ${(lg === a ? x : a).name} queda inmovilizado y se mueve con ${lg.name}` : '; mismo SIZE: al inicio de su turno cualquiera puede tirar HULL enfrentado para ver quién cuenta como más grande'} (p. 69).`, { actorId: a.id })
+  },
+  grapple_end(r, act) {
+    const a = actor(r, act); const g = (r.s.grapples ?? []).find(x => x.attackerId === a.id && (!act.target || x.defenderId === act.target))
+    if (!g) fail('No está agarrando a nadie')
+    spend(r, a, 'terminar GRAPPLE', 'free', act.force)
+    r.s.grapples = r.s.grapples!.filter(x => x !== g); r.log('action', `${a.name} suelta a ${r.get(g!.defenderId).name} (acción libre, p. 69).`, { actorId: a.id })
+  },
+  grapple_break(r, act) {
+    const d = actor(r, act); const g = (r.s.grapples ?? []).find(x => x.defenderId === d.id)
+    if (!g) fail('No está agarrado')
+    spend(r, d, 'soltarse del GRAPPLE', 'quick', act.force)
+    const att = r.get(g!.attackerId)
+    const x1 = rollCheck(r.rng, d.stats.hull, 0, `${d.name}: HULL para soltarse`), x2 = rollCheck(r.rng, att.stats.hull, 0, `${att.name}: HULL para retener`)
+    const ok = x1.total >= x2.total // empate: gana quien inicia el chequeo enfrentado (p. 13)
+    if (ok) r.s.grapples = r.s.grapples!.filter(x => x !== g)
+    r.log('check', `${d.name} intenta soltarse: HULL ${x1.total} vs ${x2.total} → ${ok ? 'se suelta' : 'sigue agarrado'} (p. 69).`, { actorId: d.id })
+  },
+  grapple_contest(r, act) {
+    const c = actor(r, act); const g = grappling(r, c).find(x => r.get(x.attackerId).stats.size === r.get(x.defenderId).stats.size)
+    if (!g) fail('No hay un GRAPPLE entre personajes del mismo SIZE')
+    if (!onTurn(r, c) || r.s.turn!.moved || r.s.turn!.actions.length) fail('Se tira al inicio de su turno (p. 69)')
+    const o = r.get(g!.attackerId === c.id ? g!.defenderId : g!.attackerId)
+    const x1 = rollCheck(r.rng, c.stats.hull, 0, `${c.name}: HULL (GRAPPLE)`), x2 = rollCheck(r.rng, o.stats.hull, 0, `${o.name}: HULL (GRAPPLE)`)
+    g!.larger = x1.total >= x2.total ? c.id : o.id
+    r.log('check', `GRAPPLE: HULL ${x1.total} vs ${x2.total} → ${r.get(g!.larger).name} cuenta como más grande hasta el próximo chequeo (p. 69).`, { actorId: c.id })
   },
 
   // ---- tech (p. 69–71, 280)
@@ -798,7 +949,7 @@ const H: Record<string, Handler> = {
     if (t!.overcharged) fail('OVERCHARGE: una vez por turno (p. 73)')
     if (t!.braceRestricted || !canAct(a)) fail('No puede hacer OVERCHARGE ahora')
     // 1, 1d3, 1d6 y luego 1d6+4 de calor (p. 73)
-    const n = a.overchargeCount, heat = n === 0 ? 1 : n === 1 ? d3(r.rng) : n === 2 ? die(r.rng, 6) : die(r.rng, 6) + 4
+    const n = a.overchargeCount, heat = n === 0 ? 1 : n === 1 ? d3(r.rng, 'calor de OVERCHARGE (1d3: tirá d6)') : n === 2 ? die(r.rng, 6, 'calor de OVERCHARGE (1d6)') : die(r.rng, 6, 'calor de OVERCHARGE (1d6+4)') + 4
     a.overchargeCount++; t!.overcharged = true; t!.overchargeFree++
     r.log('action', `${a.name}: OVERCHARGE #${a.overchargeCount} (una acción rápida extra como acción libre).`, { actorId: a.id })
     addHeat(r, a, heat, 'OVERCHARGE')
@@ -816,7 +967,7 @@ const H: Record<string, Handler> = {
     spend(r, a, 'SEARCH', 'quick', act.force)
     if (!hasStatus(x, 'hidden')) fail(`${x.name} no está HIDDEN`)
     if (!inSensors(r, a, x)) fail('SEARCH: el objetivo tiene que estar dentro de SENSORS (p. 70)')
-    const s1 = rollCheck(r.rng, a.stats.sys), s2 = rollCheck(r.rng, x.stats.agi)
+    const s1 = rollCheck(r.rng, a.stats.sys, 0, `${a.name}: SEARCH (SYSTEMS)`), s2 = rollCheck(r.rng, x.stats.agi, 0, `${x.name}: AGILITY contra SEARCH`)
     const ok = s1.total >= s2.total  // empate: gana quien inicia (p. 13)
     if (ok) delStatus(x, 'hidden')
     r.log('check', `${a.name} busca a ${x.name}: SYSTEMS ${s1.total} vs AGILITY ${s2.total} → ${ok ? 'lo encuentra' : 'no lo encuentra'}.`, { actorId: a.id })
@@ -857,7 +1008,9 @@ const H: Record<string, Handler> = {
     else spend(r, a, `ACTIVATE ${s!.name}`, cost, act.force)
     if (s!.uses !== null) s!.uses = Math.max(0, s!.uses - 1)
     if (s!.recharge !== null) s!.charged = false
-    r.log('action', `${a.name} activa ${s!.name}${s!.uses !== null ? ` (quedan ${s!.uses})` : ''}.${s!.effect ? ` ${s!.effect}` : ''}`, { actorId: a.id })
+    // p. ej. Initiative del Everest: "1/scene, puede tomar una acción rápida como acción libre"
+    if (act.grantQuick && r.s.turn && onTurn(r, a)) r.s.turn.overchargeFree++
+    r.log('action', `${a.name} activa ${s!.name}${act.grantQuick ? ' (+1 acción rápida como acción libre)' : ''}${s!.uses !== null ? ` (quedan ${s!.uses})` : ''}.${s!.effect ? ` ${s!.effect}` : ''}`, { actorId: a.id })
   },
   skill_check(r, act) {
     const a = actor(r, act)
@@ -899,6 +1052,127 @@ const H: Record<string, Handler> = {
     r.log('gm', `GM repara/recarga ${it!.name} de ${a.name}.`, { actorId: a.id })
   },
 
+
+  // ---- vuelo (p. 63)
+  fly(r, act) {
+    const c = r.get(act.id); r.control(c)
+    if (act.on && (hasCond(c, 'immobilized') || hasCond(c, 'stunned'))) fail('No puede despegar: IMMOBILIZED o STUNNED')
+    c.flying = !!act.on; c.hover = !!act.hover
+    if (c.flying) { delStatus(c, 'prone'); c.altitude = Math.max(0, Math.round(Number(act.altitude ?? c.altitude ?? 1))) } else c.altitude = 0
+    r.log('flight', c.flying ? `${c.name} vuela${c.hover ? ' (estacionario)' : ''} a altura ${c.altitude}: pasa por encima de los obstáculos${c.hover ? '' : ' en línea recta'}, inmune a PRONE; si no se mueve en su turno, cae (p. 63).` : `${c.name} deja de volar.`, { actorId: c.id })
+  },
+  retry_meltdown(r, act) {
+    const c = actor(r, act)
+    if (c.meltdownAtTurn === null || c.stress <= 0) fail('No hay una fusión que se pueda evitar')
+    spend(r, c, 'evitar la fusión', 'full', act.force)
+    // errata del FAQ (p. 81): la fusión se evita repitiendo el chequeo de ENGINEERING como acción completa
+    if (check(r, c, 'eng', 10, { label: 'Evitar la fusión: ENGINEERING' }).success) { c.meltdownAtTurn = null; addStatus(c, 'exposed'); r.log('stress', `${c.name} estabiliza el reactor: queda EXPOSED.`, { actorId: c.id }) }
+  },
+
+  // ---- pilotos (p. 71, 74–75)
+  dismount(r, act) {
+    const m = actor(r, act); const p = m.linkId ? r.get(m.linkId) : null
+    if (m.kind !== 'pc' || !p || !p.mounted) fail('No hay un piloto adentro')
+    if (hasStatus(m, 'destroyed')) { if (!onTurn(r, m) && !r.gm) fail(`No es el turno de ${m.name}`) } else spend(r, m, 'DISMOUNT', 'full', act.force)
+    const cell = r.t.hasMap ? freeAdjacent(r, m, p!, act.cell) : null
+    p!.mounted = false; p!.deployed = true; p!.cell = cell; p!.revealed = true; m.mounted = false
+    r.log('action', `${p!.name} se baja de ${m.name}${hasStatus(m, 'destroyed') ? ' destruido' : ''} (DISMOUNT, p. 71).`, { actorId: m.id })
+  },
+  mount(r, act) {
+    const p = actor(r, act); const m = act.target ? r.get(act.target) : p.linkId ? r.get(p.linkId) : null
+    if (p.kind !== 'pilot' || !m) fail('Elegí el mecha')
+    if (p.mounted) fail('Ya está montado')
+    if (!alive(m!)) fail(`${m!.name} está destruido`)
+    if (r.t.hasMap && !r.t.adjacent(p, m!)) fail('Tiene que estar adyacente al mecha (p. 71)')
+    spend(r, p, 'MOUNT', 'full', act.force)
+    if (m!.id !== p.linkId) fail('Por ahora solo se puede montar el propio mecha (para otros, el GM ajusta)')
+    p.mounted = true; p.cell = null; m!.mounted = true
+    r.log('action', `${p.name} sube a ${m!.name} (MOUNT, p. 71).`, { actorId: p.id })
+  },
+  eject(r, act) {
+    const m = actor(r, act); const p = m.linkId ? r.get(m.linkId) : null
+    if (m.kind !== 'pc' || !p || !p.mounted) fail('No hay un piloto adentro')
+    if (m.ejected) fail('EJECT es de un solo uso hasta la próxima FULL REPAIR (p. 71)')
+    if (!hasStatus(m, 'destroyed')) spend(r, m, 'EJECT', 'quick', act.force)
+    let cell: string | null = null
+    if (r.t.hasMap) {
+      if (!act.cell) fail('Elegí dónde cae el piloto (hasta 6 casillas)')
+      const d = Math.min(...r.t.cells(m).map(k => r.t.dist(parse(k)!, parse(act.cell)!)))
+      if (d > 6) fail('EJECT: hasta 6 casillas (p. 71)')
+      if (!r.t.fits(p!, act.cell)) fail('Esa casilla no está libre')
+      cell = act.cell
+    }
+    p!.mounted = false; p!.deployed = true; p!.cell = cell; p!.revealed = true; m.mounted = false; m.ejected = true
+    addCond(r, m, 'impaired', 'manual', 'eject')
+    r.log('action', `${p!.name} se eyecta de ${m.name} (EJECT): el mecha queda IMPAIRED hasta la próxima FULL REPAIR (p. 71).`, { actorId: m.id })
+  },
+  jockey(r, act) {
+    const p = actor(r, act)
+    if (p.kind !== 'pilot') fail('JOCKEY es una acción de pilotos a pie')
+    const opt = String(act.option ?? 'damage')
+    if (!['distract', 'shred', 'damage'].includes(opt)) fail('Opción de JOCKEY: distract, shred o damage')
+    spend(r, p, 'JOCKEY', 'full', act.force)
+    let m: Combatant
+    if (p.jockeyOn) m = r.get(p.jockeyOn)
+    else {
+      m = r.get(act.target)
+      if (r.t.hasMap && !r.t.adjacent(p, m)) fail('JOCKEY: adyacente al mecha (p. 75)')
+      const a = rollCheck(r.rng, p.stats.attackBonus, 0, `${p.name}: JOCKEY (GRIT)`), b = rollCheck(r.rng, m.stats.hull, 0, `${m.name}: HULL contra JOCKEY`)
+      const ok = a.total >= b.total
+      r.log('check', `${p.name} intenta trepar a ${m.name}: GRIT ${a.total} vs HULL ${b.total} → ${ok ? 'sube' : 'no lo logra'} (p. 75).`, { actorId: p.id })
+      if (!ok) return
+      p.jockeyOn = m.id; m.jockeyOn = p.id; p.cell = null
+    }
+    if (opt === 'distract') { addCond(r, m, 'impaired'); addCond(r, m, 'slowed'); r.log('status', `JOCKEY (Distract): ${m.name} queda IMPAIRED y SLOWED hasta el fin de su próximo turno.`, { actorId: p.id }) }
+    if (opt === 'shred') addHeat(r, m, 2, `JOCKEY (Shred) de ${p.name}`)
+    if (opt === 'damage') applyPacket(r, m, { parts: [{ type: 'Kinetic', amount: 4, ap: false }], source: `JOCKEY (Damage) de ${p.name}` })
+  },
+  shake_off(r, act) {
+    const m = actor(r, act); if (!m.jockeyOn) fail('No tiene a nadie encima')
+    const p = r.get(m.jockeyOn!)
+    spend(r, m, 'sacarse al piloto', 'full', act.force)
+    const a = rollCheck(r.rng, m.stats.hull, 0, `${m.name}: HULL para sacárselo`), b = rollCheck(r.rng, p.stats.attackBonus, 0, `${p.name}: GRIT para seguir agarrado`)
+    const ok = a.total >= b.total
+    r.log('check', `${m.name} intenta sacarse a ${p.name}: HULL ${a.total} vs GRIT ${b.total} → ${ok ? 'lo tira' : 'sigue encima'} (p. 75).`, { actorId: m.id })
+    if (ok) { p.jockeyOn = null; m.jockeyOn = null; p.cell = r.t.hasMap ? freeAdjacent(r, m, p) : null }
+  },
+  jump_off(r, act) {
+    const p = actor(r, act); if (!p.jockeyOn) fail('No está encima de un mecha')
+    const m = r.get(p.jockeyOn!); p.jockeyOn = null; m.jockeyOn = null; p.cell = r.t.hasMap ? freeAdjacent(r, m, p, act.cell) : null
+    r.log('move', `${p.name} se baja de ${m.name} (p. 75).`, { actorId: p.id })
+  },
+  fight(r, act) {
+    const p = actor(r, act); if (p.kind !== 'pilot') fail('FIGHT es la acción de ataque de los pilotos a pie (p. 74)')
+    const w = p.weapons.find(x => x.key === act.weapon); if (!w) fail('Arma no encontrada')
+    spend(r, p, 'FIGHT', 'full', act.force)
+    deliver(r, resolveWeaponAttack(r, p, w!, { weapon: w!.key, targets: act.targets ?? [act.target], center: act.center, aim: act.aim }, act.options ?? {}, 'fight'))
+  },
+  reload(r, act) {
+    const p = actor(r, act); const w = p.weapons.find(x => x.key === act.weapon); if (!w) fail('Arma no encontrada')
+    if (p.kind !== 'pilot') fail('RELOAD es para armas de piloto; los mechas recargan con STABILIZE (p. 71, 75)')
+    spend(r, p, 'RELOAD', 'quick', act.force); w!.loaded = true
+    r.log('action', `${p.name} recarga ${w!.name}.`, { actorId: p.id })
+  },
+
+  // ---- drones y desplegables (p. 105)
+  deploy_item(r, act) {
+    const o = actor(r, act)
+    const kind = act.kind === 'drone' ? 'drone' : 'object'
+    const cost: Cost = ['quick', 'full', 'free', 'protocol', 'none'].includes(act.cost) ? act.cost : 'quick'
+    spend(r, o, `desplegar ${act.name || kind}`, cost, act.force)
+    const item = buildDeployed(o, { kind, name: String(act.name || (kind === 'drone' ? 'Dron' : 'Desplegable')), size: act.size, hp: act.hp, evasion: act.evasion, edef: act.edef, armor: act.armor, systemKey: act.system })
+    if (r.t.hasMap) {
+      if (!act.cell) fail('Elegí dónde se despliega')
+      const range = Math.max(1, Number(act.range) || 1)
+      const d = Math.min(...r.t.cells(o).map(k => r.t.dist(parse(k)!, parse(act.cell)!)))
+      if (d > range) fail(`Fuera de alcance: ${d} > ${range} (por defecto, adyacente)`)
+      if (!r.t.fits(item, act.cell)) fail('No entra ahí')
+      item.cell = act.cell
+    }
+    r.s.combatants.push(item)
+    if (act.system) { const sy = o.systems.find(x => x.key === act.system); if (sy && sy.uses !== null) sy.uses = Math.max(0, sy.uses - 1) }
+    r.log('place', `${o.name} despliega ${item.name} (${kind === 'drone' ? `dron: EVASION ${item.stats.evasion}, ${item.stats.hp} HP` : `objeto: EVASION ${item.stats.evasion}, ${item.stats.hp} HP`}).`, { actorId: o.id })
+  },
   // ---- respuestas a lo pendiente (reacciones)
   respond(r, act) {
     const p = r.s.pending.find(x => x.id === act.pendingId); if (!p) fail('Esa reacción ya no está pendiente')
@@ -942,7 +1216,7 @@ function finishPendingMove(r: Run, p: Pending) {
   const c = r.get(p.moverId)
   if (!alive(c) || !canAct(c) || hasCond(c, 'immobilized')) return r.log('move', `${c.name} ya no puede completar el movimiento.`, { actorId: c.id })
   if (!r.s.turn || r.s.turn.actorId !== c.id) return
-  try { doMove(r, c, p.action.to, p.action.kind) } catch (e: any) { r.log('move', `${c.name} no completa el movimiento: ${e.message}`, { actorId: c.id }) }
+  try { doMove(r, c, p.action.to, p.action.kind, undefined, p.action.altitude) } catch (e: any) { r.log('move', `${c.name} no completa el movimiento: ${e.message}`, { actorId: c.id }) }
 }
 
 /** Opciones de QUICK TECH (p. 69–70) y techs de NPC (p. 280). */
@@ -993,13 +1267,13 @@ function techOption(r: Run, a: Combatant, o: any) {
   fail('Opción de tech desconocida')
 }
 /** SHUT DOWN (p. 72) y BIOLOGICAL (sin HEAT CAP, p. 282): inmunes a tech salvo SCAN y LOCK ON. */
-const techImmune = (x: Combatant) => hasStatus(x, 'shut_down') || (x.kind === 'npc' && x.stats.heatcap === 0)
+const techImmune = (x: Combatant) => hasStatus(x, 'shut_down') || x.kind === 'pilot' || x.kind === 'object' || (x.kind === 'npc' && x.stats.heatcap === 0)
 function techAttack(r: Run, a: Combatant, x: Combatant, name: string, bonus: number, accuracy: number, o: any) {
   if (techImmune(x)) fail(`${x.name} es inmune a los ataques de tech (SHUT DOWN o BIOLOGICAL)`)
   if (hasStatus(x, 'hidden')) fail(`${x.name} está HIDDEN`)
   if (r.t.hasMap && !r.t.sightBetween(a, x).los) fail('Los ataques de tech requieren línea de visión (p. 64)')
   const acc = attackAccuracy(r, a, x, null, 'tech', 'none', { acc: (o.acc ?? 0) + accuracy, diff: o.diff, consumeLockOn: o.consumeLockOn })
-  const ck = rollCheck(r.rng, bonus, acc.net), hit = ck.total >= x.stats.edef
+  const ck = rollCheck(r.rng, bonus, acc.net, `${a.name} → ${x.name} (${name})`), hit = ck.total >= x.stats.edef
   if (acc.lock) delCond(x, 'lock_on')
   delStatus(a, 'hidden')
   r.log('attack', `${a.name} → ${x.name}: ${name} ${ck.total} (d20 ${ck.d20} ${fmtSigned(bonus)}${ck.acc.dice.length ? ` ${fmtAcc(ck.acc)}` : ''}) vs E-DEF ${x.stats.edef} → ${hit ? 'impacta' : 'falla'}${acc.why.length ? ` [${acc.why.join(', ')}]` : ''}`, { actorId: a.id, rolls: ck })
@@ -1013,8 +1287,8 @@ export function applyAction(state: CombatState, action: any, ctx: CombatContext)
   const type = String(action?.type ?? '')
   const h = H[type]; if (!h) fail(`Acción desconocida: ${type}`)
   if (s.phase === 'ended' && !['reopen', 'note', 'roll'].includes(type)) fail('El combate terminó')
-  if (s.phase === 'setup' && !['start', 'place', 'deploy', 'reveal', 'remove', 'add_combatant', 'adjust', 'condition', 'status', 'settings', 'note', 'roll', 'end'].includes(type)) fail('El combate todavía no empezó')
-  const reactionTypes = ['respond', 'skip_pending', 'note', 'roll', 'adjust', 'condition', 'status', 'end', 'save']
+  if (s.phase === 'setup' && !['start', 'place', 'deploy', 'reveal', 'remove', 'add_combatant', 'adjust', 'condition', 'status', 'settings', 'note', 'roll', 'end', 'fly', 'dice_mode'].includes(type)) fail('El combate todavía no empezó')
+  const reactionTypes = ['respond', 'skip_pending', 'note', 'roll', 'adjust', 'condition', 'status', 'end', 'save', 'damage', 'heal', 'dice_mode']
   if (s.pending.length && !reactionTypes.includes(type)) fail('Primero hay que resolver las reacciones pendientes')
   h(r, action)
   return { state: s, events: r.events }
@@ -1025,10 +1299,22 @@ export function queryCombat(state: CombatState, q: any, ctx: CombatContext) {
   const t = new Tactical(ctx.map, state)
   if (q.type === 'reach') {
     const c = state.combatants.find(x => x.id === q.id); if (!c) fail('Combatiente no encontrado')
-    const turn = state.turn?.actorId === c!.id ? state.turn : null
-    const budget = q.budget !== undefined ? Number(q.budget) : turn ? turn.standardLeft + turn.boostLeft : c!.stats.speed
+    const turn = state.turn && (state.turn.actorId === c!.id || state.turn.actorId === c!.linkId) ? state.turn : null
+    let budget = q.budget !== undefined ? Number(q.budget) : turn ? turn.standardLeft + turn.boostLeft : c!.stats.speed
+    if (c!.kind === 'pilot') budget = Math.min(budget, c!.stats.speed)
     const reach = t.reachable(c!, budget, { disengage: turn?.disengaged })
     return { budget, cells: [...reach.entries()].filter(([, v]) => v.end).map(([k, v]) => ({ cell: k, cost: v.cost, stop: v.stop })) }
+  }
+  if (q.type === 'area') {
+    const a = state.combatants.find(x => x.id === q.id); if (!a) fail('Combatiente no encontrado')
+    const w = a!.weapons.find(x => x.key === q.weapon), pat = w ? patternOf(w) : q.pattern ? { type: q.pattern, val: Number(q.val) || 1 } : null
+    if (!pat) return { cells: [], targets: [] }
+    const area = t.area(a!, pat.type, pat.val, q.aim ?? null)
+    return { pattern: pat, cells: [...area], targets: state.combatants.filter(x => x.id !== a!.id && alive(x) && x.cell && t.inArea(x, area)).map(x => x.id) }
+  }
+  if (q.type === 'footprint') {
+    const a = state.combatants.find(x => x.id === q.id); if (!a) fail('Combatiente no encontrado')
+    return { cells: q.cell ? t.footprintAt(q.cell, a!.stats.size) : t.cells(a!), fits: q.cell ? t.fits(a!, q.cell, { flying: !!a!.flying }) : true }
   }
   if (q.type === 'los') {
     const a = state.combatants.find(x => x.id === q.from), b = state.combatants.find(x => x.id === q.to)
