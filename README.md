@@ -1,4 +1,4 @@
-# VTT · Lancer — Fase 1 (Encounter Builder), Fase 2 (Character Manager y Mech Roster) y Fase 3 (Map Engine)
+# VTT · Lancer — Fases 1 a 4 (Encounter Builder, Character Manager, Map Engine, Combat Manager y Rules Engine)
 
 Núcleo funcional del Encounter Builder: base de datos de NPC, templates, métricas de dificultad en dos modos, guardado y recuperación, y exportación JSON validada contra el esquema derivado de tus ejemplos. Corre en local y se puede abrir desde otras PC de la misma red.
 
@@ -13,7 +13,7 @@ Manual:
 ```bash
 npm install
 npm run dev        # servidor con recarga; escucha en 0.0.0.0:3000
-npm test           # 103 tests (encuentros, reglas de PJ, compatibilidad COMP/CON, esquemas, SQLite y flujos de aceptación)
+npm test           # tests (encuentros, reglas de PJ, compatibilidad COMP/CON, esquemas, SQLite y flujos de aceptación)
 ```
 Al iniciar se imprimen las direcciones: `http://localhost:3000` y `http://<IP de tu PC>:3000`. El Character Manager está en `/pilots.html` (enlace en la cabecera).
 
@@ -51,6 +51,57 @@ Pestaña **Mapas** del Campaign Manager → editor `/maps.html?id=…`. El motor
 Perfil Lancer (`packages/lancer/src/map-profile.ts`): **estructura sólida** con altura (muros, edificios, rocas: de su altura el Rules Engine deriva obstrucción p. 62, cobertura dura p. 66 y línea de visión p. 66; stats de objetos p. 67: EVASION 5, 10 HP por sección de SIZE 1, ARMOR según material), cobertura blanda y dura suelta (p. 66), terreno difícil y peligroso (p. 62), obstrucción sin cobertura para pozos o grietas (p. 62–63), zonas ADZ, EDZ, CZ, EZ, IZ y Objetivo (p. 266), **solo grilla hexagonal y medición en hexes, sin equivalencias** (decisión del proyecto; el manual admite hex o cuadrada, p. 59), aviso si el mapa supera ~40 casillas de lado (p. 266). Las marcas solo etiquetan; sus efectos los aplicará el Rules Engine (Fase 4).
 
 API: `GET /api/rulesets/:id/map-profile` · `GET|POST /api/campaigns/:id/maps` · `GET|PUT|DELETE /api/maps/:id` (PUT exige `version`) · `GET|PUT|DELETE /api/maps/:id/background` (PUT con la imagen como cuerpo) · `GET /lib/map-geometry.js` (geometría compartida servidor/navegador).
+
+## Combat Manager y Rules Engine (Fase 4)
+Pestaña **Combates** del Campaign Manager → `/combat.html?id=…`. El GM crea un combate eligiendo un **encuentro** (NPC hostiles, aliados y refuerzos), un **mapa** y los **personajes** de los jugadores; cada bando se coloca solo en su zona de despliegue (ADZ / EDZ). Jugadores y GM lo ven en vivo (Server-Sent Events): cada acción la valida y la resuelve el servidor, y la pantalla de todos se actualiza.
+
+- **VTT Core** (`packages/core/src/combat.ts`): puertos `CombatRepository` (con instantáneas para deshacer) y `CombatRules`. El Core guarda, sincroniza y controla permisos; no conoce reglas.
+- **Rules Engine de Lancer** (`packages/lancer/src/combat/`): funciones puras `(estado, acción) → estado`, sin HTTP ni base de datos. Dados con `crypto` en el servidor y semilla fija en los tests.
+- **Combatientes**: el PJ entra con el mecha activo y los stats del Character Manager (armas por montaje, LIMITED con el bonus de ENGINEERING, sistemas, core system y rasgos del frame); el NPC con la clase al tier del encuentro, templates (HP, Structure, Stress, activaciones), armas y sistemas con sus valores de ese tier, Recharge, resistencias e inmunidades del LCP.
+
+Reglas implementadas (Lancer Core Rulebook, páginas impresas):
+| Tema | Qué hace el motor | Fuente |
+|---|---|---|
+| Turnos | Siempre empiezan los jugadores; se alterna de bando; si un bando se queda sin turnos, sigue el otro; la ronda siguiente empieza el bando que no jugó el último turno; NPC con varias activaciones | p. 60, 280 |
+| Economía de acciones | Movimiento + dos rápidas o una completa; no repetir acciones; QUICK TECH con opciones distintas; OVERCHARGE (1, 1d3, 1d6, 1d6+4 de calor) | p. 61, 68–69, 73 |
+| Movimiento | Alcance calculado por el servidor: terreno difícil ×2, PRONE, obstrucción, estructuras, hostiles que bloquean, no terminar en casilla ocupada, ENGAGED frena, DISENGAGE, BOOST, SLOWED, IMMOBILIZED, pararse, KNOCKBACK y empujones en línea recta | p. 62–63, 69–71, 77–78, 105 |
+| Ataques | SKIRMISH, BARRAGE (auxiliares del mismo montaje, SUPERHEAVY), d20 + GRIT/bonus del NPC, ACCURACY/DIFFICULTY (d6 más alto), cobertura blanda/dura, ENGAGED, PRONE, IMPAIRED, LOCK ON, BRACE, INVISIBLE (50 %), críticos de PJ (dados al doble, se quedan los más altos), áreas (BLAST con centro, BURST, CONE, LINE), tags ACCURATE, INACCURATE, AP, ARCING, SEEKING, SMART, RELIABLE, KNOCKBACK, LOADING, LIMITED, ORDNANCE, OVERKILL, HEAT (SELF), THREAT, THROWN; IMPROVISED ATTACK, RAM, GRAPPLE | p. 64–67, 69–71, 104–105, 280–281 |
+| Daño | EXPOSED ×2 → ARMOR (una vez por fuente) → RESISTANCE (mitad redondeando hacia arriba) → OVERSHIELD → HP; SHREDDED; burn (marcado y chequeo de ENGINEERING al final del turno); calor (sin HEAT CAP = energía) | p. 67, 77–78, 105 |
+| Structure y Stress | Tablas completas (Glancing Blow, System Trauma con elección del dueño, Direct Hit, Crushing Hit; Emergency Shunt, Destabilized, Meltdown, Irreversible), excedente de daño y de calor, NPC de 1 Structure destruido a 0 HP, NPC de 1 Stress queda EXPOSED, fusión del reactor (BURST 2, 4d6; ver decisiones) y SELF-DESTRUCT; evitar la fusión repitiendo ENGINEERING como acción completa (errata del FAQ) | p. 72, 80–81, 281; FAQ |
+| Línea de visión y cobertura | Dos líneas hex a hex (flanqueo); alturas: suelo + estructura sólida + restos de mechas; cobertura dura solo adyacente y de altura ≥ SIZE | p. 65–66 |
+| Reacciones | OVERWATCH al empezar a moverse dentro de la THREAT (el movimiento espera la respuesta); BRACE antes de recibir el daño (solo PJ); una reacción por turno, cada una 1/ronda | p. 61, 73, 280 |
+| Tech | LOCK ON, SCAN (revela los números del NPC a los jugadores), BOLSTER, INVADE (Fragment Signal), techs de los NPC; inmunidad de SHUT DOWN y BIOLOGICAL | p. 69–70, 72, 280–282 |
+| Otras acciones | STABILIZE (PJ y NPC), HIDE/SEARCH, SHUT DOWN/BOOT UP, CORE POWER, activar sistemas (LIMITED, Recharge), chequeos y salvaciones (BOLSTER, IMPAIRED, STUNNED falla HULL/AGILITY), terreno peligroso una vez por ronda | p. 62, 69–72, 78, 281 |
+| Huellas por SIZE | Token de varios hexes: SIZE ½ y 1 = 1 hex, 2 = triángulo de 3, 3 = 7, 4 = 12, 5 = 19; colisiones, alcance y área se miden por la huella; alcance de borde a borde | p. 59, 64 |
+| Vuelo | Volar/aterrizar, altura, estacionario; el movimiento vertical cuenta; pasa por encima de obstáculos en línea recta (el FAQ aclara que no puede curvar); inmune a PRONE; si no se mueve, aviso de caída (la resuelve el GM) | p. 63; FAQ |
+| Áreas | LINE (recta de N casillas), CONE (empieza con 1 de ancho y se abre), BLAST (centro dentro de alcance), BURST (alrededor de la huella); todos los que toca el área son objetivo | p. 64 |
+| Pilotos a pie | Cada PJ entra con su piloto (montado): DISMOUNT, MOUNT, EJECT (1 uso, IMPAIRED), JOCKEY (Distract/Shred/Damage), sacárselo de encima, bajarse, FIGHT, RELOAD; si el mecha cae, el piloto tiene su turno | p. 71, 74–75 |
+| GRAPPLE | Agarre, el más grande arrastra, soltar, romper (HULL contestado), disputar el control | p. 69 |
+| Drones y desplegables | Desplegar con los valores del sistema (por defecto SIZE ½, 5 HP, EVASION 10, E-DEF 10, adyacente); son combatientes que se atacan y se destruyen | p. 105 |
+| Condiciones y estados | "Hasta el fin de su próximo turno" se cuenta por los turnos del afectado; DANGER ZONE y ENGAGED se calculan | p. 77–78, 81 |
+
+- **Permisos (servidor)**: el GM controla todo (incluido forzar turnos, ajustar valores, condiciones, daño manual, refuerzos, revelar NPC, deshacer); cada jugador actúa solo con su mecha y responde sus reacciones. Toda acción manda la versión del combate: si otra llegó antes, 409 y la pantalla se actualiza.
+- **Dados físicos**: cada usuario elige en el combate "Tiro dados físicos". La acción gasta su costo igual, el servidor pide los resultados que faltan (428 con la lista d20/d6 y para qué es cada uno) y con ellos resuelve. Se puede tirar automático una vez.
+- **Daño anotado por el jugador**: el dueño de un mecha puede anotar daño o curación recibidos por efectos que la app no resolvió.
+- **Estado guardado**: al terminar el combate, HP, calor, STRUCTURE, STRESS, REPAIRS, burn, CP, usos y piezas destruidas quedan en la ficha del mecha (y los HP del piloto). Entra así al siguiente combate. El botón **FULL REPAIR** de la ficha lo borra (p. 82).
+- **Tokens**: PJ con el arte del frame (`apps/server/public/tokens/frames/<frameId>.png`, recortado a la huella; frames alternativos usan el del frame base); NPC con el nombre de la clase sobre su huella; pilotos, drones y objetos más chicos; marcas de altura y JOCKEY.
+- **Vista del jugador**: no ve NPC sin revelar ni refuerzos sin desplegar, ni los números de un NPC sin SCAN (ve "Entero / Dañado / Muy dañado"), ni la posición de un hostil HIDDEN, ni las líneas del registro solo para el GM.
+
+API: `GET|POST /api/campaigns/:id/combats` · `GET /api/campaigns/:id/combat-options` · `GET|DELETE /api/combats/:id` · `POST /api/combats/:id/actions` (`{ version, action }`) · `POST /api/combats/:id/query` (alcance, línea de visión, objetivos) · `POST /api/combats/:id/undo` · `GET /api/combats/:id/stream` (SSE) · `GET /api/combats/:id/background`.
+
+### Decisiones e inferencias de Fase 4
+Confirmadas por vos: huellas por SIZE; alcance de borde a borde; vuelo sin caída automática; NPC de 1 Stress → EXPOSED y calor a 0; terreno peligroso cinético configurable; números de NPC ocultos sin SCAN; efectos de texto aplicados a mano; estado guardado hasta FULL REPAIR.
+
+**Regla de la mesa** (no oficial): la explosión del reactor pide un **AGILITY check contra 10** a quienes estén en el BURST 2 (el manual dice save sin número y el FAQ no lo cambia).
+
+Inferencias mías (a confirmar):
+- Forma de SIZE 4 = 12 hexes (anillo incompleto) siguiendo los tokens oficiales; el manual solo describe 1–3.
+- Movimiento vertical: costo = máx(horizontal, vertical) al volar; subir más que el propio SIZE en un paso cuesta 2 por casilla de altura.
+- CONE: aproximación hex de "1 de ancho que se abre": entra cada casilla cuyo desvío lateral sea ≤ la mitad de su avance en la dirección elegida.
+- Rasgos "1/escena" (p. ej. Initiative del Everest) activables: el casillero "da una rápida gratis" suma una acción rápida en el turno.
+- Cobertura dura suelta (marca del mapa) = objeto de SIZE 1; comparar alturas con SIZE para cortar la línea de visión.
+- MOUNT solo del propio mecha (otro mecha: lo ajusta el GM).
+- Faltan arte de 10 frames (Kidd, Sagarmatha, White Witch, Emperor, CHOMOLUNGMA y las variantes): se dibuja la huella con el nombre del frame.
 
 ## Datos
 - `data/lancer/` contiene el dataset: NPC y contenido de encuentros (Fase 1) y contenido de PJ (Fase 2: `pc_content/`, ver su README). Al iniciar se importa a SQLite (1.620 registros).
@@ -125,5 +176,6 @@ Límites: COMP/CON no guarda LL ni cantidad de jugadores del encuentro (al impor
 - Sin autenticación ni permisos (puerto `AuthProvider` listo, implementación local).
 - Sitreps: 20 de Enhanced Combat (incluye las versiones actualizadas de Control, Escort, Extraction, Gauntlet y Holdout), Recon del Core Rulebook y Basic Combat del ejemplo. Entornos: los 20 de Enhanced Combat y Extreme Cold del ejemplo (texto parcial); faltan los entornos del Core.
 - No modela unidades de 4 (Legionnaires), reglas de grupo (Squad) ni la activación compartida de Spec Ops.
-- La interfaz es mínima (sin framework); no hay edición de mapa ni combate (fases siguientes).
+- La interfaz es mínima (sin framework).
+- Fase 4: no se automatizan talentos, core systems, efectos de texto de armas y sistemas, drones ni desplegables (se registran y el GM ajusta); sin vuelo, caída ni pilotos a pie (MOUNT/EJECT/JOCKEY); GRAPPLE solo aplica IMMOBILIZED al más chico; CONE y LINE validan solo la distancia; el combate no escribe de vuelta en el piloto (REPAIRS, daño) al terminar.
 - Fase 2: un solo loadout por mecha; no se modelan Bonds (KTB), organizaciones ni el reparto de reallocations al subir de LL (se edita directamente); el prototipo de Engineer y otras armas configurables se muestran con su perfil base.

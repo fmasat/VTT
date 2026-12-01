@@ -1,0 +1,247 @@
+import { describe, expect, it } from 'vitest'
+import { seededRng } from '@vtt/core'
+import { applyAction, newCombatState, queryCombat, viewCombat, type Combatant, type CombatState } from '../src/combat'
+
+const stats = (o: any = {}) => ({ hp: 15, armor: 0, evasion: 8, edef: 8, speed: 4, sensors: 10, save: 10, heatcap: 6, size: 1, structure: 4, stress: 4, repcap: 4, techAttack: 0, attackBonus: 0, hull: 0, agi: 0, sys: 0, eng: 0, tierBonus: 1, ...o })
+let n = 0
+function mk(o: Omit<Partial<Combatant>, 'stats'> & { stats?: any } = {}): Combatant {
+  const s = stats(o.stats)
+  return {
+    id: `c${++n}`, kind: 'pc', side: 'player', name: `C${n}`, controller: 'u1', label: '', ref: {}, tags: [], hp: s.hp, heat: 0, structure: s.structure, stress: s.stress, repairs: s.repcap,
+    burn: 0, overshield: 0, cp: true, overchargeCount: 0, statuses: [], conditions: [], resist: [], immune: [], weapons: [], systems: [], cell: null, deployed: true, revealed: true,
+    scanned: false, activations: 1, turnsThisRound: 0, turnCount: 0, reactionsUsed: [], lastReactionTurn: null, braceUntilTurn: null, bolsterUntilTurn: null, meltdownAtTurn: null,
+    pendingChoices: [], dangerousCheckedRound: null, notes: '', ...o, stats: s
+  } as Combatant
+}
+const weapon = (o: any = {}) => ({ key: 'w1', id: 'w', name: 'Rifle', size: 'Main', wtype: 'Rifle', mount: 'm0', tags: [], range: [{ type: 'Range', val: 10 }], damage: [{ type: 'Kinetic', val: 12 }], attackBonus: 20, accuracy: 0, loaded: true, uses: null, maxUses: null, recharge: null, charged: true, destroyed: false, effect: '', onHit: '', ...o })
+const fixed = (v: number) => () => v
+const gm = { userId: 'gm', role: 'gm' as const }
+const ctx = (o: any = {}) => ({ viewer: gm, rng: seededRng(7), map: null, now: '2026-11-28T00:00:00Z', ...o })
+const act = (s: CombatState, a: any, c: any = {}) => applyAction(s, a, ctx(c)).state
+const by = (s: CombatState, id: string) => s.combatants.find(c => c.id === id)!
+const grid = { type: 'hex', orientation: 'pointy', cellSize: 50, offsetX: 0, offsetY: 0, cols: 20, rows: 20 }
+const map = (terrain: any = {}) => ({ grid, terrain, zones: [], notes: [], layers: {} })
+
+function active(combatants: Combatant[], c: any = {}) {
+  let s = newCombatState({ name: 'Test', combatants })
+  s = act(s, { type: 'start' }, c)
+  return s
+}
+
+describe('Daño (p. 67)', () => {
+  it('ARMOR resta una vez por fuente: 12 de daño con ARMOR 2 deja 5 de 15 HP', () => {
+    const t = mk({ stats: { armor: 2 } }), a = mk({ kind: 'npc', side: 'hostile', controller: null, weapons: [weapon()] })
+    let s = active([t, a])
+    s.turn = null; s.nextSide = 'hostile'
+    s = act(s, { type: 'start_turn', id: a.id, force: true })
+    s = act(s, { type: 'attack', id: a.id, mode: 'skirmish', attacks: [{ weapon: 'w1', targets: [t.id] }] }, { rng: fixed(0.5) })
+    // el PJ puede hacer BRACE: queda pendiente y elige no hacerlo
+    expect(s.pending[0]?.kind).toBe('brace')
+    s = act(s, { type: 'respond', pendingId: s.pending[0].id, choice: 'take' })
+    expect(by(s, t.id).hp).toBe(5)
+  })
+  it('EXPOSED duplica antes de ARMOR y RESISTANCE: 5 de energía → 10 − 2 = 8 → 4', () => {
+    const t = mk({ stats: { armor: 2 }, statuses: ['exposed'], resist: ['Energy'] })
+    let s = active([t])
+    s = act(s, { type: 'damage', id: t.id, parts: [{ type: 'Energy', amount: 5 }] })
+    expect(by(s, t.id).hp).toBe(11)
+  })
+  it('Structure: 15 HP y 3 STRUCTURE con 20 de daño → 2 STRUCTURE y 10 HP (p. 80)', () => {
+    const t = mk({ stats: { structure: 4 }, structure: 3 })
+    let s = active([t])
+    s = act(s, { type: 'damage', id: t.id, parts: [{ type: 'Kinetic', amount: 20 }] }, { rng: fixed(0.99) }) // d6 = 6: Glancing Blow
+    expect(by(s, t.id).structure).toBe(2)
+    expect(by(s, t.id).hp).toBe(10)
+    expect(by(s, t.id).conditions.map(c => c.id)).toContain('impaired')
+  })
+  it('NPC de 1 STRUCTURE queda destruido a 0 HP (p. 281)', () => {
+    const t = mk({ kind: 'npc', side: 'hostile', stats: { structure: 1, stress: 1 } })
+    let s = active([t])
+    s = act(s, { type: 'damage', id: t.id, parts: [{ type: 'Kinetic', amount: 15 }] })
+    expect(by(s, t.id).statuses).toContain('destroyed')
+  })
+  it('Burn: dos impactos de 2 → 4 de daño y 4 marcado; si falla ENGINEERING, 4 más al final del turno (p. 67)', () => {
+    const t = mk({ stats: { hp: 30 } })
+    let s = active([t])
+    s = act(s, { type: 'damage', id: t.id, parts: [{ type: 'Burn', amount: 2 }] })
+    s = act(s, { type: 'damage', id: t.id, parts: [{ type: 'Burn', amount: 2 }] })
+    expect(by(s, t.id).hp).toBe(26); expect(by(s, t.id).burn).toBe(4)
+    s = act(s, { type: 'start_turn', id: t.id })
+    s = act(s, { type: 'end_turn' }, { rng: fixed(0) }) // d20 = 1: falla
+    expect(by(s, t.id).hp).toBe(22); expect(by(s, t.id).burn).toBe(4)
+  })
+})
+
+describe('Calor (p. 81)', () => {
+  it('pasar el HEAT CAP: 1 stress, se limpia y queda el excedente', () => {
+    const t = mk({ heat: 5 })
+    let s = active([t])
+    s = act(s, { type: 'damage', id: t.id, parts: [{ type: 'Heat', amount: 3 }] }, { rng: fixed(0.99) })
+    expect(by(s, t.id).stress).toBe(3); expect(by(s, t.id).heat).toBe(1)
+  })
+  it('NPC de 1 stress: EXPOSED en lugar del chequeo (p. 281)', () => {
+    const t = mk({ kind: 'npc', side: 'hostile', stats: { stress: 1, heatcap: 4 } })
+    let s = active([t])
+    s = act(s, { type: 'damage', id: t.id, parts: [{ type: 'Heat', amount: 5 }] })
+    expect(by(s, t.id).statuses).toContain('exposed'); expect(by(s, t.id).stress).toBe(1)
+  })
+  it('OVERCHARGE: 1 de calor la primera vez y da una acción rápida extra (p. 73)', () => {
+    const t = mk({ weapons: [weapon({ attackBonus: null })] })
+    let s = active([t])
+    s = act(s, { type: 'start_turn', id: t.id })
+    s = act(s, { type: 'overcharge', id: t.id })
+    expect(by(s, t.id).heat).toBe(1)
+    s = act(s, { type: 'hide', id: t.id, force: true })
+    s = act(s, { type: 'boost', id: t.id })
+    s = act(s, { type: 'boost', id: t.id }) // repetida gracias a OVERCHARGE
+    expect(() => act(s, { type: 'boost', id: t.id })).toThrow()
+  })
+})
+
+describe('Turnos (p. 60)', () => {
+  it('juegan primero los jugadores y se alterna; la ronda siguiente empieza el otro bando', () => {
+    const p1 = mk(), p2 = mk(), e1 = mk({ kind: 'npc', side: 'hostile', controller: null, activations: 2 })
+    let s = active([p1, p2, e1])
+    expect(() => act(s, { type: 'start_turn', id: e1.id })).toThrow(/jugadores/)
+    s = act(s, { type: 'start_turn', id: p1.id }); s = act(s, { type: 'end_turn' })
+    expect(s.nextSide).toBe('hostile')
+    s = act(s, { type: 'start_turn', id: e1.id }); s = act(s, { type: 'end_turn' })
+    s = act(s, { type: 'start_turn', id: p2.id }); s = act(s, { type: 'end_turn' })
+    expect(s.nextSide).toBe('hostile') // los jugadores ya no tienen turnos: sigue el NPC con su segunda activación
+    s = act(s, { type: 'start_turn', id: e1.id }); s = act(s, { type: 'end_turn' })
+    expect(s.round).toBe(2); expect(s.nextSide).toBe('player')
+  })
+  it('una condición "hasta el fin de su próximo turno" dura hasta el fin del turno siguiente del afectado', () => {
+    const p1 = mk()
+    let s = active([p1])
+    s = act(s, { type: 'start_turn', id: p1.id })
+    s = act(s, { type: 'condition', id: p1.id, condition: 'impaired', on: true })
+    s = act(s, { type: 'end_turn' })
+    expect(by(s, p1.id).conditions.length).toBe(1)
+    s = act(s, { type: 'start_turn', id: p1.id }); s = act(s, { type: 'end_turn' })
+    expect(by(s, p1.id).conditions.length).toBe(0)
+  })
+  it('un jugador no controla personajes ajenos', () => {
+    const p1 = mk({ controller: 'u1' }), p2 = mk({ controller: 'u2' })
+    const s = active([p1, p2])
+    expect(() => applyAction(s, { type: 'start_turn', id: p2.id }, ctx({ viewer: { userId: 'u1', role: 'player' } }))).toThrow(/controlás/)
+  })
+})
+
+describe('Mapa: movimiento, línea de visión, cobertura y reacciones', () => {
+  it('terreno difícil cuesta 2 y el enganche detiene el movimiento (p. 62)', () => {
+    const p1 = mk({ cell: '2,5' }), e1 = mk({ kind: 'npc', side: 'hostile', controller: null, cell: '6,5' })
+    const m = map({ '3,5': { marks: ['difficult'] } })
+    const s = active([p1, e1], { map: m })
+    const reach = (queryCombat as any)(s, { type: 'reach', id: p1.id, budget: 4 }, ctx({ map: m })).cells
+    expect(reach.find((c: any) => c.cell === '3,5').cost).toBe(2)
+    expect(reach.find((c: any) => c.cell === '5,5').stop).toBe(true)
+  })
+  it('estructura adyacente al objetivo da cobertura dura; más alta que ambos corta la línea de visión (p. 66)', () => {
+    const a = mk({ cell: '2,5' }), b = mk({ kind: 'npc', side: 'hostile', controller: null, cell: '8,5' })
+    const s = active([a, b], { map: map({ '7,5': { marks: [], structure: 1 } }) })
+    expect((queryCombat as any)(s, { type: 'los', from: a.id, to: b.id }, ctx({ map: map({ '7,5': { marks: [], structure: 1 } }) })).cover).toBe('hard')
+    const wall = map({ '5,5': { marks: [], structure: 3 }, '5,4': { marks: [], structure: 3 }, '4,6': { marks: [], structure: 3 }, '5,6': { marks: [], structure: 3 }, '4,4': { marks: [], structure: 3 } })
+    expect((queryCombat as any)(s, { type: 'los', from: a.id, to: b.id }, ctx({ map: wall })).los).toBe(false)
+  })
+  it('OVERWATCH: moverse dentro de la THREAT deja la reacción pendiente y se resuelve antes de mover (p. 73)', () => {
+    const p1 = mk({ cell: '5,5', stats: { hp: 40 } }), e1 = mk({ kind: 'npc', side: 'hostile', controller: null, cell: '6,5', weapons: [weapon({ range: [{ type: 'Threat', val: 1 }], wtype: 'Melee', damage: [{ type: 'Kinetic', val: 5 }] })] })
+    const m = map()
+    let s = active([p1, e1], { map: m })
+    s = act(s, { type: 'start_turn', id: p1.id }, { map: m })
+    s = act(s, { type: 'move', id: p1.id, to: '3,5' }, { map: m })
+    expect(s.pending[0].kind).toBe('overwatch')
+    s = act(s, { type: 'respond', pendingId: s.pending[0].id, id: e1.id, choice: 'overwatch', weapon: 'w1' }, { map: m, rng: fixed(0.5) })
+    const brace = s.pending.find(p => p.kind === 'brace')! // el PJ puede hacer BRACE contra el OVERWATCH
+    expect(by(s, p1.id).cell).toBe('5,5')                 // todavía no se movió
+    s = act(s, { type: 'respond', pendingId: brace.id, choice: 'take' }, { map: m })
+    expect(s.pending.length).toBe(0)
+    expect(by(s, p1.id).hp).toBe(35)
+    expect(by(s, p1.id).cell).toBe('3,5')
+  })
+  it('BRACE: resistencia al daño del ataque y turno restringido después (p. 73)', () => {
+    const t = mk({ stats: { hp: 40 } }), a = mk({ kind: 'npc', side: 'hostile', controller: null, weapons: [weapon({ damage: [{ type: 'Kinetic', val: 9 }] })] })
+    let s = active([t, a]); s.nextSide = 'hostile'
+    s = act(s, { type: 'start_turn', id: a.id, force: true })
+    s = act(s, { type: 'attack', id: a.id, mode: 'skirmish', attacks: [{ weapon: 'w1', targets: [t.id] }] }, { rng: fixed(0.5) })
+    s = act(s, { type: 'respond', pendingId: s.pending[0].id, choice: 'brace' })
+    expect(by(s, t.id).hp).toBe(35) // 9 → 5 (mitad redondeando hacia arriba)
+    s = act(s, { type: 'end_turn' })
+    s = act(s, { type: 'start_turn', id: t.id })
+    expect(s.turn!.braceRestricted).toBe(true)
+    expect(() => act(s, { type: 'stabilize', id: t.id, secondary: 'reload' })).toThrow(/BRACE/)
+  })
+})
+
+describe('Vista de jugador', () => {
+  it('sin SCAN no ve los números de los NPC ni los no revelados', () => {
+    const p1 = mk(), e1 = mk({ kind: 'npc', side: 'hostile', controller: null, revealed: true }), e2 = mk({ kind: 'npc', side: 'hostile', controller: null, revealed: false })
+    const s = active([p1, e1, e2])
+    const v = viewCombat(s, { userId: 'u1', role: 'player' })
+    expect(v.combatants.map((c: any) => c.id)).toEqual([p1.id, e1.id])
+    expect(v.combatants[1].hp).toBeNull()
+    expect((v.combatants[1] as any).health).toBe('healthy')
+  })
+})
+
+describe('Fase 4 (ampliación): huellas, áreas, vuelo, pilotos, GRAPPLE', () => {
+  it('SIZE 2 ocupa 3 hexes (triángulo) y SIZE 3 ocupa 7 (p. 59); el alcance se mide de borde a borde', () => {
+    const big = mk({ cell: '5,5', stats: { size: 2 } }), huge = mk({ kind: 'npc', side: 'hostile', controller: null, cell: '10,5', stats: { size: 3 } })
+    const m = map(); const s = active([big, huge], { map: m })
+    expect((queryCombat as any)(s, { type: 'footprint', id: big.id }, ctx({ map: m })).cells.length).toBe(3)
+    expect((queryCombat as any)(s, { type: 'footprint', id: huge.id }, ctx({ map: m })).cells.length).toBe(7)
+    expect(() => act(s, { type: 'place', id: big.id, cell: '9,5' }, { map: m })).toThrow(/huella/)
+    const los = (queryCombat as any)(s, { type: 'los', from: big.id, to: huge.id }, ctx({ map: m }))
+    expect(los.distance).toBeLessThan(5)
+  })
+  it('CONE 3 empieza con 1 de ancho y se abre; LINE 3 son 3 casillas en línea recta (p. 64)', () => {
+    const a = mk({ cell: '5,5' }); const m = map(); const s = active([a], { map: m })
+    const cone = (queryCombat as any)(s, { type: 'area', id: a.id, pattern: 'Cone', val: 3, aim: '8,5' }, ctx({ map: m })).cells
+    const line = (queryCombat as any)(s, { type: 'area', id: a.id, pattern: 'Line', val: 3, aim: '9,5' }, ctx({ map: m })).cells
+    expect(line).toEqual(['6,5', '7,5', '8,5'])
+    expect(cone).toContain('6,5'); expect(cone).toContain('8,5'); expect(cone.length).toBeGreaterThan(4); expect(cone).not.toContain('5,4')
+  })
+  it('vuelo: pasa por encima de una obstrucción en línea recta y es inmune a PRONE (p. 63)', () => {
+    const a = mk({ cell: '2,5', stats: { speed: 5 } })
+    const m = map({ '3,5': { marks: ['obstruction'] }, '3,4': { marks: ['obstruction'] }, '3,6': { marks: ['obstruction'] } })
+    let s = active([a], { map: m })
+    s = act(s, { type: 'start_turn', id: a.id }, { map: m })
+    expect(() => act(s, { type: 'move', id: a.id, to: '5,5' }, { map: m })).toThrow()
+    s = act(s, { type: 'fly', id: a.id, on: true, altitude: 1 }, { map: m })
+    s = act(s, { type: 'move', id: a.id, to: '5,5', altitude: 2 }, { map: m })
+    expect(by(s, a.id)).toMatchObject({ cell: '5,5', altitude: 2, flying: true })
+  })
+  it('piloto: DISMOUNT al lado; si el mecha cae, el piloto tiene su propio turno (p. 71, 74)', () => {
+    const mech = mk({ cell: '5,5' }), pilot = mk({ kind: 'pilot', stats: { size: 0.5, hp: 6, heatcap: 0 }, deployed: false, mounted: true, activations: 0, linkId: mech.id })
+    mech.linkId = pilot.id; mech.mounted = true
+    const m = map(); let s = active([mech, pilot], { map: m })
+    s = act(s, { type: 'start_turn', id: mech.id }, { map: m })
+    s = act(s, { type: 'dismount', id: mech.id }, { map: m })
+    expect(by(s, pilot.id)).toMatchObject({ mounted: false, deployed: true })
+    expect(by(s, pilot.id).cell).not.toBeNull()
+    expect(() => act(s, { type: 'boost', id: mech.id }, { map: m })).toThrow(/piloto/)
+    s = act(s, { type: 'end_turn' }, { map: m })
+    s = act(s, { type: 'status', id: mech.id, status: 'destroyed', on: true }, { map: m })
+    s = act(s, { type: 'start_turn', id: pilot.id, force: true }, { map: m })
+    expect(s.turn!.actorId).toBe(pilot.id)
+  })
+  it('GRAPPLE: el más grande arrastra al agarrado; se puede soltar (p. 69)', () => {
+    const a = mk({ cell: '5,5', stats: { size: 2, speed: 4 }, weapons: [] }), b = mk({ kind: 'npc', side: 'hostile', controller: null, cell: '5,7' })
+    const m = map(); let s = active([a, b], { map: m })
+    s = act(s, { type: 'start_turn', id: a.id }, { map: m })
+    s = act(s, { type: 'grapple', id: a.id, target: b.id }, { map: m, rng: fixed(0.99) })
+    expect(s.grapples!.length).toBe(1)
+    s = act(s, { type: 'move', id: a.id, to: '2,5' }, { map: m })
+    expect(s.grapples!.length).toBe(1)                    // sigue adyacente: lo arrastró
+    s = act(s, { type: 'grapple_end', id: a.id }, { map: m })
+    expect(s.grapples!.length).toBe(0)
+  })
+  it('explosión del reactor: AGILITY check contra 10 (regla de la mesa) a quienes estén a 2', () => {
+    const a = mk({ cell: '5,5', stress: 1, meltdownAtTurn: 1 }), b = mk({ cell: '6,5', stats: { hp: 30 } })
+    const m = map(); let s = active([a, b], { map: m })
+    s = act(s, { type: 'start_turn', id: a.id }, { map: m })
+    s = act(s, { type: 'end_turn' }, { map: m, rng: fixed(0.99) })
+    expect(by(s, a.id).statuses).toContain('destroyed')
+    expect(s.log.some(e => /AGILITY check \(explosión del reactor\).* vs 10/.test(e.text))).toBe(true)
+  })
+})

@@ -2,9 +2,9 @@ import Database from 'better-sqlite3'
 import { randomUUID } from 'node:crypto'
 import { readFileSync, mkdirSync, writeFileSync, rmSync, existsSync } from 'node:fs'
 import { dirname, join } from 'node:path'
-import type { BlobStore, MapRecord, MapRepository, CampaignRepository, CampaignRole, ContentRecord, ContentRepository, EncounterRecord, EncounterRepository, SessionRepository, Storage, UserRepository } from '@vtt/core'
+import type { BlobStore, CombatRecord, CombatRepository, MapRecord, MapRepository, CampaignRepository, CampaignRole, ContentRecord, ContentRepository, EncounterRecord, EncounterRepository, SessionRepository, Storage, UserRepository } from '@vtt/core'
 
-const SQL = ['001_init.sql', '002_pilots.sql', '003_auth_campaigns.sql', '004_maps.sql'].map(f => readFileSync(new URL(`../sql/${f}`, import.meta.url), 'utf8')).join('\n')
+const SQL = ['001_init.sql', '002_pilots.sql', '003_auth_campaigns.sql', '004_maps.sql', '005_combats.sql'].map(f => readFileSync(new URL(`../sql/${f}`, import.meta.url), 'utf8')).join('\n')
 
 /** Archivos en disco (una carpeta). Las claves se validan para que no puedan salir de la carpeta. */
 export function createFileBlobStore(dir: string): BlobStore {
@@ -142,5 +142,40 @@ export function createSqliteStorage(path: string, opts: { blobDir?: string } = {
   }
   const blobs = opts.blobDir ? createFileBlobStore(opts.blobDir) : path === ':memory:' ? createMemoryBlobStore() : createFileBlobStore(join(dirname(path), 'assets'))
 
-  return { content, encounters, pilots, users, sessions, campaigns, maps, blobs, close: () => db.close() }
+  const toCombat = (r: any): CombatRecord => ({ id: r.id, campaignId: r.campaign_id, ownerId: r.owner_id, rulesetId: r.ruleset_id, name: r.name, status: r.status, encounterId: r.encounter_id ?? null, mapId: r.map_id ?? null, state: JSON.parse(r.state), version: r.version, createdAt: r.created_at, updatedAt: r.updated_at })
+  const getCombat = (id: string) => { const r = db.prepare('SELECT * FROM combats WHERE id=?').get(id); return r ? toCombat(r) : undefined }
+  const SNAPSHOTS = 30
+  const combats: CombatRepository = {
+    create({ campaignId, ownerId, rulesetId, name, encounterId, mapId, state, status }) {
+      const id = randomUUID(), now = new Date().toISOString()
+      db.prepare('INSERT INTO combats (id, campaign_id, owner_id, ruleset_id, name, status, encounter_id, map_id, state, version, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,1,?,?)')
+        .run(id, campaignId, ownerId, rulesetId, name, status ?? 'setup', encounterId, mapId, JSON.stringify(state), now, now)
+      return getCombat(id)!
+    },
+    get: getCombat,
+    listByCampaign: (campaignId) => db.prepare('SELECT * FROM combats WHERE campaign_id=? ORDER BY updated_at DESC').all(campaignId).map(toCombat),
+    update(id, expectedVersion, patch, opts) {
+      const cur = db.prepare('SELECT * FROM combats WHERE id=?').get(id) as any
+      if (!cur) return undefined
+      return db.transaction(() => {
+        const res = db.prepare('UPDATE combats SET name=?, status=?, state=?, version=version+1, updated_at=? WHERE id=? AND version=?')
+          .run(patch.name ?? cur.name, patch.status ?? cur.status, patch.state !== undefined ? JSON.stringify(patch.state) : cur.state, new Date().toISOString(), id, expectedVersion)
+        if (!res.changes) return 'conflict' as const
+        if (patch.state !== undefined && opts?.snapshot !== false) {
+          db.prepare('INSERT OR REPLACE INTO combat_snapshots (combat_id, version, status, state) VALUES (?,?,?,?)').run(id, cur.version, cur.status, cur.state)
+          db.prepare('DELETE FROM combat_snapshots WHERE combat_id=? AND version <= ?').run(id, cur.version - SNAPSHOTS)
+        }
+        return getCombat(id)!
+      })()
+    },
+    popSnapshot(id) {
+      const r = db.prepare('SELECT * FROM combat_snapshots WHERE combat_id=? ORDER BY version DESC LIMIT 1').get(id) as any
+      if (!r) return undefined
+      db.prepare('DELETE FROM combat_snapshots WHERE combat_id=? AND version=?').run(id, r.version)
+      return { version: r.version, status: r.status, state: JSON.parse(r.state) }
+    },
+    delete: (id) => db.prepare('DELETE FROM combats WHERE id=?').run(id).changes > 0
+  }
+
+  return { content, encounters, pilots, users, sessions, campaigns, maps, blobs, combats, close: () => db.close() }
 }

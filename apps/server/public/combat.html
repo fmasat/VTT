@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>VTT · Combate</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="map-page combat-page">
+  <header>
+    <h1 id="title">Combate</h1>
+    <nav class="nav"></nav>
+    <div class="bar">
+      <span id="round" class="round-chip" aria-live="polite"></span>
+      <button id="btn-start" class="primary" hidden>Iniciar combate</button>
+      <button id="btn-undo" hidden title="Deshacer la última acción">Deshacer</button>
+      <button id="btn-fit" title="Encuadrar el mapa (0)">Encuadrar</button>
+      <button id="btn-end" hidden>Terminar combate</button>
+      <span id="status" role="status" aria-live="polite"></span>
+    </div>
+  </header>
+  <div class="combat-layout">
+    <aside class="tracker" id="tracker" aria-label="Orden de turnos"></aside>
+    <div class="map-stage" id="stage">
+      <canvas id="canvas" aria-label="Mapa de combate"></canvas>
+      <div class="map-hud" id="hud" aria-live="polite"></div>
+      <div class="mode-bar" id="modebar" hidden></div>
+      <div class="pending-box" id="pending" aria-live="assertive"></div>
+    </div>
+    <aside class="combat-side">
+      <div class="tabs" id="side-tabs" role="tablist"></div>
+      <div id="side-body"></div>
+    </aside>
+  </div>
+  <div id="toast" popover="manual" role="status" aria-live="polite"></div>
+  <script type="module" src="combat.js"></script>
+</body>
+</html>

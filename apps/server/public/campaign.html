@@ -62,8 +62,8 @@
         h('button', { onclick: async () => { await navigator.clipboard?.writeText($('#code').textContent); toast('Código copiado') } }, 'Copiar')) : null
 
       const tabs = gm
-        ? [['enc', 'Encuentros'], ['maps', 'Mapas'], ['party', 'Personajes del grupo'], ['members', 'Miembros']]
-        : [['mine', 'Mis personajes'], ['maps', 'Mapas'], ['members', 'Miembros']]
+        ? [['enc', 'Encuentros'], ['maps', 'Mapas'], ['combats', 'Combates'], ['party', 'Personajes del grupo'], ['members', 'Miembros']]
+        : [['mine', 'Mis personajes'], ['combats', 'Combates'], ['maps', 'Mapas'], ['members', 'Miembros']]
       let tab = q.get('choose') ? 'mine' : q.get('tab') && tabs.some(t => t[0] === q.get('tab')) ? q.get('tab') : tabs[0][0]
       const body = h('section', { id: 'tab-body' })
       const bar = h('div', { class: 'tabs', role: 'tablist' })
@@ -95,6 +95,39 @@
               gm ? h('form', { class: 'newmap', onsubmit: create }, h('input', { maxlength: '80', placeholder: 'Nombre del mapa nuevo', 'aria-label': 'Nombre del mapa nuevo' }), h('button', { class: 'primary' }, 'Nuevo mapa')) : null,
               list.length ? h('div', { class: 'clist' }, ...list.map(row))
                 : h('p', { class: 'muted' }, gm ? 'Todavía no hay mapas. Creá uno, subí la imagen de fondo y ajustá la grilla.' : 'El GM todavía no compartió mapas.'))
+          } else if (tab === 'combats') {
+            const list = await api(`/api/campaigns/${c.id}/combats`)
+            const open = (id) => `combat.html?id=${encodeURIComponent(id)}`
+            const phase = { setup: 'Preparación', active: 'En curso', ended: 'Terminado' }
+            const row = (x) => h('a', { class: 'crow', href: open(x.id) },
+              h('strong', {}, x.name, h('span', { class: 'tag' + (x.status === 'active' ? ' gm' : '') }, phase[x.status] ?? x.status)),
+              h('span', { class: 'muted' }, [x.status !== 'setup' ? `Ronda ${x.round}` : '', `${x.combatants} combatientes`, x.encounter, x.map].filter(Boolean).join(' · ')),
+              h('span', { class: 'muted small' }, new Date(x.updatedAt).toLocaleString()))
+            let form = null
+            if (gm) {
+              const o = await api(`/api/campaigns/${c.id}/combat-options`)
+              const enc = h('select', { id: 'cb-enc' }, h('option', { value: '' }, '— sin encuentro —'), ...o.encounters.map(e => h('option', { value: e.id }, `${e.name} (${e.units} NPC)`)))
+              const mp = h('select', { id: 'cb-map' }, h('option', { value: '' }, '— sin mapa —'), ...o.maps.map(m => h('option', { value: m.id }, m.name)))
+              enc.onchange = () => { const m = o.maps.find(x => x.encounterId === enc.value); if (m) mp.value = m.id }
+              const pls = o.pilots.map(p => h('label', { class: 'chk' }, h('input', { type: 'checkbox', value: p.id, checked: true }), `${p.name} · ${p.player}`))
+              const name = h('input', { maxlength: '80', placeholder: 'Nombre (opcional: toma el del encuentro)' })
+              const auto = h('input', { type: 'checkbox', checked: true })
+              const err = h('p', { class: 'form-err', role: 'alert' })
+              form = h('form', { class: 'stack panel', onsubmit: async (e) => {
+                e.preventDefault(); const btn = e.target.querySelector('button'); btn.disabled = true
+                try {
+                  const r = await api(`/api/campaigns/${c.id}/combats`, { method: 'POST', body: { name: name.value, encounterId: enc.value || null, mapId: mp.value || null, pilotIds: pls.map(l => l.querySelector('input')).filter(i => i.checked).map(i => i.value), autoPlace: auto.checked } })
+                  if (r.warnings?.length) alert('Avisos:\n' + r.warnings.join('\n'))
+                  location.href = open(r.id)
+                } catch (e2) { err.textContent = e2.message; btn.disabled = false }
+              } },
+                h('h3', {}, 'Nuevo combate'), name, h('label', {}, 'Encuentro (NPC, refuerzos y aliados)', enc), h('label', {}, 'Mapa', mp),
+                h('label', { class: 'chk' }, auto, 'Colocar a cada bando en su zona de despliegue (ADZ / EDZ)'),
+                o.pilots.length ? h('div', {}, h('div', { class: 'muted small' }, 'Personajes de los jugadores'), ...pls) : h('p', { class: 'muted small' }, 'Todavía no hay personajes de jugadores en la campaña: podés sumarlos después.'),
+                err, h('button', { class: 'primary' }, 'Crear combate'))
+            }
+            body.replaceChildren(...[form,
+              list.length ? h('div', { class: 'clist' }, ...list.map(row)) : h('p', { class: 'muted' }, gm ? 'Todavía no hay combates. Elegí un encuentro y un mapa.' : 'El GM todavía no armó combates.')].filter(Boolean))
           } else if (tab === 'party') {
             const list = await api(`/api/campaigns/${c.id}/pilots`)
             const state = (p) => h('span', { class: p.valid ? (p.complete ? 'good' : 'warn') : 'bad' }, p.valid ? (p.complete ? 'Completo' : 'Pendiente') : 'Con errores')

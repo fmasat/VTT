@@ -29,7 +29,17 @@ export function normalizeMech(m: any): MechData {
     name: str(m?.name, 120).trim() || 'Mecha sin nombre', frameId: str(m?.frameId, 200) || 'mf_standard_pattern_i_everest', notes: str(m?.notes),
     ...(m?.retrofitMount ? { retrofitMount: str(m.retrofitMount, 20) } : {}), ...(m?.stabilizedMount ? { stabilizedMount: str(m.stabilizedMount, 20) } : {}),
     weapons: (Array.isArray(m?.weapons) ? m.weapons : []).map(normWeapon).filter(Boolean) as WeaponSlotRef[],
-    systems: ids(m?.systems)
+    systems: ids(m?.systems),
+    ...(m?.condition && typeof m.condition === 'object' ? { condition: normCondition(m.condition) } : {})
+  }
+}
+function normCondition(c: any) {
+  const n = (v: any) => int(v, 0, 9999, 0)
+  return {
+    hp: n(c.hp), heat: n(c.heat), structure: n(c.structure), stress: n(c.stress), repairs: n(c.repairs), burn: n(c.burn),
+    cp: !!c.cp, overchargeCount: n(c.overchargeCount), destroyed: !!c.destroyed,
+    destroyedItems: ids(c.destroyedItems), uses: Object.fromEntries(Object.entries(c.uses ?? {}).slice(0, 60).map(([k, v]) => [str(k, 40), n(v)])),
+    ...(c.combatId ? { combatId: str(c.combatId, 80) } : {}), ...(c.updatedAt ? { updatedAt: str(c.updatedAt, 40) } : {})
   }
 }
 
@@ -55,7 +65,8 @@ export function normalizePilot(b: any): PilotData {
       weapons: (Array.isArray(b.loadout?.weapons) ? b.loadout.weapons : []).filter((w: any) => w?.id).map((w: any) => ({ id: str(w.id, 200), ...(w.damageType ? { damageType: str(w.damageType, 40) } : {}) }))
     },
     appearance: str(b.appearance), history: str(b.history), notes: str(b.notes),
-    mechs: (Array.isArray(b.mechs) ? b.mechs : []).slice(0, 30).map(normalizeMech)
+    mechs: (Array.isArray(b.mechs) ? b.mechs : []).slice(0, 30).map(normalizeMech),
+    ...(b.pilotCondition && typeof b.pilotCondition === 'object' ? { pilotCondition: { hp: int(b.pilotCondition.hp, 0, 999, 0), downAndOut: !!b.pilotCondition.downAndOut, ...(b.pilotCondition.updatedAt ? { updatedAt: str(b.pilotCondition.updatedAt, 40) } : {}) } } : {})
   }
   if (b.activeMechId && p.mechs.some(m => m.id === b.activeMechId)) p.activeMechId = String(b.activeMechId)
   return p

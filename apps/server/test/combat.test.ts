@@ -1,0 +1,128 @@
+import { describe, expect, it } from 'vitest'
+import { seededRng } from '@vtt/core'
+import { createSqliteStorage } from '@vtt/adapter-sqlite'
+import { buildApp } from '../src/app'
+import { login } from './helpers'
+
+const pilot = {
+  name: 'Taro Oda', callsign: 'Oda', licenseLevel: 0, background: 'pbg_colonist',
+  skills: ['sk_read_a_situation', 'sk_spot', 'sk_take_someone_out', 'sk_survive'].map(id => ({ id, rank: 1 })),
+  talents: ['t_crack_shot', 't_infiltrator', 't_leader'].map(id => ({ id, rank: 1 })),
+  mechSkills: { hull: 2, agi: 0, sys: 0, eng: 0 },
+  mechs: [{ id: 'raijin', name: 'Raijin', frameId: 'mf_standard_pattern_i_everest',
+    weapons: [{ mount: 'm0', slot: 0, id: 'mw_assault_rifle' }, { mount: 'm1', slot: 0, id: 'mw_tactical_knife' }, { mount: 'm1', slot: 1, id: 'mw_tactical_knife' }, { mount: 'm2', slot: 0, id: 'mw_anti_materiel_rifle' }],
+    systems: ['ms_pattern_b_hex_charges', 'ms_rapid_burst_jump_jet_system', 'ms_type_3_projected_shield'] }]
+}
+
+async function setup() {
+  const storage = createSqliteStorage(':memory:')
+  const { app } = await buildApp({ storage, rng: seededRng(42) })
+  const gm = await login(app, 'gm1'), player = await login(app, 'jugador1'), other = await login(app, 'jugador2'), outsider = await login(app, 'ajeno1')
+  const c = (await gm.inject({ method: 'POST', url: '/api/campaigns', payload: { name: 'Cielo Roto', rulesetId: 'lancer' } })).json()
+  for (const p of [player, other]) await p.inject({ method: 'POST', url: '/api/campaigns/join', payload: { code: c.joinCode } })
+  const pl = (await player.inject({ method: 'POST', url: `/api/pilots?campaign=${c.id}`, payload: pilot })).json()
+  const enc = (await gm.inject({ method: 'POST', url: `/api/encounters?campaign=${c.id}`, payload: { name: 'Emboscada', licenseLevel: 0, playerCount: 1, units: [
+    { classId: 'npcc_assault', name: 'Assault', tier: 1, templateIds: [], optionalFeatureIds: [] },
+    { classId: 'npcc_assault', name: 'Refuerzo', tier: 1, templateIds: ['npct_grunt'], optionalFeatureIds: [], reinforcement: true }] } })).json()
+  const map = (await gm.inject({ method: 'POST', url: `/api/campaigns/${c.id}/maps`, payload: { name: 'Ruinas' } })).json()
+  const full = (await gm.inject(`/api/maps/${map.id}`)).json().map
+  const data = { ...full.data, zones: [{ id: 'z1', type: 'adz', label: 'ADZ', color: '#3182ce', gmOnly: false, cells: ['1,1', '2,1'] }, { id: 'z2', type: 'edz', label: 'EDZ', color: '#c53030', gmOnly: false, cells: ['10,1', '11,1'] }], terrain: { '5,1': { marks: ['soft_cover'] } } }
+  await gm.inject({ method: 'PUT', url: `/api/maps/${map.id}`, payload: { version: full.version, data } })
+  return { app, storage, gm, player, other, outsider, c, pl, enc, map, done: async () => { await app.close(); storage.close() } }
+}
+
+describe('Combat Manager: API', () => {
+  it('el GM crea el combate con PJ, NPC y refuerzos, y los coloca en sus zonas de despliegue', async () => {
+    const { gm, player, c, enc, map, pl, done } = await setup()
+    expect((await player.inject({ method: 'POST', url: `/api/campaigns/${c.id}/combats`, payload: {} })).statusCode).toBe(403)
+    const opts = (await gm.inject(`/api/campaigns/${c.id}/combat-options`)).json()
+    expect(opts.pilots.map((p: any) => p.id)).toEqual([pl.id])
+    const r = await gm.inject({ method: 'POST', url: `/api/campaigns/${c.id}/combats`, payload: { encounterId: enc.id, mapId: map.id } })
+    expect(r.statusCode).toBe(201)
+    const cb = (await gm.inject(`/api/combats/${r.json().id}`)).json()
+    const [oda, piloto, assault, refuerzo] = cb.view.combatants
+    expect(piloto).toMatchObject({ kind: 'pilot', mounted: true, deployed: false, linkId: oda.id })
+    expect(oda).toMatchObject({ kind: 'pc', name: 'Oda', side: 'player', cell: '1,1' })
+    expect(oda.stats.hp).toBe(14)                        // Everest + HULL 2 (p. 36)
+    expect(oda.weapons.map((w: any) => w.name)).toContain('Anti-Materiel Rifle')
+    expect(assault).toMatchObject({ kind: 'npc', side: 'hostile', cell: '10,1', deployed: true })
+    expect(assault.stats.hp).toBe(15)                    // Assault T1
+    expect(refuerzo).toMatchObject({ deployed: false })
+    expect(refuerzo.stats.hp).toBe(1)                    // Grunt: 1 HP
+    expect(cb.view.combatants.length).toBe(4)
+    await done()
+  })
+
+  it('jugadores: vista filtrada, solo actúan con su mecha y el servidor valida la versión', async () => {
+    const { gm, player, other, outsider, c, enc, map, done } = await setup()
+    const id = (await gm.inject({ method: 'POST', url: `/api/campaigns/${c.id}/combats`, payload: { encounterId: enc.id, mapId: map.id } })).json().id
+    expect((await outsider.inject(`/api/combats/${id}`)).statusCode).toBe(404)
+    let v = (await player.inject(`/api/combats/${id}`)).json()
+    expect(v.view.combatants.map((x: any) => x.name)).toEqual(['Oda', 'Oda (a pie)'])   // los NPC no revelados no se ven
+    const send = (who: any, action: any, version: number) => who.inject({ method: 'POST', url: `/api/combats/${id}/actions`, payload: { version, action } })
+    const assault = (await gm.inject(`/api/combats/${id}`)).json().view.combatants.find((x: any) => x.kind === 'npc')
+    let g = (await send(gm, { type: 'reveal', id: assault.id, revealed: true }, v.combat.version)).json()
+    v = (await player.inject(`/api/combats/${id}`)).json()
+    const npc = v.view.combatants.find((x: any) => x.kind === 'npc')
+    expect(npc.hp).toBeNull(); expect(npc.weapons).toEqual([])          // sin SCAN no ve números
+    expect((await send(player, { type: 'start' }, v.combat.version)).statusCode).toBe(403)
+    g = (await send(gm, { type: 'start' }, g.combat.version)).json()
+    expect((await send(player, { type: 'start_turn', id: v.view.combatants[0].id }, 1)).statusCode).toBe(409)
+    const oda = g.view.combatants[0]
+    expect((await send(other, { type: 'start_turn', id: oda.id }, g.combat.version)).statusCode).toBe(403)
+    let p = (await send(player, { type: 'start_turn', id: oda.id }, g.combat.version)).json()
+    expect(p.view.turn.actorId).toBe(oda.id)
+    const reach = (await player.inject({ method: 'POST', url: `/api/combats/${id}/query`, payload: { query: { type: 'reach', id: oda.id } } })).json()
+    expect(reach.cells.length).toBeGreaterThan(5)
+    p = (await send(player, { type: 'move', id: oda.id, to: '4,1' }, p.combat.version)).json()
+    expect(p.view.combatants[0].cell).toBe('4,1')
+    p = (await send(player, { type: 'tech', id: oda.id, mode: 'quick', options: [{ option: 'scan', target: assault.id }] }, p.combat.version)).json()
+    expect(p.view.combatants.find((x: any) => x.kind === 'npc').stats.hp).toBe(15) // tras SCAN, los ve
+    const atk = await send(player, { type: 'attack', id: oda.id, mode: 'skirmish', attacks: [{ weapon: 'm0:0', targets: [assault.id] }] }, p.combat.version)
+    expect(atk.statusCode).toBe(200)
+    expect(atk.json().events.some((e: any) => e.kind === 'attack' && /cobertura blanda/.test(e.text))).toBe(true)
+    // deshacer (GM)
+    const before = atk.json().combat.version
+    const u = (await gm.inject({ method: 'POST', url: `/api/combats/${id}/undo` })).json()
+    expect(u.combat.version).toBe(before + 1)
+    expect(u.view.log.some((e: any) => e.kind === 'attack')).toBe(false)
+    await done()
+  })
+
+  it('dados físicos: se piden los resultados (428) y con ellos se resuelve; al terminar se guarda el estado en la ficha', async () => {
+    const { gm, player, c, enc, map, pl, done } = await setup()
+    const id = (await gm.inject({ method: 'POST', url: `/api/campaigns/${c.id}/combats`, payload: { encounterId: enc.id, mapId: map.id } })).json().id
+    const send = (who: any, action: any, version: number, dice?: number[]) => who.inject({ method: 'POST', url: `/api/combats/${id}/actions`, payload: { version, action, ...(dice ? { dice } : {}) } })
+    let g = (await gm.inject(`/api/combats/${id}`)).json()
+    g = (await send(player, { type: 'dice_mode', manual: true }, g.combat.version)).json()
+    g = (await send(gm, { type: 'start' }, g.combat.version)).json()
+    const oda = g.view.combatants[0], npc = g.view.combatants.find((x: any) => x.kind === 'npc')
+    g = (await send(player, { type: 'start_turn', id: oda.id }, g.combat.version)).json()
+    g = (await send(gm, { type: 'place', id: npc.id, cell: '2,2' }, g.combat.version)).json()
+    const atk = { type: 'attack', id: oda.id, mode: 'skirmish', attacks: [{ weapon: 'm0:0', targets: [npc.id] }] }
+    const r1 = await send(player, atk, g.combat.version)
+    expect(r1.statusCode).toBe(428)
+    expect(r1.json().needDice.dice[0]).toMatchObject({ sides: 20 })
+    const r2 = await send(player, atk, g.combat.version, [20, 6, 6])
+    expect(r2.statusCode).toBe(200)
+    expect(r2.json().view.log.some((e: any) => /d20 20 .*dif 6→-6.*impacta/.test(e.text))).toBe(true)
+    // el jugador anota daño recibido a mano
+    g = (await send(player, { type: 'damage', id: oda.id, parts: [{ type: 'Kinetic', amount: 3 }] }, r2.json().combat.version)).json()
+    expect(g.view.combatants[0].hp).toBe(11)
+    g = (await send(gm, { type: 'end' }, g.combat.version)).json()
+    const saved = (await player.inject(`/api/pilots/${pl.id}`)).json()
+    expect(saved.data.mechs[0].condition).toMatchObject({ hp: 11, structure: 4 })
+    const rep = (await player.inject({ method: 'POST', url: `/api/pilots/${pl.id}/full-repair` })).json()
+    expect(rep.data.mechs[0].condition).toBeUndefined()
+    await done()
+  })
+
+  it('el GM suma NPC del catálogo y refuerzos durante el combate', async () => {
+    const { gm, c, done } = await setup()
+    const cb = (await gm.inject({ method: 'POST', url: `/api/campaigns/${c.id}/combats`, payload: { name: 'Libre' } })).json()
+    const r = await gm.inject({ method: 'POST', url: `/api/combats/${cb.id}/actions`, payload: { version: cb.version, action: { type: 'add_npc', classId: 'npcc_sniper', tier: 2 } } })
+    expect(r.statusCode).toBe(200)
+    expect(r.json().view.combatants.at(-1)).toMatchObject({ kind: 'npc', label: expect.stringContaining('T2') })
+    await done()
+  })
+})

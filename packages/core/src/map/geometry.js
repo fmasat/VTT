@@ -87,11 +87,14 @@ export function distance(grid, a, b) {
 
 /** Celdas vecinas (adyacentes) dentro de la grilla. */
 export function neighbors(grid, c, r) {
+  return rawNeighbors(grid, c, r).filter(p => inBounds(grid, p.c, p.r))
+}
+function rawNeighbors(grid, c, r) {
   let d
   if (grid.type !== 'hex') d = grid.metric === 'manhattan' ? [[1, 0], [-1, 0], [0, 1], [0, -1]] : [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]
   else if (isPointy(grid)) d = (r & 1) ? [[1, 0], [-1, 0], [0, -1], [1, -1], [0, 1], [1, 1]] : [[1, 0], [-1, 0], [-1, -1], [0, -1], [-1, 1], [0, 1]]
   else d = (c & 1) ? [[0, -1], [0, 1], [-1, 0], [1, 0], [-1, 1], [1, 1]] : [[0, -1], [0, 1], [-1, -1], [1, -1], [-1, 0], [1, 0]]
-  return d.map(([dc, dr]) => ({ c: c + dc, r: r + dr })).filter(p => inBounds(grid, p.c, p.r))
+  return d.map(([dc, dr]) => ({ c: c + dc, r: r + dr }))
 }
 
 /** Celdas a distancia <= radius de una celda (pincel). */
@@ -141,4 +144,69 @@ export function gridFromCount(grid, width, height, count, axis = 'x') {
   let m = 1
   while (span(m, otherAxis) * cellSize < other - 1e-6 && m < 10000) m++
   return axis === 'y' ? { cellSize, cols: m, rows: n } : { cellSize, cols: n, rows: m }
+}
+
+function fromCube(grid, x, z) {
+  if (isPointy(grid)) return { c: x + (z - (z & 1)) / 2, r: z }
+  return { c: x, r: z + (x - (x & 1)) / 2 }
+}
+
+/**
+ * Celdas que atraviesa la línea entre los centros de a y b (incluye ambas puntas), en orden.
+ * `nudge` desplaza levemente los extremos (±1e-6 en hex) para resolver la línea que pasa justo por un borde:
+ * se usa para probar las dos variantes y ver si alguna queda libre (flanqueo, línea de visión).
+ */
+export function lineCells(grid, a, b, nudge = 0) {
+  const n = distance(grid, a, b)
+  if (n === 0) return [{ c: a.c, r: a.r }]
+  const out = []
+  if (grid.type === 'hex') {
+    const p = toCube(grid, a.c, a.r), q = toCube(grid, b.c, b.r), e = nudge * 1e-6
+    const px = p.x + e, pz = p.z + e, qx = q.x + e, qz = q.z + e
+    for (let i = 0; i <= n; i++) {
+      const t = i / n
+      const k = cubeRound(px + (qx - px) * t, pz + (qz - pz) * t)
+      out.push(fromCube(grid, k.q, k.r))
+    }
+  } else {
+    const steps = Math.max(Math.abs(b.c - a.c), Math.abs(b.r - a.r)), e = nudge * 1e-6
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps
+      out.push({ c: Math.round(a.c + (b.c - a.c) * t + e), r: Math.round(a.r + (b.r - a.r) * t + e) })
+    }
+  }
+  return out.filter((p, i) => i === 0 || p.c !== out[i - 1].c || p.r !== out[i - 1].r)
+}
+
+/**
+ * Celdas que ocupa una figura de SIZE `size` anclada en (c, r).
+ * Convención de grilla hexagonal (Lancer p. 59, figura S1–S4, y los tokens oficiales):
+ *  - SIZE ≤ 1: un hex. SIZE 2: tres hexes en triángulo (el ancla arriba, dos abajo).
+ *  - Cada SIZE suma un anillo al de dos menos: SIZE 3 = 7 hexes, SIZE 4 = 12, SIZE 5 = 19…
+ * En grilla cuadrada: un bloque de SIZE × SIZE con el ancla arriba a la izquierda.
+ */
+export function footprint(grid, c, r, size) {
+  const s = Math.max(1, Math.ceil(Number(size) || 1))
+  if (grid.type !== 'hex') {
+    const out = []
+    for (let dr = 0; dr < s; dr++) for (let dc = 0; dc < s; dc++) out.push({ c: c + dc, r: r + dr })
+    return out
+  }
+  let cells
+  if (s % 2 === 1) cells = [{ c, r }]
+  else {
+    // triángulo: el ancla y los dos vecinos más bajos que son adyacentes entre sí
+    const me = cellCenter(grid, c, r)
+    const ns = rawNeighbors(grid, c, r).map(n => ({ ...n, p: cellCenter(grid, n.c, n.r) }))
+      .sort((a, b) => (b.p.y - a.p.y) || (a.p.x - b.p.x))
+    const low = ns.filter(n => n.p.y > me.y + 1e-6)
+    const first = low[0], second = low.find(n => n !== first && distance(grid, n, first) === 1) ?? ns[1]
+    cells = [{ c, r }, { c: first.c, r: first.r }, { c: second.c, r: second.r }]
+  }
+  for (let k = s % 2 === 1 ? 1 : 2; k < s; k += 2) {
+    const seen = new Map(cells.map(p => [cellKey(p.c, p.r), p]))
+    for (const p of cells) for (const n of rawNeighbors(grid, p.c, p.r)) seen.set(cellKey(n.c, n.r), { c: n.c, r: n.r })
+    cells = [...seen.values()]
+  }
+  return cells
 }

@@ -7,10 +7,11 @@ import type { Storage } from '@vtt/core'
 import { PasswordAuth } from '@vtt/core'
 import { registerAuthAndCampaigns } from './campaigns'
 import { registerMaps } from './maps'
+import { registerCombat } from './combat'
 import { validateEncounterExport, validatePilotExport } from '@vtt/schemas'
 import { DEFAULT_CONFIG, LancerCatalog, PcCatalog, THRESHOLDS, availableItems, exportUnit, importCompconEncounter, importCompconNpcs, createLancerRuleset, evaluateEncounter, exportPilot, importPilot, loadDataset, mergeConfig, normalizePilot, progression, validatePilot, type EncounterData, type PilotData, type Tier, type UnitInstance } from '@vtt/lancer'
 
-export interface AppOptions { storage: Storage; datasetDir?: string; logger?: boolean }
+export interface AppOptions { storage: Storage; datasetDir?: string; logger?: boolean; rng?: () => number }
 
 export const DEFAULT_DATASET_DIR = fileURLToPath(new URL('../../../data/lancer', import.meta.url))
 
@@ -66,10 +67,11 @@ export async function buildApp(opts: AppOptions) {
   const ruleset = createLancerRuleset(catalog, pc)
   const owner = (req: any): string => req.user.id
 
-  app.setErrorHandler((err: any, _req, reply) => { reply.status(err.statusCode ?? 500).send({ error: err.message }) })
+  app.setErrorHandler((err: any, _req, reply) => { reply.status(err.statusCode ?? 500).send({ error: err.message, ...(err.needDice ? { needDice: err.needDice } : {}) }) })
 
   const { campaignScope } = registerAuthAndCampaigns(app, { storage, auth, httpError })
   registerMaps(app, { storage, httpError })
+  registerCombat(app, { storage, ruleset, catalog, pc, httpError, rng: opts.rng })
 
   app.get('/api/health', async () => ({ ok: true, content: storage.content.count('lancer') }))
   app.post('/api/admin/reimport', async () => { const n = importDataset(storage, opts.datasetDir ?? DEFAULT_DATASET_DIR); catalog.reload(); pc.reload(); return { imported: n } })
@@ -196,6 +198,14 @@ export async function buildApp(opts: AppOptions) {
     const data = normalizePilot(req.body)
     const rec = storage.pilots.update((req.params as any).id, owner(req), { name: pilotName(data), data }); if (!rec) throw httpError(404, 'Piloto no encontrado')
     return { ...rec, validation: validatePilot(rec.data, pc) }
+  })
+  /** FULL REPAIR (p. 82): borra el daño y desgaste que dejaron los combates (mechas y piloto). */
+  app.post('/api/pilots/:id/full-repair', async (req) => {
+    const rec = storage.pilots.get((req.params as any).id, owner(req)); if (!rec) throw httpError(404, 'Piloto no encontrado')
+    const data = { ...rec.data, mechs: rec.data.mechs.map((m: any) => { const { condition, ...rest } = m; void condition; return rest }) }
+    delete (data as any).pilotCondition
+    const out = storage.pilots.update(rec.id, owner(req), { data })!
+    return { ...out, validation: validatePilot(out.data, pc) }
   })
   app.delete('/api/pilots/:id', async (req, reply) => {
     if (!storage.pilots.delete((req.params as any).id, owner(req))) throw httpError(404, 'Piloto no encontrado')

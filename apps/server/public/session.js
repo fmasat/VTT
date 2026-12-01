@@ -19,7 +19,7 @@ export async function api(path, opts) {
   if (r.status === 401 && !path.startsWith('/api/auth/')) { toLogin(); throw new Error('Sesión vencida') }
   if (r.status === 204) return null
   const j = await r.json().catch(() => ({}))
-  if (!r.ok) throw new Error(j.error || `Error ${r.status}`)
+  if (!r.ok) { const e = new Error(j.error || `Error ${r.status}`); e.status = r.status; e.body = j; throw e }
   return j
 }
 

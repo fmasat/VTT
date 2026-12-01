@@ -27,6 +27,17 @@ export interface MechData {
   stabilizedMount?: string
   weapons: WeaponSlotRef[]
   systems: string[]
+  /** Estado que dejó el último combate (se guarda al terminarlo; una FULL REPAIR lo borra, p. 82). */
+  condition?: MechCondition
+}
+
+/** Daño y desgaste persistentes del mecha entre combates de una misión. */
+export interface MechCondition {
+  hp: number; heat: number; structure: number; stress: number; repairs: number; burn: number
+  cp: boolean; overchargeCount: number; destroyed: boolean
+  /** Claves de armas (montaje:slot) y sistemas (sN) destruidos, y usos restantes de LIMITED. */
+  destroyedItems: string[]; uses: Record<string, number>
+  combatId?: string; updatedAt?: string
 }
 
 export interface PilotData {
@@ -45,6 +56,8 @@ export interface PilotData {
   /** Equipo especial/exótico otorgado por el GM (no requiere licencia). */
   specialEquipment: string[]
   loadout: PilotLoadout
+  /** HP del piloto tras el último combate (p. 49). */
+  pilotCondition?: { hp: number; downAndOut: boolean; updatedAt?: string }
   appearance: string
   history: string
   notes: string
