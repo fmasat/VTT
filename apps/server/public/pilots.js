@@ -398,11 +398,11 @@ async function init() {
   const qs = new URLSearchParams(location.search), toOpen = qs.get('open'), toView = qs.get('view')
   if (toOpen) await open(toOpen)
   else if (toView) {
-    // El GM mira el personaje de un jugador: solo lectura
-    const r = await api(`/api/campaigns/${encodeURIComponent(qs.get('campaign'))}/pilots/${encodeURIComponent(toView)}`)
-    S.id = null; S.pilot = r.data; S.mech = 0; renderTab(); await validate()
-    document.querySelectorAll('.bar > :not(#status)').forEach(e => e.hidden = true)
-    status('Solo lectura: personaje de un jugador. Los cambios no se guardan.')
+    // El GM abre el personaje de un jugador: lo puede editar (se guarda en la ficha del jugador)
+    await open(toView)
+    const r = await api('/api/pilots/' + toView)
+    $('#btn-delete').hidden = true
+    status(`Editando como GM el personaje de ${r.player ?? 'un jugador'}. Al guardar, el jugador ve los cambios.`)
   }
 }
 init().catch(e => status(e.message, true))

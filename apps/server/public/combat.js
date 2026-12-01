@@ -416,8 +416,11 @@ function systemCard(c, s) {
 function gmUnitPanel(c) {
   const num = (k, v) => h('label', { class: 'gmnum' }, k, h('input', { type: 'number', min: '0', value: String(v ?? 0), onchange: (e) => act({ type: 'adjust', id: c.id, patch: { [k]: Number(e.target.value) } }, { quiet: true }) }))
   const dmgAmt = h('input', { type: 'number', min: '0', value: '5', 'aria-label': 'Cantidad' }), dmgType = h('select', {}, ...DMG.map(d => h('option', {}, d))), ap = h('input', { type: 'checkbox' })
+  // El GM maneja todo; puede pasarle a un jugador el control de un aliado (NPC, dron) o de otro personaje
+  const ctrl = c.side === 'player' ? h('label', { class: 'line small' }, 'Lo controla', h('select', { onchange: (e) => act({ type: 'adjust', id: c.id, patch: { controller: e.target.value || null } }) },
+    h('option', { value: '' }, 'GM'), ...members.map(m => h('option', { value: m.userId, selected: m.userId === c.controller }, m.displayName + (m.role === 'gm' ? ' (GM)' : ''))))) : null
   return [
-    h('h3', {}, 'GM'),
+    h('h3', {}, 'GM'), ctrl,
     h('div', { class: 'gmgrid' }, num('hp', c.hp), num('heat', c.heat), num('structure', c.structure), num('stress', c.stress), num('repairs', c.repairs), num('burn', c.burn), num('overshield', c.overshield), num('activations', c.activations)),
     h('div', { class: 'line' }, 'Daño', dmgAmt, dmgType, h('label', { class: 'chk' }, ap, 'AP'), h('button', { class: 'mini', onclick: () => act({ type: 'damage', id: c.id, parts: [{ type: dmgType.value, amount: Number(dmgAmt.value), ap: ap.checked }] }) }, 'Aplicar'),
       h('button', { class: 'mini', onclick: () => act({ type: 'heal', id: c.id, amount: Number(dmgAmt.value) }) }, 'Curar')),
@@ -661,7 +664,7 @@ try {
   if (!combatId) throw new Error('Falta el combate')
   await load()
   const nav = document.querySelector('.nav')
-  nav.prepend(h('a', { href: `/campaign.html?id=${encodeURIComponent(rec.campaignId)}&tab=combats`, class: 'back' }, '← Combates'))
+  nav.prepend(h('a', { href: `/play.html?campaign=${encodeURIComponent(rec.campaignId)}`, class: 'back' }, '← Jugar'))
   mountUserBadge(user)
   resize(); fit(); connect()
 } catch (e) {

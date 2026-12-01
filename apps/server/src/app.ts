@@ -8,6 +8,7 @@ import { PasswordAuth } from '@vtt/core'
 import { registerAuthAndCampaigns } from './campaigns'
 import { registerMaps } from './maps'
 import { registerCombat } from './combat'
+import { registerTransfer } from './transfer'
 import { validateEncounterExport, validatePilotExport } from '@vtt/schemas'
 import { DEFAULT_CONFIG, LancerCatalog, PcCatalog, THRESHOLDS, availableItems, exportUnit, importCompconEncounter, importCompconNpcs, createLancerRuleset, evaluateEncounter, exportPilot, importPilot, loadDataset, mergeConfig, normalizePilot, progression, validatePilot, type EncounterData, type PilotData, type Tier, type UnitInstance } from '@vtt/lancer'
 
@@ -72,6 +73,12 @@ export async function buildApp(opts: AppOptions) {
   const { campaignScope } = registerAuthAndCampaigns(app, { storage, auth, httpError })
   registerMaps(app, { storage, httpError })
   registerCombat(app, { storage, ruleset, catalog, pc, httpError, rng: opts.rng })
+  registerTransfer(app, { storage, httpError, checks: {
+    pilot: (rid, data) => { if (rid !== 'lancer') return []; try { const v = validatePilot(normalizePilot(data), pc); return v.issues.filter((i: any) => i.level === 'error').map((i: any) => i.message) } catch (e: any) { return [e.message] } },
+    encounter: (rid, data) => { if (rid !== 'lancer') return []; const out: string[] = []
+      for (const u of data?.units ?? []) { if (!catalog.getClass(u.classId)) out.push(`no existe la clase ${u.classId}`); for (const t of u.templateIds ?? []) if (!catalog.templateSheet(t)) out.push(`no existe el template ${t}`) }
+      return out }
+  } })
 
   app.get('/api/health', async () => ({ ok: true, content: storage.content.count('lancer') }))
   app.post('/api/admin/reimport', async () => { const n = importDataset(storage, opts.datasetDir ?? DEFAULT_DATASET_DIR); catalog.reload(); pc.reload(); return { imported: n } })
@@ -190,21 +197,28 @@ export async function buildApp(opts: AppOptions) {
     const rec = storage.pilots.create({ rulesetId: 'lancer', ownerId: owner(req), name: pilotName(data), data, campaignId })
     reply.status(201); return { ...rec, validation: validatePilot(rec.data, pc) }
   })
+  /** El dueño, o el GM de la campaña del personaje (puede usar y editar las fichas de sus jugadores). */
+  const editablePilot = (req: any) => {
+    const rec = storage.pilots.getAny((req.params as any).id)
+    if (!rec || (rec.ownerId !== owner(req) && !(rec.campaignId && storage.campaigns.role(rec.campaignId, owner(req)) === 'gm'))) throw httpError(404, 'Piloto no encontrado')
+    return rec
+  }
+  const playerName = (rec: any) => rec.campaignId ? storage.campaigns.members(rec.campaignId).find(m => m.userId === rec.ownerId)?.displayName ?? null : null
   app.get('/api/pilots/:id', async (req) => {
-    const rec = storage.pilots.get((req.params as any).id, owner(req)); if (!rec) throw httpError(404, 'Piloto no encontrado')
-    return { ...rec, validation: validatePilot(rec.data, pc) }
+    const rec = editablePilot(req)
+    return { ...rec, mine: rec.ownerId === owner(req), player: rec.ownerId === owner(req) ? null : playerName(rec), validation: validatePilot(rec.data, pc) }
   })
   app.put('/api/pilots/:id', async (req) => {
-    const data = normalizePilot(req.body)
-    const rec = storage.pilots.update((req.params as any).id, owner(req), { name: pilotName(data), data }); if (!rec) throw httpError(404, 'Piloto no encontrado')
+    const data = normalizePilot(req.body), cur = editablePilot(req)
+    const rec = storage.pilots.update(cur.id, cur.ownerId, { name: pilotName(data), data }); if (!rec) throw httpError(404, 'Piloto no encontrado')
     return { ...rec, validation: validatePilot(rec.data, pc) }
   })
   /** FULL REPAIR (p. 82): borra el daño y desgaste que dejaron los combates (mechas y piloto). */
   app.post('/api/pilots/:id/full-repair', async (req) => {
-    const rec = storage.pilots.get((req.params as any).id, owner(req)); if (!rec) throw httpError(404, 'Piloto no encontrado')
+    const rec = editablePilot(req)
     const data = { ...rec.data, mechs: rec.data.mechs.map((m: any) => { const { condition, ...rest } = m; void condition; return rest }) }
     delete (data as any).pilotCondition
-    const out = storage.pilots.update(rec.id, owner(req), { data })!
+    const out = storage.pilots.update(rec.id, rec.ownerId, { data })!
     return { ...out, validation: validatePilot(out.data, pc) }
   })
   app.delete('/api/pilots/:id', async (req, reply) => {
@@ -212,7 +226,7 @@ export async function buildApp(opts: AppOptions) {
     reply.status(204).send()
   })
   app.get('/api/pilots/:id/export', async (req, reply) => {
-    const rec = storage.pilots.get((req.params as any).id, owner(req)); if (!rec) throw httpError(404, 'Piloto no encontrado')
+    const rec = editablePilot(req)
     const v = validatePilot(rec.data, pc)
     if (!v.valid && (req.query as any).force !== '1') { reply.status(422); return { error: 'El piloto incumple reglas; corrígelo o exporta con ?force=1', errors: v.issues.filter(i => i.level === 'error').map(i => i.message) } }
     const out = exportPilot(rec.id, rec.data, pc, Date.parse(rec.updatedAt), Date.parse(rec.createdAt))

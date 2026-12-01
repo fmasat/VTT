@@ -1,0 +1,144 @@
+# PROJECT_LOG — VTT multisistema (Lancer primero)
+
+Bitácora para retomar el proyecto sin contexto previo: otra instancia de IA, otra IA o un colaborador humano.
+**Mantenerla al día**: cada entrega agrega una entrada en *Bitácora de sesiones* y actualiza *Estado actual*, *Decisiones* y *Pendientes*.
+Última actualización: 2026-12-01 (rama `feat/play-mode`).
+
+---
+
+## 1. Qué es
+Mesa virtual de rol (VTT) **real** (persistencia, reglas en el servidor, login, tiempo real), no una demo. Multisistema: **Lancer RPG** primero; después D&D 5e y otros.
+Dueño del proyecto: fmasat (GitHub). Repo: https://github.com/fmasat/VTT (fuente de verdad desde v0.1; antes se usaba un zip en Drive).
+
+Principio de diseño del combate (lo pidió el usuario): **la app es una ayuda, no juega por los jugadores**. Cuenta movimiento, valida, tira dados si se pide, registra; los efectos de texto, las caídas y los casos raros los resuelve el GM a mano con las herramientas de ajuste.
+
+## 2. Reglas de trabajo (instrucciones permanentes del Project "VTTRPG")
+- La documentación vive en Google Drive, carpeta `VTT/` (un Ruleset por sistema: `VTT/Lancer Ruleset`, `VTT/D&D Ruleset`…). En el Project de claude.ai también están las partes del *Lancer Core Rulebook* en PDF.
+- Antes de implementar reglas: **consultar la documentación del Ruleset**. No inventar reglas, stats, costos ni estructuras. Citar fuente y **página** (páginas impresas del Core Rulebook).
+- Distinguir siempre: **regla oficial** · **errata/FAQ** · **regla de la mesa (casera)** · **decisión de diseño del proyecto** · **inferencia** (a confirmar).
+- Contradicciones entre documentos: señalarlas y pedir resolución antes de implementar.
+- Consultar solo los documentos relevantes; declarar lo que no se puede verificar.
+- Los esquemas JSON (derivados de los ejemplos del usuario) son contratos de datos.
+- FAQ oficial de Lancer para validar: https://lancer-faq.netlify.app/
+- **Arquitectura**: el VTT Core no conoce reglas; cada Ruleset implementa las suyas; no mezclar sistemas; separar documentación original, reglas procesadas y código.
+
+### Preferencias del usuario (cómo trabajar con él)
+- Responder en **español rioplatense**, conciso, sin repetir y sin ofrecer extras no pedidos.
+- **Cuidar tokens**: antes de una tarea costosa (muchas búsquedas, documentos largos, código > ~100 líneas, análisis grandes) avisar en una línea por qué es cara, proponer una versión económica y dejarlo elegir "completa" o "económica". Tareas chicas: directo.
+- Le gusta recibir las **decisiones pendientes acumuladas al final** de cada fase, numeradas, para contestarlas por número.
+
+### Convenciones de git
+- **Una rama nueva por fase o por pedido** (`feat/...`); el usuario **mergea los PR** a `main`. No commitear a `main`.
+- Commits terminan con:
+  ```
+  Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+  Claude-Session: https://claude.ai/code/session_019xexY6frMMb4embbHJJZJ8
+  ```
+  (la URL de sesión cambia por sesión; usar la vigente).
+- PR: cuerpo termina con `🤖 Generated with [Claude Code](https://claude.com/claude-code)` + link de sesión.
+- En el entorno de Claude la API GraphQL de GitHub está bloqueada: crear PR con `gh api repos/fmasat/vtt/pulls -f title=... -f head=... -f base=main -f body=...`; push con `git -c push.negotiate=true push`.
+
+## 3. Stack y arquitectura
+- **TypeScript** monorepo (npm workspaces), Node 20+ (probado 22). Servidor **Fastify**; UI estática sin framework (`apps/server/public`); **SQLite** (better-sqlite3) detrás de puertos. Destino previsto: **Supabase** (Postgres + auth + storage + realtime) reemplazando adaptadores, sin tocar Core ni Rulesets.
+- Reglas, validaciones, permisos y cambios de estado: **siempre en el servidor**.
+
+| Paquete | Rol |
+|---|---|
+| `packages/core` | VTT Core: puertos (`ContentRepository`, `EncounterRepository` — también usado para pilotos —, `CampaignRepository`, `MapRepository`, `BlobStore`, `AuthProvider`, `CombatRepository`, `CombatRules`), modelo y geometría de mapas (`src/map/geometry.js`, compartida con el navegador en `/lib/map-geometry.js`). |
+| `packages/lancer` | Ruleset Lancer: catálogo NPC, dificultad, tiers, export/import COMP/CON, PJ (`src/pc/`), perfil de mapa, **motor de combate** (`src/combat/`: `engine.ts`, `geo.ts`, `dice.ts`, `build.ts`, `types.ts`). Funciones puras `(estado, acción, ctx) → {estado, eventos}`. |
+| `packages/schemas` | JSON Schema (encuentro, NPC, piloto) + validadores AJV. |
+| `packages/adapter-sqlite` | Implementación de los puertos (`sql/001..005`). |
+| `apps/server` | API + UI. `src/app.ts` (encuentros, pilotos), `campaigns.ts` (auth, campañas), `maps.ts`, `combat.ts` (combates, SSE, dados físicos), `transfer.ts` (exportar/importar campañas). |
+| `data/lancer` | Dataset JSON extraído de PDF/LCP/paquetes npm de Massif (uso privado). Se importa a SQLite al arrancar si cambió el hash. |
+| `samples/` | Campaña de prueba importable. |
+| `tools/` | Scripts auxiliares (generar la campaña de prueba). |
+
+Comandos: `npm install` · `npm run dev` (0.0.0.0:3000) · `npm test` (vitest) · `npm run typecheck`. Windows: `iniciar-vtt.cmd` (detecta Node global o fnm con Node 22). Variables: `PORT`, `HOST`, `VTT_DB`.
+Smoke de UI usado por Claude: Playwright (Python) con `/usr/bin/google-chrome`, servidor con `VTT_DB=/tmp/... PORT=3123 npx tsx apps/server/src/main.ts`, helper `window.__cellToScreen(c,r)` en `combat.js` para clickear celdas.
+
+## 4. Estado actual (2026-12-01)
+| Fase | Estado | Dónde |
+|---|---|---|
+| 1. Encounter Builder | Hecha (usuario: "suficiente por ahora") | PR inicial v0.1 |
+| 2. Character Manager + Mech Roster | Hecha (ídem) | v0.1 |
+| Login + campañas | Hecha | PR #1 |
+| 3. Map Engine (+ Campaign Manager) | Hecha "en líneas generales"; quedan cosas por pulir que el usuario verá | PR #2 |
+| 4. Combat Manager + Rules Engine | Hecha (dos entregas, decisiones contestadas) | PR #3 (mergeado) |
+| Modo de juego + exportar/importar campañas + campaña de prueba + GM edita fichas + este log | En PR | rama `feat/play-mode` |
+| 5. Integración | No empezada | — |
+
+Tests: 152 (vitest). Typecheck limpio.
+
+## 5. Decisiones (por fase)
+Marcas: **[U]** decidido por el usuario · **[FAQ]** errata oficial · **[Mesa]** regla casera · **[Inf]** inferencia de Claude, a confirmar.
+
+### Generales
+- [U] Stack TS + Supabase en el futuro; capas separadas, lógica sin depender de Supabase.
+- [U] Redondeo: hacia arriba salvo que una regla diga otra cosa.
+- [U] "1,5 activaciones y 2 Stress por PJ" es **norma de la comunidad**, no regla del Core.
+- [U] El "Reglamento Básico v1_2" es solo una traducción; Battlegroup es otro juego (no usar).
+
+### Fase 1 — Encounter Builder
+- [U] Datos NPC: prioridad LCP sobre la tabla de power; templates sin power = 20; tipo de daño variable se elige al crear el NPC; tags por tier se mantienen por tier; recargas homogéneas N+; discrepancias LCP/PDF: Assassin y Scout según LCP, Strider según PDF; Tempest power 200 provisional y sin otros templates.
+- [U] Dos modos de balance: comunitario (por defecto) y semioficial (campo `power`). Balanceado = 85–110 %.
+- [U] Flags "Aliado" (resta dificultad con la misma intensidad) y "Refuerzo".
+- [U] NPC exclusivos de encuentro filtrados; se agregan solos si el Sitrep/objetivo lo pide, al tier recomendado. Sitrep "hasta el doble" → multiplicador 2, editable 0,5–2.
+- [U] Enhanced Combat: secciones 1, 5, 2, 6, 3, 4 al Encounter Builder; 8 y 9 a creación de PJ. Metavault: tabla de subefectos consultable en combate.
+- [Inf] Objetivo de power en el punto medio; Ultra con 5+ jugadores; detalles de exportación (ver README).
+
+### Fase 2 — Character Manager
+- [U] Ante contradicciones ejemplo del libro vs. bloque del frame: manda el bloque del frame.
+- [Inf] Variantes de Enhanced Combat excluyentes con el frame base; reserva "Skill Point" = +2 de trigger; equipo exótico solo si lo otorga el GM; formato de export igual al código de COMP/CON 3.0.10.
+
+### Login y campañas
+- [U] Usuario y contraseña (Google más adelante). Inicio: crear campaña / unirse / crear personaje sin campaña. Código de campaña fijo de 6 caracteres. Al unirse: personaje nuevo, uno propio sin campaña o pregenerado del GM (copia). Personajes del grupo visibles en la campaña.
+
+### Fase 3 — Map Engine
+- [U] Lancer **solo hex**, sin pies/metros; altura **Hn**; ajustar hexes a la imagen por cantidad a lo ancho/alto; quitar hexes de zonas; medición encadenada con Ctrl.
+- [U] Muros/edificios como **estructura sólida con altura** (de ahí obstrucción, cobertura dura, línea de visión); destruible; en juego alcanza con borrarla del hex.
+- [Inf] Altura entera por celda; comparar altura del muro con SIZE para bloquear/cubrir.
+
+### Fase 4 — Combat Manager y Rules Engine
+- [U] Tokens con la **forma por SIZE** del manual (p. 59): ½ y 1 = 1 hex, 2 = 3, 3 = 7, 4 = 12 [Inf: el manual describe hasta 3], 5 = 19. PJ con arte del frame (zip del usuario, 35 frames); NPC solo con el nombre de la clase. Frames sin arte (Kidd, Sagarmatha, White Witch, Emperor, Chomolungma y variantes): huella con el nombre; las variantes Enkidu/Worldkiller/Orchis/Calendula usan el arte del frame base. **Pendiente**: el usuario tiene que subir el arte (PDF de Wallflower/Solstice Rain demasiado pesados para bajar por el conector; KTB no está en Drive).
+- [U] Alcance de borde a borde.
+- [U] Vuelo cuenta movimiento (vertical incluido); **la caída la resuelve el GM**. [FAQ] Caída = AGILITY check; un volador no puede curvar.
+- [Mesa] **Explosión del reactor: AGILITY check contra 10** a quienes estén en BURST 2 (el manual dice save sin número y el FAQ no lo resuelve). [FAQ] La fusión se evita repitiendo ENGINEERING como acción completa.
+- [U] NPC de 1 Stress que pasa el HEAT CAP → EXPOSED y calor a 0.
+- [U] Daño de terreno peligroso cinético por defecto, configurable.
+- [U] Sin SCAN los jugadores no ven números de NPC hostiles (configurable).
+- [U] NPC ocultos al inicio y refuerzos ocultos hasta desplegarlos.
+- [U] Pregenerados sin tomar no entran al combate.
+- [U] Efectos de texto (on hit, talentos, core systems): los aplica el GM a mano. Los jugadores pueden anotar daño/curación recibidos.
+- [U] Tiradas automáticas **o dados físicos**: por usuario; el servidor responde 428 con la lista de dados faltantes y la acción se reenvía con los resultados.
+- [U] El estado del mecha y del piloto **se guarda en la ficha** al terminar el combate; se borra con **FULL REPAIR** (p. 82).
+- [U] Pilotos a pie (DISMOUNT/MOUNT/EJECT/JOCKEY/FIGHT/RELOAD), drones y desplegables, GRAPPLE completo, CONE/LINE/BURST/BLAST (p. 64), rasgos activables (p. ej. Initiative del Everest con "rápida gratis").
+- [FAQ] Grunt que recibe calor externo queda destruido; los personajes nunca bloquean línea de visión.
+- [Inf] Movimiento al volar: costo = máx(horizontal, vertical); subir más que el SIZE en un paso cuesta 2 por nivel. CONE en hex: desvío lateral ≤ mitad del avance. Cobertura dura suelta = objeto SIZE 1. MOUNT solo del propio mecha.
+
+### Modo de juego y campañas (2026-12-01)
+- [U] Entrar a jugar tiene que ser intuitivo, aparte si hace falta → página **Jugar** (`play.html`), botón ▶ Jugar en la campaña y en el inicio, asistente de 3 pasos para el GM.
+- [U] Campañas exportables e importables (formato `vtt-campaign` v1, incluye fondos de mapa y combates).
+- [U] El GM puede usar las fichas de los jugadores y de los NPC aliados: maneja a todos en combate, puede **editar** fichas de jugadores de su campaña y pasar el control de un aliado a un jugador.
+- [Inf] Al importar, quien importa queda como GM y dueño de todo; personajes de jugadores → pregenerados (o del GM si se marca); combates importados con todo controlado por el GM; los usuarios no viajan entre servidores.
+- [Inf] NPC aliados empiezan visibles (eran ocultos como los hostiles).
+
+## 6. Pendientes y preguntas abiertas
+- Arte de 10 frames faltantes (ver Fase 4).
+- Inferencias marcadas [Inf] esperando confirmación.
+- Fase 3: el usuario dijo que hay detalles a pulir (no especificó cuáles).
+- Fase 5 (integración): sin definir.
+- Futuro: login con Google; migración a Supabase; D&D Ruleset.
+- Limitaciones conocidas: ver README (Legionnaires/Squad, Bonds de KTB, un loadout por mecha, etc.).
+
+## 7. Cómo retomar
+1. `git fetch && git checkout main && git pull`; mirar PR abiertos en GitHub.
+2. Leer este archivo y el README (secciones por fase).
+3. `npm install && npm test && npm run typecheck`.
+4. Para probar a mano: `npm run dev`, registrarse, **Importar una campaña** → `samples/campana-prueba.vtt-campaign.json` → ▶ Jugar.
+5. Nueva tarea → rama nueva → PR → el usuario mergea. Al terminar, **agregar entrada abajo**.
+
+## 8. Bitácora de sesiones
+- **2026-11-25 → 27** · Relevamiento de Drive, arquitectura y plan. Extracción del dataset NPC desde PDF/LCP (pendientes listados por PDF). Fase 1 (Encounter Builder) y Fase 2 (Character Manager, compatibilidad COMP/CON 3). v0.1 en GitHub. Login y campañas (PR #1).
+- **2026-11-27 → 28** · Fase 3 Map Engine (PR #2): grilla, capas, terreno, zonas, notas, medición, estructura sólida con altura.
+- **2026-11-28** · Fase 4 primera entrega (combate completo en servidor, SSE, deshacer). El usuario contestó 15 decisiones → segunda entrega: huellas por SIZE, tokens, vuelo, áreas, pilotos, drones, GRAPPLE, dados físicos, estado guardado, FULL REPAIR, regla de la mesa del reactor (PR #3, mergeado 2026-12-01).
+- **2026-12-01** · Rama `feat/play-mode`: página Jugar + asistente de combate; exportar/importar campañas (`transfer.ts`, revisión previa con avisos); campaña de prueba en `samples/`; GM edita fichas de jugadores y asigna control de aliados; aliados visibles desde el inicio; este PROJECT_LOG.

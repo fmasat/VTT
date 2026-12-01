@@ -19,6 +19,11 @@
         <strong>Unirme a una campaña</strong>
         <span>Ingresás el código que te pasó el GM y elegís tu personaje.</span>
       </button>
+      <label class="choice" id="btn-import">
+        <strong>Importar una campaña</strong>
+        <span>Archivo exportado de otra mesa: personajes, encuentros, mapas y combates. Quedás como GM.</span>
+        <input type="file" id="file-import" accept=".json,application/json" hidden>
+      </label>
       <button class="choice" id="btn-char">
         <strong>Crear personaje</strong>
         <span>Sin campaña: elegís el sistema y armás un personaje para usarlo después.</span>
@@ -36,6 +41,10 @@
       </div>
       <p id="join-err" class="form-err" role="alert"></p>
     </form>
+    <dialog id="dlg-import" class="panel">
+      <h3>Importar campaña</h3>
+      <div id="imp-body"></div>
+    </dialog>
     <section id="mine" hidden>
       <h3>Tus campañas</h3>
       <div id="list" class="clist"></div>
@@ -63,11 +72,39 @@
       catch (err) { $('#join-err').textContent = err.message; $('#join-go').disabled = false }
     }
 
+    // ---- importar campaña: primero se revisa el archivo, después se confirma
+    $('#file-import').onchange = async (e) => {
+      const f = e.target.files?.[0]; e.target.value = ''; if (!f) return
+      const dlg = $('#dlg-import'), body = $('#imp-body')
+      let bundle
+      try { bundle = JSON.parse(await f.text()) } catch { return alert('El archivo no es JSON') }
+      body.replaceChildren(h('p', { class: 'muted' }, 'Revisando…')); dlg.showModal()
+      try {
+        const info = await api('/api/campaigns/import?dryRun=1', { method: 'POST', body: { bundle } })
+        const name = h('input', { value: info.name, maxlength: '80' })
+        const asGm = h('input', { type: 'checkbox', checked: !(info.pilotRoles.player > 0) })
+        const combats = h('input', { type: 'checkbox', checked: true })
+        const go = h('button', { class: 'primary' }, 'Importar')
+        go.onclick = async () => {
+          go.disabled = true
+          try { const r = await api('/api/campaigns/import', { method: 'POST', body: { bundle, name: name.value, playerPilots: asGm.checked ? 'gm' : 'pregen', includeCombats: combats.checked } }); location.href = 'campaign.html?id=' + r.campaign.id + '&imported=1' }
+          catch (err) { alert(err.message); go.disabled = false }
+        }
+        body.replaceChildren(...[
+          h('label', { class: 'field' }, 'Nombre', name),
+          h('p', {}, `${info.counts.pilots} personajes · ${info.counts.encounters} encuentros · ${info.counts.maps} mapas · ${info.counts.combats} combates`),
+          info.pilotRoles.player ? h('label', { class: 'chk' }, asGm, `Manejar yo los ${info.pilotRoles.player} personajes de jugadores (si no, quedan como pregenerados para que los tomen)`) : null,
+          info.counts.combats ? h('label', { class: 'chk' }, combats, 'Incluir los combates (quedan controlados por vos)') : null,
+          info.warnings.length ? h('details', { class: 'alert' }, h('summary', {}, `${info.warnings.length} avisos: contenido que no existe o no valida en este servidor`), h('ul', {}, ...info.warnings.slice(0, 50).map(w => h('li', {}, w)))) : h('p', { class: 'good' }, 'Todo el contenido existe en este servidor.'),
+          h('div', { class: 'actions' }, go, h('button', { onclick: () => dlg.close() }, 'Cancelar'))].filter(Boolean))
+      } catch (err) { body.replaceChildren(h('p', { class: 'form-err' }, err.message), h('button', { onclick: () => dlg.close() }, 'Cerrar')) }
+    }
     const list = await api('/api/campaigns')
     if (list.length) {
       $('#mine').hidden = false
-      $('#list').append(...list.map(c => h('a', { class: 'crow', href: 'campaign.html?id=' + c.id },
-        h('strong', {}, c.name), h('span', { class: 'muted' }, c.ruleset?.name ?? c.rulesetId), h('span', { class: 'tag' + (c.role === 'gm' ? ' gm' : '') }, c.role === 'gm' ? 'GM' : 'Jugador'))))
+      $('#list').append(...list.map(c => h('div', { class: 'crow' },
+        h('a', { href: 'campaign.html?id=' + c.id }, h('strong', {}, c.name)), h('span', { class: 'muted' }, c.ruleset?.name ?? c.rulesetId),
+        h('span', { class: 'row-end' }, h('span', { class: 'tag' + (c.role === 'gm' ? ' gm' : '') }, c.role === 'gm' ? 'GM' : 'Jugador'), h('a', { class: 'btn primary mini', href: `play.html?campaign=${encodeURIComponent(c.id)}&auto=1` }, '▶ Jugar')))))
     }
   </script>
 </body>

@@ -152,7 +152,7 @@ export function buildNpcCombatant(u: UnitInstance, cat: LancerCatalog, players: 
   return base({
     kind: 'npc', side: u.side === 'ally' ? 'player' : 'hostile', name: u.name || cls.name, label: `${cls.name} T${t}${templateNames.length ? ' · ' + templateNames.join(', ') : ''}`,
     ref: { unitId: u.id, classId: u.classId, tier: t, templateIds: u.templateIds }, tags: [String(cls.role ?? '')].filter(Boolean),
-    stats, weapons, systems, resist, immune, activations: Math.max(1, der.activations), deployed: !u.reinforcement, revealed: false, cp: false,
+    stats, weapons, systems, resist, immune, activations: Math.max(1, der.activations), deployed: !u.reinforcement, revealed: u.side === 'ally' && !u.reinforcement, cp: false,
     notes: der.notes.join('\n')
   })
 }

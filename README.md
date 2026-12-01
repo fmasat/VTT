@@ -1,5 +1,7 @@
 # VTT · Lancer — Fases 1 a 4 (Encounter Builder, Character Manager, Map Engine, Combat Manager y Rules Engine)
 
+> Para retomar el proyecto (otra instancia de IA o un colaborador): leer primero **`PROJECT_LOG.md`**.
+
 Núcleo funcional del Encounter Builder: base de datos de NPC, templates, métricas de dificultad en dos modos, guardado y recuperación, y exportación JSON validada contra el esquema derivado de tus ejemplos. Corre en local y se puede abrir desde otras PC de la misma red.
 
 ## Requisitos
@@ -35,6 +37,17 @@ Variables opcionales: `PORT` (3000), `HOST` (0.0.0.0), `VTT_DB` (ruta del archiv
 - **Migración:** el primer usuario que se registra hereda los encuentros y pilotos guardados antes del login. Los documentos previos quedan sueltos (sin campaña) y se siguen abriendo desde los módulos sin `?campaign=`.
 
 API: `POST /api/auth/{register,login,logout}` · `GET /api/auth/me` · `GET /api/rulesets` · `GET|POST /api/campaigns` · `POST /api/campaigns/join` · `GET /api/campaigns/:id` · `GET /api/campaigns/:id/pilots[/:pilotId]` · `GET /api/campaigns/:id/pregens` · `POST /api/campaigns/:id/{assign-pilot,claim-pregen}`. Los endpoints de encuentros, pilotos y roster aceptan `?campaign=<id>`.
+
+## Modo de juego
+- **▶ Jugar** está arriba de todo en la campaña y en cada campaña del inicio. Lleva a `/play.html?campaign=…`: muestra los combates en juego con un botón grande para entrar.
+- **GM**: asistente de tres pasos (encuentro → mapa → personajes) con avisos (personajes dañados del combate anterior, cantidad de PJ distinta a la del balance). "Crear y empezar" crea el combate, coloca a cada bando en su zona, muestra los NPC desplegados y arranca la ronda 1.
+- **Jugador**: entra directo si hay un solo combate en curso; si no hay ninguno, la pantalla espera y se actualiza sola.
+- El GM maneja todo (también los personajes de los jugadores y los NPC aliados) y puede pasarle el control de un aliado a un jugador ("Lo controla" en el panel GM). También puede **editar las fichas** de los jugadores de su campaña.
+
+## Exportar e importar campañas
+- **Exportar campaña** (GM, botón junto a Jugar): un JSON `vtt-campaign` con campaña, personajes (con su rol: del GM, de jugador, pregenerado), encuentros, mapas con la imagen de fondo en base64 y combates. `GET /api/campaigns/:id/export` (`?backgrounds=0`, `?combats=0`).
+- **Importar una campaña** (inicio): revisa el archivo primero (`POST /api/campaigns/import?dryRun=1`) y avisa qué contenido no existe o no valida en este servidor; después crea una campaña nueva con quien importa como GM y todos los ids regenerados. Los personajes de jugadores quedan como pregenerados para que los tomen, o los maneja el GM (casillero). Los combates importados quedan controlados por el GM.
+- **Campaña de prueba**: `samples/campana-prueba.vtt-campaign.json` — 2 PJ que maneja el GM (Oda: Everest LL0 con jump jets para probar vuelo; Bastión: Drake LL2, SIZE 2, con Aegis desplegable), 2 NPC aliados (Vance: Support SIZE 2; Centinela: Sentinel), 5 hostiles (Assault, Berserker veterano, Sniper, Bastion SIZE 2, Hornet SIZE ½), 3 refuerzos (2 Grunt y un Goliath SIZE 3), mapa 22×16 con ADZ, EDZ, IZ solo GM, zona de control, edificio alto, muro bajo, coberturas, terreno difícil, peligroso, obstrucción y una loma, y un combate ya armado. Se regenera con `tools/sample-campaign.py` contra un servidor local.
 
 ## Map Engine (Fase 3)
 Pestaña **Mapas** del Campaign Manager → editor `/maps.html?id=…`. El motor es del VTT Core (no conoce reglas): cada ruleset aporta un **perfil de mapa** con sus marcas de terreno, tipos de zona, rango de altura y valores por defecto de la grilla, con la fuente documental de cada uno.
@@ -177,5 +190,5 @@ Límites: COMP/CON no guarda LL ni cantidad de jugadores del encuentro (al impor
 - Sitreps: 20 de Enhanced Combat (incluye las versiones actualizadas de Control, Escort, Extraction, Gauntlet y Holdout), Recon del Core Rulebook y Basic Combat del ejemplo. Entornos: los 20 de Enhanced Combat y Extreme Cold del ejemplo (texto parcial); faltan los entornos del Core.
 - No modela unidades de 4 (Legionnaires), reglas de grupo (Squad) ni la activación compartida de Spec Ops.
 - La interfaz es mínima (sin framework).
-- Fase 4: no se automatizan talentos, core systems, efectos de texto de armas y sistemas, drones ni desplegables (se registran y el GM ajusta); sin vuelo, caída ni pilotos a pie (MOUNT/EJECT/JOCKEY); GRAPPLE solo aplica IMMOBILIZED al más chico; CONE y LINE validan solo la distancia; el combate no escribe de vuelta en el piloto (REPAIRS, daño) al terminar.
+- Fase 4: no se automatizan talentos, core systems ni efectos de texto de armas y sistemas (se registran y el GM ajusta); la caída al volar la resuelve el GM; faltan los tokens de 10 frames (se dibuja la huella con el nombre).
 - Fase 2: un solo loadout por mecha; no se modelan Bonds (KTB), organizaciones ni el reparto de reallocations al subir de LL (se edita directamente); el prototipo de Engineer y otras armas configurables se muestran con su perfil base.
