@@ -44,6 +44,17 @@ API: `POST /api/auth/{register,login,logout}` · `GET /api/auth/me` · `GET /api
 - **Jugador**: entra directo si hay un solo combate en curso; si no hay ninguno, la pantalla espera y se actualiza sola.
 - El GM maneja todo (también los personajes de los jugadores y los NPC aliados) y puede pasarle el control de un aliado a un jugador ("Lo controla" en el panel GM). También puede **editar las fichas** de los jugadores de su campaña.
 
+## Pantalla de combate (estética Industrial Tactical Sci-Fi)
+Inspirada en cómo se juega Lancer en Foundry VTT (sin código de Foundry ni del sistema de Lancer para Foundry, que es GPL).
+- **Barra izquierda**: Seleccionar (V), Regla (M), Plantillas (T), Encuadrar (0), Borrar marcas (Supr), mostrar u ocultar el orden de turnos y el panel derecho.
+- **Tokens**: el arte no cambia; debajo, barras de HP y HEAT con números y contadores de STRUCTURE (S) y STRESS (R). Corchetes cian = seleccionado, blancos = su turno, rojos con retícula = objetivo.
+- **Arrastrar tokens**: en tu turno arrastrás tu token y se ve el camino, el costo de movimiento y "NO LLEGA" si no alcanza; en preparación (o el GM en cualquier momento) lo reubica.
+- **Regla**: clic agrega tramos (cada tramo con su distancia), clic derecho o doble clic termina, Esc borra.
+- **Plantillas** LINE (3/5/8/10/20), CONE, BLAST y BURST (p. 64): compartidas con la mesa; cada uno borra las suyas, el GM todas.
+- **Dock de acciones abajo**: Movimiento, Ataques, Tech, Activaciones, Skills, Utilidad y Estados, con la economía del turno (MOV, acciones) y Terminar turno.
+- **Ventana de ataque** flotante: Skirmish/Barrage, objetivos, ACCURACY y DIFFICULTY con −/+, LOCK ON y bonus de daño.
+- **Rasgos que mueven y atacan** (`packages/lancer/src/combat/automations.ts`): AVALANCHE CHARGE (Berserker: línea recta hasta SPEED, sin reacciones ni ENGAGEMENT, ataque con la Chain Axe a un adyacente al azar, aliado incluido), CHARGE (Cataphract: igual, con la Ram Cannon al objetivo que elijas) e Inhibitor Chip del Brute (al ser destruido; lo dispara el GM). Se eligen en Activaciones y se marcan los destinos válidos.
+
 ## Exportar e importar campañas
 - **Exportar campaña** (GM, botón junto a Jugar): un JSON `vtt-campaign` con campaña, personajes (con su rol: del GM, de jugador, pregenerado), encuentros, mapas con la imagen de fondo en base64 y combates. `GET /api/campaigns/:id/export` (`?backgrounds=0`, `?combats=0`).
 - **Importar una campaña** (inicio): revisa el archivo primero (`POST /api/campaigns/import?dryRun=1`) y avisa qué contenido no existe o no valida en este servidor; después crea una campaña nueva con quien importa como GM y todos los ids regenerados. Los personajes de jugadores quedan como pregenerados para que los tomen, o los maneja el GM (casillero). Los combates importados quedan controlados por el GM.

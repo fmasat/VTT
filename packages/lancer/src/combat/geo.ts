@@ -211,6 +211,44 @@ export class Tactical {
     return out
   }
 
+  /**
+   * Movimiento en línea recta (las 6 direcciones del hex) hasta `budget`, como en las cargas de NPC.
+   * Se detiene antes de obstrucciones, estructuras de altura ≥ SIZE, objetos y hostiles; el terreno difícil cuesta 2.
+   * Con `ignoreEngagement` no se frena al quedar ENGAGED.
+   */
+  straightLines(mover: Combatant, budget: number, opts: { ignoreEngagement?: boolean } = {}) {
+    const out = new Map<string, { cost: number; prev: string | null; end: boolean; stop: boolean; path: string[] }>()
+    if (!this.grid || !mover.cell) return out
+    const g = this.grid, size = mover.stats.size, start = mover.cell, s = G.parseKey(start)!
+    const c0 = G.cellCenter(g, s.c, s.r)
+    out.set(start, { cost: 0, prev: null, end: true, stop: false, path: [start] })
+    for (const n of G.neighbors(g, s.c, s.r)) {
+      const c1 = G.cellCenter(g, n.c, n.r), dx = c1.x - c0.x, dy = c1.y - c0.y
+      let cost = 0, prev = start; const path = [start]
+      for (let i = 1; ; i++) {
+        const p = G.cellAt(g, c0.x + dx * i, c0.y + dy * i); if (!G.inBounds(g, p.c, p.r)) break
+        const k = G.cellKey(p.c, p.r)
+        let blocked = false, step = 1
+        for (const x of this.footprintAt(k, size)) {
+          const px = G.parseKey(x)!; if (!this.inBounds(px)) { blocked = true; break }
+          if (mover.flying) continue
+          const marks = this.marks(x), st = this.structure(x)
+          if (marks.includes('obstruction') || (st > 0 && st >= size)) { blocked = true; break }
+          const occ = this.occupants(x, mover.id)
+          if (occ.some(o => alive(o) && o.stats.size >= size && (o.kind === 'object' || this.hostileTo(mover, o)))) { blocked = true; break }
+          if (marks.includes('difficult') || occ.some(wreck)) step = 2
+        }
+        if (blocked || cost + step > budget) break
+        cost += step; path.push(k)
+        const stop = !opts.ignoreEngagement && this.state.combatants.some(o => alive(o) && o.cell && o.id !== mover.id && this.hostileTo(mover, o) && this.footprintAt(k, size).some(x => this.cells(o).some(y => this.dist(G.parseKey(x)!, G.parseKey(y)!) <= 1)))
+        out.set(k, { cost, prev, end: this.fits(mover, k, { flying: !!mover.flying }), stop, path: [...path] })
+        prev = k
+        if (stop) break
+      }
+    }
+    return out
+  }
+
   path(reach: Map<string, { prev: string | null }>, to: string) {
     const path: string[] = []
     for (let k: string | null = to; k; k = reach.get(k)?.prev ?? null) path.unshift(k)

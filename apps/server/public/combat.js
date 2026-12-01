@@ -11,6 +11,9 @@ const viewState = { x: 0, y: 0, zoom: 1 }
 let ab = null  // constructor de ataque
 let areaPreview = null, areaKey = ''
 let tb = null  // constructor de tech
+let dockTab = 'move', tool = 'select', ruler = null, tpl = { pattern: 'Blast', val: 1, origin: null, preview: null, key: '' }
+let tokDrag = null, chargeInfo = null
+const panels = { tracker: true, side: true }
 
 const gm = () => role === 'gm'
 const cs = () => view?.combatants ?? []
@@ -49,7 +52,7 @@ function apply(r) {
   const t = view.turn
   if ((t?.seq ?? 0) !== lastTurnSeq && (mode || ab || tb)) { mode = null; ab = null; tb = null }
   if (!t) lastTurnSeq = 0
-  if (t?.seq && t.seq !== lastTurnSeq) { lastTurnSeq = t.seq; const a = byId(t.actorId); if (a && controls(a)) { selectedId = a.id; ab = null; tb = null; mode = null; sideTab = 'sheet' } }
+  if (t?.seq && t.seq !== lastTurnSeq) { lastTurnSeq = t.seq; const a = byId(t.actorId); if (a && controls(a)) { selectedId = a.id; ab = null; tb = null; mode = null; sideTab = 'sheet'; dockTab = 'move' } }
   if (!selectedId) selectedId = cs().find(c => c.mine)?.id ?? turn()?.actorId ?? null
   reach = null; targetInfo = null
   renderAll()
@@ -114,7 +117,7 @@ function renderAll() {
   $('#btn-start').hidden = !(gm() && view.phase === 'setup')
   $('#btn-undo').hidden = !gm()
   $('#btn-end').hidden = !(gm() && view.phase !== 'ended');
-  renderTracker(); renderPending(); renderSide(); renderModeBar(); draw()
+  renderTracker(); renderPending(); renderSide(); renderModeBar(); renderTools(); draw()
 }
 
 function bar(cur, max, cls, label) {
@@ -175,16 +178,17 @@ function renderPending() {
 function renderModeBar() {
   const bar2 = $('#modebar')
   if (!mode) { bar2.hidden = true; return }
-  const text = { move: 'Elegí la casilla de destino', place: 'Elegí la celda donde colocarlo', target: 'Clic en los objetivos (o en el centro del BLAST)', pick: mode.label ?? 'Elegí un objetivo', push: 'Elegí la casilla a la que lo empujás' }[mode.kind]
+  const text = { charge: 'Elegí hasta dónde carga (casillas resaltadas)', move: 'Elegí la casilla de destino (o arrastrá el token)', place: 'Elegí la celda donde colocarlo', target: 'Clic en los objetivos (o en el centro del BLAST)', pick: mode.label ?? 'Elegí un objetivo', push: 'Elegí la casilla a la que lo empujás' }[mode.kind]
   bar2.replaceChildren(h('span', {}, text), h('button', { class: 'mini', onclick: cancelMode }, 'Cancelar (Esc)'))
   bar2.hidden = false
 }
-function setMode(m) { mode = m; reach = null; if (m?.kind === 'move') loadReach(); renderModeBar(); draw() }
-function cancelMode() { mode = null; reach = null; if (ab) ab.active = null; if (tb) tb.active = null; targetInfo = null; renderModeBar(); renderSide(); draw() }
+function setMode(m) { mode = m; reach = null; if (m?.kind !== 'charge') chargeInfo = null; if (m?.kind === 'move') loadReach(); renderModeBar(); draw() }
+function cancelMode() { mode = null; reach = null; chargeInfo = null; if (ab) ab.active = null; if (tb) tb.active = null; targetInfo = null; renderModeBar(); renderSide(); draw() }
 function select(id) { selectedId = id; if (mode?.kind !== 'target' && mode?.kind !== 'pick') { mode = null; reach = null } if (ab && ab.ownerId !== id) ab = null; if (tb && tb.ownerId !== id) tb = null; sideTab = 'sheet'; renderAll() }
 
 // ================================================================ panel lateral
-function renderSide() {
+function renderSide() { renderSidePanel(); renderDock(); renderBuilder() }
+function renderSidePanel() {
   const tabs = [['sheet', 'Ficha'], ['log', 'Registro'], ...(gm() ? [['gm', 'GM']] : [])]
   $('#side-tabs').replaceChildren(...tabs.map(([k, l]) => h('button', { role: 'tab', 'aria-selected': String(k === sideTab), onclick: () => { sideTab = k; renderSide() } }, l)))
   const body = $('#side-body')
@@ -217,7 +221,6 @@ function sheetPanel() {
   out.push(h('div', { class: 'chips' }, ...chips(c)))
   if (c.hp !== null) out.push(statGrid(c))
   for (const ch of c.pendingChoices ?? []) out.push(choicePanel(c, ch))
-  if (controls(c)) out.push(...turnPanel(c))
   if (c.weapons?.length) out.push(h('h3', {}, 'Armas'), ...c.weapons.map(w => weaponCard(c, w)))
   if (c.systems?.length) out.push(h('h3', {}, 'Sistemas y rasgos'), ...c.systems.map(s => systemCard(c, s)))
   if (c.notes && gm()) out.push(h('details', {}, h('summary', {}, 'Notas'), h('p', {}, c.notes)))
@@ -243,42 +246,136 @@ function choicePanel(c, ch) {
   return h('div', { class: 'alert bad' }, h('strong', {}, 'System Trauma: '), ch.note, h('div', { class: 'actions' }, ...syss.map(s => h('button', { class: 'mini', onclick: () => act({ type: 'resolve_choice', id: c.id, choiceId: ch.id, system: s.key }) }, s.name))))
 }
 
-function turnPanel(c) {
-  const t = turn(), out = []
-  if (view.phase === 'setup') {
-    out.push(h('div', { class: 'actions' }, map ? h('button', { onclick: () => setMode({ kind: 'place', id: c.id }) }, c.cell ? 'Mover token' : 'Colocar en el mapa') : null))
-    return out
-  }
-  if (view.phase !== 'active') return out
-  if (!myTurn(c)) {
-    if (gm() && map) out.push(h('div', { class: 'actions' }, h('button', { class: 'mini', onclick: () => setMode({ kind: 'place', id: c.id, force: true }) }, 'GM: reubicar token')))
-    return out
-  }
-  const left = (t.quickUsed >= 2 || t.fullUsed) ? 0 : 2 - t.quickUsed
-  out.push(h('div', { class: 'turnbox' },
-    h('div', { class: 'turninfo' }, h('span', {}, `Movimiento ${t.standardLeft}${t.boostLeft ? ` + boost ${t.boostLeft}` : ''}`), h('span', {}, t.fullUsed ? 'Acción completa usada' : `${left} rápida${left === 1 ? '' : 's'}${t.quickUsed === 0 ? ' o 1 completa' : ''}`), t.overchargeFree ? h('span', { class: 'good' }, `+${t.overchargeFree} por OVERCHARGE`) : null, t.braceRestricted ? h('span', { class: 'warn' }, 'Restringido por BRACE') : null),
-    h('div', { class: 'actions' },
-      h('button', { onclick: () => setMode({ kind: 'move', id: c.id }), disabled: !(t.standardLeft + t.boostLeft) }, 'Mover'),
-      h('button', { onclick: () => act({ type: 'boost', id: c.id }) }, 'Boost'),
-      c.statuses.includes('prone') ? h('button', { onclick: () => act({ type: 'stand', id: c.id }) }, 'Pararse') : null,
-      h('button', { class: 'primary', onclick: () => act({ type: 'end_turn' }) }, 'Terminar turno')),
-    h('div', { class: 'actions' },
-      h('button', { class: 'mini', onclick: () => { ab = { ownerId: c.id, mode: 'skirmish', weapons: [], aux: [], targets: {}, center: {}, opts: { acc: 0, diff: 0, consumeLockOn: true, bonus: '' }, active: null }; renderSide() } }, 'Atacar…'),
-      h('button', { class: 'mini', onclick: () => { tb = { ownerId: c.id, mode: 'quick', options: [{ option: 'lock_on', target: null }], active: null }; renderSide() } }, 'Tech…'),
-      h('button', { class: 'mini', onclick: () => stabilizeDialog(c) }, 'Stabilize'),
-      c.kind === 'pc' ? h('button', { class: 'mini', onclick: () => act({ type: 'overcharge', id: c.id }), title: `Calor: ${['1', '1d3', '1d6'][c.overchargeCount] ?? '1d6+4'}` }, 'Overcharge') : null,
-      h('button', { class: 'mini', onclick: () => act({ type: 'hide', id: c.id }) }, 'Hide'),
-      pickBtn(c, 'Search', 'search'), pickBtn(c, 'Ram', 'ram'), pickBtn(c, 'Grapple', 'grapple'), pickBtn(c, 'Improvisado', 'improvised'),
-      h('button', { class: 'mini', onclick: () => act({ type: 'disengage', id: c.id }) }, 'Disengage'),
-      c.kind === 'pc' && c.cp ? h('button', { class: 'mini', onclick: () => act({ type: 'core', id: c.id }) }, 'Core System') : null,
-      c.statuses.includes('shut_down') ? h('button', { class: 'mini', onclick: () => act({ type: 'bootup', id: c.id }) }, 'Boot up') : h('button', { class: 'mini', onclick: () => act({ type: 'shutdown', id: c.id }) }, 'Shut down'),
-      h('button', { class: 'mini danger', onclick: () => { if (confirm(`¿Autodestruir a ${c.name}? Explota al final de su próximo turno.`)) act({ type: 'self_destruct', id: c.id }) } }, 'Self-destruct')),
-    Object.keys(t.knockback ?? {}).length ? h('div', { class: 'actions' }, ...Object.entries(t.knockback).filter(([, n]) => n > 0).map(([id, n]) => h('button', { class: 'mini', onclick: () => setMode({ kind: 'push', id, by: c.id }) }, `Empujar a ${byId(id)?.name ?? '?'} (${n})`))) : null,
-    extraActions(c),
-    checkRow(c)))
-  if (ab && ab.ownerId === c.id) out.push(attackBuilder(c))
-  if (tb && tb.ownerId === c.id) out.push(techBuilder(c))
+// ================================================================ dock de acciones (abajo)
+const DOCK_TABS = [['move', 'Movimiento'], ['attack', 'Ataques'], ['tech', 'Tech'], ['act', 'Activaciones'], ['skill', 'Skills'], ['util', 'Utilidad'], ['status', 'Estados']]
+const dbtn = (label, onclick, o = {}) => h('button', { class: 'dk' + (o.primary ? ' primary' : '') + (o.danger ? ' danger' : '') + (o.on ? ' on' : ''), onclick, disabled: !!o.disabled, title: o.title ?? '' }, o.k ? h('kbd', {}, o.k) : null, label, o.sub ? h('small', {}, o.sub) : null)
+function renderDock() {
+  const box = $('#dock'), c = sel()
+  if (!c || !controls(c) || view.phase === 'ended') { box.hidden = true; stage.style.setProperty('--dock-h', '0px'); return }
+  box.hidden = false
+  const t = turn(), mine = myTurn(c)
+  const head = h('div', { class: 'dk-head' },
+    h('span', { class: 'dk-unit' }, h('i', { class: 'dot ' + (c.side === 'player' ? (c.kind === 'pc' ? 'p' : 'a') : 'h') }), c.name),
+    view.phase === 'setup' ? h('span', { class: 'dk-read' }, 'PREPARACIÓN · arrastrá el token a su lugar')
+      : mine ? h('span', { class: 'dk-read' },
+        h('b', {}, 'MOV '), h('span', { class: 'mono' }, `${t.standardLeft}${t.boostLeft ? `+${t.boostLeft}` : ''}`),
+        h('b', {}, ' · ACC '), h('span', { class: 'mono' }, t.fullUsed ? 'COMPLETA' : `${Math.max(0, 2 - t.quickUsed)}R`),
+        t.overchargeFree ? h('span', { class: 'good mono' }, ` +${t.overchargeFree}`) : null, t.braceRestricted ? h('span', { class: 'warn' }, ' · BRACE') : null)
+      : h('span', { class: 'dk-read muted' }, t?.actorId ? 'No es su turno' : view.phase === 'active' ? 'Esperando que empiece su turno' : ''),
+    h('span', { class: 'grow' }),
+    mine ? dbtn('Terminar turno', () => act({ type: 'end_turn' }), { primary: true }) : null)
+  const tabs = h('div', { class: 'dk-tabs', role: 'tablist' }, ...DOCK_TABS.map(([k, l]) => h('button', { role: 'tab', 'aria-selected': String(dockTab === k), onclick: () => { dockTab = k; renderDock() } }, l)))
+  let body
+  if (view.phase === 'setup') body = [map ? dbtn(c.cell ? 'Reubicar' : 'Colocar en el mapa', () => setMode({ kind: 'place', id: c.id })) : h('span', { class: 'muted' }, 'Sin mapa')]
+  else if (!mine) body = [gm() && map ? dbtn('GM: reubicar token', () => setMode({ kind: 'place', id: c.id, force: true })) : null, ...(dockTab === 'status' ? statusTab(c) : [h('span', { class: 'muted small' }, 'Las acciones se habilitan en su turno. Mirá Estados o la ficha.')])]
+  else body = ({ move: moveTab, attack: attackTab, tech: techTab, act: activationsTab, skill: skillTab, util: utilTab, status: statusTab }[dockTab] ?? moveTab)(c)
+  box.replaceChildren(head, tabs, h('div', { class: 'dk-body' }, ...body.filter(Boolean)))
+  requestAnimationFrame(() => stage.style.setProperty('--dock-h', (box.hidden ? 0 : box.offsetHeight) + 'px'))
+}
+function moveTab(c) {
+  const t = turn(), pilot = c.kind === 'pc' && c.linkId ? byId(c.linkId) : null
+  const alt = h('input', { id: 'fly-alt', type: 'number', min: '0', max: '99', value: String(c.altitude ?? 1), title: 'Altura en casillas' })
+  const out = [
+    dbtn('Mover', () => setMode({ kind: 'move', id: c.id }), { disabled: !(t.standardLeft + t.boostLeft), sub: 'o arrastrá', on: mode?.kind === 'move' }),
+    dbtn('Boost', () => act({ type: 'boost', id: c.id }), { sub: 'rápida' }),
+    dbtn('Disengage', () => act({ type: 'disengage', id: c.id }), { sub: 'rápida' }),
+    c.statuses.includes('prone') ? dbtn('Pararse', () => act({ type: 'stand', id: c.id })) : null,
+    h('span', { class: 'dk-sep' }),
+    c.flying ? dbtn('Aterrizar', () => act({ type: 'fly', id: c.id, on: false }), { on: true }) : dbtn('Volar', () => act({ type: 'fly', id: c.id, on: true, altitude: Number(alt.value) || 1 })),
+    h('label', { class: 'dk-field' }, 'ALT', alt),
+    c.flying ? dbtn(c.hover ? 'Sin estacionario' : 'Estacionario', () => act({ type: 'fly', id: c.id, on: true, altitude: Number(alt.value), hover: !c.hover })) : null,
+    ...Object.entries(t.knockback ?? {}).filter(([, n]) => n > 0).map(([id, n]) => dbtn(`Empujar ${byId(id)?.name ?? '?'} (${n})`, () => setMode({ kind: 'push', id, by: c.id }))),
+  ]
+  if (c.kind === 'pc') out.push(h('span', { class: 'dk-sep' }),
+    pilot?.mounted ? dbtn('Dismount', () => cellOrNow('Dismount: casilla adyacente para el piloto', (k) => act({ type: 'dismount', id: c.id, ...(k ? { cell: k } : {}) }))) : null,
+    pilot?.mounted && !c.ejected ? dbtn('Eject', () => cellOrNow('Eject: casilla hasta 6', (k) => act({ type: 'eject', id: c.id, ...(k ? { cell: k } : {}) }))) : null,
+    c.jockeyOn ? dbtn('Sacarse al piloto', () => act({ type: 'shake_off', id: c.id })) : null)
+  if (c.kind === 'pilot') out.push(h('span', { class: 'dk-sep' }),
+    !c.mounted && c.linkId ? dbtn('Mount', () => act({ type: 'mount', id: c.id })) : null,
+    c.jockeyOn ? dbtn('Bajarse', () => cellOrNow('Bajarse: casilla adyacente', (k) => act({ type: 'jump_off', id: c.id, ...(k ? { cell: k } : {}) }))) : null)
   return out
+}
+const cellOrNow = (prompt, then) => map ? setMode({ kind: 'cell', label: prompt, then }) : then(null)
+const pickThen = (label, then) => setMode({ kind: 'pick', label: `${label}: elegí el objetivo`, then })
+function attackTab(c) {
+  const out = c.weapons.filter(w => !w.integrated || true).map(w => {
+    const state = w.destroyed ? 'DESTRUIDA' : !w.loaded ? 'RECARGAR' : !w.charged ? `R${w.recharge}+` : w.uses === 0 ? 'SIN USOS' : ''
+    return h('button', { class: 'dk wpn' + (state ? ' off' : '') + (ab?.weapons.includes(w.key) ? ' on' : ''), disabled: !!w.destroyed, title: [w.effect, w.onHit ? 'On hit: ' + w.onHit : ''].filter(Boolean).join('\n'),
+      onclick: () => { if (!ab || ab.ownerId !== c.id) ab = { ownerId: c.id, mode: w.size === 'Superheavy' ? 'barrage' : 'skirmish', weapons: [], aux: [], targets: {}, center: {}, opts: { acc: 0, diff: 0, consumeLockOn: true, bonus: '' }, active: null }; if (!ab.weapons.includes(w.key)) toggleWeapon(w.key, 'weapons'); else { ab.active = w.key; setMode({ kind: 'target' }); loadTargets(w.key) } renderSide() } },
+      h('strong', {}, w.name), h('small', { class: 'mono' }, `${rangeTxt(w)} · ${dmgTxt(w)}`), state ? h('em', {}, state) : null)
+  })
+  if (c.kind === 'pilot') { const wsel = h('select', {}, ...c.weapons.filter(w => !w.destroyed).map(w => h('option', { value: w.key }, w.name))); out.push(h('span', { class: 'dk-sep' }), wsel, dbtn('Fight', () => pickThen('Fight', (id) => act({ type: 'fight', id: c.id, weapon: wsel.value, target: id }))), dbtn('Reload', () => act({ type: 'reload', id: c.id, weapon: wsel.value }))) }
+  out.push(h('span', { class: 'dk-sep' }),
+    dbtn('Ram', () => pickThen('Ram', (id) => act({ type: 'ram', id: c.id, target: id })), { sub: 'rápida' }),
+    dbtn('Grapple', () => pickThen('Grapple', (id) => act({ type: 'grapple', id: c.id, target: id })), { sub: 'rápida' }),
+    dbtn('Improvisado', () => pickThen('Improvisado', (id) => act({ type: 'improvised', id: c.id, target: id })), { sub: 'completa' }))
+  for (const gp of view.grapples ?? []) {
+    if (gp.attackerId !== c.id && gp.defenderId !== c.id) continue
+    const other = byId(gp.attackerId === c.id ? gp.defenderId : gp.attackerId)
+    out.push(gp.attackerId === c.id ? dbtn(`Soltar a ${other?.name}`, () => act({ type: 'grapple_end', id: c.id, target: other?.id })) : dbtn('Romper GRAPPLE', () => act({ type: 'grapple_break', id: c.id }), { sub: 'HULL' }),
+      dbtn('Disputar control', () => act({ type: 'grapple_contest', id: c.id })))
+  }
+  if (c.kind === 'pilot') out.push(c.jockeyOn ? dbtn('Jockey', () => act({ type: 'jockey', id: c.id, option: 'distract' })) : dbtn('Jockey', () => pickThen('Jockey', (id) => act({ type: 'jockey', id: c.id, target: id, option: 'distract' }))))
+  return out
+}
+function techTab(c) {
+  const open = (option, system) => { tb = { ownerId: c.id, mode: 'quick', options: [{ option, target: null, ...(system ? { system } : {}) }], active: 0 }; setMode({ kind: 'pick', label: 'Tech: elegí el objetivo', then: (id) => { tb.options[0].target = id; tb.active = null; mode = null; renderAll() } }); renderSide() }
+  const sys = c.systems.filter(s => s.kind === 'tech' || s.tags.some(t => ['tg_quick_tech', 'tg_full_tech', 'tg_invade'].includes(t.id)))
+  return [dbtn('Lock On', () => open('lock_on')), dbtn('Scan', () => open('scan')), dbtn('Bolster', () => open('bolster')), dbtn('Invade', () => open('invade'), { sub: 'Fragment Signal' }),
+    sys.length ? h('span', { class: 'dk-sep' }) : null, ...sys.map(s => dbtn(s.name, () => open('system', s.key), { sub: s.techType ?? 'tech', title: s.effect })),
+    h('span', { class: 'dk-sep' }), dbtn('Full Tech…', () => { tb = { ownerId: c.id, mode: 'full', options: [{ option: 'lock_on', target: null }, { option: 'scan', target: null }], active: null }; renderSide() })]
+}
+function activationsTab(c) {
+  const out = []
+  for (const s of c.systems) {
+    if (s.kind === 'core' || s.destroyed) continue
+    const state = !s.charged ? `R${s.recharge}+` : s.uses === 0 ? 'SIN USOS' : s.uses !== null ? `${s.uses}/${s.maxUses}` : ''
+    const cost = s.tags.some(t => t.id === 'tg_full_action') ? 'full' : s.tags.some(t => t.id === 'tg_protocol') ? 'protocol' : s.tags.some(t => t.id === 'tg_reaction') ? 'reaction' : (s.kind === 'trait' && /free action/i.test(s.effect ?? '')) || s.tags.some(t => t.id === 'tg_free_action') ? 'free' : s.tags.some(t => t.id === 'tg_quick_action') ? 'quick' : (s.kind === 'trait' ? 'none' : 'quick')
+    const label = { quick: 'rápida', full: 'completa', free: 'libre', protocol: 'protocolo', reaction: 'reacción', none: 'pasivo' }[cost]
+    if (s.auto?.kind === 'charge' && !s.auto.onDestroyed) { out.push(dbtn(s.name, () => startCharge(c, s), { primary: s.charged, disabled: !s.charged, sub: `${label} · mover y atacar`, title: s.effect })); continue }
+    const b = dbtn(s.name, () => act({ type: 'activate', id: c.id, system: s.key, cost: cost === 'none' ? 'free' : cost, grantQuick: /quick action as a free action/i.test(s.effect ?? '') }), { disabled: !s.charged || s.uses === 0, sub: [label, state].filter(Boolean).join(' · '), title: (cost === 'none' ? 'Rasgo pasivo: activarlo solo lo anota en el registro.\n\n' : '') + (s.effect ?? '') })
+    if (cost === 'none') b.classList.add('passive')
+    out.push(b)
+    if (s.tags.some(t => t.id === 'tg_deployable' || t.id === 'tg_drone')) out.push(dbtn('Desplegar ' + s.name, () => deployDialog(c, s)))
+  }
+  if (c.kind === 'pc') out.push(h('span', { class: 'dk-sep' }), dbtn('Core System', () => act({ type: 'core', id: c.id }), { disabled: !c.cp, primary: c.cp, sub: c.cp ? 'CORE POWER' : 'usado' }))
+  out.push(dbtn('Desplegar dron u objeto…', () => deployDialog(c)))
+  if (!out.length) out.push(h('span', { class: 'muted small' }, 'Sin sistemas activables'))
+  return out
+}
+function deployDialog(c, s) {
+  const d = h('dialog', { class: 'tac-dlg' }); d.append(h('div', { class: 'dlg-head' }, h('h2', {}, s ? `DESPLEGAR · ${s.name}` : 'DESPLEGAR'), h('button', { onclick: () => d.close() }, 'Cerrar')), h('div', { class: 'dlg-body' }, deployForm(c, s)))
+  d.addEventListener('close', () => d.remove()); document.body.append(d); d.showModal(); d.querySelector('details')?.setAttribute('open', '')
+  d.addEventListener('click', (e) => { if (e.target.closest('button') && /Elegir casilla/.test(e.target.textContent)) d.close() })
+}
+function skillTab(c) {
+  const tg = h('input', { type: 'number', value: '10', min: '1', max: '40', 'aria-label': 'Dificultad' })
+  return [h('label', { class: 'dk-field' }, 'VS', tg), ...SKILLS.map(([k, l]) => h('div', { class: 'dk-pair' }, h('span', { class: 'mono' }, `${l} ${c.stats[k] >= 0 ? '+' : ''}${c.stats[k] ?? 0}`),
+    h('button', { class: 'dk mini', onclick: () => act({ type: 'skill_check', id: c.id, skill: k, target: Number(tg.value) }) }, 'Check'), h('button', { class: 'dk mini', onclick: () => act({ type: 'save', id: c.id, skill: k, target: Number(tg.value) }) }, 'Save')))]
+}
+function utilTab(c) {
+  return [dbtn('Stabilize', () => stabilizeDialog(c), { sub: 'completa' }),
+    c.kind === 'pc' ? dbtn('Overcharge', () => act({ type: 'overcharge', id: c.id }), { sub: `calor ${['1', '1d3', '1d6'][c.overchargeCount] ?? '1d6+4'}` }) : null,
+    dbtn('Hide', () => act({ type: 'hide', id: c.id }), { sub: 'rápida' }), dbtn('Search', () => pickThen('Search', (id) => act({ type: 'search', id: c.id, target: id })), { sub: 'rápida' }),
+    c.statuses.includes('shut_down') ? dbtn('Boot up', () => act({ type: 'bootup', id: c.id })) : dbtn('Shut down', () => act({ type: 'shutdown', id: c.id })),
+    c.meltdownAtTurn != null ? dbtn('Evitar la fusión', () => act({ type: 'retry_meltdown', id: c.id }), { sub: 'ENGINEERING', danger: true }) : null,
+    h('span', { class: 'dk-sep' }), dbtn('Self-destruct', () => { if (confirm(`¿Autodestruir a ${c.name}? Explota al final de su próximo turno.`)) act({ type: 'self_destruct', id: c.id }) }, { danger: true })]
+}
+function statusTab(c) {
+  const out = [h('div', { class: 'chips' }, ...chips(c))]
+  if (!c.conditions.length && !c.statuses.some(s => s !== 'destroyed')) out.push(h('span', { class: 'muted small' }, 'Sin condiciones ni estados.'))
+  if (c.mine && !gm()) out.push(selfPanel(c))
+  return out
+}
+async function startCharge(c, s) {
+  try { chargeInfo = { ...(await query({ type: 'charge', id: c.id, system: s.key })), ownerId: c.id, system: s.key, name: s.name } } catch (e) { return toast(e.message, true) }
+  mode = { kind: 'charge', id: c.id }; renderModeBar(); draw()
+}
+async function finishCharge(k) {
+  const ci = chargeInfo; if (!ci) return
+  if (!ci.cells.some(x => x.cell === k)) return toast(ci.straight ? 'Tiene que ser en línea recta (casillas resaltadas)' : 'No llega ahí', true)
+  const go = (target) => act({ type: 'charge', id: ci.ownerId, system: ci.system, to: k, ...(target ? { target } : {}) }).then(r => { if (r) cancelMode() })
+  if (ci.target === 'choose') { mode = { kind: 'pick', label: `${ci.name}: elegí a quién ataca`, then: (id) => go(id) }; chargeInfo = { ...ci, dest: k }; renderModeBar(); draw() } else await go()
 }
 const cellBtn = (label, prompt, then) => h('button', { class: 'mini', onclick: () => map ? setMode({ kind: 'cell', label: prompt, then }) : then(null) }, label)
 /** Vuelo, pilotos (p. 71–75), GRAPPLE (p. 69), drones y desplegables (p. 105), fusión. */
@@ -360,27 +457,38 @@ function attackBuilder(c) {
     const bonusDamage = opts.bonus.trim() ? opts.bonus.split(',').map(x => { const [val, type] = x.trim().split(/\s+/); return { val, type: type ? type[0].toUpperCase() + type.slice(1).toLowerCase() : 'Kinetic' } }) : []
     act({ type: 'attack', id: c.id, mode: ab.mode, attacks, options: { acc: Number(opts.acc) || 0, diff: Number(opts.diff) || 0, consumeLockOn: opts.consumeLockOn, bonusDamage } }).then(r => { if (r) { ab = null; cancelMode() } })
   }
-  return h('div', { class: 'builder' },
+  return h('div', { class: 'builder' }, h('div', { class: 'bl-head' }, h('span', {}, 'ATAQUE // ', c.name), h('button', { class: 'mini', onclick: () => { ab = null; cancelMode() } }, '✕')),
     h('div', { class: 'seg' }, ...[['skirmish', 'Skirmish (rápida)'], ['barrage', 'Barrage (completa)']].map(([k, l]) => h('button', { class: ab.mode === k ? 'on' : '', onclick: () => { ab.mode = k; renderSide() } }, l))),
     h('p', { class: 'muted small' }, ab.mode === 'skirmish' ? 'Un arma (+ un auxiliar distinto del mismo montaje).' : 'Dos armas o una superpesada (+ auxiliares de los montajes usados).'),
     ...list.map(k => { const w = c.weapons.find(x => x.key === k)
       return h('div', { class: 'line' }, h('strong', { class: 'grow' }, w?.name), h('span', { class: 'small' }, (ab.targets[k] ?? []).map(id => byId(id)?.name).join(', ') || h('em', { class: 'muted' }, 'sin objetivo')), ab.center[k] ? h('button', { class: 'mini chip', title: 'Volver a elegir', onclick: () => { delete ab.center[k]; ab.targets[k] = []; ab.active = k; setMode({ kind: 'target' }); renderSide() } }, 'área en ' + ab.center[k] + ' ✕') : null,
         h('button', { class: 'mini' + (ab.active === k ? ' on' : ''), onclick: () => { ab.active = k; setMode({ kind: 'target' }); loadTargets(k); renderSide() } }, 'Apuntar'),
         w?.damageTypeOptions ? h('select', { onchange: (e) => { ab.dt = { ...(ab.dt ?? {}), [k]: e.target.value } } }, ...w.damageTypeOptions.map(o => h('option', {}, o))) : null) }),
-    !list.length ? h('p', { class: 'muted small' }, 'Tocá "Usar" en un arma de abajo.') : null,
-    h('div', { class: 'line' }, 'Acc', h('input', { type: 'number', min: '0', max: '6', value: String(opts.acc), onchange: (e) => { opts.acc = e.target.value } }), 'Dif', h('input', { type: 'number', min: '0', max: '6', value: String(opts.diff), onchange: (e) => { opts.diff = e.target.value } }),
+    !list.length ? h('p', { class: 'muted small' }, 'Elegí un arma en el dock (Ataques).') : null,
+    h('div', { class: 'line' }, stepper('ACCURACY', opts, 'acc', 'good'), stepper('DIFFICULTY', opts, 'diff', 'bad'),
       h('label', { class: 'chk' }, h('input', { type: 'checkbox', checked: opts.consumeLockOn, onchange: (e) => { opts.consumeLockOn = e.target.checked } }), 'Consumir LOCK ON')),
     c.kind === 'pc' ? h('label', { class: 'small' }, 'Bonus de daño (talentos, sistemas): p. ej. "1d6 Kinetic, 2 Energy"', h('input', { value: opts.bonus, oninput: (e) => { opts.bonus = e.target.value } })) : null,
-    h('div', { class: 'actions' }, h('button', { class: 'primary', disabled: !list.length, onclick: go }, 'Atacar'), h('button', { onclick: () => { ab = null; cancelMode() } }, 'Cancelar')))
+    h('div', { class: 'actions' }, h('button', { class: 'primary', disabled: !list.length, onclick: go }, 'Tirar ataque'), h('button', { onclick: () => { ab = null; cancelMode() } }, 'Cancelar')))
+}
+/** Botones −/+ para Accuracy y Difficulty, como en la ventana de ataque de Lancer. */
+function stepper(label, obj, key, cls) {
+  const v = h('span', { class: 'mono step-v ' + cls }, String(Number(obj[key]) || 0))
+  const set = (d) => { obj[key] = Math.max(0, Math.min(6, (Number(obj[key]) || 0) + d)); v.textContent = String(obj[key]) }
+  return h('span', { class: 'stepper' }, h('small', {}, label), h('button', { class: 'mini', onclick: () => set(-1), 'aria-label': label + ' menos' }, '−'), v, h('button', { class: 'mini', onclick: () => set(1), 'aria-label': label + ' más' }, '+'))
 }
 
+function renderBuilder() {
+  const box = $('#builder'), c = sel()
+  const parts = c && ab && ab.ownerId === c.id ? [attackBuilder(c)] : c && tb && tb.ownerId === c.id ? [techBuilder(c)] : []
+  box.hidden = !parts.length; box.replaceChildren(...parts)
+}
 function techBuilder(c) {
   const sys = c.systems.filter(s => s.kind === 'tech' || s.tags.some(t => ['tg_quick_tech', 'tg_full_tech', 'tg_invade'].includes(t.id)))
   const optSel = (o, i) => h('select', { onchange: (e) => { o.option = e.target.value.startsWith('sys:') ? 'system' : e.target.value; o.system = e.target.value.startsWith('sys:') ? e.target.value.slice(4) : undefined; renderSide() } },
     ...[['lock_on', 'Lock On'], ['scan', 'Scan'], ['bolster', 'Bolster'], ['invade', 'Invade (Fragment Signal)']].map(([k, l]) => h('option', { value: k, selected: o.option === k }, l)),
     ...sys.map(s => h('option', { value: 'sys:' + s.key, selected: o.system === s.key }, s.name + (s.techType ? ` (${s.techType})` : ''))))
   const go = () => act({ type: 'tech', id: c.id, mode: tb.mode, options: tb.options.map(o => ({ option: o.option, target: o.target, ...(o.system ? { system: o.system } : {}) })) }).then(r => { if (r) { tb = null; cancelMode() } })
-  return h('div', { class: 'builder' },
+  return h('div', { class: 'builder' }, h('div', { class: 'bl-head' }, h('span', {}, 'TECH // ', c.name), h('button', { class: 'mini', onclick: () => { tb = null; cancelMode() } }, '✕')),
     h('div', { class: 'seg' }, ...[['quick', 'Quick Tech'], ['full', 'Full Tech']].map(([k, l]) => h('button', { class: tb.mode === k ? 'on' : '', onclick: () => { tb.mode = k; if (k === 'full' && tb.options.length < 2) tb.options.push({ option: 'scan', target: null }); if (k === 'quick') tb.options.length = 1; renderSide() } }, l))),
     ...tb.options.map((o, i) => h('div', { class: 'line' }, optSel(o, i), h('span', { class: 'small grow' }, o.target ? byId(o.target)?.name : h('em', { class: 'muted' }, 'sin objetivo')),
       h('button', { class: 'mini' + (tb.active === i ? ' on' : ''), onclick: () => { tb.active = i; setMode({ kind: 'pick', label: 'Tech: elegí el objetivo', then: (id) => { o.target = id; tb.active = null; mode = null; renderAll() } }) } }, 'Objetivo'))),
@@ -409,7 +517,9 @@ function systemCard(c, s) {
     h('summary', {}, h('strong', {}, s.name), ' ', h('span', { class: 'muted small' }, { system: 'sistema', tech: 'tech', trait: 'rasgo', reaction: 'reacción', core: 'core system', talent: 'talento' }[s.kind]), state ? h('span', { class: 'chip bad' }, state) : null, s.uses !== null ? h('span', { class: 'chip' }, `${s.uses}/${s.maxUses}`) : null),
     s.effect ? h('p', {}, s.effect) : null,
     can && s.kind !== 'core' ? h('div', { class: 'line' }, costSel, h('label', { class: 'chk', title: 'Si el efecto da una acción rápida gratis (p. ej. la Initiative del Everest)' }, grant, 'da una rápida gratis'), h('button', { class: 'mini', onclick: () => act({ type: 'activate', id: c.id, system: s.key, cost: costSel.value, grantQuick: grant.checked }) }, 'Activar')) : null,
-    can && s.tags.some(t => t.id === 'tg_deployable' || t.id === 'tg_drone') ? deployForm(c, s) : null)
+    can && s.tags.some(t => t.id === 'tg_deployable' || t.id === 'tg_drone') ? deployForm(c, s) : null,
+    s.auto ? h('p', { class: 'muted small' }, `Automatizado: ${s.auto.straight ? 'mueve en línea recta' : 'mueve'} y ataca (${s.auto.target === 'random_adjacent' ? 'objetivo adyacente al azar' : 'elegís el objetivo'}). Fuente: ${s.auto.source}.`) : null,
+    s.auto?.onDestroyed && gm() ? h('button', { class: 'mini', onclick: () => startCharge(c, s) }, 'GM: disparar (al ser destruido)') : null)
 }
 
 // ---- GM: unidad seleccionada
@@ -486,6 +596,42 @@ function logPanel() {
     h('div', { class: 'line' }, expr, h('button', { class: 'mini', onclick: roll }, 'Tirar')), list]
 }
 
+// ================================================================ herramientas del mapa (barra izquierda)
+const TOOLS = [['select', '⌖', 'Seleccionar y mover (V) · arrastrá tus tokens', 'v'], ['ruler', '⟷', 'Regla (M) · clic agrega tramos, clic derecho termina', 'm'], ['template', '◬', 'Plantillas de área (T): LINE, CONE, BLAST, BURST', 't']]
+function renderTools() {
+  const rail = $('#tools')
+  rail.replaceChildren(
+    ...TOOLS.map(([k, icon, title, key]) => h('button', { class: 'tool' + (tool === k ? ' on' : ''), title, 'aria-label': title, 'aria-pressed': String(tool === k), onclick: () => setTool(k) }, h('span', {}, icon), h('kbd', {}, key.toUpperCase()))),
+    h('span', { class: 'rail-sep' }),
+    h('button', { class: 'tool', title: 'Encuadrar el mapa (0)', 'aria-label': 'Encuadrar', onclick: fit }, h('span', {}, '⛶'), h('kbd', {}, '0')),
+    h('button', { class: 'tool', title: 'Borrar regla y mis plantillas (Supr)', 'aria-label': 'Borrar marcas', onclick: clearMarks }, h('span', {}, '⌫')),
+    h('span', { class: 'grow' }),
+    h('button', { class: 'tool' + (panels.tracker ? ' on' : ''), title: 'Orden de turnos', 'aria-label': 'Mostrar u ocultar el orden de turnos', onclick: () => togglePanel('tracker') }, h('span', {}, '☰')),
+    h('button', { class: 'tool' + (panels.side ? ' on' : ''), title: 'Ficha, registro y GM', 'aria-label': 'Mostrar u ocultar el panel derecho', onclick: () => togglePanel('side') }, h('span', {}, '▤')))
+  const pop = $('#toolpop')
+  if (tool === 'template') {
+    pop.hidden = false
+    const mine = (view.templates ?? []).filter(t => gm() || t.ownerId === user.id)
+    pop.replaceChildren(h('div', { class: 'tp-title' }, 'PLANTILLA'),
+      h('div', { class: 'seg' }, ...['Line', 'Cone', 'Blast', 'Burst'].map(p => h('button', { class: tpl.pattern === p ? 'on' : '', onclick: () => { tpl.pattern = p; tpl.origin = null; tpl.preview = null; renderTools(); draw() } }, p.toUpperCase()))),
+      h('div', { class: 'seg' }, ...(tpl.pattern === 'Line' ? [3, 5, 8, 10, 20] : [1, 2, 3, 4, 5]).map(v => h('button', { class: tpl.val === v ? 'on' : '', onclick: () => { tpl.val = v; tpl.key = ''; renderTools(); draw() } }, String(v)))),
+      h('p', { class: 'muted small' }, tpl.pattern === 'Blast' ? 'Clic en el centro.' : tpl.pattern === 'Burst' ? 'Clic en la casilla (o el token) de origen.' : tpl.origin ? 'Clic hacia dónde apunta.' : 'Clic en el origen, después hacia dónde apunta.'),
+      mine.length ? h('div', { class: 'tp-list' }, ...mine.map(t => h('div', { class: 'line' }, h('span', { class: 'mono grow' }, `${t.pattern.toUpperCase()} ${t.val} @ ${t.origin}`), h('button', { class: 'mini', onclick: () => act({ type: 'template_remove', templateId: t.id }, { quiet: true }) }, '✕')))) : null)
+  } else pop.hidden = true
+}
+function setTool(k) { tool = k; ruler = null; tpl.origin = null; tpl.preview = null; canvas.dataset.tool = k; renderTools(); draw() }
+function clearMarks() { ruler = null; tpl.origin = null; tpl.preview = null; if ((view.templates ?? []).some(t => gm() || t.ownerId === user.id)) act({ type: 'template_clear' }, { quiet: true }); draw() }
+function togglePanel(k) { panels[k] = !panels[k]; $('#layout').classList.toggle('no-' + k, !panels[k]); renderTools(); requestAnimationFrame(resize) }
+async function refreshTemplatePreview() {
+  if (tool !== 'template' || !map || !hover) return
+  const k = G.cellKey(hover.c, hover.r)
+  const origin = tpl.pattern === 'Blast' || tpl.pattern === 'Burst' ? k : tpl.origin
+  const aim = tpl.pattern === 'Line' || tpl.pattern === 'Cone' ? (tpl.origin ? k : null) : null
+  if (!origin || ((tpl.pattern === 'Line' || tpl.pattern === 'Cone') && !aim)) { if (tpl.preview) { tpl.preview = null; draw() } return }
+  const key = `${tpl.pattern}|${tpl.val}|${origin}|${aim}`; if (key === tpl.key) return; tpl.key = key
+  try { const r = await query({ type: 'template', pattern: tpl.pattern, val: tpl.val, origin, aim }); if (tpl.key === key) { tpl.preview = r.cells; paint() } } catch { /* fuera */ }
+}
+
 // ================================================================ mapa
 function resize() {
   const dpr = window.devicePixelRatio || 1, r = stage.getBoundingClientRect()
@@ -502,7 +648,7 @@ function fit() {
 const toMapXY = (ev) => { const r = canvas.getBoundingClientRect(); return { x: (ev.clientX - r.left - viewState.x) / viewState.zoom, y: (ev.clientY - r.top - viewState.y) / viewState.zoom } }
 const cellFromEvent = (ev) => { if (!map) return null; const p = toMapXY(ev), c = G.cellAt(map.grid, p.x, p.y); return G.inBounds(map.grid, c.c, c.r) ? c : null }
 let raf = 0
-function draw() { if (!raf) raf = requestAnimationFrame(() => { raf = 0; paint() }); refreshArea() }
+function draw() { if (!raf) raf = requestAnimationFrame(() => { raf = 0; paint() }); refreshArea(); refreshTemplatePreview() }
 const areaOf = (w) => w?.range.find(r => ['Blast', 'Burst', 'Cone', 'Line'].includes(r.type))
 async function refreshArea() {
   const c = sel(), w = ab?.active ? c?.weapons.find(x => x.key === ab.active) : null, pat = areaOf(w)
@@ -540,12 +686,19 @@ function paint() {
   if (g.opacity > 0) { ctx.strokeStyle = hexA(g.color, g.opacity); ctx.lineWidth = px; ctx.beginPath(); for (let r = 0; r < g.rows; r++) for (let c = 0; c < g.cols; c++) { const pts = G.cellPolygon(g, c, r); ctx.moveTo(pts[0].x, pts[0].y); for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y); ctx.closePath() } ctx.stroke() }
   // alcance de movimiento
   if (mode?.kind === 'move' && reach) {
-    for (const x of reach.cells) { const p = G.parseKey(x.cell); poly(p.c, p.r); ctx.fillStyle = x.stop ? '#e8782a40' : '#4f8fe03a'; ctx.fill() }
+    for (const x of reach.cells) { const p = G.parseKey(x.cell); poly(p.c, p.r); ctx.fillStyle = x.stop ? '#f08a2440' : '#2ec4d62e'; ctx.fill() }
   }
+  if (tokDrag?.moved && hover) dragGhost(px)
   if ((mode?.kind === 'place' || mode?.kind === 'push' || mode?.kind === 'cell') && hover) { poly(hover.c, hover.r); ctx.strokeStyle = '#f2a516'; ctx.lineWidth = 3 * px; ctx.stroke() }
   // área de BLAST
   // áreas (BLAST, BURST, CONE, LINE; p. 64): las calcula el servidor
-  if (areaPreview) for (const k of areaPreview.cells) { const p = G.parseKey(k); if (p) { poly(p.c, p.r); ctx.fillStyle = '#e0524a33'; ctx.fill() } }
+  if (areaPreview) for (const k of areaPreview.cells) { const p = G.parseKey(k); if (p) { poly(p.c, p.r); ctx.fillStyle = '#e5484d38'; ctx.fill(); ctx.strokeStyle = '#e5484d99'; ctx.lineWidth = px; ctx.stroke() } }
+  // plantillas compartidas y la que se está poniendo
+  for (const t of view.templates ?? []) cellsFill(t.cells, t.color, 0.2, 0.7, px)
+  if (tpl.preview) cellsFill(tpl.preview, '#2ec4d6', 0.28, 1, px)
+  if (tool === 'template' && tpl.origin) { const o = G.parseKey(tpl.origin); poly(o.c, o.r); ctx.strokeStyle = '#2ec4d6'; ctx.lineWidth = 3 * px; ctx.stroke() }
+  // carga (rasgo automatizado): destinos válidos
+  if (mode?.kind === 'charge' && chargeInfo) cellsFill(chargeInfo.cells.filter(x => x.cost > 0).map(x => x.cell), '#f08a24', 0.22, 0.8, px)
   // tokens
   for (const c of cs()) {
     if (!c.cell || !c.deployed) continue
@@ -562,32 +715,99 @@ function paint() {
     const img = c.kind === 'pc' && !dead ? frameImg(c.ref?.frameId) : null
     if (img) { ctx.save(); shape(); ctx.clip(); const sz = rad * 2; ctx.drawImage(img, ctr.x - sz / 2, ctr.y - sz / 2, sz, sz); ctx.restore() }
     if (c.kind === 'pilot') { ctx.beginPath(); ctx.arc(ctr.x, ctr.y, rad * 0.8, 0, Math.PI * 2) } else shape()
-    ctx.lineWidth = (c.id === selectedId ? 4 : 2) * px; ctx.strokeStyle = c.id === selectedId ? '#f2a516' : turn()?.actorId === c.id ? '#fff' : '#000c'
+    ctx.lineWidth = 1.5 * px; ctx.strokeStyle = hexA(col, 0.9)
     if (c.statuses.includes('hidden')) ctx.setLineDash([5 * px, 4 * px])
     ctx.stroke(); ctx.setLineDash([])
-    if (turn()?.actorId === c.id) { ctx.beginPath(); ctx.arc(ctr.x, ctr.y, rad + 5 * px, 0, Math.PI * 2); ctx.strokeStyle = '#ffffffaa'; ctx.lineWidth = 2 * px; ctx.stroke() }
+    if (c.id === selectedId) brackets(ctr, rad + 4 * px, '#2ec4d6', px)
+    if (turn()?.actorId === c.id) brackets(ctr, rad + 9 * px, '#f0f2f5', px, true)
     // NPC: nombre de la clase; PJ sin arte: nombre del frame; resto: iniciales
     const label = c.kind === 'npc' ? (c.name || '?') : c.kind === 'pc' && !img ? (c.label?.split(' · ').pop() || initials(c.name)) : img ? '' : c.kind === 'pilot' ? 'P' : initials(c.name)
     if (label) { ctx.fillStyle = dead ? '#9097a0' : '#fff'; let fs = Math.max(8, rad * 0.42); ctx.font = `700 ${fs}px Bahnschrift, sans-serif`; while (fs > 7 && ctx.measureText(label).width > rad * 1.7) { fs -= 1; ctx.font = `700 ${fs}px Bahnschrift, sans-serif` } ctx.fillText(label, ctr.x, ctr.y + px) }
     if (c.flying || c.altitude) { ctx.fillStyle = '#111d'; ctx.fillRect(ctr.x - rad * 0.95, ctr.y - rad * 0.95, 26 * px, 14 * px); ctx.fillStyle = '#7fd4ff'; ctx.font = `700 ${10 * px}px Bahnschrift, sans-serif`; ctx.fillText(`↑${c.altitude ?? 0}`, ctr.x - rad * 0.95 + 13 * px, ctr.y - rad * 0.95 + 7 * px) }
     if (c.jockeyOn) { ctx.fillStyle = '#f2a516'; ctx.font = `700 ${11 * px}px Bahnschrift, sans-serif`; ctx.fillText('J', ctr.x + rad * 0.75, ctr.y + rad * 0.6) }
     if (dead) { ctx.strokeStyle = '#e0524a'; ctx.lineWidth = 3 * px; ctx.beginPath(); ctx.moveTo(ctr.x - rad * 0.6, ctr.y - rad * 0.6); ctx.lineTo(ctr.x + rad * 0.6, ctr.y + rad * 0.6); ctx.moveTo(ctr.x + rad * 0.6, ctr.y - rad * 0.6); ctx.lineTo(ctr.x - rad * 0.6, ctr.y + rad * 0.6); ctx.stroke() }
-    // barra de HP debajo
-    if (!dead && c.hp !== null && c.stats.hp) { const bw = rad * 1.8, y = ctr.y + rad + 3 * px; ctx.fillStyle = '#000b'; ctx.fillRect(ctr.x - bw / 2, y, bw, 4 * px); ctx.fillStyle = '#3fb26b'; ctx.fillRect(ctr.x - bw / 2, y, bw * Math.max(0, c.hp / c.stats.hp), 4 * px) }
-    if (c.conditions.length || c.statuses.some(s => s !== 'destroyed')) { ctx.beginPath(); ctx.arc(ctr.x + rad * 0.75, ctr.y - rad * 0.75, 4 * px, 0, Math.PI * 2); ctx.fillStyle = '#f2a516'; ctx.fill() }
+    if (!dead) tokenBars(c, ctr, rad, px)
+    if (c.conditions.length || c.statuses.some(s => s !== 'destroyed')) { const n = c.conditions.length + c.statuses.filter(s => s !== 'destroyed').length; ctx.fillStyle = '#f08a24'; ctx.beginPath(); ctx.moveTo(ctr.x + rad * 0.72, ctr.y - rad * 0.95); ctx.lineTo(ctr.x + rad * 0.72 + 14 * px, ctr.y - rad * 0.95); ctx.lineTo(ctr.x + rad * 0.72 + 14 * px, ctr.y - rad * 0.95 + 10 * px); ctx.lineTo(ctr.x + rad * 0.72 + 4 * px, ctr.y - rad * 0.95 + 10 * px); ctx.closePath(); ctx.fill(); ctx.fillStyle = '#111'; ctx.font = `700 ${8 * px}px ${MONO}`; ctx.fillText(String(n), ctr.x + rad * 0.72 + 8 * px, ctr.y - rad * 0.95 + 5.5 * px) }
     // marcadores de objetivo
     const ti = targetInfo?.get(c.id)
-    if (mode?.kind === 'target' && ti) { ctx.beginPath(); ctx.arc(ctr.x, ctr.y, rad + 8 * px, 0, Math.PI * 2); ctx.strokeStyle = !ti.los ? '#e0524a' : !ti.inRange ? '#7b828c' : ti.cover === 'hard' ? '#e8782a' : ti.cover === 'soft' ? '#f2d516' : '#3fb26b'; ctx.lineWidth = 2 * px; ctx.setLineDash([4 * px, 3 * px]); ctx.stroke(); ctx.setLineDash([]) }
-    if (ab?.active && (ab.targets[ab.active] ?? []).includes(c.id)) { ctx.beginPath(); ctx.arc(ctr.x, ctr.y, rad + 11 * px, 0, Math.PI * 2); ctx.strokeStyle = '#f2a516'; ctx.lineWidth = 3 * px; ctx.stroke() }
+    if (mode?.kind === 'target' && ti) { ctx.beginPath(); ctx.arc(ctr.x, ctr.y, rad + 8 * px, 0, Math.PI * 2); ctx.strokeStyle = !ti.los ? '#e5484d' : !ti.inRange ? '#6b7380' : ti.cover === 'hard' ? '#f08a24' : ti.cover === 'soft' ? '#e8c547' : '#46c17a'; ctx.lineWidth = 1.5 * px; ctx.setLineDash([4 * px, 3 * px]); ctx.stroke(); ctx.setLineDash([]) }
+    const targeted = Object.values(ab?.targets ?? {}).some(L => L.includes(c.id)) || (tb?.options ?? []).some(o => o.target === c.id)
+    if (targeted) { brackets(ctr, rad + 12 * px, '#e5484d', px); reticle(ctr, rad, px) }
   }
+  if (ruler) drawRuler(px)
   hud()
+}
+const MONO = '"Cascadia Mono", Consolas, "JetBrains Mono", "SFMono-Regular", monospace'
+function cellsFill(cells, color, a, sa, px) { for (const k of cells) { const p = G.parseKey(k); if (!p) continue; poly(p.c, p.r); ctx.fillStyle = hexA(color, a); ctx.fill(); ctx.strokeStyle = hexA(color, sa * 0.6); ctx.lineWidth = px; ctx.stroke() } }
+/** Corchetes de esquina alrededor de un token (selección, turno, objetivo). */
+function brackets(ctr, r, color, px, thin) {
+  const L = Math.max(6 * px, r * 0.32); ctx.strokeStyle = color; ctx.lineWidth = (thin ? 1.5 : 2.5) * px; ctx.beginPath()
+  for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const x = ctr.x + sx * r, y = ctr.y + sy * r; ctx.moveTo(x, y - sy * L); ctx.lineTo(x, y); ctx.lineTo(x - sx * L, y) }
+  ctx.stroke()
+}
+function reticle(ctr, r, px) { ctx.strokeStyle = '#e5484dcc'; ctx.lineWidth = px; ctx.beginPath(); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { ctx.moveTo(ctr.x + dx * (r + 14 * px), ctr.y + dy * (r + 14 * px)); ctx.lineTo(ctr.x + dx * (r + 4 * px), ctr.y + dy * (r + 4 * px)) } ctx.stroke() }
+/** Lecturas bajo el token: HP, HEAT y contadores de STRUCTURE / STRESS (tamaño fijo en pantalla). */
+function tokenBars(c, ctr, rad, px) {
+  const bw = Math.max(46 * px, rad * 1.7), x0 = ctr.x - bw / 2; let y = ctr.y + rad + 4 * px
+  const bar2 = (frac, color, text) => {
+    ctx.fillStyle = '#0a0c0fe6'; ctx.fillRect(x0 - px, y - px, bw + 2 * px, 9 * px)
+    ctx.fillStyle = color; ctx.fillRect(x0, y, bw * Math.max(0, Math.min(1, frac)), 7 * px)
+    if (text) { ctx.fillStyle = '#f0f2f5'; ctx.font = `600 ${7 * px}px ${MONO}`; ctx.textAlign = 'center'; ctx.fillText(text, ctr.x, y + 3.8 * px) }
+    y += 9 * px
+  }
+  if (c.hp === null) { const f = { healthy: 1, damaged: 0.55, critical: 0.2 }[c.health] ?? 0; bar2(f, f > 0.6 ? '#2f9e62' : f > 0.3 ? '#c8902c' : '#c33d41', ''); return }
+  if (c.stats.hp) bar2(c.hp / c.stats.hp, c.hp / c.stats.hp > 0.5 ? '#2f9e62' : c.hp / c.stats.hp > 0.25 ? '#c8902c' : '#c33d41', `${c.hp}/${c.stats.hp}${c.overshield ? `+${c.overshield}` : ''}`)
+  if (c.stats.heatcap) bar2(c.heat / c.stats.heatcap, c.heat >= c.stats.heatcap / 2 ? '#e5484d' : '#d8731f', `H ${c.heat}/${c.stats.heatcap}`)
+  // contadores: STRUCTURE (claro) y STRESS (naranja)
+  const pip = (n, max, color, label) => {
+    if (!max || max <= 1 && c.kind !== 'pc') return
+    const w = 6 * px, gap = 2 * px, total = 12 * px + max * (w + gap)
+    let x = ctr.x - total / 2
+    ctx.fillStyle = '#0a0c0fe6'; ctx.fillRect(x - px, y - px, total + 2 * px, 8 * px)
+    ctx.fillStyle = color; ctx.font = `700 ${6.5 * px}px ${MONO}`; ctx.textAlign = 'left'; ctx.fillText(label, x + px, y + 3 * px); x += 12 * px
+    for (let i = 0; i < max; i++) { ctx.fillStyle = i < n ? color : '#2a3038'; ctx.fillRect(x, y, w, 6 * px); x += w + gap }
+    ctx.textAlign = 'center'; y += 8 * px
+  }
+  pip(c.structure, c.stats.structure, '#d8dde3', 'S'); if (c.stats.heatcap) pip(c.stress, c.stats.stress, '#f08a24', 'R')
+}
+function dragGhost(px) {
+  const c = byId(tokDrag.id); if (!c?.cell) return
+  const k = G.cellKey(hover.c, hover.r), from = G.parseKey(c.cell)
+  let path = [c.cell, k], cost = null, ok = true
+  if (tokDrag.kind === 'move') {
+    const node = reach?.cells.find(x => x.cell === k); ok = !!node; cost = node?.cost ?? null
+    if (node) { const prev = new Map([...reach.cells, ...(reach.via ?? [])].map(x => [x.cell, x.prev])); path = [k]; let cur = k; for (let i = 0; i < 99 && prev.get(cur); i++) { cur = prev.get(cur); path.unshift(cur) } }
+  }
+  const pts = path.map(x => { const p = G.parseKey(x); return G.cellCenter(map.grid, p.c, p.r) })
+  ctx.strokeStyle = ok ? '#2ec4d6' : '#e5484d'; ctx.lineWidth = 3 * px; ctx.setLineDash([8 * px, 5 * px]); ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)); ctx.stroke(); ctx.setLineDash([])
+  poly(hover.c, hover.r); ctx.fillStyle = ok ? '#2ec4d640' : '#e5484d40'; ctx.fill()
+  const end = pts[pts.length - 1]; label(end.x, end.y - map.grid.cellSize * 0.55, ok ? (cost !== null ? `${cost} MOV` : `${G.distance(map.grid, from, hover)} HEX`) : 'NO LLEGA', ok ? '#2ec4d6' : '#e5484d', px)
+}
+function label(x, y, text, color, px) {
+  ctx.font = `700 ${11 * px}px ${MONO}`; const w = ctx.measureText(text).width + 10 * px, hgt = 16 * px
+  ctx.fillStyle = '#0a0c0fee'; ctx.beginPath(); ctx.moveTo(x - w / 2, y - hgt / 2); ctx.lineTo(x + w / 2 - 4 * px, y - hgt / 2); ctx.lineTo(x + w / 2, y - hgt / 2 + 4 * px); ctx.lineTo(x + w / 2, y + hgt / 2); ctx.lineTo(x - w / 2, y + hgt / 2); ctx.closePath(); ctx.fill()
+  ctx.strokeStyle = color; ctx.lineWidth = px; ctx.stroke(); ctx.fillStyle = color; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(text, x, y + px)
+}
+function drawRuler(px) {
+  const pts = [...ruler.points, ...(ruler.live && hover && !ruler.done ? [hover] : [])]
+  if (!pts.length) return
+  const cen = pts.map(p => G.cellCenter(map.grid, p.c, p.r))
+  ctx.strokeStyle = '#2ec4d6'; ctx.lineWidth = 2.5 * px; ctx.beginPath(); cen.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)); ctx.stroke()
+  for (const p of pts) { poly(p.c, p.r); ctx.strokeStyle = '#2ec4d6aa'; ctx.lineWidth = 1.5 * px; ctx.stroke() }
+  let total = 0
+  for (let i = 1; i < pts.length; i++) {
+    const d = G.distance(map.grid, pts[i - 1], pts[i]); total += d
+    const mx = (cen[i - 1].x + cen[i].x) / 2, my = (cen[i - 1].y + cen[i].y) / 2
+    if (pts.length > 2) label(mx, my, String(d), '#7fdbe6', px)
+  }
+  const e = cen[cen.length - 1]; if (pts.length > 1) label(e.x, e.y - map.grid.cellSize * 0.6, `${total} HEX`, '#2ec4d6', px)
 }
 const initials = (n) => { const w = n.split(/\s+/).filter(Boolean); return (w.length > 1 ? w.map(x => x[0]).join('') : (w[0] ?? '?').slice(0, 2)).slice(0, 3).toUpperCase() }
 function hud() {
   const parts = []
   if (hover) {
     const k = G.cellKey(hover.c, hover.r), t = map.terrain?.[k], here = cs().find(c => c.cell === k)
-    parts.push(k)
+    parts.push(`[${k}]`)
     if (t?.elevation) parts.push(`H${t.elevation}`); if (t?.structure) parts.push(`■${t.structure}`)
     for (const m of t?.marks ?? []) parts.push(profile.marks.find(x => x.id === m)?.name ?? m)
     if (here) parts.push(here.name)
@@ -595,21 +815,45 @@ function hud() {
     const ti = here && targetInfo?.get(here.id); if (ti) parts.push(`${ti.los ? 'con línea de visión' : 'SIN línea de visión'}${ti.cover !== 'none' ? ` · cobertura ${ti.cover === 'hard' ? 'dura' : 'blanda'}` : ''}${ti.inRange ? '' : ' · fuera de alcance'}`)
     const rc = mode?.kind === 'move' && reach?.cells.find(x => x.cell === k); if (rc) parts.push(`costo ${rc.cost}${rc.stop ? ' · queda ENGAGED' : ''}`)
   }
-  $('#hud').textContent = parts.join(' · ')
+  $('#hud').replaceChildren(...parts.map((x, i) => h('span', { class: i ? '' : 'hud-k' }, x)))
 }
 
 // interacción con el mapa
 let drag = null
+const canDrag = (c) => !!c && controls(c) && c.deployed && !!map && (view.phase === 'setup' || (gm() && !myTurn(c)) || (myTurn(c) && view.phase === 'active' && (!mode || mode.kind === 'move')))
 canvas.addEventListener('pointerdown', (ev) => {
+  if (ev.button === 2 && tool === 'ruler' && ruler && !ruler.done) { ruler.done = true; draw(); return }
   if (ev.button === 1 || ev.button === 2 || ev.shiftKey) { drag = { x: ev.clientX, y: ev.clientY, vx: viewState.x, vy: viewState.y, moved: false }; canvas.setPointerCapture(ev.pointerId); return }
+  const cell = cellFromEvent(ev), tok = cell && tool === 'select' && (!mode || mode.kind === 'move') ? tokenAt(G.cellKey(cell.c, cell.r)) : null
+  if (tok && canDrag(tok)) {
+    tokDrag = { id: tok.id, x: ev.clientX, y: ev.clientY, moved: false, kind: view.phase === 'active' && myTurn(tok) ? 'move' : 'place' }
+    if (tokDrag.kind === 'move') { selectedId = tok.id; loadReach() }
+    canvas.setPointerCapture(ev.pointerId); return
+  }
   drag = { x: ev.clientX, y: ev.clientY, vx: viewState.x, vy: viewState.y, moved: false, click: true }
   canvas.setPointerCapture(ev.pointerId)
 })
 canvas.addEventListener('pointermove', (ev) => {
   const c = cellFromEvent(ev); if ((c?.c !== hover?.c) || (c?.r !== hover?.r)) { hover = c; draw() }
+  if (tokDrag && !tokDrag.moved && Math.abs(ev.clientX - tokDrag.x) + Math.abs(ev.clientY - tokDrag.y) > 5) { tokDrag.moved = true; canvas.classList.add('grabbing'); draw() }
   if (drag && (Math.abs(ev.clientX - drag.x) + Math.abs(ev.clientY - drag.y) > 4)) { drag.moved = true; viewState.x = drag.vx + ev.clientX - drag.x; viewState.y = drag.vy + ev.clientY - drag.y; draw() }
 })
-canvas.addEventListener('pointerup', (ev) => { const d = drag; drag = null; if (d?.click && !d.moved) onCell(cellFromEvent(ev)) })
+canvas.addEventListener('pointerup', async (ev) => {
+  canvas.classList.remove('grabbing')
+  if (tokDrag) {
+    const td = tokDrag; tokDrag = null; const cell = cellFromEvent(ev)
+    if (!td.moved) { select(td.id); return }
+    draw(); if (!cell) return
+    const k = G.cellKey(cell.c, cell.r), c = byId(td.id); if (!c || k === c.cell) return
+    if (td.kind === 'move') {
+      if (!reach?.cells.some(x => x.cell === k)) return toast('No llegás a esa casilla', true)
+      const r = await act({ type: 'move', id: c.id, to: k, ...(c.flying ? { altitude: Number($('#fly-alt')?.value ?? c.altitude) } : {}) }, { quiet: true }); if (r) { reach = null; draw() }
+    } else await act({ type: 'place', id: c.id, cell: k, ...(gm() ? { force: true } : {}) }, { quiet: true })
+    return
+  }
+  const d = drag; drag = null; if (d?.click && !d.moved) onCell(cellFromEvent(ev))
+})
+canvas.addEventListener('dblclick', () => { if (tool === 'ruler' && ruler) { ruler.done = true; draw() } })
 canvas.addEventListener('contextmenu', (e) => e.preventDefault())
 canvas.addEventListener('wheel', (ev) => {
   ev.preventDefault(); const r = canvas.getBoundingClientRect(), mx = ev.clientX - r.left, my = ev.clientY - r.top
@@ -621,6 +865,13 @@ function tokenAt(k) { const here = cs().filter(c => c.cell === k && c.deployed);
 async function onCell(cell) {
   if (!cell) return
   const k = G.cellKey(cell.c, cell.r), tok = tokenAt(k)
+  if (tool === 'ruler') { if (!ruler || ruler.done) ruler = { points: [cell], live: true }; else ruler.points.push(cell); draw(); return }
+  if (tool === 'template') {
+    if (tpl.pattern === 'Blast' || tpl.pattern === 'Burst') { await act({ type: 'template_add', pattern: tpl.pattern, val: tpl.val, origin: k }, { quiet: true }); tpl.preview = null; tpl.key = ''; renderTools(); return }
+    if (!tpl.origin) { tpl.origin = k; tpl.key = ''; renderTools(); draw(); return }
+    await act({ type: 'template_add', pattern: tpl.pattern, val: tpl.val, origin: tpl.origin, aim: k }, { quiet: true }); tpl.origin = null; tpl.preview = null; tpl.key = ''; renderTools(); return
+  }
+  if (mode?.kind === 'charge') { await finishCharge(k); return }
   if (mode?.kind === 'move') {
     const c = sel(); if (!reach?.cells.some(x => x.cell === k)) return toast('No llegás a esa casilla', true)
     const r = await act({ type: 'move', id: c.id, to: k, ...(c.flying ? { altitude: Number($('#fly-alt')?.value ?? c.altitude) } : {}) }, { quiet: true }); if (r) { mode = null; reach = null; renderAll() }
@@ -648,13 +899,16 @@ async function onCell(cell) {
 
 window.addEventListener('keydown', (e) => {
   if (e.target.closest?.('input, textarea, select')) return
-  if (e.key === 'Escape') cancelMode()
+  if (e.key === 'Escape') { if (ruler || tpl.origin) { ruler = null; tpl.origin = null; tpl.preview = null; draw() } else cancelMode() }
   if (e.key === '0') fit()
+  if (e.ctrlKey || e.metaKey || e.altKey) return
+  const k = e.key.toLowerCase()
+  if (k === 'v') setTool('select'); if (k === 'm') setTool('ruler'); if (k === 't') setTool('template')
+  if (e.key === 'Delete') clearMarks()
 })
 new ResizeObserver(resize).observe(stage)
 
 // ================================================================ arranque
-$('#btn-fit').onclick = fit
 $('#btn-start').onclick = () => act({ type: 'start' })
 $('#btn-end').onclick = () => { if (confirm('¿Terminar el combate?')) act({ type: 'end' }) }
 $('#btn-undo').onclick = async () => { try { apply(await api(`/api/combats/${combatId}/undo`, { method: 'POST' })); toast('Se deshizo la última acción') } catch (e) { toast(e.message, true) } }

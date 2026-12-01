@@ -245,3 +245,23 @@ describe('Fase 4 (ampliación): huellas, áreas, vuelo, pilotos, GRAPPLE', () =>
     expect(s.log.some(e => /AGILITY check \(explosión del reactor\).* vs 10/.test(e.text))).toBe(true)
   })
 })
+
+describe('Rasgos automatizados: AVALANCHE CHARGE', () => {
+  const avalanche = { key: 's1', id: 'npcf_avalanche_charge_berserker', name: 'AVALANCHE CHARGE', kind: 'trait', effect: '', tags: [{ id: 'tg_recharge', val: 5 }, { id: 'tg_quick_action' }], uses: null, maxUses: null, recharge: 5, charged: true, destroyed: false }
+  it('se mueve en línea recta hasta SPEED sin OVERWATCH y ataca a un adyacente al azar con la Chain Axe', () => {
+    const b = mk({ kind: 'npc', side: 'hostile', controller: null, cell: '2,5', stats: { speed: 4 }, systems: [avalanche as any], weapons: [weapon({ key: 'axe', name: 'Chain Axe', wtype: 'Melee', range: [{ type: 'Threat', val: 1 }], damage: [{ type: 'Kinetic', val: 6 }] })] })
+    const p = mk({ cell: '7,5', stats: { hp: 20 }, weapons: [weapon({ range: [{ type: 'Threat', val: 3 }, { type: 'Range', val: 10 }] })] })
+    const m = map(); let s = active([b, p], { map: m })
+    s = act(s, { type: 'start_turn', id: b.id, force: true }, { map: m })
+    const q = (queryCombat as any)(s, { type: 'charge', id: b.id, system: 's1' }, ctx({ map: m }))
+    expect(q.cells.map((x: any) => x.cell)).toContain('6,5')
+    expect(q.cells.map((x: any) => x.cell)).not.toContain('5,4')   // no es línea recta desde 2,5
+    s = act(s, { type: 'charge', id: b.id, system: 's1', to: '6,5' }, { map: m, rng: fixed(0.99) })
+    expect(s.pending.some(x => x.kind === 'overwatch')).toBe(false) // ignora reacciones
+    expect(by(s, b.id).cell).toBe('6,5')
+    expect(by(s, b.id).systems[0].charged).toBe(false)
+    expect(s.log.some(e => /AVALANCHE CHARGE: el objetivo al azar es C\d+/.test(e.text) || /Chain Axe/.test(e.text))).toBe(true)
+    s = act(s, { type: 'skip_pending' }, { map: m })
+    expect(() => act(s, { type: 'charge', id: b.id, system: 's1', to: '6,5' }, { map: m })).toThrow(/Recharge/)
+  })
+})

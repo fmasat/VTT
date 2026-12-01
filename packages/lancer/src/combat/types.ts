@@ -203,6 +203,8 @@ export interface CombatSettings {
   manualDice?: string[]
 }
 
+export interface MapTemplate { id: string; ownerId: string; pattern: 'Line' | 'Cone' | 'Blast' | 'Burst'; val: number; origin: string; aim: string | null; cells: string[]; color: string }
+
 export interface CombatState {
   version: 1
   name: string
@@ -217,6 +219,8 @@ export interface CombatState {
   combatants: Combatant[]
   pending: Pending[]
   grapples?: Grapple[]
+  /** Plantillas de área puestas en el mapa (compartidas). */
+  templates?: MapTemplate[]
   log: LogEntry[]
   logSeq: number
   settings: CombatSettings

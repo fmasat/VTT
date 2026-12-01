@@ -2,7 +2,7 @@
 
 Bitácora para retomar el proyecto sin contexto previo: otra instancia de IA, otra IA o un colaborador humano.
 **Mantenerla al día**: cada entrega agrega una entrada en *Bitácora de sesiones* y actualiza *Estado actual*, *Decisiones* y *Pendientes*.
-Última actualización: 2026-12-01 (rama `feat/play-mode`).
+Última actualización: 2026-12-01 (rama `feat/tactical-ui`, sobre `feat/play-mode`).
 
 ---
 
@@ -65,9 +65,10 @@ Smoke de UI usado por Claude: Playwright (Python) con `/usr/bin/google-chrome`, 
 | 3. Map Engine (+ Campaign Manager) | Hecha "en líneas generales"; quedan cosas por pulir que el usuario verá | PR #2 |
 | 4. Combat Manager + Rules Engine | Hecha (dos entregas, decisiones contestadas) | PR #3 (mergeado) |
 | Modo de juego + exportar/importar campañas + campaña de prueba + GM edita fichas + este log | En PR | rama `feat/play-mode` |
+| Interfaz táctica de combate (arrastre, regla, plantillas, dock, rasgos de carga) | En PR | rama `feat/tactical-ui` |
 | 5. Integración | No empezada | — |
 
-Tests: 152 (vitest). Typecheck limpio.
+Tests: 153 (vitest). Typecheck limpio.
 
 ## 5. Decisiones (por fase)
 Marcas: **[U]** decidido por el usuario · **[FAQ]** errata oficial · **[Mesa]** regla casera · **[Inf]** inferencia de Claude, a confirmar.
@@ -122,6 +123,16 @@ Marcas: **[U]** decidido por el usuario · **[FAQ]** errata oficial · **[Mesa]*
 - [Inf] Al importar, quien importa queda como GM y dueño de todo; personajes de jugadores → pregenerados (o del GM si se marca); combates importados con todo controlado por el GM; los usuarios no viajan entre servidores.
 - [Inf] NPC aliados empiezan visibles (eran ocultos como los hostiles).
 
+### Interfaz táctica (2026-12-01)
+- [U] Referencia: Lancer en Foundry VTT (video "How to Run LANCER RPG in FoundryVTT" y `system.json` del sistema). No se copia código: Foundry es propietario y el sistema de Lancer para Foundry es GPLv3.
+- [U] Arte de tokens sin cambios; solo se agregan HP, HEAT y contadores de STRUCTURE/STRESS.
+- [U] Menú de acciones abajo de la pantalla (dock).
+- [U] Estética **Industrial Tactical Sci-Fi**: paneles angulares con esquinas recortadas, metal oscuro/grafito, acentos cian (info/selección), naranja (acción), rojo (amenaza), verde (integridad); tipografía condensada (Bahnschrift) y monoespaciada para datos. Se aplica a toda la app vía variables de `style.css`.
+- [U] Tokens arrastrables, herramientas de medición, rasgos que mueven y atacan (AVALANCHE CHARGE).
+- [Inf] "Línea recta" en hex = una de las 6 direcciones; la carga se frena ante obstrucciones, estructuras de altura ≥ SIZE, objetos y hostiles; el terreno difícil cuesta 2. El objetivo al azar sale de un dado con tantas caras como adyacentes (personajes: PJ, NPC, pilotos).
+- [Inf] Inhibitor Chip del Brute: lo dispara el GM, sin costo y sin ignorar reacciones (el texto no lo dice).
+- [Inf] Rasgos sin etiqueta de acción se muestran como "pasivo" (activarlos solo los anota).
+
 ## 6. Pendientes y preguntas abiertas
 - Arte de 10 frames faltantes (ver Fase 4).
 - Inferencias marcadas [Inf] esperando confirmación.
@@ -141,4 +152,5 @@ Marcas: **[U]** decidido por el usuario · **[FAQ]** errata oficial · **[Mesa]*
 - **2026-11-25 → 27** · Relevamiento de Drive, arquitectura y plan. Extracción del dataset NPC desde PDF/LCP (pendientes listados por PDF). Fase 1 (Encounter Builder) y Fase 2 (Character Manager, compatibilidad COMP/CON 3). v0.1 en GitHub. Login y campañas (PR #1).
 - **2026-11-27 → 28** · Fase 3 Map Engine (PR #2): grilla, capas, terreno, zonas, notas, medición, estructura sólida con altura.
 - **2026-11-28** · Fase 4 primera entrega (combate completo en servidor, SSE, deshacer). El usuario contestó 15 decisiones → segunda entrega: huellas por SIZE, tokens, vuelo, áreas, pilotos, drones, GRAPPLE, dados físicos, estado guardado, FULL REPAIR, regla de la mesa del reactor (PR #3, mergeado 2026-12-01).
+- **2026-12-01 (tarde)** · Rama `feat/tactical-ui`: rediseño táctico de la pantalla de combate (barra de herramientas, dock de acciones, ventana de ataque con −/+, registro en tarjetas), arrastre de tokens con camino y costo, regla de varios tramos, plantillas compartidas (`template_add/remove/clear`), automatización de cargas (`charge`, `automations.ts`), tema visual global.
 - **2026-12-01** · Rama `feat/play-mode`: página Jugar + asistente de combate; exportar/importar campañas (`transfer.ts`, revisión previa con avisos); campaña de prueba en `samples/`; GM edita fichas de jugadores y asigna control de aliados; aliados visibles desde el inicio; este PROJECT_LOG.
