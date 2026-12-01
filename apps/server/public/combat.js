@@ -59,16 +59,25 @@ function apply(r) {
   if (mode?.kind === 'move') loadReach()
   if (ab?.active) loadTargets(ab.active)
 }
-/** Dados físicos: el servidor pide los resultados que faltan (428) y se reenvía la acción con ellos. */
+/** Modo de dados de este usuario: ask (preguntar en cada tirada), auto (la app tira) o manual (cargo mis dados). */
+const diceMode = () => { try { return localStorage.getItem('vtt.diceMode') || 'ask' } catch { return 'ask' } }
+const setDiceMode = (m) => { try { localStorage.setItem('vtt.diceMode', m) } catch { /* sin almacenamiento */ } }
+/** El servidor avisa qué dados hacen falta (428) antes de tirar: se elige tirar en la app o cargar los resultados. */
 function askDice(need, prev) {
   return new Promise((resolve) => {
     const dlg = h('dialog', { class: 'dicedlg' })
     const inputs = need.dice.map(d => h('input', { type: 'number', min: '1', max: String(d.sides), 'aria-label': `d${d.sides} ${d.label ?? ''}` }))
     const close = (v) => { dlg.close(); dlg.remove(); resolve(v) }
-    dlg.append(h('h3', {}, 'Resultados de tus dados'), ...need.dice.map((d, i) => h('label', { class: 'line' }, h('span', { class: 'grow' }, `d${d.sides} · ${d.label ?? ''}`), inputs[i])),
-      h('div', { class: 'actions' }, h('button', { class: 'primary', onclick: () => { const vals = inputs.map((x, i) => Math.min(need.dice[i].sides, Math.max(1, Math.round(Number(x.value))))); if (vals.some(v => !v)) return toast('Completá todos los dados', true); close([...prev, ...vals]) } }, 'Confirmar'),
-        h('button', { onclick: () => close(null) }, 'Cancelar'), h('button', { onclick: () => close('auto') }, 'Tirar automático esta vez')))
-    document.body.append(dlg); dlg.showModal(); inputs[0]?.focus()
+    const manualOk = () => { const vals = inputs.map((x, i) => Math.min(need.dice[i].sides, Math.max(1, Math.round(Number(x.value))))); if (vals.some(v => !v)) return toast('Completá todos los dados', true); close([...prev, ...vals]) }
+    inputs.forEach(x => x.addEventListener('keydown', (e) => { if (e.key === 'Enter') manualOk() }))
+    dlg.append(h('div', { class: 'bl-head' }, h('span', {}, 'TIRADA REQUERIDA'), h('span', { class: 'mono muted' }, `${need.dice.length} dado${need.dice.length === 1 ? '' : 's'}`)),
+      ...need.dice.map((d, i) => h('label', { class: 'line dice-row' }, h('span', { class: 'mono die' }, `d${d.sides}`), h('span', { class: 'grow small' }, d.label ?? ''), inputs[i])),
+      h('div', { class: 'actions' },
+        h('button', { class: 'primary', onclick: () => close('auto') }, 'Tirar en la app'),
+        h('button', { onclick: manualOk }, 'Usar mis resultados'),
+        h('button', { onclick: () => close(null) }, 'Cancelar')),
+      h('p', { class: 'muted small' }, 'Podés cambiar el modo en Registro: preguntar siempre, tirar siempre en la app o cargar siempre a mano.'))
+    document.body.append(dlg); dlg.showModal(); (diceMode() === 'manual' ? inputs[0] : dlg.querySelector('button.primary'))?.focus()
   })
 }
 async function act(action, { quiet } = {}) {
@@ -77,7 +86,8 @@ async function act(action, { quiet } = {}) {
   try {
     let dice = [], r
     for (;;) {
-      try { r = await api(`/api/combats/${combatId}/actions`, { method: 'POST', body: { version: rec.version, action, ...(dice === 'auto' ? { autoDice: true } : { dice }) } }); break }
+      const mode2 = diceMode(), body = { version: rec.version, action, ...(dice === 'auto' || mode2 === 'auto' ? { autoDice: true } : { dice, askDice: true }) }
+      try { r = await api(`/api/combats/${combatId}/actions`, { method: 'POST', body }); break }
       catch (e) { if (e.status !== 428 || !e.body?.needDice) throw e; const v = await askDice(e.body.needDice, dice === 'auto' ? [] : dice); if (!v) { setStatus(''); return } dice = v }
     }
     apply(r); setStatus('')
@@ -97,7 +107,7 @@ async function loadReach() {
 }
 async function loadTargets(weaponKey) {
   const c = sel(); if (!c || !map) return
-  try { const list = await query({ type: 'targets', id: c.id, weapon: weaponKey }); targetInfo = new Map(list.map(x => [x.id, x])); draw() } catch { targetInfo = null }
+  try { const list = await query({ type: 'targets', id: c.id, weapon: weaponKey, consumeLockOn: ab?.opts?.consumeLockOn !== false }); targetInfo = new Map(list.map(x => [x.id, x])); if (ab) { (ab.info ??= {})[weaponKey] = targetInfo; renderBuilder() } draw() } catch { targetInfo = null }
 }
 
 function connect() {
@@ -463,17 +473,31 @@ function attackBuilder(c) {
     ...list.map(k => { const w = c.weapons.find(x => x.key === k)
       return h('div', { class: 'line' }, h('strong', { class: 'grow' }, w?.name), h('span', { class: 'small' }, (ab.targets[k] ?? []).map(id => byId(id)?.name).join(', ') || h('em', { class: 'muted' }, 'sin objetivo')), ab.center[k] ? h('button', { class: 'mini chip', title: 'Volver a elegir', onclick: () => { delete ab.center[k]; ab.targets[k] = []; ab.active = k; setMode({ kind: 'target' }); renderSide() } }, 'área en ' + ab.center[k] + ' ✕') : null,
         h('button', { class: 'mini' + (ab.active === k ? ' on' : ''), onclick: () => { ab.active = k; setMode({ kind: 'target' }); loadTargets(k); renderSide() } }, 'Apuntar'),
-        w?.damageTypeOptions ? h('select', { onchange: (e) => { ab.dt = { ...(ab.dt ?? {}), [k]: e.target.value } } }, ...w.damageTypeOptions.map(o => h('option', {}, o))) : null) }),
+        w?.damageTypeOptions ? h('select', { onchange: (e) => { ab.dt = { ...(ab.dt ?? {}), [k]: e.target.value } } }, ...w.damageTypeOptions.map(o => h('option', {}, o))) : null,
+        modsView(k)) }),
     !list.length ? h('p', { class: 'muted small' }, 'Elegí un arma en el dock (Ataques).') : null,
     h('div', { class: 'line' }, stepper('ACCURACY', opts, 'acc', 'good'), stepper('DIFFICULTY', opts, 'diff', 'bad'),
-      h('label', { class: 'chk' }, h('input', { type: 'checkbox', checked: opts.consumeLockOn, onchange: (e) => { opts.consumeLockOn = e.target.checked } }), 'Consumir LOCK ON')),
+      h('label', { class: 'chk' }, h('input', { type: 'checkbox', checked: opts.consumeLockOn, onchange: (e) => { opts.consumeLockOn = e.target.checked; for (const k2 of list) { ab.active = k2; loadTargets(k2) } } }), 'Consumir LOCK ON')),
     c.kind === 'pc' ? h('label', { class: 'small' }, 'Bonus de daño (talentos, sistemas): p. ej. "1d6 Kinetic, 2 Energy"', h('input', { value: opts.bonus, oninput: (e) => { opts.bonus = e.target.value } })) : null,
     h('div', { class: 'actions' }, h('button', { class: 'primary', disabled: !list.length, onclick: go }, 'Tirar ataque'), h('button', { onclick: () => { ab = null; cancelMode() } }, 'Cancelar')))
+}
+/** Modificadores que aplica el motor por objetivo (cobertura, ENGAGED, PRONE, LOCK ON, IMPAIRED, tags del arma). */
+function modsView(k) {
+  const info = ab.info?.[k], ids = ab.targets[k] ?? []
+  if (!info || !ids.length) return null
+  const man = (Number(ab.opts.acc) || 0) - (Number(ab.opts.diff) || 0)
+  return h('div', { class: 'mods' }, ...ids.map(id => { const ti = info.get(id), t = byId(id); if (!ti) return null
+    const net = ti.net + man
+    return h('div', { class: 'mods-row' }, h('span', { class: 'mono' }, t?.name ?? '?'),
+      ...(ti.mods ?? []).map(m => h('span', { class: 'mod ' + (m.v > 0 ? 'acc' : 'dif') }, `${m.v > 0 ? '+' : ''}${m.v} ${m.v > 0 ? 'ACC' : 'DIF'} · ${m.label}`)),
+      !ti.los ? h('span', { class: 'mod dif' }, 'SIN LÍNEA DE VISIÓN') : !ti.inRange ? h('span', { class: 'mod dif' }, 'FUERA DE ALCANCE') : null,
+      h('span', { class: 'mod net ' + (net > 0 ? 'acc' : net < 0 ? 'dif' : '') }, `TOTAL ${net > 0 ? '+' + net + ' ACC' : net < 0 ? Math.abs(net) + ' DIF' : '±0'}`)) }),
+    h('p', { class: 'muted small' }, 'Se aplican solos. Sumá en ACCURACY / DIFFICULTY lo que dan talentos, sistemas o el GM.'))
 }
 /** Botones −/+ para Accuracy y Difficulty, como en la ventana de ataque de Lancer. */
 function stepper(label, obj, key, cls) {
   const v = h('span', { class: 'mono step-v ' + cls }, String(Number(obj[key]) || 0))
-  const set = (d) => { obj[key] = Math.max(0, Math.min(6, (Number(obj[key]) || 0) + d)); v.textContent = String(obj[key]) }
+  const set = (d) => { obj[key] = Math.max(0, Math.min(6, (Number(obj[key]) || 0) + d)); v.textContent = String(obj[key]); renderBuilder() }
   return h('span', { class: 'stepper' }, h('small', {}, label), h('button', { class: 'mini', onclick: () => set(-1), 'aria-label': label + ' menos' }, '−'), v, h('button', { class: 'mini', onclick: () => set(1), 'aria-label': label + ' más' }, '+'))
 }
 
@@ -591,8 +615,9 @@ function logPanel() {
   const expr = h('input', { placeholder: '2d6+3', 'aria-label': 'Dados' })
   const roll = () => expr.value.trim() && act({ type: 'roll', id: sel() && controls(sel()) ? sel().id : undefined, expr: expr.value.trim() })
   const list = h('div', { class: 'log' }, ...[...view.log].reverse().map(e => h('div', { class: 'lg lg-' + e.kind + (e.gmOnly ? ' gmonly' : '') }, h('span', { class: 'muted small' }, `R${e.round}`), ' ', e.text)))
-  const manual = (view.settings.manualDice ?? []).includes(user.id)
-  return [h('label', { class: 'chk small', title: 'Las acciones gastan su costo y te piden los resultados de los dados que tiraste en la mesa' }, h('input', { type: 'checkbox', checked: manual, onchange: (e) => act({ type: 'dice_mode', manual: e.target.checked }) }), 'Tiro dados físicos (cargo los resultados a mano)'),
+  const dm = h('select', { onchange: (e) => { setDiceMode(e.target.value); if ((view.settings.manualDice ?? []).includes(user.id)) act({ type: 'dice_mode', manual: false }, { quiet: true }) } },
+    ...[['ask', 'Preguntar en cada tirada'], ['auto', 'Tirar siempre en la app'], ['manual', 'Cargar siempre mis dados']].map(([k, l]) => h('option', { value: k, selected: diceMode() === k }, l)))
+  return [h('label', { class: 'line small', title: 'Antes de tirar, la app muestra qué dados hacen falta' }, h('span', { class: 'mono' }, 'DADOS'), dm),
     h('div', { class: 'line' }, expr, h('button', { class: 'mini', onclick: roll }, 'Tirar')), list]
 }
 

@@ -265,3 +265,34 @@ describe('Rasgos automatizados: AVALANCHE CHARGE', () => {
     expect(() => act(s, { type: 'charge', id: b.id, system: 's1', to: '6,5' }, { map: m })).toThrow(/Recharge/)
   })
 })
+
+describe('Cobertura dura y BURST por SIZE', () => {
+  it('pegado a un edificio alto recibe cobertura dura desde el otro lado; desde el costado libre está flanqueado (p. 66)', () => {
+    const terrain: any = {}; for (const k of ['7,2', '8,2', '7,3', '8,3', '7,4', '8,4']) terrain[k] = { marks: [], structure: 3 }
+    const m = map(terrain)
+    const a = mk({ kind: 'npc', side: 'hostile', controller: null, cell: '2,3' }), t = mk({ cell: '9,3' }), f = mk({ kind: 'npc', side: 'hostile', controller: null, cell: '14,3' })
+    const s = active([a, t, f], { map: m })
+    expect((queryCombat as any)(s, { type: 'los', from: a.id, to: t.id }, ctx({ map: m }))).toMatchObject({ los: true, cover: 'hard' })
+    expect((queryCombat as any)(s, { type: 'los', from: f.id, to: t.id }, ctx({ map: m })).cover).toBe('none')
+    const tg = (queryCombat as any)(s, { type: 'targets', id: a.id, weapon: 'w1' }, ctx({ map: m }))
+    void tg
+  })
+  it('BURST 1 de un SIZE 2 cubre más casillas que el de un SIZE 1 (p. 64)', () => {
+    const big = mk({ cell: '5,5', stats: { size: 2 }, weapons: [weapon({ range: [{ type: 'Burst', val: 1 }] })] }), small = mk({ cell: '12,5', weapons: [weapon({ range: [{ type: 'Burst', val: 1 }] })] })
+    const m = map(); const s = active([big, small], { map: m })
+    const A = (queryCombat as any)(s, { type: 'area', id: big.id, weapon: 'w1' }, ctx({ map: m })).cells.length
+    const B = (queryCombat as any)(s, { type: 'area', id: small.id, weapon: 'w1' }, ctx({ map: m })).cells.length
+    expect(B).toBe(6); expect(A).toBeGreaterThan(B)
+    const tpl = (queryCombat as any)(s, { type: 'template', pattern: 'Burst', val: 1, origin: '5,5' }, ctx({ map: m })).cells.length
+    expect(tpl).toBe(A + 3)   // la plantilla desde el token incluye su huella
+  })
+  it('la consulta de objetivos devuelve los modificadores automáticos (cobertura, LOCK ON)', () => {
+    const terrain: any = { '6,5': { marks: ['soft_cover'] } }
+    const m = map(terrain)
+    const a = mk({ cell: '2,5', weapons: [weapon()] }), t = mk({ kind: 'npc', side: 'hostile', controller: null, cell: '7,5', conditions: [{ id: 'lock_on', untilEndOfTurn: false } as any] })
+    const s = active([a, t], { map: m })
+    const r = (queryCombat as any)(s, { type: 'targets', id: a.id, weapon: 'w1' }, ctx({ map: m })).find((x: any) => x.id === t.id)
+    expect(r.mods.map((x: any) => x.label)).toEqual(expect.arrayContaining(['cobertura blanda', 'consume LOCK ON']))
+    expect(r.net).toBe(0)
+  })
+})

@@ -164,7 +164,7 @@ export function registerCombat(app: FastifyInstance, deps: { storage: Storage; r
       action = { type: 'add_combatant', combatant: mech }
     }
     // Dados físicos: si el usuario los eligió, la acción trae los resultados; si faltan, se piden (428) y no se guarda nada
-    const manual = (combat.state.settings?.manualDice ?? []).includes(req.user.id) && !b.autoDice
+    const manual = ((combat.state.settings?.manualDice ?? []).includes(req.user.id) || !!b.askDice) && !b.autoDice  // askDice: si hay dados, se pregunta antes de tirar
     const mr = manual ? manualRng(Array.isArray(b.dice) ? b.dice : []) : null
     const ctx = { ...ctxFor(combat, viewer), ...(mr ? { rng: mr } : {}) }
     const res = rules.apply(combat.state, action, ctx)

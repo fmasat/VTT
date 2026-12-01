@@ -68,7 +68,7 @@ Smoke de UI usado por Claude: Playwright (Python) con `/usr/bin/google-chrome`, 
 | Interfaz táctica de combate (arrastre, regla, plantillas, dock, rasgos de carga) | En PR | rama `feat/tactical-ui` |
 | 5. Integración | No empezada | — |
 
-Tests: 153 (vitest). Typecheck limpio.
+Tests: 157 (vitest). Typecheck limpio.
 
 ## 5. Decisiones (por fase)
 Marcas: **[U]** decidido por el usuario · **[FAQ]** errata oficial · **[Mesa]** regla casera · **[Inf]** inferencia de Claude, a confirmar.
@@ -132,6 +132,10 @@ Marcas: **[U]** decidido por el usuario · **[FAQ]** errata oficial · **[Mesa]*
 - [Inf] "Línea recta" en hex = una de las 6 direcciones; la carga se frena ante obstrucciones, estructuras de altura ≥ SIZE, objetos y hostiles; el terreno difícil cuesta 2. El objetivo al azar sale de un dado con tantas caras como adyacentes (personajes: PJ, NPC, pilotos).
 - [Inf] Inhibitor Chip del Brute: lo dispara el GM, sin costo y sin ignorar reacciones (el texto no lo dice).
 - [Inf] Rasgos sin etiqueta de acción se muestran como "pasivo" (activarlos solo los anota).
+- [U] Cobertura dura al estar adyacente a una estructura: corregido. [Inf] La pieza contigua de cobertura dura que toca al objetivo no le corta la línea y le da cobertura dura (figura del Pegasus, p. 66); la que toca al atacante tampoco le corta la línea ("shoot over, through or around", p. 66). Flanqueo = alguna línea abierta sin cobertura dura.
+- [U] BURST desde toda la huella del token (SIZE 2, 3… generan áreas más amplias), también en la plantilla.
+- [U] La ventana de ataque carga sola los modificadores automáticos por objetivo; los de talentos se suman a mano (los talentos no están automatizados).
+- [U] Ninguna tirada se hace sin preguntar: el servidor devuelve 428 con los dados necesarios (`askDice`) y el usuario elige tirar en la app o cargar resultados. Modo por usuario guardado en el navegador (preguntar / app / manual).
 
 ## 6. Pendientes y preguntas abiertas
 - Arte de 10 frames faltantes (ver Fase 4).
@@ -152,5 +156,6 @@ Marcas: **[U]** decidido por el usuario · **[FAQ]** errata oficial · **[Mesa]*
 - **2026-11-25 → 27** · Relevamiento de Drive, arquitectura y plan. Extracción del dataset NPC desde PDF/LCP (pendientes listados por PDF). Fase 1 (Encounter Builder) y Fase 2 (Character Manager, compatibilidad COMP/CON 3). v0.1 en GitHub. Login y campañas (PR #1).
 - **2026-11-27 → 28** · Fase 3 Map Engine (PR #2): grilla, capas, terreno, zonas, notas, medición, estructura sólida con altura.
 - **2026-11-28** · Fase 4 primera entrega (combate completo en servidor, SSE, deshacer). El usuario contestó 15 decisiones → segunda entrega: huellas por SIZE, tokens, vuelo, áreas, pilotos, drones, GRAPPLE, dados físicos, estado guardado, FULL REPAIR, regla de la mesa del reactor (PR #3, mergeado 2026-12-01).
+- **2026-12-01 (noche)** · Correcciones en `feat/tactical-ui`: cobertura dura adyacente, BURST por SIZE, modificadores automáticos visibles en la ventana de ataque, confirmación de dados antes de cada tirada.
 - **2026-12-01 (tarde)** · Rama `feat/tactical-ui`: rediseño táctico de la pantalla de combate (barra de herramientas, dock de acciones, ventana de ataque con −/+, registro en tarjetas), arrastre de tokens con camino y costo, regla de varios tramos, plantillas compartidas (`template_add/remove/clear`), automatización de cargas (`charge`, `automations.ts`), tema visual global.
 - **2026-12-01** · Rama `feat/play-mode`: página Jugar + asistente de combate; exportar/importar campañas (`transfer.ts`, revisión previa con avisos); campaña de prueba en `samples/`; GM edita fichas de jugadores y asigna control de aliados; aliados visibles desde el inicio; este PROJECT_LOG.

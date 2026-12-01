@@ -52,7 +52,10 @@ Inspirada en cómo se juega Lancer en Foundry VTT (sin código de Foundry ni del
 - **Regla**: clic agrega tramos (cada tramo con su distancia), clic derecho o doble clic termina, Esc borra.
 - **Plantillas** LINE (3/5/8/10/20), CONE, BLAST y BURST (p. 64): compartidas con la mesa; cada uno borra las suyas, el GM todas.
 - **Dock de acciones abajo**: Movimiento, Ataques, Tech, Activaciones, Skills, Utilidad y Estados, con la economía del turno (MOV, acciones) y Terminar turno.
-- **Ventana de ataque** flotante: Skirmish/Barrage, objetivos, ACCURACY y DIFFICULTY con −/+, LOCK ON y bonus de daño.
+- **Ventana de ataque** flotante: Skirmish/Barrage, objetivos, ACCURACY y DIFFICULTY con −/+, LOCK ON y bonus de daño. Por objetivo muestra los modificadores que el motor aplica solo (cobertura, ENGAGED, PRONE, BRACE, IMPAIRED, LOCK ON, tags del arma) y el total; los de talentos o sistemas se suman a mano con −/+.
+- **Dados**: antes de tirar, la app muestra qué dados hacen falta y elegís *Tirar en la app* o *Usar mis resultados*. En Registro se cambia el modo: preguntar siempre (por defecto), tirar siempre en la app o cargar siempre a mano.
+- **Cobertura dura (p. 66)**: quien está pegado a un muro o edificio de altura ≥ su SIZE tiene cobertura dura contra los que disparan a través de esa pieza; si hay una línea libre de cobertura dura, está flanqueado. Quien dispara pegado a su cobertura dispara alrededor de ella.
+- **BURST** se mide desde toda la huella del token: un SIZE 2 o 3 genera un área más amplia; la plantilla BURST hecha sobre un token también.
 - **Rasgos que mueven y atacan** (`packages/lancer/src/combat/automations.ts`): AVALANCHE CHARGE (Berserker: línea recta hasta SPEED, sin reacciones ni ENGAGEMENT, ataque con la Chain Axe a un adyacente al azar, aliado incluido), CHARGE (Cataphract: igual, con la Ram Cannon al objetivo que elijas) e Inhibitor Chip del Brute (al ser destruido; lo dispara el GM). Se eligen en Activaciones y se marcan los destinos válidos.
 
 ## Exportar e importar campañas

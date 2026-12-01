@@ -434,26 +434,27 @@ interface AttackSpec { weapon: string; targets: string[]; center?: string; aim?:
 interface AttackOpts { acc?: number; diff?: number; consumeLockOn?: boolean; bonusDamage?: { type: string; val: string | number }[]; ignoreRange?: boolean }
 
 function attackAccuracy(r: Run, a: Combatant, target: Combatant, w: WeaponState | null, kind: 'melee' | 'ranged' | 'tech', cover: Cover, opts: AttackOpts) {
-  const why: string[] = []
-  let net = (opts.acc ?? 0) - (opts.diff ?? 0)
-  if (opts.acc) why.push(`+${opts.acc} acc manual`)
-  if (opts.diff) why.push(`+${opts.diff} dif manual`)
+  const why: string[] = [], parts: { label: string; v: number; auto: boolean }[] = []
+  let net = 0
+  const add = (v: number, label: string, auto = true) => { if (!v) return; net += v; parts.push({ label, v, auto }); why.push(v > 0 ? (v === 1 ? label : `${fmtSigned(v)} ${label}`) : (v === -1 ? label : `${v} ${label}`)) }
+  if (opts.acc) { net += opts.acc; why.push(`+${opts.acc} acc manual`) }
+  if (opts.diff) { net -= opts.diff; why.push(`+${opts.diff} dif manual`) }
   if (w) {
-    if (w.accuracy) { net += w.accuracy; why.push(`${fmtSigned(w.accuracy)} acc del arma`) }
-    if (tagOf(w.tags, 'tg_accurate')) { net++; why.push('ACCURATE') }
-    if (tagOf(w.tags, 'tg_inaccurate')) { net--; why.push('INACCURATE') }
+    if (w.accuracy) add(w.accuracy, 'acc del arma')
+    if (tagOf(w.tags, 'tg_accurate')) add(1, 'ACCURATE')
+    if (tagOf(w.tags, 'tg_inaccurate')) add(-1, 'INACCURATE')
   }
-  if (hasCond(a, 'impaired')) { net--; why.push('IMPAIRED') }
-  if (kind === 'ranged' && r.t.engagedWith(a).length) { net--; why.push('ENGAGED') }
+  if (hasCond(a, 'impaired')) add(-1, 'IMPAIRED')
+  if (kind === 'ranged' && r.t.engagedWith(a).length) add(-1, 'ENGAGED')
   if (kind === 'ranged' && !(w && tagOf(w.tags, 'tg_seeking'))) {
-    if (cover === 'soft') { net--; why.push('cobertura blanda') }
-    if (cover === 'hard') { net -= 2; why.push('cobertura dura') }
+    if (cover === 'soft') add(-1, 'cobertura blanda')
+    if (cover === 'hard') add(-2, 'cobertura dura')
   }
-  if (hasStatus(target, 'prone') && kind !== 'tech') { net++; why.push('objetivo PRONE') }
-  if (target.braceUntilTurn !== null) { net--; why.push('objetivo con BRACE') }
+  if (hasStatus(target, 'prone') && kind !== 'tech') add(1, 'objetivo PRONE')
+  if (target.braceUntilTurn !== null) add(-1, 'objetivo con BRACE')
   const lock = hasCond(target, 'lock_on') && opts.consumeLockOn !== false
-  if (lock) { net++; why.push('consume LOCK ON') }
-  return { net, why, lock }
+  if (lock) add(1, 'consume LOCK ON')
+  return { net, why, lock, parts }
 }
 
 /** Valida y resuelve un ataque con un arma contra uno o más objetivos. Devuelve los impactos (el daño se aplica después). */
@@ -621,11 +622,12 @@ function chargeReach(r: Run, a: Combatant, auto: NonNullable<ReturnType<typeof a
   return new Map([...m.entries()].map(([k, v]) => [k, { ...v, path: r.t.path(m, k) }]))
 }
 /** Celdas de una plantilla con origen en una celda (SIZE 1). */
-function templateCells(t: Tactical, pattern: string, val: number, origin: string, aim: string | null) {
+function templateCells(t: Tactical, pattern: string, val: number, origin: string, aim: string | null, source?: Combatant | null) {
   if (!parse(origin)) fail('Origen inválido')
-  const fake = { id: '__tpl', cell: origin, stats: { size: 1 }, deployed: false } as any
+  // BURST desde un token: se mide desde toda su huella, así un SIZE 2 o 3 genera un área más amplia (p. 64)
+  const fake = source?.cell ? { ...source, id: '__tpl', deployed: false } : { id: '__tpl', cell: origin, stats: { size: 1 }, deployed: false } as any
   const cells = t.area(fake, pattern, val, pattern === 'Blast' ? (aim ?? origin) : aim)
-  if (pattern === 'Burst') cells.add(origin)
+  if (pattern === 'Burst') for (const k of t.cells(fake)) cells.add(k)
   return cells
 }
 const isCharacter = (c: Combatant) => c.kind === 'pc' || c.kind === 'npc' || c.kind === 'pilot'
@@ -793,8 +795,9 @@ const H: Record<string, Handler> = {
     const pattern = String(act.pattern), val = Math.max(1, Math.min(30, Math.round(Number(act.val) || 1)))
     if (!['Line', 'Cone', 'Blast', 'Burst'].includes(pattern)) fail('Plantilla desconocida')
     if (!r.t.hasMap) fail('El combate no tiene mapa')
-    const origin = String(act.origin ?? ''), aim = act.aim ? String(act.aim) : null
-    const cells = [...templateCells(r.t, pattern, val, origin, aim)]
+    const src = pattern === 'Burst' ? r.s.combatants.find(c => c.deployed && c.cell && r.t.cells(c).includes(String(act.origin))) ?? null : null
+    const origin = src?.cell ?? String(act.origin ?? ''), aim = act.aim ? String(act.aim) : null
+    const cells = [...templateCells(r.t, pattern, val, origin, aim, src)]
     const list = (r.s.templates ??= [])
     list.push({ id: `t${r.s.logSeq + 1}_${list.length}`, ownerId: r.ctx.viewer.userId, pattern: pattern as any, val, origin, aim, cells, color: /^#[0-9a-f]{6}$/i.test(act.color ?? '') ? act.color : '#2ec4d6' })
     if (list.length > 40) list.shift()
@@ -1379,7 +1382,10 @@ export function applyAction(state: CombatState, action: any, ctx: CombatContext)
 /** Consultas sin cambios: alcance de movimiento, línea de visión, objetivos de un arma. */
 export function queryCombat(state: CombatState, q: any, ctx: CombatContext) {
   const t = new Tactical(ctx.map, state)
-  if (q.type === 'template') return { cells: [...templateCells(t, String(q.pattern), Math.max(1, Number(q.val) || 1), String(q.origin), q.aim ? String(q.aim) : null)] }
+  if (q.type === 'template') {
+    const src = q.pattern === 'Burst' ? state.combatants.find(c => c.deployed && c.cell && t.cells(c).includes(String(q.origin))) ?? null : null
+    return { cells: [...templateCells(t, String(q.pattern), Math.max(1, Number(q.val) || 1), src?.cell ?? String(q.origin), q.aim ? String(q.aim) : null, src)] }
+  }
   if (q.type === 'charge') {
     const c = state.combatants.find(x => x.id === q.id); if (!c) fail('Combatiente no encontrado')
     const s = c!.systems.find(x => x.key === q.system), auto = s && automationFor(s.id); if (!auto) fail('Rasgo sin automatización')
@@ -1416,9 +1422,12 @@ export function queryCombat(state: CombatState, q: any, ctx: CombatContext) {
     const a = state.combatants.find(x => x.id === q.id); if (!a) fail('Combatiente no encontrado')
     const w = a!.weapons.find(x => x.key === q.weapon)
     const melee = w ? isMelee(w) : false, max = w ? (melee ? threatOf(w) : Number(rangeOf(w, 'Range') ?? 0) + (patternOf(w)?.type !== 'Blast' ? patternOf(w)?.val ?? 0 : 0)) : a!.stats.sensors
+    const run = new Run(state, ctx)
     return state.combatants.filter(x => x.id !== a!.id && alive(x) && x.cell).map(x => {
-      const sgt = t.sightBetween(a!, x)
-      return { id: x.id, distance: sgt.distance, inRange: sgt.distance === null || sgt.distance <= max, los: sgt.los, cover: melee ? 'none' : sgt.cover }
+      const sgt = t.sightBetween(a!, x), cover = melee ? 'none' : sgt.cover
+      // modificadores que el motor aplica solo (p. 64–66, 77–78): se muestran en la ventana de ataque
+      const m = attackAccuracy(run, a!, x, w ?? null, w ? (melee ? 'melee' : 'ranged') : 'tech', cover as Cover, { consumeLockOn: q.consumeLockOn !== false })
+      return { id: x.id, distance: sgt.distance, inRange: sgt.distance === null || sgt.distance <= max, los: sgt.los, cover, mods: m.parts, net: m.net }
     })
   }
   fail('Consulta desconocida')

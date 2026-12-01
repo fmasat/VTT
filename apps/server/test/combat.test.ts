@@ -117,6 +117,24 @@ describe('Combat Manager: API', () => {
     await done()
   })
 
+  it('askDice: antes de tirar pregunta qué dados hacen falta; sin dados la acción se aplica directo', async () => {
+    const { gm, player, c, enc, map, done } = await setup()
+    const id = (await gm.inject({ method: 'POST', url: `/api/campaigns/${c.id}/combats`, payload: { encounterId: enc.id, mapId: map.id } })).json().id
+    const send = (who: any, action: any, version: number, extra: any = {}) => who.inject({ method: 'POST', url: `/api/combats/${id}/actions`, payload: { version, action, ...extra } })
+    let g = (await gm.inject(`/api/combats/${id}`)).json()
+    g = (await send(gm, { type: 'start' }, g.combat.version, { askDice: true })).json()
+    const oda = g.view.combatants[0], npc = g.view.combatants.find((x: any) => x.kind === 'npc')
+    g = (await send(player, { type: 'start_turn', id: oda.id }, g.combat.version, { askDice: true })).json()
+    g = (await send(gm, { type: 'place', id: npc.id, cell: '2,2' }, g.combat.version)).json()
+    const atk = { type: 'attack', id: oda.id, mode: 'skirmish', attacks: [{ weapon: 'm0:0', targets: [npc.id] }] }
+    const r1 = await send(player, atk, g.combat.version, { askDice: true })
+    expect(r1.statusCode).toBe(428)
+    expect((await gm.inject(`/api/combats/${id}`)).json().combat.version).toBe(g.combat.version)  // no se guardó nada
+    const r2 = await send(player, atk, g.combat.version, { autoDice: true })
+    expect(r2.statusCode).toBe(200)
+    await done()
+  })
+
   it('el GM suma NPC del catálogo y refuerzos durante el combate', async () => {
     const { gm, c, done } = await setup()
     const cb = (await gm.inject({ method: 'POST', url: `/api/campaigns/${c.id}/combats`, payload: { name: 'Libre' } })).json()

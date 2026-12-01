@@ -411,3 +411,11 @@ details { border-color:var(--line); background:#0e1216 }
 .mode-bar { top:10px; bottom:auto }
 .builder-pop { top:46px; bottom:auto; width:min(370px, 90%); max-height:calc(100% - var(--dock-h, 150px) - 70px) }
 .dk.passive { opacity:.55; min-height:30px; padding:3px 9px; font-size:11px } .dk.passive:hover { opacity:1 }
+.mods { flex-basis:100%; margin:4px 0 2px; padding:5px 6px; background:#0a0d10; border:1px solid var(--line) }
+.mods-row { display:flex; flex-wrap:wrap; gap:4px; align-items:center; margin:2px 0 } .mods-row > .mono { font-size:11px; color:var(--txt); min-width:70px }
+.mod { font:600 10px/16px var(--mono); padding:0 5px; border:1px solid var(--line2); color:var(--muted); text-transform:uppercase }
+.mod.acc { color:var(--ok); border-color:#245e3d } .mod.dif { color:var(--bad); border-color:#5a2427 } .mod.net { color:var(--txt); border-color:var(--cy) }
+.builder .line { flex-wrap:wrap }
+.dicedlg { min-width:340px; padding:12px 14px } .dice-row { display:flex; gap:8px; align-items:center; margin:4px 0 } .dice-row .die { color:var(--cy); min-width:34px } .dice-row input { width:64px }
+dialog.dicedlg { width:min(460px, 92vw); height:fit-content; max-height:80vh; inset:0; margin:auto }
+dialog.tac-dlg { width:min(560px, 94vw); height:auto; max-height:85vh }
