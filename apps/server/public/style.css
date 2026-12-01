@@ -267,3 +267,20 @@ body.readonly #btn-undo, body.readonly #btn-redo, body.readonly #btn-save { disp
 @media (max-width:900px) { .combat-layout { grid-template-columns:1fr; grid-template-rows:auto minmax(360px,1fr) auto } .tracker { border-right:0; border-bottom:1px solid var(--line); max-height:30vh } .combat-side { max-height:50vh } }
 .combat-side input[type=number] { width:56px } .combat-side .line input:not([type=checkbox]):not([type=number]) { flex:1; min-width:0 }
 .combat-side label > input:not([type=checkbox]) { width:100% } .combat-side .gmnum input { width:100% }
+
+/* ---- Modo de juego */
+.play-hero { display:flex; flex-wrap:wrap; align-items:center; gap:14px; padding:16px 18px; margin:0 0 16px; background:var(--panel); border:1px solid var(--line); border-left:3px solid var(--acc); border-radius:var(--r) }
+.play-hero .btn.big { font-size:18px; padding:10px 22px } .play-hero > .muted { flex:1 1 240px }
+.row-end { display:flex; gap:8px; align-items:center; justify-content:flex-end }
+.play .live-card { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:16px 18px; background:var(--panel); border:1px solid var(--line); border-radius:var(--r) }
+.play .live-card.on { border-left:3px solid var(--acc) }
+.play .live-card strong { font:600 20px/1.2 var(--display) }
+.play .waiting { text-align:center; padding:28px }
+.play .wizard { margin-top:22px }
+.wsteps { display:flex; gap:6px; list-style:none; padding:0; margin:0 0 14px }
+.wsteps li button { background:none; border:0; border-bottom:2px solid var(--line); color:var(--muted); padding:6px 10px; font:inherit; cursor:default }
+.wsteps li.on button { color:var(--txt); border-bottom-color:var(--acc) } .wsteps li.done button { color:var(--txt); cursor:pointer }
+.wizard .crow.chk { grid-template-columns:auto 1fr auto auto; cursor:pointer }
+#dlg-import { max-width:560px; width:92vw }
+#dlg-import { height:auto; max-height:85vh; overflow:auto }
+label.field { display:flex; flex-direction:column; gap:4px; margin:8px 0 } label.field input { max-width:420px }

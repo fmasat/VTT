@@ -1,0 +1,3216 @@
+{
+ "format": "vtt-campaign",
+ "version": 1,
+ "exportedAt": "2026-12-01T12:04:00.466Z",
+ "campaign": {
+  "name": "Prueba: Operación Yunque",
+  "rulesetId": "lancer"
+ },
+ "users": [
+  {
+   "id": "3354ef2d-a747-47ab-9331-77da681316db",
+   "name": "GM",
+   "role": "gm"
+  }
+ ],
+ "pilots": [
+  {
+   "id": "3ae207ef-afe6-48ce-99db-91976136b821",
+   "name": "Bastión",
+   "data": {
+    "name": "Inés Marlowe",
+    "callsign": "Bastión",
+    "playerName": "",
+    "status": "ACTIVE",
+    "licenseLevel": 2,
+    "background": "pbg_soldier",
+    "skills": [
+     {
+      "id": "sk_act_unseen_or_unheard",
+      "rank": 1
+     },
+     {
+      "id": "sk_word_on_the_street",
+      "rank": 1
+     },
+     {
+      "id": "sk_threaten",
+      "rank": 1
+     },
+     {
+      "id": "sk_survive",
+      "rank": 2
+     },
+     {
+      "id": "sk_pull_rank",
+      "rank": 1
+     }
+    ],
+    "talents": [
+     {
+      "id": "t_bonded",
+      "rank": 1
+     },
+     {
+      "id": "t_juggernaut",
+      "rank": 2
+     },
+     {
+      "id": "t_walking_armory",
+      "rank": 1
+     },
+     {
+      "id": "t_skirmisher",
+      "rank": 1
+     }
+    ],
+    "mechSkills": {
+     "hull": 2,
+     "agi": 0,
+     "sys": 1,
+     "eng": 1
+    },
+    "licenses": [
+     {
+      "id": "mf_drake",
+      "rank": 2
+     }
+    ],
+    "coreBonuses": [],
+    "reserves": [],
+    "specialEquipment": [],
+    "loadout": {
+     "armor": [],
+     "gear": [],
+     "weapons": []
+    },
+    "appearance": "",
+    "history": "",
+    "notes": "",
+    "mechs": [
+     {
+      "id": "muralla",
+      "name": "Muralla",
+      "frameId": "mf_drake",
+      "notes": "",
+      "weapons": [
+       {
+        "mount": "m0",
+        "slot": 0,
+        "id": "mw_assault_cannon"
+       },
+       {
+        "mount": "m1",
+        "slot": 0,
+        "id": "mw_concussion_missiles"
+       },
+       {
+        "mount": "m2",
+        "slot": 0,
+        "id": "mw_heavy_machine_gun"
+       }
+      ],
+      "systems": [
+       "ms_aegis_shield_generator",
+       "ms_argonaut_shield",
+       "ms_pattern_a_smoke_charges"
+      ]
+     }
+    ]
+   },
+   "role": "gm",
+   "player": "gm_prueba"
+  },
+  {
+   "id": "0c2857c1-3af5-4c4a-a069-fbac6a0d14d1",
+   "name": "Oda",
+   "data": {
+    "name": "Taro Oda",
+    "callsign": "Oda",
+    "playerName": "",
+    "status": "ACTIVE",
+    "licenseLevel": 0,
+    "background": "pbg_colonist",
+    "skills": [
+     {
+      "id": "sk_read_a_situation",
+      "rank": 1
+     },
+     {
+      "id": "sk_spot",
+      "rank": 1
+     },
+     {
+      "id": "sk_take_someone_out",
+      "rank": 1
+     },
+     {
+      "id": "sk_survive",
+      "rank": 1
+     }
+    ],
+    "talents": [
+     {
+      "id": "t_crack_shot",
+      "rank": 1
+     },
+     {
+      "id": "t_infiltrator",
+      "rank": 1
+     },
+     {
+      "id": "t_leader",
+      "rank": 1
+     }
+    ],
+    "mechSkills": {
+     "hull": 1,
+     "agi": 1,
+     "sys": 0,
+     "eng": 0
+    },
+    "licenses": [],
+    "coreBonuses": [],
+    "reserves": [],
+    "specialEquipment": [],
+    "loadout": {
+     "armor": [],
+     "gear": [],
+     "weapons": []
+    },
+    "appearance": "",
+    "history": "",
+    "notes": "",
+    "mechs": [
+     {
+      "id": "raijin",
+      "name": "Raijin",
+      "frameId": "mf_standard_pattern_i_everest",
+      "notes": "",
+      "weapons": [
+       {
+        "mount": "m0",
+        "slot": 0,
+        "id": "mw_assault_rifle"
+       },
+       {
+        "mount": "m1",
+        "slot": 0,
+        "id": "mw_tactical_knife"
+       },
+       {
+        "mount": "m1",
+        "slot": 1,
+        "id": "mw_pistol"
+       },
+       {
+        "mount": "m2",
+        "slot": 0,
+        "id": "mw_anti_materiel_rifle"
+       }
+      ],
+      "systems": [
+       "ms_pattern_b_hex_charges",
+       "ms_rapid_burst_jump_jet_system",
+       "ms_type_3_projected_shield"
+      ]
+     }
+    ]
+   },
+   "role": "gm",
+   "player": "gm_prueba"
+  }
+ ],
+ "encounters": [
+  {
+   "id": "444e50f1-be22-47b0-aa7a-80d195a09cb7",
+   "name": "Yunque: defensa del relé",
+   "data": {
+    "name": "Yunque: defensa del relé",
+    "licenseLevel": 1,
+    "playerCount": 2,
+    "objectiveIds": [],
+    "gmNotes": "",
+    "config": {
+     "mode": "community",
+     "weights": {
+      "activations": 1,
+      "stress": 1
+     },
+     "community": {
+      "activationsPerPc": 1.5,
+      "stressPerPc": 2
+     },
+     "power": {
+      "perPcMin": 1.5,
+      "perPcMax": 2,
+      "target": "mid"
+     },
+     "sitrepMultiplier": "max"
+    },
+    "units": [
+     {
+      "id": "e37236f9-473b-4a86-a3c1-4ff5d2c7e833",
+      "classId": "npcc_assault",
+      "name": "Assault",
+      "tier": 1,
+      "templateIds": [],
+      "optionalFeatureIds": [],
+      "reinforcement": false,
+      "side": "enemy"
+     },
+     {
+      "id": "0433fc4d-d766-44a8-a17a-cc9af4755b48",
+      "classId": "npcc_berserker",
+      "name": "Berserker",
+      "tier": 1,
+      "templateIds": [
+       "npct_veteran"
+      ],
+      "optionalFeatureIds": [],
+      "reinforcement": false,
+      "side": "enemy"
+     },
+     {
+      "id": "c5fbeccb-7e6e-468d-83a8-441c93637686",
+      "classId": "npcc_sniper",
+      "name": "Sniper",
+      "tier": 1,
+      "templateIds": [],
+      "optionalFeatureIds": [],
+      "reinforcement": false,
+      "side": "enemy"
+     },
+     {
+      "id": "4f76b112-dc29-4452-86df-d5b757d417e8",
+      "classId": "npcc_bastion",
+      "name": "Bastion",
+      "tier": 1,
+      "templateIds": [],
+      "optionalFeatureIds": [],
+      "reinforcement": false,
+      "side": "enemy"
+     },
+     {
+      "id": "d24114f9-10b1-4a0a-8a29-8b03494da5a5",
+      "classId": "npcc_hornet",
+      "name": "Hornet",
+      "tier": 1,
+      "templateIds": [],
+      "optionalFeatureIds": [],
+      "reinforcement": false,
+      "side": "enemy"
+     },
+     {
+      "id": "4396176d-b41c-4ec4-a080-6a90486caf83",
+      "classId": "npcc_assault",
+      "name": "Grunt A",
+      "tier": 1,
+      "templateIds": [
+       "npct_grunt"
+      ],
+      "optionalFeatureIds": [],
+      "reinforcement": true,
+      "side": "enemy"
+     },
+     {
+      "id": "83b00156-4cfe-4b0d-9ae5-5dc380be4ef7",
+      "classId": "npcc_assault",
+      "name": "Grunt B",
+      "tier": 1,
+      "templateIds": [
+       "npct_grunt"
+      ],
+      "optionalFeatureIds": [],
+      "reinforcement": true,
+      "side": "enemy"
+     },
+     {
+      "id": "7985f8de-7f25-4fdb-b652-33a48414020c",
+      "classId": "npcc_goliath",
+      "name": "Goliath",
+      "tier": 1,
+      "templateIds": [],
+      "optionalFeatureIds": [],
+      "reinforcement": true,
+      "side": "enemy"
+     },
+     {
+      "id": "e6e89f9c-91a3-4249-aba1-48ed133b1abb",
+      "classId": "npcc_support",
+      "name": "Vance (aliada)",
+      "tier": 1,
+      "templateIds": [],
+      "optionalFeatureIds": [],
+      "reinforcement": false,
+      "side": "ally"
+     },
+     {
+      "id": "551b2655-878f-4172-9910-1cfb52129409",
+      "classId": "npcc_sentinel",
+      "name": "Centinela (aliado)",
+      "tier": 1,
+      "templateIds": [],
+      "optionalFeatureIds": [],
+      "reinforcement": false,
+      "side": "ally"
+     }
+    ]
+   }
+  }
+ ],
+ "maps": [
+  {
+   "id": "8239562d-6283-43d5-aa71-595b1d0abfa5",
+   "name": "Relé Yunque",
+   "visibleToPlayers": true,
+   "data": {
+    "grid": {
+     "type": "hex",
+     "orientation": "pointy",
+     "metric": "chebyshev",
+     "cellSize": 50,
+     "offsetX": 0,
+     "offsetY": 0,
+     "cols": 22,
+     "rows": 16,
+     "color": "#000000",
+     "opacity": 0.35,
+     "scale": {
+      "value": 1,
+      "unit": "hex"
+     }
+    },
+    "layers": {
+     "background": {
+      "visible": true,
+      "gmOnly": false
+     },
+     "terrain": {
+      "visible": true,
+      "gmOnly": false
+     },
+     "zones": {
+      "visible": true,
+      "gmOnly": false
+     },
+     "notes": {
+      "visible": true,
+      "gmOnly": false
+     }
+    },
+    "background": null,
+    "terrain": {
+     "7,2": {
+      "marks": [],
+      "structure": 3
+     },
+     "7,3": {
+      "marks": [],
+      "structure": 3
+     },
+     "7,4": {
+      "marks": [],
+      "structure": 3
+     },
+     "8,2": {
+      "marks": [],
+      "structure": 3
+     },
+     "8,3": {
+      "marks": [],
+      "structure": 3
+     },
+     "8,4": {
+      "marks": [],
+      "structure": 3
+     },
+     "13,11": {
+      "marks": [],
+      "structure": 1
+     },
+     "13,12": {
+      "marks": [],
+      "structure": 1
+     },
+     "13,13": {
+      "marks": [],
+      "structure": 1
+     },
+     "14,11": {
+      "marks": [],
+      "structure": 1
+     },
+     "14,12": {
+      "marks": [],
+      "structure": 1
+     },
+     "14,13": {
+      "marks": [],
+      "structure": 1
+     },
+     "6,8": {
+      "marks": [
+       "soft_cover"
+      ]
+     },
+     "6,9": {
+      "marks": [
+       "soft_cover"
+      ]
+     },
+     "15,6": {
+      "marks": [
+       "soft_cover"
+      ]
+     },
+     "15,7": {
+      "marks": [
+       "soft_cover"
+      ]
+     },
+     "9,12": {
+      "marks": [
+       "soft_cover"
+      ]
+     },
+     "11,5": {
+      "marks": [
+       "hard_cover"
+      ]
+     },
+     "12,11": {
+      "marks": [
+       "hard_cover"
+      ]
+     },
+     "9,13": {
+      "marks": [
+       "difficult"
+      ]
+     },
+     "9,14": {
+      "marks": [
+       "difficult"
+      ]
+     },
+     "9,15": {
+      "marks": [
+       "difficult"
+      ]
+     },
+     "10,13": {
+      "marks": [
+       "difficult"
+      ]
+     },
+     "10,14": {
+      "marks": [
+       "difficult"
+      ]
+     },
+     "10,15": {
+      "marks": [
+       "difficult"
+      ]
+     },
+     "14,8": {
+      "marks": [
+       "dangerous"
+      ]
+     },
+     "14,9": {
+      "marks": [
+       "dangerous"
+      ]
+     },
+     "5,13": {
+      "marks": [
+       "obstruction"
+      ]
+     },
+     "5,14": {
+      "marks": [
+       "obstruction"
+      ]
+     },
+     "6,14": {
+      "marks": [
+       "obstruction"
+      ]
+     },
+     "16,13": {
+      "marks": [],
+      "elevation": 2
+     },
+     "16,14": {
+      "marks": [],
+      "elevation": 2
+     },
+     "16,15": {
+      "marks": [],
+      "elevation": 2
+     },
+     "17,13": {
+      "marks": [],
+      "elevation": 2
+     },
+     "17,14": {
+      "marks": [],
+      "elevation": 2
+     },
+     "17,15": {
+      "marks": [],
+      "elevation": 2
+     }
+    },
+    "zones": [
+     {
+      "id": "adz",
+      "type": "adz",
+      "label": "ADZ",
+      "color": "#3182ce",
+      "gmOnly": false,
+      "cells": [
+       "1,5",
+       "1,6",
+       "1,7",
+       "1,8",
+       "1,9",
+       "1,10",
+       "2,5",
+       "2,6",
+       "2,7",
+       "2,8",
+       "2,9",
+       "2,10",
+       "3,5",
+       "3,6",
+       "3,7",
+       "3,8",
+       "3,9",
+       "3,10",
+       "4,5",
+       "4,6",
+       "4,7",
+       "4,8",
+       "4,9",
+       "4,10"
+      ]
+     },
+     {
+      "id": "edz",
+      "type": "edz",
+      "label": "EDZ",
+      "color": "#c53030",
+      "gmOnly": false,
+      "cells": [
+       "17,4",
+       "17,5",
+       "17,6",
+       "17,7",
+       "17,8",
+       "17,9",
+       "17,10",
+       "17,11",
+       "18,4",
+       "18,5",
+       "18,6",
+       "18,7",
+       "18,8",
+       "18,9",
+       "18,10",
+       "18,11",
+       "19,4",
+       "19,5",
+       "19,6",
+       "19,7",
+       "19,8",
+       "19,9",
+       "19,10",
+       "19,11",
+       "20,4",
+       "20,5",
+       "20,6",
+       "20,7",
+       "20,8",
+       "20,9",
+       "20,10",
+       "20,11"
+      ]
+     },
+     {
+      "id": "iz",
+      "type": "iz",
+      "label": "Refuerzos",
+      "color": "#805ad5",
+      "gmOnly": true,
+      "cells": [
+       "18,0",
+       "18,1",
+       "18,2",
+       "19,0",
+       "19,1",
+       "19,2",
+       "20,0",
+       "20,1",
+       "20,2",
+       "21,0",
+       "21,1",
+       "21,2"
+      ]
+     },
+     {
+      "id": "cz",
+      "type": "cz",
+      "label": "Relé",
+      "color": "#d69e2e",
+      "gmOnly": false,
+      "cells": [
+       "10,7",
+       "10,8",
+       "10,9",
+       "11,7",
+       "11,8",
+       "11,9",
+       "12,7",
+       "12,8",
+       "12,9"
+      ]
+     }
+    ],
+    "notes": [
+     {
+      "id": "n1",
+      "cell": "11,8",
+      "text": "Relé: hay que mantenerlo 4 rondas",
+      "gmOnly": false
+     }
+    ],
+    "encounterId": "444e50f1-be22-47b0-aa7a-80d195a09cb7"
+   }
+  }
+ ],
+ "combats": [
+  {
+   "id": "9ffb91fc-53c2-410b-92de-b0b116f852f8",
+   "name": "Yunque (listo para empezar)",
+   "encounterId": "444e50f1-be22-47b0-aa7a-80d195a09cb7",
+   "mapId": "8239562d-6283-43d5-aa71-595b1d0abfa5",
+   "status": "setup",
+   "state": {
+    "version": 1,
+    "name": "Yunque (listo para empezar)",
+    "phase": "setup",
+    "round": 0,
+    "nextSide": "player",
+    "lastSide": null,
+    "turn": null,
+    "turnSeq": 0,
+    "combatants": [
+     {
+      "id": "447d2402-08c9-4d0d-b89e-1d55b094baf3",
+      "controller": "3354ef2d-a747-47ab-9331-77da681316db",
+      "label": "Muralla · Drake",
+      "ref": {
+       "pilotId": "3ae207ef-afe6-48ce-99db-91976136b821",
+       "mechId": "muralla",
+       "frameId": "mf_drake"
+      },
+      "tags": [
+       "Mech"
+      ],
+      "hp": 13,
+      "heat": 0,
+      "structure": 4,
+      "stress": 4,
+      "repairs": 6,
+      "burn": 0,
+      "overshield": 0,
+      "cp": true,
+      "overchargeCount": 0,
+      "statuses": [],
+      "conditions": [],
+      "resist": [],
+      "immune": [],
+      "weapons": [
+       {
+        "key": "m0:0",
+        "id": "mw_assault_cannon",
+        "name": "Assault Cannon",
+        "size": "Main",
+        "wtype": "Cannon",
+        "mount": "m0",
+        "tags": [
+         {
+          "id": "tg_overkill"
+         },
+         {
+          "id": "tg_heat_self",
+          "val": 1
+         }
+        ],
+        "range": [
+         {
+          "type": "Range",
+          "val": 8
+         }
+        ],
+        "damage": [
+         {
+          "type": "Kinetic",
+          "val": "1d6+2"
+         }
+        ],
+        "attackBonus": null,
+        "accuracy": 0,
+        "loaded": true,
+        "uses": null,
+        "maxUses": null,
+        "recharge": null,
+        "charged": true,
+        "destroyed": false,
+        "effect": "You can spin up this weapon’s barrels as a quick action.",
+        "onHit": "",
+        "integrated": false
+       },
+       {
+        "key": "m1:0",
+        "id": "mw_concussion_missiles",
+        "name": "Concussion Missiles",
+        "size": "Main",
+        "wtype": "Launcher",
+        "mount": "m1",
+        "tags": [
+         {
+          "id": "tg_knockback",
+          "val": 2
+         }
+        ],
+        "range": [
+         {
+          "type": "Range",
+          "val": 5
+         }
+        ],
+        "damage": [
+         {
+          "type": "Explosive",
+          "val": "1d3"
+         }
+        ],
+        "attackBonus": null,
+        "accuracy": 0,
+        "loaded": true,
+        "uses": null,
+        "maxUses": null,
+        "recharge": null,
+        "charged": true,
+        "destroyed": false,
+        "effect": "",
+        "onHit": "[object Object]",
+        "integrated": false
+       },
+       {
+        "key": "m2:0",
+        "id": "mw_heavy_machine_gun",
+        "name": "Heavy Machine Gun",
+        "size": "Heavy",
+        "wtype": "Cannon",
+        "mount": "m2",
+        "tags": [
+         {
+          "id": "tg_inaccurate"
+         }
+        ],
+        "range": [
+         {
+          "type": "Range",
+          "val": 8
+         }
+        ],
+        "damage": [
+         {
+          "type": "Kinetic",
+          "val": "2d6+4"
+         }
+        ],
+        "attackBonus": null,
+        "accuracy": 0,
+        "loaded": true,
+        "uses": null,
+        "maxUses": null,
+        "recharge": null,
+        "charged": true,
+        "destroyed": false,
+        "effect": "",
+        "onHit": "",
+        "integrated": false
+       }
+      ],
+      "systems": [
+       {
+        "key": "s0",
+        "id": "ms_aegis_shield_generator",
+        "name": "Aegis Shield Generator",
+        "kind": "system",
+        "effect": "Expend a charge to deploy a Size 1 shield generator in a free, adjacent space, where it creates a burst 1 shield.",
+        "tags": [
+         {
+          "id": "tg_unique"
+         },
+         {
+          "id": "tg_limited",
+          "val": 1
+         }
+        ],
+        "uses": 1,
+        "maxUses": 1,
+        "recharge": null,
+        "charged": true,
+        "destroyed": false,
+        "integrated": false
+       },
+       {
+        "key": "s1",
+        "id": "ms_argonaut_shield",
+        "name": "Argonaut Shield",
+        "kind": "system",
+        "effect": "",
+        "tags": [
+         {
+          "id": "tg_unique"
+         }
+        ],
+        "uses": null,
+        "maxUses": null,
+        "recharge": null,
+        "charged": true,
+        "destroyed": false,
+        "integrated": false
+       },
+       {
+        "key": "s2",
+        "id": "ms_pattern_a_smoke_charges",
+        "name": "Pattern-A Smoke Charges",
+        "kind": "system",
+        "effect": "",
+        "tags": [
+         {
+          "id": "tg_limited",
+          "val": 3
+         },
+         {
+          "id": "tg_unique"
+         },
+         {
+          "id": "tg_grenade"
+         }
+        ],
+        "uses": 3,
+        "maxUses": 3,
+        "recharge": null,
+        "charged": true,
+        "destroyed": false,
+        "integrated": false
+       },
+       {
+        "key": "s3",
+        "id": "ms_walking_armory_1",
+        "name": "Ammo Case I",
+        "kind": "system",
+        "effect": "1/turn, when you attack with a Main ranged weapon, you may expend charges to apply one of the following effects to your attack at the listed cost.",
+        "tags": [
+         {
+          "id": "tg_limited",
+          "val": 6
+         },
+         {
+          "id": "tg_turn",
+          "val": 1
+         }
+        ],
+        "uses": 6,
+        "maxUses": 6,
+        "recharge": null,
+        "charged": true,
+        "destroyed": false,
+        "integrated": true
+       },
+       {
+        "key": "core",
+        "id": "mf_drake_core",
+        "name": "Fortress: Fortress Protocol",
+        "kind": "core",
+        "effect": "You deploy heavy stabilizers and your mech becomes more like a fortified emplacement than a vehicle. When activated, two sections of hard cover (line 2, Size 1) unfold from your mech, drawn in any direction. These cover sections have Immunity to all damage.<br>Additionally, the following effects apply while active:<ul><li>You become Immobilized.</li><li>You benefit from hard cover, even in the open, and gain Immunity to Knockback, Prone, and all involuntary movement.</li><li>When you Brace, you may take a full action on your next turn instead of just a quick action.</li><li>Any character that gains hard cover from you or your cover sections gains Immunity to Knockback, Prone, and all involuntary movement, and gains the benefits of Blast Plating.</li></ul>This system can be deactivated as a protocol. Otherwise, it lasts until the end of the current scene.",
+        "tags": [],
+        "uses": null,
+        "maxUses": null,
+        "recharge": null,
+        "charged": true,
+        "destroyed": false
+       },
+       {
+        "key": "t:Heavy Frame",
+        "id": "mf_drake_Heavy Frame",
+        "name": "Heavy Frame",
+        "kind": "trait",
+        "effect": "The Drake can’t be pushed, pulled, knocked Prone, or knocked back by smaller characters.",
+        "tags": [],
+        "uses": null,
+        "maxUses": null,
+        "recharge": null,
+        "charged": true,
+        "destroyed": false
+       },
+       {
+        "key": "t:Blast Plating",
+        "id": "mf_drake_Blast Plating",
+        "name": "Blast Plating",
+        "kind": "trait",
+        "effect": "The Drake has Resistance to damage, burn and heat from blast, burst, line, and cone attacks.",
+        "tags": [],
+        "uses": null,
+        "maxUses": null,
+        "recharge": null,
+        "charged": true,
+        "destroyed": false
+       },
+       {
+        "key": "t:Slow",
+        "id": "mf_drake_Slow",
+        "name": "Slow",
+        "kind": "trait",
+        "effect": "The Drake receives +1 difficulty on Agility checks and saves.",
+        "tags": [],
+        "uses": null,
+        "maxUses": null,
+        "recharge": null,
+        "charged": true,
+        "destroyed": false
+       },
+       {
+        "key": "t:Guardian",
+        "id": "mf_drake_Guardian",
+        "name": "Guardian",
+        "kind": "trait",
+        "effect": "Adjacent allied characters can use the Drake for hard cover.",
+        "tags": [],
+        "uses": null,
+        "maxUses": null,
+        "recharge": null,
+        "charged": true,
+        "destroyed": false
+       }
+      ],
+      "cell": "1,5",
+      "deployed": true,
+      "revealed": true,
+      "scanned": false,
+      "activations": 1,
+      "turnsThisRound": 0,
+      "turnCount": 0,
+      "reactionsUsed": [],
+      "lastReactionTurn": null,
+      "braceUntilTurn": null,
+      "bolsterUntilTurn": null,
+      "meltdownAtTurn": null,
+      "pendingChoices": [],
+      "dangerousCheckedRound": null,
+      "notes": "",
+      "kind": "pc",
+      "side": "player",
+      "name": "Bastión",
+      "stats": {
+       "hp": 13,
+       "armor": 3,
+       "evasion": 6,
+       "edef": 7,
+       "speed": 3,
+       "sensors": 10,
+       "save": 11,
+       "heatcap": 6,
+       "size": 2,
+       "structure": 4,
+       "stress": 4,
+       "repcap": 6,
+       "techAttack": 1,
+       "attackBonus": 1,
+       "hull": 2,
+       "agi": 0,
+       "sys": 1,
+       "eng": 1,
+       "tierBonus": 1
+      },
+      "mounted": true,
+      "linkId": "11845f98-4a1f-4ea2-8dda-9cbbdeb56de1"
+     },
+     {
+      "id": "11845f98-4a1f-4ea2-8dda-9cbbdeb56de1",
+      "controller": "3354ef2d-a747-47ab-9331-77da681316db",
+      "label": "Piloto",
+      "ref": {
+       "pilotId": "3ae207ef-afe6-48ce-99db-91976136b821"
+      },
+      "tags": [
+       "Biological"
+      ],
+      "hp": 7,
+      "heat": 0,
+      "structure": 1,
+      "stress": 1,
+      "repairs": 0,
+      "burn": 0,
+      "overshield": 0,
+      "cp": false,
+      "overchargeCount": 0,
+      "statuses": [],
+      "conditions": [],
+      "resist": [],
+      "immune": [],
+      "weapons": [],
+      "systems": [],
+      "cell": null,
+      "deployed": false,
+      "revealed": true,
+      "scanned": false,
+      "activations": 0,
+      "turnsThisRound": 0,
+      "turnCount": 0,
+      "reactionsUsed": [],
+      "lastReactionTurn": null,
+      "braceUntilTurn": null,
+      "bolsterUntilTurn": null,
+      "meltdownAtTurn": null,
+      "pendingChoices": [],
+      "dangerousCheckedRound": null,
+      "notes": "",
+      "kind": "pilot",
+      "side": "player",
+      "name": "Bastión (a pie)",
+      "stats": {
+       "hp": 7,
+       "armor": 0,
+       "evasion": 10,
+       "edef": 10,
+       "speed": 4,
+       "sensors": 5,
+       "save": 10,
+       "heatcap": 0,
+       "size": 0.5,
+       "structure": 1,
+       "stress": 1,
+       "repcap": 0,
+       "techAttack": 0,
+       "attackBonus": 1,
+       "hull": 1,
+       "agi": 1,
+       "sys": 1,
+       "eng": 1,
+       "tierBonus": 1
+      },
+      "mounted": true,
+      "linkId": "447d2402-08c9-4d0d-b89e-1d55b094baf3"
+     },
+     {
+      "id": "50f5ea6c-6500-4583-8d8f-47bdc4ab5f97",
+      "controller": "3354ef2d-a747-47ab-9331-77da681316db",
+      "label": "Raijin · Everest",
+      "ref": {
+       "pilotId": "0c2857c1-3af5-4c4a-a069-fbac6a0d14d1",
+       "mechId": "raijin",
+       "frameId": "mf_standard_pattern_i_everest"
+      },
+      "tags": [
+       "Mech"
+      ],
+      "hp": 12,
+      "heat": 0,
+      "structure": 4,
+      "stress": 4,
+      "repairs": 5,
+      "burn": 0,
+      "overshield": 0,
+      "cp": true,
+      "overchargeCount": 0,
+      "statuses": [],
+      "conditions": [],
+      "resist": [],
+      "immune": [],
+      "weapons": [
+       {
+        "key": "m0:0",
+        "id": "mw_assault_rifle",
+        "name": "Assault Rifle",
+        "size": "Main",
+        "wtype": "Rifle",
+        "mount": "m0",
+        "tags": [
+         {
+          "id": "tg_reliable",
+          "val": 2
+         }
+        ],
+        "range": [
+         {
+          "type": "Range",
+          "val": 10
+         }
+        ],
+        "damage": [
+         {
+          "type": "Kinetic",
+          "val": "1d6"
+         }
+        ],
+        "attackBonus": null,
+        "accuracy": 0,
+        "loaded": true,
+        "uses": null,
+        "maxUses": null,
+        "recharge": null,
+        "charged": true,
+        "destroyed": false,
+        "effect": "",
+        "onHit": "",
+        "integrated": false
+       },
+       {
+        "key": "m1:0",
+        "id": "mw_tactical_knife",
+        "name": "Tactical Knife",
+        "size": "Auxiliary",
+        "wtype": "Melee",
+        "mount": "m1",
+        "tags": [
+         {
+          "id": "tg_thrown",
+          "val": 3
+         }
+        ],
+        "range": [
+         {
+          "type": "Threat",
+          "val": 1
+         }
+        ],
+        "damage": [
+         {
+          "type": "Kinetic",
+          "val": "1d3+1"
+         }
+        ],
+        "attackBonus": null,
+        "accuracy": 0,
+        "loaded": true,
+        "uses": null,
+        "maxUses": null,
+        "recharge": null,
+        "charged": true,
+        "destroyed": false,
+        "effect": "",
+        "onHit": "",
+        "integrated": false
+       },
+       {
+        "key": "m1:1",
+        "id": "mw_pistol",
+        "name": "Pistol",
+        "size": "Auxiliary",
+        "wtype": "CQB",
+        "mount": "m1",
+        "tags": [
+         {
+          "id": "tg_reliable",
+          "val": 1
+         }
+        ],
+        "range": [
+         {
+          "type": "Range",
+          "val": 5
+         },
+         {
+          "type": "Threat",
+          "val": 3
+         }
+        ],
+        "damage": [
+         {
+          "type": "Kinetic",
+          "val": "1d3"
+         }
+        ],
+        "attackBonus": null,
+        "accuracy": 0,
+        "loaded": true,
+        "uses": null,
+        "maxUses": null,
+        "recharge": null,
+        "charged": true,
+        "destroyed": false,
+        "effect": "",
+        "onHit": "",
+        "integrated": false
+       },
+       {
+        "key": "m2:0",
+        "id": "mw_anti_materiel_rifle",
+        "name": "Anti-Materiel Rifle",
+        "size": "Heavy",
+        "wtype": "Rifle",
+        "mount": "m2",
+        "tags": [
+         {
+          "id": "tg_accurate"
+         },
+         {
+          "id": "tg_ap"
+         },
+         {
+          "id": "tg_loading"
+         },
+         {
+          "id": "tg_ordnance"
+         }
+        ],
+        "range": [
+         {
+          "type": "Range",
+          "val": 20
+         }
+        ],
+        "damage": [
+         {
+          "type": "Kinetic",
+          "val": "2d6"
+         }
+        ],
+        "attackBonus": null,
+        "accuracy": 0,
+        "loaded": true,
+        "uses": null,
+        "maxUses": null,
+        "recharge": null,
+        "charged": true,
+        "destroyed": false,
+        "effect": "",
+        "onHit": "",
+        "integrated": false
+       }
+      ],
+      "systems": [
+       {
+        "key": "s0",
+        "id": "ms_pattern_b_hex_charges",
+        "name": "Pattern-B HEX Charges",
+        "kind": "system",
+        "effect": "",
+        "tags": [
+         {
+          "id": "tg_limited",
+          "val": 3
+         },
+         {
+          "id": "tg_unique"
+         },
+         {
+          "id": "tg_grenade"
+         }
+        ],
+        "uses": 3,
+        "maxUses": 3,
+        "recharge": null,
+        "charged": true,
+        "destroyed": false,
+        "integrated": false
+       },
+       {
+        "key": "s1",
+        "id": "ms_rapid_burst_jump_jet_system",
+        "name": "Rapid Burst Jump Jet System",
+        "kind": "system",
+        "effect": "You can fly when you Boost; however, you must end the movement on the ground or another solid surface, or else immediately begin falling.",
+        "tags": [
+         {
+          "id": "tg_unique"
+         }
+        ],
+        "uses": null,
+        "maxUses": null,
+        "recharge": null,
+        "charged": true,
+        "destroyed": false,
+        "integrated": false
+       },
+       {
+        "key": "s2",
+        "id": "ms_type_3_projected_shield",
+        "name": "Type-3 Projected Shield",
+        "kind": "system",
+        "effect": "",
+        "tags": [
+         {
+          "id": "tg_shield"
+         },
+         {
+          "id": "tg_unique"
+         },
+         {
+          "id": "tg_heat_self",
+          "val": 1
+         }
+        ],
+        "uses": null,
+        "maxUses": null,
+        "recharge": null,
+        "charged": true,
+        "destroyed": false,
+        "integrated": false
+       },
+       {
+        "key": "core",
+        "id": "mf_standard_pattern_i_everest_core",
+        "name": "Hyperspec Fuel Injector: Power Up",
+        "kind": "core",
+        "effect": "For the rest of this scene, you gain +1 Accuracy on all attacks, checks, and saves; additionally, 1/turn, you can Boost as a free action.",
+        "tags": [],
+        "uses": null,
+        "maxUses": null,
+        "recharge": null,
+        "charged": true,
+        "destroyed": false
+       },
+       {
+        "key": "t:Initiative",
+        "id": "mf_standard_pattern_i_everest_Initiative",
+        "name": "Initiative",
+        "kind": "trait",
+        "effect": "1/scene the Everest may take any quick action as a free action.",
+        "tags": [
+         {
+          "id": "per_scene",
+          "val": 1
+         }
+        ],
+        "uses": 1,
+        "maxUses": 1,
+        "recharge": null,
+        "charged": true,
+        "destroyed": false
+       },
+       {
+        "key": "t:Replaceable Parts",
+        "id": "mf_standard_pattern_i_everest_Replaceable Parts",
+        "name": "Replaceable Parts",
+        "kind": "trait",
+        "effect": "While resting, the Everest can be repaired at a rate of 1 Repair per 1 structure damage, instead of 2 Repairs.",
+        "tags": [],
+        "uses": null,
+        "maxUses": null,
+        "recharge": null,
+        "charged": true,
+        "destroyed": false
+       }
+      ],
+      "cell": "1,7",
+      "deployed": true,
+      "revealed": true,
+      "scanned": false,
+      "activations": 1,
+      "turnsThisRound": 0,
+      "turnCount": 0,
+      "reactionsUsed": [],
+      "lastReactionTurn": null,
+      "braceUntilTurn": null,
+      "bolsterUntilTurn": null,
+      "meltdownAtTurn": null,
+      "pendingChoices": [],
+      "dangerousCheckedRound": null,
+      "notes": "",
+      "kind": "pc",
+      "side": "player",
+      "name": "Oda",
+      "stats": {
+       "hp": 12,
+       "armor": 0,
+       "evasion": 9,
+       "edef": 8,
+       "speed": 4,
+       "sensors": 10,
+       "save": 10,
+       "heatcap": 6,
+       "size": 1,
+       "structure": 4,
+       "stress": 4,
+       "repcap": 5,
+       "techAttack": 0,
+       "attackBonus": 0,
+       "hull": 1,
+       "agi": 1,
+       "sys": 0,
+       "eng": 0,
+       "tierBonus": 0
+      },
+      "mounted": true,
+      "linkId": "eaad4923-e5d3-4d43-a663-60ad252b9ae6"
+     },
+     {
+      "id": "eaad4923-e5d3-4d43-a663-60ad252b9ae6",
+      "controller": "3354ef2d-a747-47ab-9331-77da681316db",
+      "label": "Piloto",
+      "ref": {
+       "pilotId": "0c2857c1-3af5-4c4a-a069-fbac6a0d14d1"
+      },
+      "tags": [
+       "Biological"
+      ],
+      "hp": 6,
+      "heat": 0,
+      "structure": 1,
+      "stress": 1,
+      "repairs": 0,
+      "burn": 0,
+      "overshield": 0,
+      "cp": false,
+      "overchargeCount": 0,
+      "statuses": [],
+      "conditions": [],
+      "resist": [],
+      "immune": [],
+      "weapons": [],
+      "systems": [],
+      "cell": null,
+      "deployed": false,
+      "revealed": true,
+      "scanned": false,
+      "activations": 0,
+      "turnsThisRound": 0,
+      "turnCount": 0,
+      "reactionsUsed": [],
+      "lastReactionTurn": null,
+      "braceUntilTurn": null,
+      "bolsterUntilTurn": null,
+      "meltdownAtTurn": null,
+      "pendingChoices": [],
+      "dangerousCheckedRound": null,
+      "notes": "",
+      "kind": "pilot",
+      "side": "player",
+      "name": "Oda (a pie)",
+      "stats": {
+       "hp": 6,
+       "armor": 0,
+       "evasion": 10,
+       "edef": 10,
+       "speed": 4,
+       "sensors": 5,
+       "save": 10,
+       "heatcap": 0,
+       "size": 0.5,
+       "structure": 1,
+       "stress": 1,
+       "repcap": 0,
+       "techAttack": 0,
+       "attackBonus": 0,
+       "hull": 0,
+       "agi": 0,
+       "sys": 0,
+       "eng": 0,
+       "tierBonus": 0
+      },
+      "mounted": true,
+      "linkId": "50f5ea6c-6500-4583-8d8f-47bdc4ab5f97"
+     },
+     {
+      "id": "1917363d-c31e-4358-9329-95f9a1a09094",
+      "controller": null,
+      "label": "ASSAULT T1",
+      "ref": {
+       "unitId": "e37236f9-473b-4a86-a3c1-4ff5d2c7e833",
+       "classId": "npcc_assault",
+       "tier": 1,
+       "templateIds": []
+      },
+      "tags": [
+       "striker"
+      ],
+      "hp": 15,
+      "heat": 0,
+      "structure": 1,
+      "stress": 1,
+      "repairs": 0,
+      "burn": 0,
+      "overshield": 0,
+      "cp": false,
+      "overchargeCount": 0,
+      "statuses": [],
+      "conditions": [],
+      "resist": [],
+      "immune": [],
+      "weapons": [
+       {
+        "key": "f0",
+        "id": "npcf_heavy_assault_rifle_assault",
+        "name": "HEAVY ASSAULT RIFLE",
+        "size": "Main",
+        "wtype": "Rifle",
+        "mount": "f0",
+        "tags": [
+         {
+          "id": "tg_reliable",
+          "val": "{2/3/4}"
+         }
+        ],
+        "range": [
+         {
+          "type": "Range",
+          "val": 10
+         }
+        ],
+        "damage": [
+         {
+          "type": "Kinetic",
+          "val": 6
+         }
+        ],
+        "attackBonus": 1,
+        "accuracy": 0,
+        "loaded": true,
+        "recharge": null,
+        "charged": true,
+        "destroyed": false,
+        "uses": null,
+        "maxUses": null,
+        "effect": "",
+        "onHit": ""
+       },
+       {
+        "key": "f1",
+        "id": "npcf_combat_knife_assault",
+        "name": "COMBAT KNIFE",
+        "size": "Auxiliary",
+        "wtype": "Melee",
+        "mount": "f1",
+        "tags": [],
+        "range": [
+         {
+          "type": "Threat",
+          "val": 1
+         }
+        ],
+        "damage": [
+         {
+          "type": "Kinetic",
+          "val": 4
+         }
+        ],
+        "attackBonus": 1,
+        "accuracy": 0,
+        "loaded": true,
+        "recharge": null,
+        "charged": true,
+        "destroyed": false,
+        "uses": null,
+        "maxUses": null,
+        "effect": "",
+        "onHit": ""
+       }
+      ],
+      "systems": [
+       {
+        "key": "f2",
+        "id": "npcf_hunker_down_assault",
+        "name": "HUNKER DOWN",
+        "kind": "reaction",
+        "effect": "Trigger: An attack hits the Assault, but damage hasn’t been rolled yet.\nGain Resistance to all damage from the attack.",
+        "tags": [
+         {
+          "id": "tg_round",
+          "val": 1
+         },
+         {
+          "id": "tg_reaction"
+         }
+        ],
+        "recharge": null,
+        "charged": true,
+        "destroyed": false,
+        "uses": null,
+        "maxUses": null
+       }
+      ],
+      "cell": "17,4",
+      "deployed": true,
+      "revealed": false,
+      "scanned": false,
+      "activations": 1,
+      "turnsThisRound": 0,
+      "turnCount": 0,
+      "reactionsUsed": [],
+      "lastReactionTurn": null,
+      "braceUntilTurn": null,
+      "bolsterUntilTurn": null,
+      "meltdownAtTurn": null,
+      "pendingChoices": [],
+      "dangerousCheckedRound": null,
+      "notes": "",
+      "kind": "npc",
+      "side": "hostile",
+      "name": "Assault",
+      "stats": {
+       "hp": 15,
+       "armor": 1,
+       "evasion": 8,
+       "edef": 8,
+       "speed": 4,
+       "sensors": 8,
+       "save": 10,
+       "heatcap": 8,
+       "size": 1,
+       "structure": 1,
+       "stress": 1,
+       "repcap": 0,
+       "techAttack": 1,
+       "attackBonus": 0,
+       "hull": 1,
+       "agi": 1,
+       "sys": 1,
+       "eng": 1,
+       "tierBonus": 1
+      }
+     },
+     {
+      "id": "bad88a77-cb31-4584-971c-516fd91746a4",
+      "controller": null,
+      "label": "BERSERKER T1 · VETERAN",
+      "ref": {
+       "unitId": "0433fc4d-d766-44a8-a17a-cc9af4755b48",
+       "classId": "npcc_berserker",
+       "tier": 1,
+       "templateIds": [
+        "npct_veteran"
+       ]
+      },
+      "tags": [
+       "striker"
+      ],
+      "hp": 12,
+      "heat": 0,
+      "structure": 2,
+      "stress": 2,
+      "repairs": 0,
+      "burn": 0,
+      "overshield": 0,
+      "cp": false,
+      "overchargeCount": 0,
+      "statuses": [],
+      "conditions": [],
+      "resist": [],
+      "immune": [],
+      "weapons": [
+       {
+        "key": "f0",
+        "id": "npcf_chain_axe_berserker",
+        "name": "CHAIN AXE",
+        "size": "Heavy",
+        "wtype": "Melee",
+        "mount": "f0",
+        "tags": [],
+        "range": [
+         {
+          "type": "Threat",
+          "val": 1
+         }
+        ],
+        "damage": [
+         {
+          "type": "Kinetic",
+          "val": 7
+         }
+        ],
+        "attackBonus": 1,
+        "accuracy": 0,
+        "loaded": true,
+        "recharge": null,
+        "charged": true,
+        "destroyed": false,
+        "uses": null,
+        "maxUses": null,
+        "effect": "On critical hit: Target becomes Shredded until the end of their next turn.",
+        "onHit": ""
+       }
+      ],
+      "systems": [
+       {
+        "key": "f1",
+        "id": "npcf_stampede_defense_berserker",
+        "name": "STAMPEDE DEFENSE",
+        "kind": "trait",
+        "effect": "The Berserker has Resistance to all damage unless they are Impaired, Stunned, Immobilized, Shredded, Slowed or Exposed.",
+        "tags": [],
+        "recharge": null,
+        "charged": true,
+        "destroyed": false,
+        "uses": null,
+        "maxUses": null
+       },
+       {
+        "key": "f2",
+        "id": "npcf_aggression_berserker",
+        "name": "AGGRESSION",
+        "kind": "trait",
+        "effect": "After taking damage for the first time each round, the Berserker must immediately attack a random adjacent character – hostile or allied – with the Chain Axe.",
+        "tags": [],
+        "recharge": null,
+        "charged": true,
+        "destroyed": false,
+        "uses": null,
+        "maxUses": null
+       },
+       {
+        "key": "f3",
+        "id": "npcf_avalanche_charge_berserker",
+        "name": "AVALANCHE CHARGE",
+        "kind": "trait",
+        "effect": "The Berserker moves spaces equal to their Speed in a straight line, ignoring reactions and engagement, then attacks a random adjacent character – hostile or allied—with the Chain Axe.",
+        "tags": [
+         {
+          "id": "tg_recharge",
+          "val": 5
+         },
+         {
+          "id": "tg_quick_action"
+         }
+        ],
+        "recharge": 5,
+        "charged": true,
+        "destroyed": false,
+        "uses": null,
+        "maxUses": null
+       },
+       {
+        "key": "f4",
+        "id": "npcf_reinforced_veteran",
+        "name": "REINFORCED",
+        "kind": "trait",
+        "effect": "The Veteran gains +1 Structure and +1 Stress.",
+        "tags": [],
+        "recharge": null,
+        "charged": true,
+        "destroyed": false,
+        "uses": null,
+        "maxUses": null
+       },
+       {
+        "key": "f5",
+        "id": "npcf_veterancy_veteran",
+        "name": "VETERANCY",
+        "kind": "trait",
+        "effect": "The Veteran gains +1 Accuracy on all checks and saves for one mech skill (chosen at creation): Hull, Agility, Systems, or Engineering.",
+        "tags": [],
+        "recharge": null,
+        "charged": true,
+        "destroyed": false,
+        "uses": null,
+        "maxUses": null
+       },
+       {
+        "key": "f6",
+        "id": "npcf_veteran_traits_veteran",
+        "name": "VETERAN TRAITS",
+        "kind": "trait",
+        "effect": "The Veteran gains one Veteran Trait per tier.",
+        "tags": [],
+        "recharge": null,
+        "charged": true,
+        "destroyed": false,
+        "uses": null,
+        "maxUses": null
+       }
+      ],
+      "cell": "17,5",
+      "deployed": true,
+      "revealed": false,
+      "scanned": false,
+      "activations": 1,
+      "turnsThisRound": 0,
+      "turnCount": 0,
+      "reactionsUsed": [],
+      "lastReactionTurn": null,
+      "braceUntilTurn": null,
+      "bolsterUntilTurn": null,
+      "meltdownAtTurn": null,
+      "pendingChoices": [],
+      "dangerousCheckedRound": null,
+      "notes": "",
+      "kind": "npc",
+      "side": "hostile",
+      "name": "Berserker",
+      "stats": {
+       "hp": 12,
+       "armor": 1,
+       "evasion": 8,
+       "edef": 6,
+       "speed": 5,
+       "sensors": 5,
+       "save": 10,
+       "heatcap": 6,
+       "size": 1,
+       "structure": 2,
+       "stress": 2,
+       "repcap": 0,
+       "techAttack": -2,
+       "attackBonus": 0,
+       "hull": 3,
+       "agi": 2,
+       "sys": -2,
+       "eng": -1,
+       "tierBonus": 1
+      }
+     },
+     {
+      "id": "f38c52ab-7314-4565-976d-02c845f49a05",
+      "controller": null,
+      "label": "SNIPER T1",
+      "ref": {
+       "unitId": "c5fbeccb-7e6e-468d-83a8-441c93637686",
+       "classId": "npcc_sniper",
+       "tier": 1,
+       "templateIds": []
+      },
+      "tags": [
+       "artillery"
+      ],
+      "hp": 10,
+      "heat": 0,
+      "structure": 1,
+      "stress": 1,
+      "repairs": 0,
+      "burn": 0,
+      "overshield": 0,
+      "cp": false,
+      "overchargeCount": 0,
+      "statuses": [],
+      "conditions": [],
+      "resist": [],
+      "immune": [],
+      "weapons": [
+       {
+        "key": "f0",
+        "id": "npcf_anti_materiel_rifle_sniper",
+        "name": "ANTI-MATERIEL RIFLE",
+        "size": "Superheavy",
+        "wtype": "Rifle",
+        "mount": "f0",
+        "tags": [
+         {
+          "id": "tg_ap"
+         },
+         {
+          "id": "tg_ordnance"
+         },
+         {
+          "id": "tg_loading"
+         }
+        ],
+        "range": [
+         {
+          "type": "Range",
+          "val": 25
+         }
+        ],
+        "damage": [
+         {
+          "type": "Kinetic",
+          "val": 10
+         }
+        ],
+        "attackBonus": 2,
+        "accuracy": 2,
+        "loaded": true,
+        "recharge": null,
+        "charged": true,
+        "destroyed": false,
+        "uses": null,
+        "maxUses": null,
+        "effect": "",
+        "onHit": ""
+       }
+      ],
+      "systems": [
+       {
+        "key": "f1",
+        "id": "npcf_snipers_mark_sniper",
+        "name": "SNIPER’S MARK",
+        "kind": "system",
+        "effect": "A character within line of sight and range 25 gains the Sniper’s Mark. Against targets with the Sniper’s Mark, the Anti-Materiel Rifle deals 1 structure damage instead of its usual damage.<br>Characters know when they have the Sniper’s Mark. They ignore it and take damage normally if they are in cover or Prone. On their turn, characters with the Sniper’s Mark may drop Prone as a free action.<br>The Sniper can only mark one character at a time but can transfer the Sniper’s Mark to another character as a full action.",
+        "tags": [
+         {
+          "id": "tg_full_action"
+         }
+        ],
+        "recharge": null,
+        "charged": true,
+        "destroyed": false,
+        "uses": null,
+        "maxUses": null
+       },
+       {
+        "key": "f2",
+        "id": "npcf_climber_sniper",
+        "name": "CLIMBER",
+        "kind": "trait",
+        "effect": "The Sniper can climb and remain stationary on any surface without penalty, including overhanging and vertical surfaces.",
+        "tags": [],
+        "recharge": null,
+        "charged": true,
+        "destroyed": false,
+        "uses": null,
+        "maxUses": null
+       }
+      ],
+      "cell": "17,6",
+      "deployed": true,
+      "revealed": false,
+      "scanned": false,
+      "activations": 1,
+      "turnsThisRound": 0,
+      "turnCount": 0,
+      "reactionsUsed": [],
+      "lastReactionTurn": null,
+      "braceUntilTurn": null,
+      "bolsterUntilTurn": null,
+      "meltdownAtTurn": null,
+      "pendingChoices": [],
+      "dangerousCheckedRound": null,
+      "notes": "",
+      "kind": "npc",
+      "side": "hostile",
+      "name": "Sniper",
+      "stats": {
+       "hp": 10,
+       "armor": 0,
+       "evasion": 10,
+       "edef": 8,
+       "speed": 4,
+       "sensors": 15,
+       "save": 11,
+       "heatcap": 6,
+       "size": 1,
+       "structure": 1,
+       "stress": 1,
+       "repcap": 0,
+       "techAttack": 1,
+       "attackBonus": 0,
+       "hull": -2,
+       "agi": 1,
+       "sys": 1,
+       "eng": 1,
+       "tierBonus": 1
+      }
+     },
+     {
+      "id": "aa98b683-5fbc-4c69-8517-e441a1fdc992",
+      "controller": null,
+      "label": "BASTION T1",
+      "ref": {
+       "unitId": "4f76b112-dc29-4452-86df-d5b757d417e8",
+       "classId": "npcc_bastion",
+       "tier": 1,
+       "templateIds": []
+      },
+      "tags": [
+       "defender"
+      ],
+      "hp": 10,
+      "heat": 0,
+      "structure": 1,
+      "stress": 1,
+      "repairs": 0,
+      "burn": 0,
+      "overshield": 0,
+      "cp": false,
+      "overchargeCount": 0,
+      "statuses": [],
+      "conditions": [],
+      "resist": [],
+      "immune": [],
+      "weapons": [
+       {
+        "key": "f0",
+        "id": "npcf_rotary_grenade_launcher_bastion",
+        "name": "ROTARY GRENADE LAUNCHER",
+        "size": "Main",
+        "wtype": "Launcher",
+        "mount": "f0",
+        "tags": [
+         {
+          "id": "tg_arcing"
+         },
+         {
+          "id": "tg_loading"
+         }
+        ],
+        "range": [
+         {
+          "type": "Range",
+          "val": 8
+         },
+         {
+          "type": "Blast",
+          "val": 1
+         }
+        ],
+        "damage": [
+         {
+          "type": "Explosive",
+          "val": 4
+         }
+        ],
+        "attackBonus": 1,
+        "accuracy": 0,
+        "loaded": true,
+        "recharge": null,
+        "charged": true,
+        "destroyed": false,
+        "uses": null,
+        "maxUses": null,
+        "effect": "",
+        "onHit": ""
+       },
+       {
+        "key": "f1",
+        "id": "npcf_heavy_assault_shield_bastion",
+        "name": "HEAVY ASSAULT SHIELD",
+        "size": "Heavy",
+        "wtype": "Melee",
+        "mount": "f1",
+        "tags": [
+         {
+          "id": "tg_knockback",
+          "val": 1
+         }
+        ],
+        "range": [
+         {
+          "type": "Threat",
+          "val": 1
+         }
+        ],
+        "damage": [
+         {
+          "type": "Kinetic",
+          "val": 3
+         }
+        ],
+        "attackBonus": 1,
+        "accuracy": 0,
+        "loaded": true,
+        "recharge": null,
+        "charged": true,
+        "destroyed": false,
+        "uses": null,
+        "maxUses": null,
+        "effect": "",
+        "onHit": ""
+       }
+      ],
+      "systems": [
+       {
+        "key": "f2",
+        "id": "npcf_friendly_interdiction_bastion",
+        "name": "FRIENDLY INTERDICTION",
+        "kind": "trait",
+        "effect": "The Bastion and one allied character adjacent to it gain Resistance to all damage dealt by one character within line of sight. The Bastion may choose a new allied character or target as a protocol. The allied character loses Resistance if they break adjacency.",
+        "tags": [
+         {
+          "id": "tg_protocol"
+         }
+        ],
+        "recharge": null,
+        "charged": true,
+        "destroyed": false,
+        "uses": null,
+        "maxUses": null
+       },
+       {
+        "key": "f3",
+        "id": "npcf_guardian_bastion",
+        "name": "GUARDIAN",
+        "kind": "trait",
+        "effect": "Allied characters can use the Bastion for hard cover.",
+        "tags": [],
+        "recharge": null,
+        "charged": true,
+        "destroyed": false,
+        "uses": null,
+        "maxUses": null
+       }
+      ],
+      "cell": "17,7",
+      "deployed": true,
+      "revealed": false,
+      "scanned": false,
+      "activations": 1,
+      "turnsThisRound": 0,
+      "turnCount": 0,
+      "reactionsUsed": [],
+      "lastReactionTurn": null,
+      "braceUntilTurn": null,
+      "bolsterUntilTurn": null,
+      "meltdownAtTurn": null,
+      "pendingChoices": [],
+      "dangerousCheckedRound": null,
+      "notes": "",
+      "kind": "npc",
+      "side": "hostile",
+      "name": "Bastion",
+      "stats": {
+       "hp": 10,
+       "armor": 3,
+       "evasion": 8,
+       "edef": 8,
+       "speed": 4,
+       "sensors": 5,
+       "save": 8,
+       "heatcap": 8,
+       "size": 2,
+       "structure": 1,
+       "stress": 1,
+       "repcap": 0,
+       "techAttack": 0,
+       "attackBonus": 0,
+       "hull": 2,
+       "agi": -3,
+       "sys": 0,
+       "eng": 2,
+       "tierBonus": 1
+      }
+     },
+     {
+      "id": "c06572d0-5a90-447a-95c3-095651255f34",
+      "controller": null,
+      "label": "HORNET T1",
+      "ref": {
+       "unitId": "d24114f9-10b1-4a0a-8a29-8b03494da5a5",
+       "classId": "npcc_hornet",
+       "tier": 1,
+       "templateIds": []
+      },
+      "tags": [
+       "controller"
+      ],
+      "hp": 8,
+      "heat": 0,
+      "structure": 1,
+      "stress": 1,
+      "repairs": 0,
+      "burn": 0,
+      "overshield": 0,
+      "cp": false,
+      "overchargeCount": 0,
+      "statuses": [],
+      "conditions": [],
+      "resist": [],
+      "immune": [],
+      "weapons": [
+       {
+        "key": "f0",
+        "id": "npcf_stinger_pistol_hornet",
+        "name": "STINGER PISTOL",
+        "size": "Auxiliary",
+        "wtype": "CQB",
+        "mount": "f0",
+        "tags": [],
+        "range": [
+         {
+          "type": "Range",
+          "val": 8
+         },
+         {
+          "type": "Threat",
+          "val": 3
+         }
+        ],
+        "damage": [
+         {
+          "type": "Energy",
+          "val": 1
+         }
+        ],
+        "attackBonus": 1,
+        "accuracy": 1,
+        "loaded": true,
+        "recharge": null,
+        "charged": true,
+        "destroyed": false,
+        "uses": null,
+        "maxUses": null,
+        "effect": "",
+        "onHit": "Targets become Impaired until the end of their next turn."
+       }
+      ],
+      "systems": [
+       {
+        "key": "f1",
+        "id": "npcf_ssc_total_suite_hornet",
+        "name": "SSC TOTAL SUITE",
+        "kind": "system",
+        "effect": "The Hornet can hover whenever they move or Boost.",
+        "tags": [],
+        "recharge": null,
+        "charged": true,
+        "destroyed": false,
+        "uses": null,
+        "maxUses": null
+       },
+       {
+        "key": "f2",
+        "id": "npcf_weave_hornet",
+        "name": "WEAVE",
+        "kind": "trait",
+        "effect": "Each round, the first attack made against the Hornet as a reaction automatically fails.",
+        "tags": [],
+        "recharge": null,
+        "charged": true,
+        "destroyed": false,
+        "uses": null,
+        "maxUses": null
+       },
+       {
+        "key": "f3",
+        "id": "npcf_impale_systems_hornet",
+        "name": "IMPALE SYSTEMS",
+        "kind": "tech",
+        "effect": "The Hornet makes a tech attack against a character within Sensors. On a hit, they take {3/4/5} Heat and become Jammed until the end of their next turn.",
+        "tags": [
+         {
+          "id": "tg_recharge",
+          "val": 5
+         },
+         {
+          "id": "tg_quick_tech"
+         }
+        ],
+        "recharge": 5,
+        "charged": true,
+        "destroyed": false,
+        "uses": null,
+        "maxUses": null,
+        "attackBonus": 2,
+        "accuracy": 0,
+        "techType": "Quick"
+       }
+      ],
+      "cell": "17,9",
+      "deployed": true,
+      "revealed": false,
+      "scanned": false,
+      "activations": 1,
+      "turnsThisRound": 0,
+      "turnCount": 0,
+      "reactionsUsed": [],
+      "lastReactionTurn": null,
+      "braceUntilTurn": null,
+      "bolsterUntilTurn": null,
+      "meltdownAtTurn": null,
+      "pendingChoices": [],
+      "dangerousCheckedRound": null,
+      "notes": "",
+      "kind": "npc",
+      "side": "hostile",
+      "name": "Hornet",
+      "stats": {
+       "hp": 8,
+       "armor": 0,
+       "evasion": 16,
+       "edef": 6,
+       "speed": 6,
+       "sensors": 5,
+       "save": 12,
+       "heatcap": 5,
+       "size": 0.5,
+       "structure": 1,
+       "stress": 1,
+       "repcap": 0,
+       "techAttack": 2,
+       "attackBonus": 0,
+       "hull": -2,
+       "agi": 2,
+       "sys": 2,
+       "eng": 0,
+       "tierBonus": 1
+      }
+     },
+     {
+      "id": "0a1ecbab-91dd-43c6-8e93-36ec010685a5",
+      "controller": null,
+      "label": "ASSAULT T1 · GRUNT",
+      "ref": {
+       "unitId": "4396176d-b41c-4ec4-a080-6a90486caf83",
+       "classId": "npcc_assault",
+       "tier": 1,
+       "templateIds": [
+        "npct_grunt"
+       ]
+      },
+      "tags": [
+       "striker"
+      ],
+      "hp": 1,
+      "heat": 0,
+      "structure": 1,
+      "stress": 1,
+      "repairs": 0,
+      "burn": 0,
+      "overshield": 0,
+      "cp": false,
+      "overchargeCount": 0,
+      "statuses": [],
+      "conditions": [],
+      "resist": [],
+      "immune": [],
+      "weapons": [
+       {
+        "key": "f0",
+        "id": "npcf_heavy_assault_rifle_assault",
+        "name": "HEAVY ASSAULT RIFLE",
+        "size": "Main",
+        "wtype": "Rifle",
+        "mount": "f0",
+        "tags": [
+         {
+          "id": "tg_reliable",
+          "val": "{2/3/4}"
+         }
+        ],
+        "range": [
+         {
+          "type": "Range",
+          "val": 10
+         }
+        ],
+        "damage": [
+         {
+          "type": "Kinetic",
+          "val": 6
+         }
+        ],
+        "attackBonus": 1,
+        "accuracy": 0,
+        "loaded": true,
+        "recharge": null,
+        "charged": true,
+        "destroyed": false,
+        "uses": null,
+        "maxUses": null,
+        "effect": "",
+        "onHit": ""
+       },
+       {
+        "key": "f1",
+        "id": "npcf_combat_knife_assault",
+        "name": "COMBAT KNIFE",
+        "size": "Auxiliary",
+        "wtype": "Melee",
+        "mount": "f1",
+        "tags": [],
+        "range": [
+         {
+          "type": "Threat",
+          "val": 1
+         }
+        ],
+        "damage": [
+         {
+          "type": "Kinetic",
+          "val": 4
+         }
+        ],
+        "attackBonus": 1,
+        "accuracy": 0,
+        "loaded": true,
+        "recharge": null,
+        "charged": true,
+        "destroyed": false,
+        "uses": null,
+        "maxUses": null,
+        "effect": "",
+        "onHit": ""
+       }
+      ],
+      "systems": [
+       {
+        "key": "f2",
+        "id": "npcf_hunker_down_assault",
+        "name": "HUNKER DOWN",
+        "kind": "reaction",
+        "effect": "Trigger: An attack hits the Assault, but damage hasn’t been rolled yet.\nGain Resistance to all damage from the attack.",
+        "tags": [
+         {
+          "id": "tg_round",
+          "val": 1
+         },
+         {
+          "id": "tg_reaction"
+         }
+        ],
+        "recharge": null,
+        "charged": true,
+        "destroyed": false,
+        "uses": null,
+        "maxUses": null
+       },
+       {
+        "key": "f3",
+        "id": "npcf_chaff_grunt",
+        "name": "CHAFF",
+        "kind": "trait",
+        "effect": "The Grunt has 1 HP and can’t gain more. Unlike other characters, they never take damage when they succeed on a save – regardless of the weapon or system used – but otherwise take damage normally.",
+        "tags": [],
+        "recharge": null,
+        "charged": true,
+        "destroyed": false,
+        "uses": null,
+        "maxUses": null
+       },
+       {
+        "key": "f4",
+        "id": "npcf_weak_grunt",
+        "name": "WEAK",
+        "kind": "trait",
+        "effect": "The Grunt can never have more than 1 Structure and 1 Stress, and they are immediately destroyed when they take heat from any source other than their own systems and weapons.",
+        "tags": [],
+        "recharge": null,
+        "charged": true,
+        "destroyed": false,
+        "uses": null,
+        "maxUses": null
+       },
+       {
+        "key": "f5",
+        "id": "npcf_rank_and_file_grunt",
+        "name": "RANK AND FILE",
+        "kind": "trait",
+        "effect": "The Grunt can’t take the Veteran, Squad, Elite, or Ultra templates.",
+        "tags": [],
+        "recharge": null,
+        "charged": true,
+        "destroyed": false,
+        "uses": null,
+        "maxUses": null
+       }
+      ],
+      "cell": null,
+      "deployed": false,
+      "revealed": false,
+      "scanned": false,
+      "activations": 1,
+      "turnsThisRound": 0,
+      "turnCount": 0,
+      "reactionsUsed": [],
+      "lastReactionTurn": null,
+      "braceUntilTurn": null,
+      "bolsterUntilTurn": null,
+      "meltdownAtTurn": null,
+      "pendingChoices": [],
+      "dangerousCheckedRound": null,
+      "notes": "",
+      "kind": "npc",
+      "side": "hostile",
+      "name": "Grunt A",
+      "stats": {
+       "hp": 1,
+       "armor": 1,
+       "evasion": 8,
+       "edef": 8,
+       "speed": 4,
+       "sensors": 8,
+       "save": 10,
+       "heatcap": 8,
+       "size": 1,
+       "structure": 1,
+       "stress": 1,
+       "repcap": 0,
+       "techAttack": 1,
+       "attackBonus": 0,
+       "hull": 1,
+       "agi": 1,
+       "sys": 1,
+       "eng": 1,
+       "tierBonus": 1
+      }
+     },
+     {
+      "id": "3daf6c8e-5577-47a7-9f77-816cd2f44f1f",
+      "controller": null,
+      "label": "ASSAULT T1 · GRUNT",
+      "ref": {
+       "unitId": "83b00156-4cfe-4b0d-9ae5-5dc380be4ef7",
+       "classId": "npcc_assault",
+       "tier": 1,
+       "templateIds": [
+        "npct_grunt"
+       ]
+      },
+      "tags": [
+       "striker"
+      ],
+      "hp": 1,
+      "heat": 0,
+      "structure": 1,
+      "stress": 1,
+      "repairs": 0,
+      "burn": 0,
+      "overshield": 0,
+      "cp": false,
+      "overchargeCount": 0,
+      "statuses": [],
+      "conditions": [],
+      "resist": [],
+      "immune": [],
+      "weapons": [
+       {
+        "key": "f0",
+        "id": "npcf_heavy_assault_rifle_assault",
+        "name": "HEAVY ASSAULT RIFLE",
+        "size": "Main",
+        "wtype": "Rifle",
+        "mount": "f0",
+        "tags": [
+         {
+          "id": "tg_reliable",
+          "val": "{2/3/4}"
+         }
+        ],
+        "range": [
+         {
+          "type": "Range",
+          "val": 10
+         }
+        ],
+        "damage": [
+         {
+          "type": "Kinetic",
+          "val": 6
+         }
+        ],
+        "attackBonus": 1,
+        "accuracy": 0,
+        "loaded": true,
+        "recharge": null,
+        "charged": true,
+        "destroyed": false,
+        "uses": null,
+        "maxUses": null,
+        "effect": "",
+        "onHit": ""
+       },
+       {
+        "key": "f1",
+        "id": "npcf_combat_knife_assault",
+        "name": "COMBAT KNIFE",
+        "size": "Auxiliary",
+        "wtype": "Melee",
+        "mount": "f1",
+        "tags": [],
+        "range": [
+         {
+          "type": "Threat",
+          "val": 1
+         }
+        ],
+        "damage": [
+         {
+          "type": "Kinetic",
+          "val": 4
+         }
+        ],
+        "attackBonus": 1,
+        "accuracy": 0,
+        "loaded": true,
+        "recharge": null,
+        "charged": true,
+        "destroyed": false,
+        "uses": null,
+        "maxUses": null,
+        "effect": "",
+        "onHit": ""
+       }
+      ],
+      "systems": [
+       {
+        "key": "f2",
+        "id": "npcf_hunker_down_assault",
+        "name": "HUNKER DOWN",
+        "kind": "reaction",
+        "effect": "Trigger: An attack hits the Assault, but damage hasn’t been rolled yet.\nGain Resistance to all damage from the attack.",
+        "tags": [
+         {
+          "id": "tg_round",
+          "val": 1
+         },
+         {
+          "id": "tg_reaction"
+         }
+        ],
+        "recharge": null,
+        "charged": true,
+        "destroyed": false,
+        "uses": null,
+        "maxUses": null
+       },
+       {
+        "key": "f3",
+        "id": "npcf_chaff_grunt",
+        "name": "CHAFF",
+        "kind": "trait",
+        "effect": "The Grunt has 1 HP and can’t gain more. Unlike other characters, they never take damage when they succeed on a save – regardless of the weapon or system used – but otherwise take damage normally.",
+        "tags": [],
+        "recharge": null,
+        "charged": true,
+        "destroyed": false,
+        "uses": null,
+        "maxUses": null
+       },
+       {
+        "key": "f4",
+        "id": "npcf_weak_grunt",
+        "name": "WEAK",
+        "kind": "trait",
+        "effect": "The Grunt can never have more than 1 Structure and 1 Stress, and they are immediately destroyed when they take heat from any source other than their own systems and weapons.",
+        "tags": [],
+        "recharge": null,
+        "charged": true,
+        "destroyed": false,
+        "uses": null,
+        "maxUses": null
+       },
+       {
+        "key": "f5",
+        "id": "npcf_rank_and_file_grunt",
+        "name": "RANK AND FILE",
+        "kind": "trait",
+        "effect": "The Grunt can’t take the Veteran, Squad, Elite, or Ultra templates.",
+        "tags": [],
+        "recharge": null,
+        "charged": true,
+        "destroyed": false,
+        "uses": null,
+        "maxUses": null
+       }
+      ],
+      "cell": null,
+      "deployed": false,
+      "revealed": false,
+      "scanned": false,
+      "activations": 1,
+      "turnsThisRound": 0,
+      "turnCount": 0,
+      "reactionsUsed": [],
+      "lastReactionTurn": null,
+      "braceUntilTurn": null,
+      "bolsterUntilTurn": null,
+      "meltdownAtTurn": null,
+      "pendingChoices": [],
+      "dangerousCheckedRound": null,
+      "notes": "",
+      "kind": "npc",
+      "side": "hostile",
+      "name": "Grunt B",
+      "stats": {
+       "hp": 1,
+       "armor": 1,
+       "evasion": 8,
+       "edef": 8,
+       "speed": 4,
+       "sensors": 8,
+       "save": 10,
+       "heatcap": 8,
+       "size": 1,
+       "structure": 1,
+       "stress": 1,
+       "repcap": 0,
+       "techAttack": 1,
+       "attackBonus": 0,
+       "hull": 1,
+       "agi": 1,
+       "sys": 1,
+       "eng": 1,
+       "tierBonus": 1
+      }
+     },
+     {
+      "id": "f15e63fb-9db1-40f1-88fd-c4477c6e0de4",
+      "controller": null,
+      "label": "GOLIATH T1",
+      "ref": {
+       "unitId": "7985f8de-7f25-4fdb-b652-33a48414020c",
+       "classId": "npcc_goliath",
+       "tier": 1,
+       "templateIds": []
+      },
+      "tags": [
+       "defender"
+      ],
+      "hp": 25,
+      "heat": 0,
+      "structure": 1,
+      "stress": 1,
+      "repairs": 0,
+      "burn": 0,
+      "overshield": 0,
+      "cp": false,
+      "overchargeCount": 0,
+      "statuses": [],
+      "conditions": [],
+      "resist": [],
+      "immune": [],
+      "weapons": [
+       {
+        "key": "f0",
+        "id": "npcf_drum_shotgun_goliath",
+        "name": "DRUM SHOTGUN",
+        "size": "Heavy",
+        "wtype": "CQB",
+        "mount": "f0",
+        "tags": [],
+        "range": [
+         {
+          "type": "Range",
+          "val": 5
+         },
+         {
+          "type": "Threat",
+          "val": 3
+         }
+        ],
+        "damage": [
+         {
+          "type": "Kinetic",
+          "val": 5
+         }
+        ],
+        "attackBonus": 2,
+        "accuracy": 0,
+        "loaded": true,
+        "recharge": null,
+        "charged": true,
+        "destroyed": false,
+        "uses": null,
+        "maxUses": null,
+        "effect": "At T2, this weapon can make two attacks at a time, targeting either the same character or two different ones. At T3, it can make three attacks at a time.",
+        "onHit": ""
+       }
+      ],
+      "systems": [
+       {
+        "key": "f1",
+        "id": "npcf_crush_targeting_goliath",
+        "name": "CRUSH TARGETING",
+        "kind": "tech",
+        "effect": "A character within line of sight and Sensors gains +3 difficulty to attack against any character other than the Goliath until the start of the Goliath’s next turn.",
+        "tags": [
+         {
+          "id": "tg_recharge",
+          "val": 4
+         },
+         {
+          "id": "tg_quick_tech"
+         }
+        ],
+        "recharge": 4,
+        "charged": true,
+        "destroyed": false,
+        "uses": null,
+        "maxUses": null,
+        "attackBonus": null,
+        "accuracy": 0,
+        "techType": "Quick"
+       },
+       {
+        "key": "f2",
+        "id": "npcf_heavy_frame_goliath",
+        "name": "HEAVY FRAME",
+        "kind": "trait",
+        "effect": "The Goliath can’t be pushed, pulled, knocked Prone, or knocked back by smaller characters.",
+        "tags": [],
+        "recharge": null,
+        "charged": true,
+        "destroyed": false,
+        "uses": null,
+        "maxUses": null
+       },
+       {
+        "key": "f3",
+        "id": "npcf_guardian_goliath",
+        "name": "GUARDIAN",
+        "kind": "trait",
+        "effect": "Allied characters can use the Goliath for hard cover.",
+        "tags": [],
+        "recharge": null,
+        "charged": true,
+        "destroyed": false,
+        "uses": null,
+        "maxUses": null
+       },
+       {
+        "key": "f4",
+        "id": "npcf_siege_armor_goliath",
+        "name": "SIEGE ARMOR",
+        "kind": "trait",
+        "effect": "The Goliath has Resistance to all damage from attacks that originate beyond range 3.",
+        "tags": [],
+        "recharge": null,
+        "charged": true,
+        "destroyed": false,
+        "uses": null,
+        "maxUses": null
+       }
+      ],
+      "cell": null,
+      "deployed": false,
+      "revealed": false,
+      "scanned": false,
+      "activations": 1,
+      "turnsThisRound": 0,
+      "turnCount": 0,
+      "reactionsUsed": [],
+      "lastReactionTurn": null,
+      "braceUntilTurn": null,
+      "bolsterUntilTurn": null,
+      "meltdownAtTurn": null,
+      "pendingChoices": [],
+      "dangerousCheckedRound": null,
+      "notes": "",
+      "kind": "npc",
+      "side": "hostile",
+      "name": "Goliath",
+      "stats": {
+       "hp": 25,
+       "armor": 0,
+       "evasion": 6,
+       "edef": 6,
+       "speed": 3,
+       "sensors": 10,
+       "save": 11,
+       "heatcap": 8,
+       "size": 3,
+       "structure": 1,
+       "stress": 1,
+       "repcap": 0,
+       "techAttack": 1,
+       "attackBonus": 0,
+       "hull": 4,
+       "agi": -2,
+       "sys": 1,
+       "eng": 0,
+       "tierBonus": 1
+      }
+     },
+     {
+      "id": "533188db-3415-415a-995b-bc6d01502ff1",
+      "controller": null,
+      "label": "SUPPORT T1",
+      "ref": {
+       "unitId": "e6e89f9c-91a3-4249-aba1-48ed133b1abb",
+       "classId": "npcc_support",
+       "tier": 1,
+       "templateIds": []
+      },
+      "tags": [
+       "support"
+      ],
+      "hp": 15,
+      "heat": 0,
+      "structure": 1,
+      "stress": 1,
+      "repairs": 0,
+      "burn": 0,
+      "overshield": 0,
+      "cp": false,
+      "overchargeCount": 0,
+      "statuses": [],
+      "conditions": [],
+      "resist": [],
+      "immune": [],
+      "weapons": [],
+      "systems": [
+       {
+        "key": "f0",
+        "id": "npcf_sealant_gun_support",
+        "name": "SEALANT GUN",
+        "kind": "system",
+        "effect": "The Support chooses a character within line of sight and Range 5, allied or hostile:<ul><li>Allied: The target clears all Burn, but becomes Slowed until the end of their next turn.</li><li>Hostile: The target must succeed on an Agility save or become Slowed until the end of their next turn. Succeed or fail, a Burst 1 area around them becomes difficult terrain for the rest of the scene.</li></ul>",
+        "tags": [
+         {
+          "id": "tg_quick_action"
+         }
+        ],
+        "recharge": null,
+        "charged": true,
+        "destroyed": false,
+        "uses": null,
+        "maxUses": null
+       },
+       {
+        "key": "f1",
+        "id": "npcf_restock_drone_support",
+        "name": "RESTOCK DRONE",
+        "kind": "system",
+        "effect": "Restock Drone (Size 1/2, HP {5/8/10}, Evasion {10/12/14}, E-Defense {10/12/14}, Tags: Drone)<br>This drone can be deployed hovering in a space within range 5. The next time an allied character moves through or next to the drone, it clamps on and discharges its reserves, letting them regain {5/10/15} HP.",
+        "tags": [
+         {
+          "id": "tg_drone"
+         },
+         {
+          "id": "tg_recharge",
+          "val": 5
+         },
+         {
+          "id": "tg_quick_action"
+         }
+        ],
+        "recharge": 5,
+        "charged": true,
+        "destroyed": false,
+        "uses": null,
+        "maxUses": null
+       },
+       {
+        "key": "f2",
+        "id": "npcf_nano_repair_cloud_support",
+        "name": "NANO-REPAIR CLOUD",
+        "kind": "trait",
+        "effect": "While they are adjacent to the Support, allied characters roll twice on all saves and mech skill checks and choose the higher result.",
+        "tags": [],
+        "recharge": null,
+        "charged": true,
+        "destroyed": false,
+        "uses": null,
+        "maxUses": null
+       }
+      ],
+      "cell": "1,9",
+      "deployed": true,
+      "revealed": true,
+      "scanned": false,
+      "activations": 1,
+      "turnsThisRound": 0,
+      "turnCount": 0,
+      "reactionsUsed": [],
+      "lastReactionTurn": null,
+      "braceUntilTurn": null,
+      "bolsterUntilTurn": null,
+      "meltdownAtTurn": null,
+      "pendingChoices": [],
+      "dangerousCheckedRound": null,
+      "notes": "",
+      "kind": "npc",
+      "side": "player",
+      "name": "Vance (aliada)",
+      "stats": {
+       "hp": 15,
+       "armor": 1,
+       "evasion": 8,
+       "edef": 8,
+       "speed": 4,
+       "sensors": 10,
+       "save": 10,
+       "heatcap": 8,
+       "size": 2,
+       "structure": 1,
+       "stress": 1,
+       "repcap": 0,
+       "techAttack": 0,
+       "attackBonus": 0,
+       "hull": 1,
+       "agi": -2,
+       "sys": 0,
+       "eng": 2,
+       "tierBonus": 1
+      }
+     },
+     {
+      "id": "40197f95-d822-4ae9-b245-408b9abb7f2a",
+      "controller": null,
+      "label": "SENTINEL T1",
+      "ref": {
+       "unitId": "551b2655-878f-4172-9910-1cfb52129409",
+       "classId": "npcc_sentinel",
+       "tier": 1,
+       "templateIds": []
+      },
+      "tags": [
+       "defender"
+      ],
+      "hp": 16,
+      "heat": 0,
+      "structure": 1,
+      "stress": 1,
+      "repairs": 0,
+      "burn": 0,
+      "overshield": 0,
+      "cp": false,
+      "overchargeCount": 0,
+      "statuses": [],
+      "conditions": [],
+      "resist": [],
+      "immune": [],
+      "weapons": [
+       {
+        "key": "f0",
+        "id": "npcf_combat_shotgun_sentinel",
+        "name": "COMBAT SHOTGUN",
+        "size": "Main",
+        "wtype": "CQB",
+        "mount": "f0",
+        "tags": [],
+        "range": [
+         {
+          "type": "Range",
+          "val": 5
+         },
+         {
+          "type": "Threat",
+          "val": 3
+         }
+        ],
+        "damage": [
+         {
+          "type": "Kinetic",
+          "val": 6
+         }
+        ],
+        "attackBonus": 1,
+        "accuracy": 0,
+        "loaded": true,
+        "recharge": null,
+        "charged": true,
+        "destroyed": false,
+        "uses": null,
+        "maxUses": null,
+        "effect": "",
+        "onHit": ""
+       },
+       {
+        "key": "f1",
+        "id": "npcf_retractable_sword_sentinel",
+        "name": "RETRACTABLE SWORD",
+        "size": "Main",
+        "wtype": "Melee",
+        "mount": "f1",
+        "tags": [],
+        "range": [
+         {
+          "type": "Threat",
+          "val": 1
+         }
+        ],
+        "damage": [
+         {
+          "type": "Kinetic",
+          "val": 4
+         }
+        ],
+        "attackBonus": 2,
+        "accuracy": 0,
+        "loaded": true,
+        "recharge": null,
+        "charged": true,
+        "destroyed": false,
+        "uses": null,
+        "maxUses": null,
+        "effect": "",
+        "onHit": ""
+       }
+      ],
+      "systems": [
+       {
+        "key": "f2",
+        "id": "npcf_eye_of_midnight_sentinel",
+        "name": "EYE OF MIDNIGHT",
+        "kind": "system",
+        "effect": "The Sentinel becomes Slowed but can take Overwatch 1/turn, instead of 1/round. Once activated, this effect lasts until it is deactivated as a quick action.",
+        "tags": [
+         {
+          "id": "tg_quick_action"
+         }
+        ],
+        "recharge": null,
+        "charged": true,
+        "destroyed": false,
+        "uses": null,
+        "maxUses": null
+       },
+       {
+        "key": "f3",
+        "id": "npcf_guardian_sentinel",
+        "name": "GUARDIAN",
+        "kind": "trait",
+        "effect": "Allied characters can use the Sentinel for hard cover.",
+        "tags": [],
+        "recharge": null,
+        "charged": true,
+        "destroyed": false,
+        "uses": null,
+        "maxUses": null
+       }
+      ],
+      "cell": "1,8",
+      "deployed": true,
+      "revealed": true,
+      "scanned": false,
+      "activations": 1,
+      "turnsThisRound": 0,
+      "turnCount": 0,
+      "reactionsUsed": [],
+      "lastReactionTurn": null,
+      "braceUntilTurn": null,
+      "bolsterUntilTurn": null,
+      "meltdownAtTurn": null,
+      "pendingChoices": [],
+      "dangerousCheckedRound": null,
+      "notes": "",
+      "kind": "npc",
+      "side": "player",
+      "name": "Centinela (aliado)",
+      "stats": {
+       "hp": 16,
+       "armor": 1,
+       "evasion": 8,
+       "edef": 8,
+       "speed": 5,
+       "sensors": 10,
+       "save": 10,
+       "heatcap": 8,
+       "size": 1,
+       "structure": 1,
+       "stress": 1,
+       "repcap": 0,
+       "techAttack": 1,
+       "attackBonus": 0,
+       "hull": 2,
+       "agi": 1,
+       "sys": 1,
+       "eng": 1,
+       "tierBonus": 1
+      }
+     }
+    ],
+    "pending": [],
+    "log": [],
+    "logSeq": 0,
+    "settings": {
+     "dangerousDamageType": "Kinetic",
+     "showNpcNumbers": false,
+     "autoMeltdownSaves": true
+    },
+    "encounterId": "444e50f1-be22-47b0-aa7a-80d195a09cb7",
+    "mapId": "8239562d-6283-43d5-aa71-595b1d0abfa5",
+    "gmNotes": ""
+   }
+  }
+ ]
+}

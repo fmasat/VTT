@@ -102,9 +102,15 @@ export function registerCombat(app: FastifyInstance, deps: { storage: Storage; r
     if (role !== 'gm') throw httpError(403, 'Solo el GM prepara combates')
     const names = new Map(storage.campaigns.members(campaign.id).map(m => [m.userId, m.displayName]))
     return {
-      encounters: storage.encounters.listByCampaign(campaign.id).map(e => ({ id: e.id, name: e.name, units: e.data.units?.length ?? 0, licenseLevel: e.data.licenseLevel })),
-      maps: storage.maps.listByCampaign(campaign.id).map(m => ({ id: m.id, name: m.name, encounterId: m.data.encounterId })),
-      pilots: campaignPilots(campaign.id).map(p => ({ id: p.id, name: p.data.callsign || p.name, player: names.get(p.ownerId) ?? '—', mechs: p.data.mechs?.length ?? 0 }))
+      encounters: storage.encounters.listByCampaign(campaign.id).map(e => {
+        const u = e.data.units ?? []
+        return { id: e.id, name: e.name, units: u.length, licenseLevel: e.data.licenseLevel, playerCount: e.data.playerCount, hostiles: u.filter((x: any) => x.side !== 'ally' && !x.reinforcement).length, allies: u.filter((x: any) => x.side === 'ally').length, reinforcements: u.filter((x: any) => x.reinforcement).length, updatedAt: e.updatedAt }
+      }),
+      maps: storage.maps.listByCampaign(campaign.id).map(m => ({ id: m.id, name: m.name, encounterId: m.data.encounterId, grid: { cols: m.data.grid.cols, rows: m.data.grid.rows }, hasBackground: !!m.data.background, zones: (m.data.zones ?? []).map((z: any) => z.type) })),
+      pilots: campaignPilots(campaign.id).map(p => {
+        const mech = p.data.mechs?.find((m: any) => m.id === p.data.activeMechId) ?? p.data.mechs?.[0]
+        return { id: p.id, name: p.data.callsign || p.name, player: names.get(p.ownerId) ?? '—', mine: p.ownerId === req.user.id, mechs: p.data.mechs?.length ?? 0, mech: mech ? { name: mech.name, frameId: mech.frameId, condition: mech.condition ?? null } : null }
+      })
     }
   })
 
