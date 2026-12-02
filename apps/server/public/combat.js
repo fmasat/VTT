@@ -768,7 +768,7 @@ function buildRegions() {
   const add = (key, k, meta) => { if (!groups.has(key)) groups.set(key, { ...meta, set: new Set() }); groups.get(key).set.add(k) }
   const markDef = (id) => profile.marks.find(m => m.id === id)
   for (const [k, t] of Object.entries(map.terrain ?? {})) {
-    if (t.structure) add('structure', k, { kind: 'structure', color: '#e5484d', fill: 0.42 })
+    if (t.structure) add('s:' + t.structure, k, { kind: 'structure', color: '#e5484d', fill: 0.42 })  // cada altura es su propio bloque, con su contorno
     for (const id of t.marks ?? []) { const d = markDef(id); if (d) add('m:' + id, k, { kind: 'mark', color: d.color, fill: 0.22, dash: id === 'soft_cover', name: d.name ?? d.short, short: d.short }) }
     if (t.elevation) add('e:' + t.elevation, k, { kind: 'elev', color: '#9aa3ad', fill: 0.12, dash: true, name: `H${t.elevation}`, short: `H${t.elevation}` })
   }
@@ -780,7 +780,7 @@ function buildRegions() {
       const first = left.values().next().value, comp = [first], stack = [first]; left.delete(first)
       while (stack.length) { const p = G.parseKey(stack.pop()); for (const n of G.neighbors(g, p.c, p.r)) { const k = G.cellKey(n.c, n.r); if (left.has(k)) { left.delete(k); comp.push(k); stack.push(k) } } }
       let label = grp.name
-      if (grp.kind === 'structure') { const hs = [...new Set(comp.map(k => map.terrain[k].structure))].sort((a, b) => a - b); label = hs.length === 1 ? `${hs[0]}` : `${hs[0]}–${hs[hs.length - 1]}` }
+      if (grp.kind === 'structure') label = String(map.terrain[comp[0]].structure)
       out.push({ ...grp, set: undefined, cells: comp, edges: outlineEdges(comp), label, anchor: anchorCell(comp) })
     }
   }

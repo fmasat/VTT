@@ -134,7 +134,7 @@ Marcas: **[U]** decidido por el usuario · **[FAQ]** errata oficial · **[Mesa]*
 - [Inf] Rasgos sin etiqueta de acción se muestran como "pasivo" (activarlos solo los anota).
 - [U] Cobertura dura al estar adyacente a una estructura: corregido. [Inf] La pieza contigua de cobertura dura que toca al objetivo no le corta la línea y le da cobertura dura (figura del Pegasus, p. 66); la que toca al atacante tampoco le corta la línea ("shoot over, through or around", p. 66). Flanqueo = alguna línea abierta sin cobertura dura.
 - [U] Cobertura y línea de visión se calculan por separado (p. 65–66, texto citado por el usuario): sin línea de visión un ARCING igual sufre cobertura; con línea de visión parcial la cobertura dura vale. Detrás de un edificio sin estar pegado: sin línea de visión y cobertura blanda.
-- [U] En juego, bloques y áreas se muestran como una sola pieza con una sola etiqueta (como los mapas de batalla y el video de Foundry).
+- [U] En juego, bloques y áreas se muestran como una sola pieza con una sola etiqueta (como los mapas de batalla y el video de Foundry). Dentro de una estructura, cada altura distinta es un bloque propio con su contorno.
 - [U] BURST desde toda la huella del token (SIZE 2, 3… generan áreas más amplias), también en la plantilla.
 - [U] La ventana de ataque carga sola los modificadores automáticos por objetivo; los de talentos se suman a mano (los talentos no están automatizados).
 - [U] Ninguna tirada se hace sin preguntar: el servidor devuelve 428 con los dados necesarios (`askDice`) y el usuario elige tirar en la app o cargar resultados. Modo por usuario guardado en el navegador (preguntar / app / manual).
