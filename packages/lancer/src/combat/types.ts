@@ -84,6 +84,8 @@ export interface CombatStats {
 }
 
 export interface Combatant {
+  /** Variante de arte del token elegida por el GM (sufijo de tokens/npcs/<classId>__<art>.png). */
+  art?: string | null
   id: string
   /** pc = mecha de un jugador; pilot = el piloto a pie (p. 74); drone y object = desplegados (p. 105). */
   kind: 'pc' | 'npc' | 'pilot' | 'drone' | 'object'

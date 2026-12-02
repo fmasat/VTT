@@ -36,6 +36,8 @@ function frameImg(id) {
   const img = frameImgs.get(id); return img?.complete && img.naturalWidth ? img : null
 }
 const npcImgs = new Map()
+let artVariants = {}
+fetch('/tokens/npcs/variants.json').then(r => r.ok ? r.json() : {}).then(j => { artVariants = j ?? {}; if (view) { renderSide(); draw() } }).catch(() => {})
 /** Arte de la clase de NPC (tokens/npcs/<classId>.png); si no hay, el token muestra el nombre. */
 function npcImg(classId) {
   if (!classId) return null
@@ -43,7 +45,7 @@ function npcImg(classId) {
   const img = npcImgs.get(classId); return img?.complete && img.naturalWidth ? img : null
 }
 /** Variante por template (p. ej. `npcc_ronin__npct_elite.png`) y si no, la de la clase. */
-const npcArt = (c) => { for (const t of c.ref?.templateIds ?? []) { const v = npcImg(`${c.ref.classId}__${t}`); if (v) return v } return npcImg(c.ref?.classId) }
+const npcArt = (c) => { if (c.art) { const v = npcImg(`${c.ref?.classId}__${c.art}`); if (v) return v } for (const t of c.ref?.templateIds ?? []) { const v = npcImg(`${c.ref.classId}__${t}`); if (v) return v } return npcImg(c.ref?.classId) }
 const memberName = (uid) => members.find(m => m.userId === uid)?.displayName ?? '—'
 
 // ================================================================ datos
@@ -562,8 +564,11 @@ function gmUnitPanel(c) {
   // El GM maneja todo; puede pasarle a un jugador el control de un aliado (NPC, dron) o de otro personaje
   const ctrl = c.side === 'player' ? h('label', { class: 'line small' }, 'Lo controla', h('select', { onchange: (e) => act({ type: 'adjust', id: c.id, patch: { controller: e.target.value || null } }) },
     h('option', { value: '' }, 'GM'), ...members.map(m => h('option', { value: m.userId, selected: m.userId === c.controller }, m.displayName + (m.role === 'gm' ? ' (GM)' : ''))))) : null
+  const vars = c.kind === 'npc' ? artVariants[c.ref?.classId] ?? [] : []
+  const art = vars.length ? h('label', { class: 'line small' }, 'Arte del token', h('select', { onchange: (e) => act({ type: 'adjust', id: c.id, patch: { art: e.target.value } }, { quiet: true }) },
+    h('option', { value: '' }, 'Automático'), ...vars.map(v => h('option', { value: v, selected: c.art === v }, v.startsWith('npct_') ? 'Template ' + v.replace('npct_', '') : 'Variante ' + v.replace(/^v/, ''))))) : null
   return [
-    h('h3', {}, 'GM'), ctrl,
+    h('h3', {}, 'GM'), ctrl, art,
     h('div', { class: 'gmgrid' }, num('hp', c.hp), num('heat', c.heat), num('structure', c.structure), num('stress', c.stress), num('repairs', c.repairs), num('burn', c.burn), num('overshield', c.overshield), num('activations', c.activations)),
     h('div', { class: 'line' }, 'Daño', dmgAmt, dmgType, h('label', { class: 'chk' }, ap, 'AP'), h('button', { class: 'mini', onclick: () => act({ type: 'damage', id: c.id, parts: [{ type: dmgType.value, amount: Number(dmgAmt.value), ap: ap.checked }] }) }, 'Aplicar'),
       h('button', { class: 'mini', onclick: () => act({ type: 'heal', id: c.id, amount: Number(dmgAmt.value) }) }, 'Curar')),

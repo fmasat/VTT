@@ -738,13 +738,14 @@ const H: Record<string, Handler> = {
   adjust(r, act) {
     const c = r.get(act.id); r.control(c)
     // el jugador anota a mano el estado de lo suyo (efectos que el sistema no aplica solo); el GM ajusta todo
-    const allowed = r.gm ? ['hp', 'heat', 'structure', 'stress', 'repairs', 'burn', 'overshield', 'overchargeCount', 'activations', 'name', 'side', 'controller', 'notes', 'altitude'] : ['hp', 'heat', 'structure', 'stress', 'repairs', 'burn', 'overshield', 'notes']
+    const allowed = r.gm ? ['hp', 'heat', 'structure', 'stress', 'repairs', 'burn', 'overshield', 'overchargeCount', 'activations', 'name', 'side', 'controller', 'notes', 'altitude', 'art'] : ['hp', 'heat', 'structure', 'stress', 'repairs', 'burn', 'overshield', 'notes']
     const changes: string[] = []
     for (const [k, v] of Object.entries(act.patch ?? {})) {
       if (!allowed.includes(k)) fail(`Campo no ajustable: ${k}`)
       if (k === 'name' || k === 'notes') (c as any)[k] = String(v).slice(0, k === 'name' ? 60 : 2000)
       else if (k === 'side') c.side = v === 'hostile' ? 'hostile' : 'player'
       else if (k === 'controller') c.controller = v ? String(v) : null
+      else if (k === 'art') { const a = v ? String(v) : ''; if (a && !/^[a-z0-9_-]{1,40}$/i.test(a)) fail('Arte inválido'); (c as any).art = a || null }
       else { const n = Math.round(Number(v)); if (!Number.isFinite(n) || n < 0) fail(`${k}: valor inválido`); (c as any)[k] = n }
       changes.push(`${k} → ${v}`)
     }
