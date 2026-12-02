@@ -36,7 +36,24 @@ function frameImg(id) {
   const img = frameImgs.get(id); return img?.complete && img.naturalWidth ? img : null
 }
 const npcImgs = new Map()
-let artVariants = {}
+let artVariants = {}, depRules = null
+fetch('/tokens/deployables/rules.json').then(r => r.ok ? r.json() : null).then(j => { depRules = j; if (view) { renderSide(); draw() } }).catch(() => {})
+const depImgs = new Map()
+function depImg(art) { if (!depImgs.has(art)) { const img = new Image(); img.onload = () => draw(); img.onerror = () => depImgs.set(art, null); img.src = `/tokens/deployables/${encodeURIComponent(art)}.png`; depImgs.set(art, img) } const img = depImgs.get(art); return img?.complete && img.naturalWidth ? img : null }
+/** Drones y desplegables: arte elegido por el GM o la primera regla de rules.json que coincide. */
+function depArt(c) {
+  if (c.art) return depImg(c.art)
+  if (!depRules) return null
+  const owner = c.linkId ? byId(c.linkId) : null, sys = owner?.systems?.find(s => s.key === c.ref?.unitId)
+  const text = `${c.name} ${sys?.name ?? ''}`.toLowerCase(), frame = String(owner?.ref?.frameId ?? '')
+  for (const r of depRules.rules) {
+    if (r.ownerFrame && !frame.includes(r.ownerFrame)) continue
+    if (r.text && !new RegExp(r.text, 'i').test(text)) continue
+    if (r.kind && r.kind !== c.kind) continue
+    return depImg(r.art)
+  }
+  return null
+}
 fetch('/tokens/npcs/variants.json').then(r => r.ok ? r.json() : {}).then(j => { artVariants = j ?? {}; if (view) { renderSide(); draw() } }).catch(() => {})
 /** Arte de la clase de NPC (tokens/npcs/<classId>.png); si no hay, el token muestra el nombre. */
 function npcImg(classId) {
@@ -567,9 +584,9 @@ function gmUnitPanel(c) {
   // El GM maneja todo; puede pasarle a un jugador el control de un aliado (NPC, dron) o de otro personaje
   const ctrl = c.side === 'player' ? h('label', { class: 'line small' }, 'Lo controla', h('select', { onchange: (e) => act({ type: 'adjust', id: c.id, patch: { controller: e.target.value || null } }) },
     h('option', { value: '' }, 'GM'), ...members.map(m => h('option', { value: m.userId, selected: m.userId === c.controller }, m.displayName + (m.role === 'gm' ? ' (GM)' : ''))))) : null
-  const vars = c.kind === 'npc' ? artVariants[c.ref?.classId] ?? [] : []
+  const vars = c.kind === 'npc' ? artVariants[c.ref?.classId] ?? [] : c.kind === 'pilot' ? ['v2'] : (c.kind === 'drone' || c.kind === 'object') && depRules ? Object.keys(depRules.arts) : []
   const art = vars.length ? h('label', { class: 'line small' }, 'Arte del token', h('select', { onchange: (e) => act({ type: 'adjust', id: c.id, patch: { art: e.target.value } }, { quiet: true }) },
-    h('option', { value: '' }, 'Automático'), ...vars.map(v => h('option', { value: v, selected: c.art === v }, v.startsWith('npct_') ? 'Template ' + v.replace('npct_', '') : 'Variante ' + v.replace(/^v/, ''))))) : null
+    h('option', { value: '' }, 'Automático'), ...vars.map(v => h('option', { value: v, selected: c.art === v }, depRules?.arts?.[v] ?? (v.startsWith('npct_') ? 'Template ' + v.replace('npct_', '') : 'Variante ' + v.replace(/^v/, '')))))) : null
   return [
     h('h3', {}, 'GM'), ctrl, art,
     h('div', { class: 'gmgrid' }, num('hp', c.hp), num('heat', c.heat), num('structure', c.structure), num('stress', c.stress), num('repairs', c.repairs), num('burn', c.burn), num('overshield', c.overshield), num('activations', c.activations)),
@@ -747,11 +764,11 @@ function paint() {
     // huella por SIZE (p. 59): 1 hex, triángulo de 3, 7, 12, 19…; SIZE ½ y pilotos, más chicos dentro de su hex
     const fp = G.footprint(g, p.c, p.r, size), cens = fp.map(x => G.cellCenter(g, x.c, x.r))
     const ctr = { x: cens.reduce((a, b) => a + b.x, 0) / cens.length, y: cens.reduce((a, b) => a + b.y, 0) / cens.length }
-    const small = c.kind === 'pilot' || c.kind === 'drone' || c.kind === 'object' ? 0.55 : size < 1 ? 0.7 : 1
+    const small = c.kind === 'pilot' ? 0.55 : size < 1 ? 0.7 : 1
     const rad = (Math.max(0, ...cens.map(q => Math.hypot(q.x - ctr.x, q.y - ctr.y))) + g.cellSize * 0.48) * small
     const col = c.side === 'player' ? (c.kind === 'pc' ? '#4f8fe0' : '#3fb26b') : '#e0524a'
     const shape = () => { ctx.beginPath(); for (const x of fp) { const pts = G.cellPolygon(g, x.c, x.r).map(q => ({ x: ctr.x + (q.x - ctr.x) * small, y: ctr.y + (q.y - ctr.y) * small })); ctx.moveTo(pts[0].x, pts[0].y); for (let k = 1; k < pts.length; k++) ctx.lineTo(pts[k].x, pts[k].y); ctx.closePath() } }
-    const img = dead ? null : c.kind === 'pc' ? frameImg(c.ref?.frameId) : c.kind === 'npc' ? npcArt(c) : c.kind === 'pilot' ? pilotArt(c) : null
+    const img = dead ? null : c.kind === 'pc' ? frameImg(c.ref?.frameId) : c.kind === 'npc' ? npcArt(c) : c.kind === 'pilot' ? pilotArt(c) : c.kind === 'drone' || c.kind === 'object' ? depArt(c) : null
     if (c.kind === 'pilot') { ctx.beginPath(); ctx.arc(ctr.x, ctr.y, rad * 0.8, 0, Math.PI * 2) } else shape()
     ctx.fillStyle = dead ? '#2a2d33' : hexA(col, img ? 0.45 : 0.85); ctx.fill()
     if (img) { ctx.save(); if (c.kind === 'pilot') { ctx.beginPath(); ctx.arc(ctr.x, ctr.y, rad * 0.8, 0, Math.PI * 2) } else shape(); ctx.clip(); const sz = rad * 2; ctx.drawImage(img, ctr.x - sz / 2, ctr.y - sz / 2, sz, sz); ctx.restore() }

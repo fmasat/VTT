@@ -1,0 +1,12 @@
+{
+  "_doc": "Arte de drones y desplegables. Se usa la primera regla que coincide; 'text' se busca en el nombre del desplegable y del sistema que lo genera. El GM puede elegir otra en el panel GM (Arte del token).",
+  "arts": { "cover": "Cobertura", "kidd": "Kidd (desplegables)", "nanite_cloud": "Nube de nanitos", "turret": "Torreta" },
+  "rules": [
+    { "art": "kidd", "ownerFrame": "kidd" },
+    { "art": "nanite_cloud", "text": "cloud|smoke|nanite|swarm|mist|fog|haze|field|zone|aura" },
+    { "art": "cover", "text": "cover|wall|barricade|bulwark|barrier|shield|plate|bunker|aegis" },
+    { "art": "turret", "text": "turret|sentry|gun|cannon|missile|drone|emplacement" },
+    { "art": "turret", "kind": "drone" },
+    { "art": "cover", "kind": "object" }
+  ]
+}
