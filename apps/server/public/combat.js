@@ -42,7 +42,7 @@ const customImgs = new Map()
 function customArt(pilotId, slot) {
   const meta = tokenArt[pilotId]?.[slot]; if (!meta) return null
   const url = `/api/pilots/${encodeURIComponent(pilotId)}/art/${encodeURIComponent(slot)}?v=${encodeURIComponent(meta.updatedAt)}`
-  if (!customImgs.has(url)) { const img = new Image(); img.onload = () => draw(); img.onerror = () => customImgs.set(url, null); img.src = url; customImgs.set(url, img) }
+  if (!customImgs.has(url)) { const img = new Image(); img._custom = true; img.onload = () => draw(); img.onerror = () => customImgs.set(url, null); img.src = url; customImgs.set(url, img) }
   const img = customImgs.get(url); return img?.complete && img.naturalWidth ? img : null
 }
 fetch('/tokens/deployables/rules.json').then(r => r.ok ? r.json() : null).then(j => { depRules = j; if (view) { renderSide(); draw() } }).catch(() => {})
@@ -64,7 +64,9 @@ function depArt(c) {
   }
   return null
 }
-fetch('/tokens/npcs/variants.json').then(r => r.ok ? r.json() : {}).then(j => { artVariants = j ?? {}; if (view) { renderSide(); draw() } }).catch(() => {})
+fetch('/tokens/npcs/variants.json').then(r => r.ok ? r.json() : {}).then(j => { artVariants = { ...artVariants, ...(j ?? {}) }; if (view) { renderSide(); draw() } }).catch(() => {})
+let frameVariants = {}
+fetch('/tokens/frames/variants.json').then(r => r.ok ? r.json() : {}).then(j => { frameVariants = j ?? {}; if (view) { renderSide(); draw() } }).catch(() => {})
 /** Arte de la clase de NPC (tokens/npcs/<classId>.png); si no hay, el token muestra el nombre. */
 function npcImg(classId) {
   if (!classId) return null
@@ -279,12 +281,20 @@ function sheetPanel() {
   else if (c.mine && view.phase !== 'ended') out.push(selfPanel(c))
   return out
 }
+/** Variante de arte del token (versiones de clase, templates, con/sin piloto, desplegables). */
+function artSelect(c) {
+  const vars = c.kind === 'npc' ? artVariants[c.ref?.classId] ?? [] : c.kind === 'pc' ? frameVariants[c.ref?.frameId] ?? [] : c.kind === 'pilot' ? ['v2'] : (c.kind === 'drone' || c.kind === 'object') && depRules ? Object.keys(depRules.arts) : []
+  if (!vars.length) return null
+  const name = (v) => v === 'human' ? 'Con piloto' : depRules?.arts?.[v] ?? (v.startsWith('npct_') ? 'Template ' + v.replace('npct_', '') : 'Variante ' + v.replace(/^v/, ''))
+  return h('label', { class: 'line small' }, 'Arte del token', h('select', { onchange: (e) => act({ type: 'adjust', id: c.id, patch: { art: e.target.value } }, { quiet: true }) },
+    h('option', { value: '' }, c.kind === 'pc' ? 'Sin piloto (normal)' : 'Automático'), ...vars.map(v => h('option', { value: v, selected: c.art === v }, name(v)))))
+}
 /** El jugador anota a mano el daño o calor que recibe por efectos que no resolvió la app. */
 function selfPanel(c) {
   const amt = h('input', { type: 'number', min: '0', value: '1', 'aria-label': 'Cantidad' }), type = h('select', {}, ...DMG.map(d => h('option', {}, d))), ap = h('input', { type: 'checkbox' })
-  return h('details', { class: 'small' }, h('summary', {}, 'Anotar daño o curación'), h('div', { class: 'line' }, amt, type, h('label', { class: 'chk' }, ap, 'AP'),
+  return h('div', {}, artSelect(c), h('details', { class: 'small' }, h('summary', {}, 'Anotar daño o curación'), h('div', { class: 'line' }, amt, type, h('label', { class: 'chk' }, ap, 'AP'),
     h('button', { class: 'mini', onclick: () => act({ type: 'damage', id: c.id, parts: [{ type: type.value, amount: Number(amt.value), ap: ap.checked }] }) }, 'Recibir'),
-    h('button', { class: 'mini', onclick: () => act({ type: 'heal', id: c.id, amount: Number(amt.value) }) }, 'Curar')))
+    h('button', { class: 'mini', onclick: () => act({ type: 'heal', id: c.id, amount: Number(amt.value) }) }, 'Curar'))))
 }
 
 function choicePanel(c, ch) {
@@ -594,9 +604,7 @@ function gmUnitPanel(c) {
   // El GM maneja todo; puede pasarle a un jugador el control de un aliado (NPC, dron) o de otro personaje
   const ctrl = c.side === 'player' ? h('label', { class: 'line small' }, 'Lo controla', h('select', { onchange: (e) => act({ type: 'adjust', id: c.id, patch: { controller: e.target.value || null } }) },
     h('option', { value: '' }, 'GM'), ...members.map(m => h('option', { value: m.userId, selected: m.userId === c.controller }, m.displayName + (m.role === 'gm' ? ' (GM)' : ''))))) : null
-  const vars = c.kind === 'npc' ? artVariants[c.ref?.classId] ?? [] : c.kind === 'pilot' ? ['v2'] : (c.kind === 'drone' || c.kind === 'object') && depRules ? Object.keys(depRules.arts) : []
-  const art = vars.length ? h('label', { class: 'line small' }, 'Arte del token', h('select', { onchange: (e) => act({ type: 'adjust', id: c.id, patch: { art: e.target.value } }, { quiet: true }) },
-    h('option', { value: '' }, 'Automático'), ...vars.map(v => h('option', { value: v, selected: c.art === v }, depRules?.arts?.[v] ?? (v.startsWith('npct_') ? 'Template ' + v.replace('npct_', '') : 'Variante ' + v.replace(/^v/, '')))))) : null
+  const art = artSelect(c)
   return [
     h('h3', {}, 'GM'), ctrl, art,
     h('div', { class: 'gmgrid' }, num('hp', c.hp), num('heat', c.heat), num('structure', c.structure), num('stress', c.stress), num('repairs', c.repairs), num('burn', c.burn), num('overshield', c.overshield), num('activations', c.activations)),
@@ -778,10 +786,18 @@ function paint() {
     const rad = (Math.max(0, ...cens.map(q => Math.hypot(q.x - ctr.x, q.y - ctr.y))) + g.cellSize * 0.48) * small
     const col = c.side === 'player' ? (c.kind === 'pc' ? '#4f8fe0' : '#3fb26b') : '#e0524a'
     const shape = () => { ctx.beginPath(); for (const x of fp) { const pts = G.cellPolygon(g, x.c, x.r).map(q => ({ x: ctr.x + (q.x - ctr.x) * small, y: ctr.y + (q.y - ctr.y) * small })); ctx.moveTo(pts[0].x, pts[0].y); for (let k = 1; k < pts.length; k++) ctx.lineTo(pts[k].x, pts[k].y); ctx.closePath() } }
-    const img = dead ? null : c.kind === 'pc' ? (customArt(c.ref?.pilotId, `mech:${c.ref?.mechId}`) ?? frameImg(c.ref?.frameId)) : c.kind === 'npc' ? npcArt(c) : c.kind === 'pilot' ? pilotArt(c) : c.kind === 'drone' || c.kind === 'object' ? depArt(c) : null
+    const img = dead ? null : c.kind === 'pc' ? (customArt(c.ref?.pilotId, `mech:${c.ref?.mechId}`) ?? (c.art ? frameImg(`${c.ref?.frameId}__${c.art}`) : null) ?? frameImg(c.ref?.frameId)) : c.kind === 'npc' ? npcArt(c) : c.kind === 'pilot' ? pilotArt(c) : c.kind === 'drone' || c.kind === 'object' ? depArt(c) : null
     if (c.kind === 'pilot') { ctx.beginPath(); ctx.arc(ctr.x, ctr.y, rad * 0.8, 0, Math.PI * 2) } else shape()
     ctx.fillStyle = dead ? '#2a2d33' : hexA(col, img ? 0.45 : 0.85); ctx.fill()
-    if (img) { ctx.save(); if (c.kind === 'pilot') { ctx.beginPath(); ctx.arc(ctr.x, ctr.y, rad * 0.8, 0, Math.PI * 2) } else shape(); ctx.clip(); const sz = rad * 2; ctx.drawImage(img, ctr.x - sz / 2, ctr.y - sz / 2, sz, sz); ctx.restore() }
+    if (img) { ctx.save(); if (c.kind === 'pilot') { ctx.beginPath(); ctx.arc(ctr.x, ctr.y, rad * 0.8, 0, Math.PI * 2) } else shape(); ctx.clip()
+      if (c.kind === 'pc' || c.kind === 'npc' ? false : true) { const sz = rad * 2; ctx.drawImage(img, ctr.x - sz / 2, ctr.y - sz / 2, sz, sz) }
+      else { // caja de la huella; el arte de PJ ya viene con la forma, el de NPC se encaja sin deformar
+        const all = fp.flatMap(x => G.cellPolygon(g, x.c, x.r)).map(q => ({ x: ctr.x + (q.x - ctr.x) * small, y: ctr.y + (q.y - ctr.y) * small }))
+        const x0 = Math.min(...all.map(q => q.x)), x1 = Math.max(...all.map(q => q.x)), y0 = Math.min(...all.map(q => q.y)), y1 = Math.max(...all.map(q => q.y))
+        if (c.kind === 'pc' && !img._custom) ctx.drawImage(img, x0, y0, x1 - x0, y1 - y0)
+        else { const k = Math.min((x1 - x0) / img.naturalWidth, (y1 - y0) / img.naturalHeight), w = img.naturalWidth * k, hh = img.naturalHeight * k; ctx.drawImage(img, (x0 + x1 - w) / 2, (y0 + y1 - hh) / 2, w, hh) }
+      }
+      ctx.restore() }
     if (c.kind === 'pilot') { ctx.beginPath(); ctx.arc(ctr.x, ctr.y, rad * 0.8, 0, Math.PI * 2) } else shape()
     ctx.lineWidth = 1.5 * px; ctx.strokeStyle = hexA(col, 0.9)
     if (c.statuses.includes('hidden')) ctx.setLineDash([5 * px, 4 * px])

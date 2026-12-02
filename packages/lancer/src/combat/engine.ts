@@ -738,7 +738,7 @@ const H: Record<string, Handler> = {
   adjust(r, act) {
     const c = r.get(act.id); r.control(c)
     // el jugador anota a mano el estado de lo suyo (efectos que el sistema no aplica solo); el GM ajusta todo
-    const allowed = r.gm ? ['hp', 'heat', 'structure', 'stress', 'repairs', 'burn', 'overshield', 'overchargeCount', 'activations', 'name', 'side', 'controller', 'notes', 'altitude', 'art'] : ['hp', 'heat', 'structure', 'stress', 'repairs', 'burn', 'overshield', 'notes']
+    const allowed = r.gm ? ['hp', 'heat', 'structure', 'stress', 'repairs', 'burn', 'overshield', 'overchargeCount', 'activations', 'name', 'side', 'controller', 'notes', 'altitude', 'art'] : ['hp', 'heat', 'structure', 'stress', 'repairs', 'burn', 'overshield', 'notes', 'art']
     const changes: string[] = []
     for (const [k, v] of Object.entries(act.patch ?? {})) {
       if (!allowed.includes(k)) fail(`Campo no ajustable: ${k}`)
