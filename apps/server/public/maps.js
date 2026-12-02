@@ -271,9 +271,9 @@ const TOOLS = [
   { id: 'select', label: 'Inspeccionar', key: 'v', all: true, help: 'Clic en una celda para ver sus marcas, zonas y notas.' },
   { id: 'pan', label: 'Mover vista', key: 'h', all: true, help: 'Arrastrá para desplazar. También: botón central o barra espaciadora.' },
   { id: 'measure', label: 'Medir', key: 'm', all: true, help: 'Arrastrá de una celda a otra para medir. Con Ctrl, el nuevo tramo sigue desde el final del anterior y se suma.' },
-  { id: 'paint', label: 'Terreno', key: 'b', help: 'Pinta la marca elegida. Modo Quitar, clic derecho o Mayús: la quita.' },
+  { id: 'paint', label: 'Terreno', key: 'b', help: 'Pinta la marca elegida o la altura del suelo (p. ej. un bloque de cobertura de altura 1). Modo Quitar, clic derecho o Mayús: la quita.' },
   { id: 'erase', label: 'Borrar', key: 'e', help: 'Quita todas las marcas y la altura de las celdas.' },
-  { id: 'elevation', label: 'Altura', key: 'a', help: 'Asigna la altura elegida en el panel (+ y − la cambian). Modo Quitar, clic derecho o Mayús: la vuelve a 0.' },
+  { id: 'elevation', label: 'Altura', key: 'a', hidden: true, help: 'Asigna la altura elegida en el panel (+ y − la cambian). Modo Quitar, clic derecho o Mayús: la vuelve a 0.' },
   { id: 'structure', label: 'Estructura', key: 'w', help: 'Muros y edificios: pinta una estructura sólida con la altura elegida en el panel (+ y − la cambian). Modo Quitar, clic derecho o Mayús: la borra (p. ej. si la destruyen).' },
   { id: 'zone', label: 'Zonas', key: 'z', help: 'Agrega celdas a la zona activa. Modo Quitar, clic derecho o Mayús: saca celdas sueltas de la zona.' },
   { id: 'note', label: 'Nota', key: 'n', help: 'Clic en una celda para agregar una nota.' }
@@ -285,8 +285,10 @@ function setTool(id) {
   renderTools(); renderSide(); draw()
 }
 function renderTools() {
-  const list = TOOLS.filter(t => (t.all || gm()) && (t.id !== 'structure' || profile.structure?.enabled))
-  $('#tools').replaceChildren(...list.map(t => h('button', { class: tool === t.id ? 'on' : '', 'aria-pressed': String(tool === t.id), title: `${t.help} (${t.key.toUpperCase()})`, onclick: () => setTool(t.id) },
+  const list = TOOLS.filter(t => !t.hidden && (t.all || gm()) && (t.id !== 'structure' || profile.structure?.enabled))
+  // La altura del suelo es un sub-modo de Terreno: ese botón queda marcado
+  const isOn = (id) => tool === id || (id === 'paint' && tool === 'elevation')
+  $('#tools').replaceChildren(...list.map(t => h('button', { class: isOn(t.id) ? 'on' : '', 'aria-pressed': String(isOn(t.id)), title: `${t.help} (${t.key.toUpperCase()})`, onclick: () => setTool(t.id) },
     t.label, h('kbd', {}, t.key.toUpperCase()))))
   canvas.dataset.tool = tool
 }
@@ -407,7 +409,7 @@ window.addEventListener('keydown', (ev) => {
   if (ev.key === '[' || ev.key === ']') { brush.radius = Math.max(0, Math.min(5, brush.radius + (ev.key === ']' ? 1 : -1))); renderSide(); draw(); return }
   if ((ev.key === '+' || ev.key === '-') && gm()) { const d = ev.key === '+' ? 1 : -1; if (tool === 'structure') setStructure(brush.structure + d); else { stepElevation(d); if (tool !== 'elevation') { setTool('elevation'); return } } renderSide(); return }
   if (ev.key === 'Escape') { measure = null; selected = null; renderSide(); draw(); return }
-  const t = TOOLS.find(x => x.key === ev.key.toLowerCase() && (x.all || gm()) && (x.id !== 'structure' || profile.structure?.enabled))
+  const t = TOOLS.find(x => !x.hidden && x.key === ev.key.toLowerCase() && (x.all || gm()) && (x.id !== 'structure' || profile.structure?.enabled))
   if (t) setTool(t.id)
 })
 window.addEventListener('keyup', (ev) => { if (ev.key === ' ') { spaceDown = false; canvas.classList.remove('grab') } })
@@ -493,18 +495,21 @@ function modeSwitch() {
 
 function sidePaint() {
   const zoneSel = data.zones.find(z => z.id === brush.zoneId)
-  const toolHint = { paint: 'Pincel: Terreno', elevation: 'Pincel: Altura', zone: 'Pincel: Zonas', erase: 'Pincel: Borrar terreno', structure: `Pincel: ${profile.structure?.name ?? 'Estructura'}` }[tool]
+  const isTerrain = tool === 'paint' || tool === 'elevation'
+  const toolHint = { paint: 'Pincel: Terreno · marca', elevation: 'Pincel: Terreno · altura del suelo', zone: 'Pincel: Zonas', erase: 'Pincel: Borrar terreno', structure: `Pincel: ${profile.structure?.name ?? 'Estructura'}` }[tool]
   return [
     toolHint ? h('div', { class: 'toolhead' }, h('strong', {}, toolHint), tool !== 'erase' ? modeSwitch() : null,
       h('small', { class: 'muted' }, 'Clic derecho o Mayús hacen lo contrario del modo elegido.')) : null,
-    tool === 'elevation' && profile.elevation.enabled ? elevationBlock(true) : null,
+    !toolHint ? h('p', { class: 'muted' }, 'Elegí Terreno (B), Estructura (W) o Zonas (Z) en la barra de la izquierda.') : null,
     tool === 'structure' && profile.structure?.enabled ? structureBlock(true) : null,
+    ...(isTerrain ? [
     h('h3', {}, 'Marcas de terreno'),
     h('div', { class: 'marks' }, ...profile.marks.map(m => markButton(m, brush.mark === m.id, () => { brush.mark = m.id; if (tool !== 'paint') setTool('paint'); else renderSide() }))),
     brush.mark ? h('details', {}, h('summary', {}, markDef(brush.mark).name), h('p', {}, markDef(brush.mark).description), source(markDef(brush.mark).source)) : null,
-    field(`Radio del pincel: ${brush.radius}`, h('input', { type: 'range', min: '0', max: '5', value: String(brush.radius), oninput: (e) => { brush.radius = Number(e.target.value); e.target.previousElementSibling.textContent = `Radio del pincel: ${brush.radius}`; draw() } }), 'Teclas [ y ] para cambiarlo.'),
-    profile.structure?.enabled && tool !== 'structure' ? h('div', {}, h('h3', {}, 'Muros y edificios'), structureBlock(false)) : null,
-    profile.elevation.enabled && tool !== 'elevation' ? h('div', {}, h('h3', {}, 'Altura del suelo'), elevationBlock(false)) : null,
+    profile.elevation.enabled ? h('div', {}, h('h3', {}, 'Altura del suelo'), elevationBlock(tool === 'elevation')) : null]
+    : []),
+    toolHint ? field(`Radio del pincel: ${brush.radius}`, h('input', { type: 'range', min: '0', max: '5', value: String(brush.radius), oninput: (e) => { brush.radius = Number(e.target.value); e.target.previousElementSibling.textContent = `Radio del pincel: ${brush.radius}`; draw() } }), 'Teclas [ y ] para cambiarlo.') : null,
+    ...(tool === 'zone' ? [
     h('h3', {}, 'Zonas'),
     data.zones.length ? h('div', { class: 'zlist' }, ...data.zones.map(z => h('div', { class: 'zrow' + (z.id === brush.zoneId ? ' on' : '') },
       h('button', { class: 'zpick', 'aria-pressed': String(z.id === brush.zoneId), onclick: () => { brush.zoneId = z.id; if (tool !== 'zone') setTool('zone'); else { renderSide(); draw() } } },
@@ -524,7 +529,7 @@ function sidePaint() {
         brush.zoneId = id; setDirty(true); setTool('zone'); setStatus('Pintá las celdas de la zona nueva')
       } }, 'Nueva zona')),
     h('p', { class: 'muted small' }, 'Para sacar hexes sueltos de una zona: herramienta Zonas en modo "Quitar celdas" (o clic derecho). Sin zona activa, los saca de cualquier zona. Las zonas vacías no se guardan.'),
-    h('details', {}, h('summary', {}, 'Tipos de zona del ruleset'), ...profile.zoneTypes.map(z => h('p', {}, h('strong', {}, `${z.short} · ${z.name}: `), z.description)), source(profile.zoneTypes[0]?.source))
+    h('details', {}, h('summary', {}, 'Tipos de zona del ruleset'), ...profile.zoneTypes.map(z => h('p', {}, h('strong', {}, `${z.short} · ${z.name}: `), z.description)), source(profile.zoneTypes[0]?.source))] : [])
   ]
 }
 
