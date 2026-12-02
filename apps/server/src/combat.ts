@@ -155,7 +155,7 @@ export function registerCombat(app: FastifyInstance, deps: { storage: Storage; r
     if (action.type === 'add_npc') {
       if (role !== 'gm') throw httpError(403, 'Solo el GM suma NPC')
       const tier = ([1, 2, 3].includes(Number(action.tier)) ? Number(action.tier) : 1) as Tier
-      const c = buildNpcCombatant({ id: `u-${Date.now()}`, classId: String(action.classId), name: String(action.name || catalog.getClass(action.classId)?.name || 'NPC'), tier, templateIds: action.templateIds ?? [], optionalFeatureIds: action.optionalFeatureIds ?? [], reinforcement: !!action.reinforcement, side: action.side === 'ally' ? 'ally' : 'enemy' }, catalog, Math.max(1, combat.state.combatants.filter((x: any) => x.kind === 'pc').length))
+      const c = buildNpcCombatant({ id: `u-${Date.now()}`, classId: String(action.classId), name: String(action.name || catalog.getClass(action.classId)?.name || 'NPC'), pilotName: action.pilotName ? String(action.pilotName) : undefined, tier, templateIds: action.templateIds ?? [], optionalFeatureIds: action.optionalFeatureIds ?? [], reinforcement: !!action.reinforcement, side: action.side === 'ally' ? 'ally' : 'enemy' }, catalog, Math.max(1, combat.state.combatants.filter((x: any) => x.kind === 'pc').length))
       if (action.reveal !== false && !action.reinforcement) c.revealed = true
       action = { type: 'add_combatant', combatant: c }
     } else if (action.type === 'add_pc') {

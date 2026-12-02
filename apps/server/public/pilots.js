@@ -1,5 +1,6 @@
 // Character Manager y Mech Roster (Lancer). Las reglas se ejecutan en el servidor: esta interfaz edita y muestra resultados.
 import { mountModuleHeader, withCampaign, toLogin } from './session.js'
+import { openSheet } from './sheet.js'
 const $ = (s) => document.querySelector(s)
 const h = (tag, attrs = {}, ...kids) => {
   const e = document.createElement(tag)
@@ -408,6 +409,7 @@ async function init() {
   S.pilot = newPilot()
   $('#btn-new').onclick = () => { S.id = null; S.pilot = newPilot(); S.mech = 0; listPilots(); renderTab(); validate() }
   $('#btn-save').onclick = save; $('#btn-export').onclick = exportJson
+  $('#btn-sheet').onclick = () => { if (!S.id) return toast('Guardá el piloto primero', true); openSheet(`/api/pilots/${S.id}/sheet`, { toast }) }
   $('#sel-open').onchange = (e) => open(e.target.value)
   $('#file-import').onchange = (e) => { const f = e.target.files?.[0]; if (f) importJson(f); e.target.value = '' }
   $('#btn-repair').onclick = async () => {

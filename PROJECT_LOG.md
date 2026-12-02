@@ -146,6 +146,15 @@ Marcas: **[U]** decidido por el usuario · **[FAQ]** errata oficial · **[Mesa]*
 - [U] La ventana de ataque carga sola los modificadores automáticos por objetivo; los de talentos se suman a mano (los talentos no están automatizados).
 - [U] Ninguna tirada se hace sin preguntar: el servidor devuelve 428 con los dados necesarios (`askDice`) y el usuario elige tirar en la app o cargar resultados. Modo por usuario guardado en el navegador (preguntar / app / manual).
 
+### Fichas y PDF (2026-12-02)
+- [U] Clic derecho en un token (mapa o lista de turnos) → menú con **Ver ficha**. Fichas con el orden de las hojas de COMP/CON y la estética de la plataforma.
+- [U] Permisos: el GM ve todas; los jugadores ven directamente PJ, pilotos y NPC aliados; un NPC hostil solo si está escaneado (SCAN, p. 70) o el GM lo marca como escaneado (acción `scan_mark`, en el mismo menú). Se valida en el servidor (`canViewSheet` en `packages/lancer/src/sheet.ts`).
+- [U] Ficha de NPC reducida (como la de COMP/CON) pero con el orden y el estilo de las de PJ; solo el mecha, más **Piloto** si al armarlo se le asignó un nombre (campo opcional `pilotName` en la unidad del Encounter Builder y en "Sumar NPC" del combate).
+- [U] Exportar PJ a PDF (carta, piloto y luego mecha, como los PDF de COMP/CON), desde la ficha en combate o desde el Character Manager (botón "Ver ficha / PDF"). Generado en el servidor con `pdfkit` (`apps/server/src/sheet-pdf.ts`).
+- [Inf] Fuera de combate, cualquier miembro de la campaña puede leer la ficha de un personaje de esa campaña (mismo criterio que en combate para PJ). Editar sigue siendo solo del dueño y del GM.
+- [Inf] La ficha de PJ en combate muestra los valores actuales (HP, HEAT, STRUCTURE, STRESS, REPAIRS, CORE POWER, overcharge); fuera de combate, el estado que dejó el último combate o vacío para anotar a mano. Overcharge +1/+1d3/+1d6/+1d6+4 (p. 73).
+- [Inf] En la ficha de NPC, GRAPPLE y RAM muestran el bonus por tier (p. 280); el bonus de ataque va en cada arma. Los drones y desplegables usan la ficha de NPC.
+
 ## 6. Pendientes y preguntas abiertas
 - Arte de 10 frames faltantes (ver Fase 4).
 - Inferencias marcadas [Inf] esperando confirmación.
@@ -162,6 +171,7 @@ Marcas: **[U]** decidido por el usuario · **[FAQ]** errata oficial · **[Mesa]*
 5. Nueva tarea → rama nueva → PR → el usuario mergea. Al terminar, **agregar entrada abajo**.
 
 ## 8. Bitácora de sesiones
+- **2026-12-02** · Rama `feat/fichas`: fichas de piloto, mecha y NPC (clic derecho → Ver ficha), permisos por escaneo (`scan_mark` del GM), piloto opcional de los NPC, exportación de PJ a PDF (`pdfkit`).
 - **2026-11-25 → 27** · Relevamiento de Drive, arquitectura y plan. Extracción del dataset NPC desde PDF/LCP (pendientes listados por PDF). Fase 1 (Encounter Builder) y Fase 2 (Character Manager, compatibilidad COMP/CON 3). v0.1 en GitHub. Login y campañas (PR #1).
 - **2026-11-27 → 28** · Fase 3 Map Engine (PR #2): grilla, capas, terreno, zonas, notas, medición, estructura sólida con altura.
 - **2026-11-28** · Fase 4 primera entrega (combate completo en servidor, SSE, deshacer). El usuario contestó 15 decisiones → segunda entrega: huellas por SIZE, tokens, vuelo, áreas, pilotos, drones, GRAPPLE, dados físicos, estado guardado, FULL REPAIR, regla de la mesa del reactor (PR #3, mergeado 2026-12-01).
@@ -172,3 +182,4 @@ Marcas: **[U]** decidido por el usuario · **[FAQ]** errata oficial · **[Mesa]*
 - **2026-12-01 (tarde)** · Rama `feat/tactical-ui`: rediseño táctico de la pantalla de combate (barra de herramientas, dock de acciones, ventana de ataque con −/+, registro en tarjetas), arrastre de tokens con camino y costo, regla de varios tramos, plantillas compartidas (`template_add/remove/clear`), automatización de cargas (`charge`, `automations.ts`), tema visual global.
 - **2026-12-01** · Rama `feat/play-mode`: página Jugar + asistente de combate; exportar/importar campañas (`transfer.ts`, revisión previa con avisos); campaña de prueba en `samples/`; GM edita fichas de jugadores y asigna control de aliados; aliados visibles desde el inicio; este PROJECT_LOG.
 - **2026-12-02** · Rama `feat/delete-campaign`: botón "Eliminar" (solo GM) en "Tus campañas" con confirmación en ventana propia; `DELETE /api/campaigns/:id` borra encuentros, mapas (y fondos), combates, miembros y pregenerados; los personajes de jugadores y del GM quedan sin campaña.
+- **2026-12-02** · Rama `fix/map-brush-panels`: editor de mapas, el panel Pinceles muestra solo lo de la herramienta activa (Terreno: marcas + altura del suelo; Estructura: muros y edificios; Zonas: zonas; las tres con radio del pincel). La herramienta Altura (A) sale de la barra: la altura del suelo se pinta desde Terreno (sub-modo interno `elevation`; + y − siguen funcionando).

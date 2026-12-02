@@ -5,6 +5,8 @@ export interface UnitInstance {
   id: string
   classId: string          // Blueprint (clase NPC)
   name: string
+  /** Nombre del piloto del NPC (opcional; se muestra en la ficha). */
+  pilotName?: string
   tier: Tier
   templateIds: string[]    // Variant = Blueprint + templates
   optionalFeatureIds: string[] // opcionales elegidos (de la clase y de los templates)

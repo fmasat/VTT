@@ -63,6 +63,12 @@ Inspirada en cómo se juega Lancer en Foundry VTT (sin código de Foundry ni del
 - **BURST** se mide desde toda la huella del token: un SIZE 2 o 3 genera un área más amplia; la plantilla BURST hecha sobre un token también.
 - **Rasgos que mueven y atacan** (`packages/lancer/src/combat/automations.ts`): AVALANCHE CHARGE (Berserker: línea recta hasta SPEED, sin reacciones ni ENGAGEMENT, ataque con la Chain Axe a un adyacente al azar, aliado incluido), CHARGE (Cataphract: igual, con la Ram Cannon al objetivo que elijas) e Inhibitor Chip del Brute (al ser destruido; lo dispara el GM). Se eligen en Activaciones y se marcan los destinos válidos.
 
+## Fichas y PDF
+- **Ver ficha**: clic derecho en un token (en el mapa o en la lista de turnos). PJ: pestañas Piloto y Mecha con los valores actuales del combate. NPC: ficha reducida con stats del tier, rasgos y armas, y el **piloto** si se le puso nombre al armarlo.
+- **Quién ve qué**: el GM, todo. Los jugadores ven PJ, pilotos y aliados; un NPC hostil solo después de un SCAN o si el GM lo marca como escaneado (opción del mismo menú).
+- **PDF**: en la ficha de un PJ, "Exportar PDF" (piloto + mecha, tamaño carta) o solo la hoja de la pestaña actual. También desde el Character Manager con "Ver ficha / PDF".
+- API: `GET /api/combats/:id/sheet/:combatantId` (+ `/pdf`), `GET /api/pilots/:id/sheet` y `/api/pilots/:id/sheet.pdf` (`?mech=` y `?part=pilot|mech`).
+
 ## Exportar e importar campañas
 - **Exportar campaña** (GM, botón junto a Jugar): un JSON `vtt-campaign` con campaña, personajes (con su rol: del GM, de jugador, pregenerado), encuentros, mapas con la imagen de fondo en base64 y combates. `GET /api/campaigns/:id/export` (`?backgrounds=0`, `?combats=0`).
 - **Importar una campaña** (inicio): revisa el archivo primero (`POST /api/campaigns/import?dryRun=1`) y avisa qué contenido no existe o no valida en este servidor; después crea una campaña nueva con quien importa como GM y todos los ids regenerados. Los personajes de jugadores quedan como pregenerados para que los tomen, o los maneja el GM (casillero). Los combates importados quedan controlados por el GM.
