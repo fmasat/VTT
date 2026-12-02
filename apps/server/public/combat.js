@@ -50,7 +50,7 @@ function depArt(c) {
     if (r.ownerFrame && !frame.includes(r.ownerFrame)) continue
     if (r.text && !new RegExp(r.text, 'i').test(text)) continue
     if (r.kind && r.kind !== c.kind) continue
-    return depImg(r.art)
+    return depImg(r.pick ? r.pick[[...String(c.id)].reduce((a, ch) => a + ch.charCodeAt(0), 0) % r.pick.length] : r.art)
   }
   return null
 }
