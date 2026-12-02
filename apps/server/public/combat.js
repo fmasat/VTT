@@ -12,6 +12,7 @@ const viewState = { x: 0, y: 0, zoom: 1 }
 let ab = null  // constructor de ataque
 let areaPreview = null, areaKey = ''
 let tb = null  // constructor de tech
+let marked = [] // objetivos marcados con clic derecho para el próximo ataque o tech del que tiene el turno (se borran al cambiar de turno)
 let dockTab = 'move', tool = 'select', ruler = null, tpl = { pattern: 'Blast', val: 1, origin: null, preview: null, key: '' }
 let tokDrag = null, chargeInfo = null
 const panels = { tracker: true, side: true }
@@ -94,6 +95,7 @@ function apply(r) {
   if (selectedId && !byId(selectedId)) selectedId = null
   // al empezar un turno propio (o cualquiera, para el GM) se selecciona a quien actúa
   const t = view.turn
+  if ((t?.seq ?? 0) !== lastTurnSeq) marked = []
   if ((t?.seq ?? 0) !== lastTurnSeq && (mode || ab || tb)) { mode = null; ab = null; tb = null }
   if (!t) lastTurnSeq = 0
   if (t?.seq && t.seq !== lastTurnSeq) { lastTurnSeq = t.seq; const a = byId(t.actorId); if (a && controls(a)) { selectedId = a.id; ab = null; tb = null; mode = null; sideTab = 'sheet'; dockTab = 'move' } }
@@ -395,11 +397,15 @@ function attackTab(c) {
   return out
 }
 function techTab(c) {
-  const open = (option, system) => { tb = { ownerId: c.id, mode: 'quick', options: [{ option, target: null, ...(system ? { system } : {}) }], active: 0 }; setMode({ kind: 'pick', label: 'Tech: elegí el objetivo', then: (id) => { tb.options[0].target = id; tb.active = null; mode = null; renderAll() } }); renderSide() }
+  const open = (option, system) => {
+    const pre = markedFor(c)[0] ?? null
+    tb = { ownerId: c.id, mode: 'quick', options: [{ option, target: pre, ...(system ? { system } : {}) }], active: pre ? null : 0 }
+    if (pre) { renderAll(); return } // objetivo ya marcado con clic derecho
+    setMode({ kind: 'pick', label: 'Tech: elegí el objetivo', then: (id) => { tb.options[0].target = id; tb.active = null; mode = null; renderAll() } }); renderSide() }
   const sys = c.systems.filter(s => s.kind === 'tech' || s.tags.some(t => ['tg_quick_tech', 'tg_full_tech', 'tg_invade'].includes(t.id)))
   return [dbtn('Lock On', () => open('lock_on')), dbtn('Scan', () => open('scan')), dbtn('Bolster', () => open('bolster')), dbtn('Invade', () => open('invade'), { sub: 'Fragment Signal' }),
     sys.length ? h('span', { class: 'dk-sep' }) : null, ...sys.map(s => dbtn(s.name, () => open('system', s.key), { sub: s.techType ?? 'tech', title: s.effect })),
-    h('span', { class: 'dk-sep' }), dbtn('Full Tech…', () => { tb = { ownerId: c.id, mode: 'full', options: [{ option: 'lock_on', target: null }, { option: 'scan', target: null }], active: null }; renderSide() })]
+    h('span', { class: 'dk-sep' }), dbtn('Full Tech…', () => { const m = markedFor(c); tb = { ownerId: c.id, mode: 'full', options: [{ option: 'lock_on', target: m[0] ?? null }, { option: 'scan', target: m[1] ?? m[0] ?? null }], active: null }; renderSide() })]
 }
 function activationsTab(c) {
   const out = []
@@ -522,8 +528,25 @@ function weaponCard(c, w) {
 function toggleWeapon(key, list) {
   const L = ab[list], i = L.indexOf(key)
   if (i >= 0) { L.splice(i, 1); delete ab.targets[key]; if (ab.active === key) ab.active = null }
-  else { L.push(key); ab.targets[key] = []; ab.active = key; setMode({ kind: 'target' }); loadTargets(key) }
+  else {
+    const w = byId(ab.ownerId)?.weapons.find(x => x.key === key)
+    L.push(key); ab.targets[key] = areaOf(w) ? [] : markedFor(byId(ab.ownerId)); ab.active = key; setMode({ kind: 'target' }); loadTargets(key)
+  }
   renderSide(); draw()
+}
+/** Objetivos marcados que sirven para este atacante (vivos y que no sea él mismo). */
+function markedFor(c) { return c && myTurn(c) ? marked.filter(id => { const x = byId(id); return id !== c.id && !!x && alive(x) }) : [] }
+/** Clic derecho → marcar: se carga en el ataque o tech que se esté armando, o en el próximo. */
+function toggleMark(c) {
+  const i = marked.indexOf(c.id)
+  if (i >= 0) { marked.splice(i, 1); if (ab) for (const k of Object.keys(ab.targets)) ab.targets[k] = ab.targets[k].filter(id => id !== c.id) }
+  else {
+    marked.push(c.id)
+    const w = ab?.active && byId(ab.ownerId)?.weapons.find(x => x.key === ab.active)
+    if (ab?.active && !areaOf(w) && !ab.targets[ab.active].includes(c.id)) ab.targets[ab.active].push(c.id)
+    if (tb) { const o = tb.active !== null && tb.active !== undefined ? tb.options[tb.active] : tb.options.find(x => !x.target); if (o) { o.target = c.id; tb.active = null; if (mode?.kind === 'pick') mode = null } }
+  }
+  renderAll()
 }
 function attackBuilder(c) {
   const opts = ab.opts
@@ -843,7 +866,7 @@ function paint() {
     // marcadores de objetivo
     const ti = targetInfo?.get(c.id)
     if (mode?.kind === 'target' && ti) { ctx.beginPath(); ctx.arc(ctr.x, ctr.y, rad + 8 * px, 0, Math.PI * 2); ctx.strokeStyle = !ti.los ? '#e5484d' : !ti.inRange ? '#6b7380' : ti.cover === 'hard' ? '#f08a24' : ti.cover === 'soft' ? '#e8c547' : '#46c17a'; ctx.lineWidth = 1.5 * px; ctx.setLineDash([4 * px, 3 * px]); ctx.stroke(); ctx.setLineDash([]) }
-    const targeted = Object.values(ab?.targets ?? {}).some(L => L.includes(c.id)) || (tb?.options ?? []).some(o => o.target === c.id)
+    const targeted = Object.values(ab?.targets ?? {}).some(L => L.includes(c.id)) || (tb?.options ?? []).some(o => o.target === c.id) || marked.includes(c.id)
     if (targeted) { brackets(ctr, rad + 12 * px, '#e5484d', px); reticle(ctr, rad, px) }
   }
   if (ruler) drawRuler(px)
@@ -860,7 +883,7 @@ function drawSection(c, px) {
   ctx.fillStyle = '#0a0c0fe6'; ctx.fillRect(an.x - w / 2, an.y - 7 * px, w, 14 * px); ctx.fillStyle = '#f2a516'; ctx.fillRect(an.x - w / 2, an.y - 7 * px, 2 * px, 14 * px)
   const pct = c.stats.hp ? Math.max(0, c.hp) / c.stats.hp : 0; ctx.fillStyle = '#46c17a'; ctx.fillRect(an.x - w / 2, an.y + 5 * px, w * pct, 2 * px)
   ctx.fillStyle = '#e8ecf0'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(txt, an.x, an.y)
-  const ti = targetInfo?.get(c.id), targeted = Object.values(ab?.targets ?? {}).some(L => L.includes(c.id))
+  const ti = targetInfo?.get(c.id), targeted = Object.values(ab?.targets ?? {}).some(L => L.includes(c.id)) || marked.includes(c.id)
   if ((mode?.kind === 'target' && ti) || targeted) { const r = g.cellSize * 0.6; if (targeted) reticle(an, r, px); else brackets(an, r, !ti.los ? '#e5484d' : !ti.inRange ? '#6b7380' : '#46c17a', px) }
 }
 let regionCache = null
@@ -1053,6 +1076,8 @@ function tokenMenu(c, x, y) {
   const ok = canSheet(c)
   const m = h('div', { class: 'ctx-menu', role: 'menu' },
     h('div', { class: 'ctx-t' }, c.name),
+    (() => { const a = turn() && byId(turn().actorId); return a && controls(a) && a.id !== c.id && alive(c) && view.phase === 'active'
+      ? h('button', { role: 'menuitem', onclick: () => { closeMenu(); toggleMark(c) } }, marked.includes(c.id) ? 'Quitar marca de objetivo' : 'Marcar como objetivo', h('small', {}, `Para el próximo ataque o tech de ${a.name}`)) : null })(),
     h('button', { role: 'menuitem', disabled: !ok, onclick: () => { closeMenu(); openSheet(`/api/combats/${combatId}/sheet/${c.id}`, { toast }) } }, 'Ver ficha', ok ? null : h('small', {}, 'Requiere SCAN o que el GM lo marque')),
     gm() && c.kind === 'npc' && c.side === 'hostile'
       ? h('button', { role: 'menuitem', onclick: () => { closeMenu(); act({ type: 'scan_mark', id: c.id, scanned: !c.scanned }) } }, c.scanned ? 'Quitar escaneado' : 'Marcar como escaneado', h('small', {}, c.scanned ? 'Los jugadores dejan de ver su ficha' : 'Los jugadores podrán ver su ficha'))
