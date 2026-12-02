@@ -117,6 +117,12 @@ export interface CampaignRepository {
   role(campaignId: string, userId: string): CampaignRole | undefined
   listForUser(userId: string): (Campaign & { role: CampaignRole })[]
   members(campaignId: string): CampaignMember[]
+  /**
+   * Borra la campaña con sus encuentros, mapas, combates, miembros y pregenerados.
+   * Los personajes de jugadores (y del GM) no se borran: quedan sueltos.
+   * Devuelve los ids de pilotos borrados (para limpiar sus archivos) o undefined si no existía.
+   */
+  delete(id: string): { deletedPilotIds: string[] } | undefined
 }
 
 // ---- Map Engine (independiente de cualquier Ruleset)

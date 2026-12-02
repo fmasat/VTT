@@ -45,6 +45,12 @@
       <h3>Importar campaña</h3>
       <div id="imp-body"></div>
     </dialog>
+    <dialog id="dlg-delete" class="panel" aria-labelledby="del-q">
+      <p id="del-q"></p>
+      <p class="muted small">Se borran sus encuentros, mapas, combates y pregenerados. Los personajes de los jugadores no se borran: quedan sin campaña.</p>
+      <p id="del-err" class="form-err" role="alert"></p>
+      <div class="actions"><button class="danger" id="del-go">Eliminar</button><button id="del-cancel" autofocus>Cancelar</button></div>
+    </dialog>
     <section id="mine" hidden>
       <h3>Tus campañas</h3>
       <div id="list" class="clist"></div>
@@ -99,12 +105,30 @@
           h('div', { class: 'actions' }, go, h('button', { onclick: () => dlg.close() }, 'Cancelar'))].filter(Boolean))
       } catch (err) { body.replaceChildren(h('p', { class: 'form-err' }, err.message), h('button', { onclick: () => dlg.close() }, 'Cerrar')) }
     }
+    // ---- eliminar campaña (solo GM), con confirmación
+    function askDelete(c, row) {
+      const dlg = $('#dlg-delete'), go = $('#del-go')
+      $('#del-q').textContent = `¿Estás seguro de que deseas eliminar la campaña "${c.name}"?`
+      $('#del-err').textContent = ''; go.disabled = false
+      $('#del-cancel').onclick = () => dlg.close()
+      go.onclick = async () => {
+        go.disabled = true
+        try {
+          await api('/api/campaigns/' + encodeURIComponent(c.id), { method: 'DELETE' })
+          dlg.close(); row.remove()
+          if (!$('#list').children.length) $('#mine').hidden = true
+        } catch (err) { $('#del-err').textContent = err.message; go.disabled = false }
+      }
+      dlg.showModal()
+    }
     const list = await api('/api/campaigns')
     if (list.length) {
       $('#mine').hidden = false
-      $('#list').append(...list.map(c => h('div', { class: 'crow' },
+      $('#list').append(...list.map(c => { const row = h('div', { class: 'crow' },
         h('a', { href: 'campaign.html?id=' + c.id }, h('strong', {}, c.name)), h('span', { class: 'muted' }, c.ruleset?.name ?? c.rulesetId),
-        h('span', { class: 'row-end' }, h('span', { class: 'tag' + (c.role === 'gm' ? ' gm' : '') }, c.role === 'gm' ? 'GM' : 'Jugador'), h('a', { class: 'btn primary mini', href: `play.html?campaign=${encodeURIComponent(c.id)}&auto=1` }, '▶ Jugar')))))
+        h('span', { class: 'row-end' }, h('span', { class: 'tag' + (c.role === 'gm' ? ' gm' : '') }, c.role === 'gm' ? 'GM' : 'Jugador'), h('a', { class: 'btn primary mini', href: `play.html?campaign=${encodeURIComponent(c.id)}&auto=1` }, '▶ Jugar'),
+          c.role === 'gm' ? h('button', { class: 'danger mini', title: 'Eliminar campaña', 'aria-label': `Eliminar la campaña ${c.name}`, onclick: () => askDelete(c, row) }, '✕ Eliminar') : null))
+        return row }))
     }
   </script>
 </body>

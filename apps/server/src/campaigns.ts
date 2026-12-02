@@ -102,6 +102,21 @@ export function registerAuthAndCampaigns(app: FastifyInstance, deps: { storage: 
     const c = storage.campaigns.create({ name, rulesetId: b.rulesetId, ownerId: req.user.id, joinCode: uniqueCode() })
     reply.status(201); return view(c, 'gm')
   })
+  // Solo el GM. Borra encuentros, mapas, combates y pregenerados; los personajes de jugadores quedan sueltos.
+  app.delete('/api/campaigns/:id', async (req, reply) => {
+    const c = storage.campaigns.get((req.params as any).id)
+    const role = c && storage.campaigns.role(c.id, req.user.id)
+    if (!c || !role) throw httpError(404, 'Campaña no encontrada')
+    if (role !== 'gm') throw httpError(403, 'Solo el GM puede eliminar la campaña')
+    const mapIds = storage.maps.listByCampaign(c.id).map(m => m.id)
+    const res = storage.campaigns.delete(c.id)
+    for (const m of mapIds) storage.blobs.delete(`map-${m}`)
+    for (const p of res?.deletedPilotIds ?? []) {
+      const idx = storage.blobs.get(`pilot-art-index-${p}`)
+      if (idx) { try { for (const slot of Object.keys(JSON.parse(Buffer.from(idx).toString()))) storage.blobs.delete(`pilot-art-${p}-${slot}`) } catch { /* índice ilegible */ } storage.blobs.delete(`pilot-art-index-${p}`) }
+    }
+    reply.status(204).send()
+  })
   app.post('/api/campaigns/join', async (req) => {
     const code = normalizeJoinCode((req.body as any)?.code)
     const c = code.length === 6 ? storage.campaigns.findByCode(code) : undefined
