@@ -8,9 +8,14 @@
   "drone1": "Dron 1 (volador)",
   "drone2": "Dron 2 (bípode)",
   "drone3": "Dron 3 (disco)",
-  "drone4": "Dron 4 (reptante)"
+  "drone4": "Dron 4 (reptante)",
+  "phantasm_hologram": "Holograma (Phantasm)"
  },
  "rules": [
+  {
+   "art": "phantasm_hologram",
+   "text": "hologram|decoy"
+  },
   {
    "art": "kidd",
    "ownerFrame": "kidd"
