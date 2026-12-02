@@ -6,6 +6,7 @@
 import type { CombatContext, CombatViewer } from '@vtt/core'
 import { d3, die, parseDice, rollAccuracy, rollCheck, rollDamage, type Rng } from './dice'
 import { buildDeployed, tagOf } from './build'
+import { automationFor } from './automations'
 import { Tactical, alive, cellOf, parse, type Cover } from './geo'
 import { CONDITIONS, STATUSES, type Combatant, type CombatState, type ConditionId, type DamagePacket, type DamagePart, type DamageType, type Pending, type Side, type StatusId, type TurnState, type WeaponState } from './types'
 
@@ -433,26 +434,27 @@ interface AttackSpec { weapon: string; targets: string[]; center?: string; aim?:
 interface AttackOpts { acc?: number; diff?: number; consumeLockOn?: boolean; bonusDamage?: { type: string; val: string | number }[]; ignoreRange?: boolean }
 
 function attackAccuracy(r: Run, a: Combatant, target: Combatant, w: WeaponState | null, kind: 'melee' | 'ranged' | 'tech', cover: Cover, opts: AttackOpts) {
-  const why: string[] = []
-  let net = (opts.acc ?? 0) - (opts.diff ?? 0)
-  if (opts.acc) why.push(`+${opts.acc} acc manual`)
-  if (opts.diff) why.push(`+${opts.diff} dif manual`)
+  const why: string[] = [], parts: { label: string; v: number; auto: boolean }[] = []
+  let net = 0
+  const add = (v: number, label: string, auto = true) => { if (!v) return; net += v; parts.push({ label, v, auto }); why.push(v > 0 ? (v === 1 ? label : `${fmtSigned(v)} ${label}`) : (v === -1 ? label : `${v} ${label}`)) }
+  if (opts.acc) { net += opts.acc; why.push(`+${opts.acc} acc manual`) }
+  if (opts.diff) { net -= opts.diff; why.push(`+${opts.diff} dif manual`) }
   if (w) {
-    if (w.accuracy) { net += w.accuracy; why.push(`${fmtSigned(w.accuracy)} acc del arma`) }
-    if (tagOf(w.tags, 'tg_accurate')) { net++; why.push('ACCURATE') }
-    if (tagOf(w.tags, 'tg_inaccurate')) { net--; why.push('INACCURATE') }
+    if (w.accuracy) add(w.accuracy, 'acc del arma')
+    if (tagOf(w.tags, 'tg_accurate')) add(1, 'ACCURATE')
+    if (tagOf(w.tags, 'tg_inaccurate')) add(-1, 'INACCURATE')
   }
-  if (hasCond(a, 'impaired')) { net--; why.push('IMPAIRED') }
-  if (kind === 'ranged' && r.t.engagedWith(a).length) { net--; why.push('ENGAGED') }
+  if (hasCond(a, 'impaired')) add(-1, 'IMPAIRED')
+  if (kind === 'ranged' && r.t.engagedWith(a).length) add(-1, 'ENGAGED')
   if (kind === 'ranged' && !(w && tagOf(w.tags, 'tg_seeking'))) {
-    if (cover === 'soft') { net--; why.push('cobertura blanda') }
-    if (cover === 'hard') { net -= 2; why.push('cobertura dura') }
+    if (cover === 'soft') add(-1, 'cobertura blanda')
+    if (cover === 'hard') add(-2, 'cobertura dura')
   }
-  if (hasStatus(target, 'prone') && kind !== 'tech') { net++; why.push('objetivo PRONE') }
-  if (target.braceUntilTurn !== null) { net--; why.push('objetivo con BRACE') }
+  if (hasStatus(target, 'prone') && kind !== 'tech') add(1, 'objetivo PRONE')
+  if (target.braceUntilTurn !== null) add(-1, 'objetivo con BRACE')
   const lock = hasCond(target, 'lock_on') && opts.consumeLockOn !== false
-  if (lock) { net++; why.push('consume LOCK ON') }
-  return { net, why, lock }
+  if (lock) add(1, 'consume LOCK ON')
+  return { net, why, lock, parts }
 }
 
 /** Valida y resuelve un ataque con un arma contra uno o más objetivos. Devuelve los impactos (el daño se aplica después). */
@@ -611,6 +613,25 @@ function attackAction(r: Run, a: Combatant, act: any) {
 }
 
 
+// ============================================================ rasgos automatizados (mover + atacar)
+/** Destinos válidos de una carga (línea recta o libre) para un rasgo automatizado. */
+function chargeReach(r: Run, a: Combatant, auto: NonNullable<ReturnType<typeof automationFor>>) {
+  const dist = auto.distance === 'speed' ? a.stats.speed : auto.distance
+  if (auto.straight) return r.t.straightLines(a, dist, { ignoreEngagement: auto.ignoreReactions })
+  const m = r.t.reachable(a, dist, { disengage: auto.ignoreReactions })
+  return new Map([...m.entries()].map(([k, v]) => [k, { ...v, path: r.t.path(m, k) }]))
+}
+/** Celdas de una plantilla con origen en una celda (SIZE 1). */
+function templateCells(t: Tactical, pattern: string, val: number, origin: string, aim: string | null, source?: Combatant | null) {
+  if (!parse(origin)) fail('Origen inválido')
+  // BURST desde un token: se mide desde toda su huella, así un SIZE 2 o 3 genera un área más amplia (p. 64)
+  const fake = source?.cell ? { ...source, id: '__tpl', deployed: false } : { id: '__tpl', cell: origin, stats: { size: 1 }, deployed: false } as any
+  const cells = t.area(fake, pattern, val, pattern === 'Blast' ? (aim ?? origin) : aim)
+  if (pattern === 'Burst') for (const k of t.cells(fake)) cells.add(k)
+  return cells
+}
+const isCharacter = (c: Combatant) => c.kind === 'pc' || c.kind === 'npc' || c.kind === 'pilot'
+
 // ============================================================ vuelo y GRAPPLE
 /** Vuelo (p. 63, FAQ): con daño de STRUCTURE o STRESS en vuelo, AGILITY check o empieza a caer. La caída la resuelve el GM. */
 function flyingNotice(r: Run, c: Combatant, what: string) {
@@ -717,13 +738,14 @@ const H: Record<string, Handler> = {
   adjust(r, act) {
     const c = r.get(act.id); r.control(c)
     // el jugador anota a mano el estado de lo suyo (efectos que el sistema no aplica solo); el GM ajusta todo
-    const allowed = r.gm ? ['hp', 'heat', 'structure', 'stress', 'repairs', 'burn', 'overshield', 'overchargeCount', 'activations', 'name', 'side', 'controller', 'notes', 'altitude'] : ['hp', 'heat', 'structure', 'stress', 'repairs', 'burn', 'overshield', 'notes']
+    const allowed = r.gm ? ['hp', 'heat', 'structure', 'stress', 'repairs', 'burn', 'overshield', 'overchargeCount', 'activations', 'name', 'side', 'controller', 'notes', 'altitude', 'art'] : ['hp', 'heat', 'structure', 'stress', 'repairs', 'burn', 'overshield', 'notes', 'art']
     const changes: string[] = []
     for (const [k, v] of Object.entries(act.patch ?? {})) {
       if (!allowed.includes(k)) fail(`Campo no ajustable: ${k}`)
       if (k === 'name' || k === 'notes') (c as any)[k] = String(v).slice(0, k === 'name' ? 60 : 2000)
       else if (k === 'side') c.side = v === 'hostile' ? 'hostile' : 'player'
       else if (k === 'controller') c.controller = v ? String(v) : null
+      else if (k === 'art') { const a = v ? String(v) : ''; if (a && !/^[a-z0-9_-]{1,40}$/i.test(a)) fail('Arte inválido'); (c as any).art = a || null }
       else { const n = Math.round(Number(v)); if (!Number.isFinite(n) || n < 0) fail(`${k}: valor inválido`); (c as any)[k] = n }
       changes.push(`${k} → ${v}`)
     }
@@ -769,6 +791,25 @@ const H: Record<string, Handler> = {
     r.s.settings.manualDice = [...L]
   },
   set_next_side(r, act) { if (!r.gm) forbid('Solo el GM'); r.s.nextSide = act.side === 'hostile' ? 'hostile' : 'player'; r.log('gm', `El GM pasa la elección del próximo turno al bando ${r.s.nextSide === 'player' ? 'de los jugadores' : 'hostil'}.`) },
+  /** Plantillas de área (LINE, CONE, BLAST, BURST; p. 64) que cualquiera pone en el mapa para medir. Solo marcan. */
+  template_add(r, act) {
+    const pattern = String(act.pattern), val = Math.max(1, Math.min(30, Math.round(Number(act.val) || 1)))
+    if (!['Line', 'Cone', 'Blast', 'Burst'].includes(pattern)) fail('Plantilla desconocida')
+    if (!r.t.hasMap) fail('El combate no tiene mapa')
+    const src = pattern === 'Burst' ? r.s.combatants.find(c => c.deployed && c.cell && r.t.cells(c).includes(String(act.origin))) ?? null : null
+    const origin = src?.cell ?? String(act.origin ?? ''), aim = act.aim ? String(act.aim) : null
+    const cells = [...templateCells(r.t, pattern, val, origin, aim, src)]
+    const list = (r.s.templates ??= [])
+    list.push({ id: `t${r.s.logSeq + 1}_${list.length}`, ownerId: r.ctx.viewer.userId, pattern: pattern as any, val, origin, aim, cells, color: /^#[0-9a-f]{6}$/i.test(act.color ?? '') ? act.color : '#2ec4d6' })
+    if (list.length > 40) list.shift()
+  },
+  template_remove(r, act) {
+    const list = r.s.templates ?? [], t = list.find(x => x.id === act.templateId)
+    if (!t) fail('Plantilla no encontrada')
+    if (!r.gm && t!.ownerId !== r.ctx.viewer.userId) forbid('Solo quien la puso o el GM')
+    r.s.templates = list.filter(x => x !== t)
+  },
+  template_clear(r) { r.s.templates = r.gm ? [] : (r.s.templates ?? []).filter(x => x.ownerId !== r.ctx.viewer.userId) },
   note(r, act) { if (!r.gm) forbid('Solo el GM'); r.log('gm', String(act.text ?? '').slice(0, 1000), { gmOnly: !!act.gmOnly }) },
   skip_pending(r) {
     if (!r.gm) forbid('Solo el GM')
@@ -996,6 +1037,51 @@ const H: Record<string, Handler> = {
     a.cp = false
     const core = a.systems.find(s => s.kind === 'core')
     r.log('action', `${a.name} usa su CORE SYSTEM${core ? `: ${core.name}` : ''}.${core?.effect ? ` ${core.effect}` : ''}`, { actorId: a.id })
+  },
+  /** Rasgo que mueve y ataca en una sola acción (p. ej. AVALANCHE CHARGE del Berserker). */
+  charge(r, act) {
+    const a = actor(r, act), s = a.systems.find(x => x.key === act.system)
+    if (!s) fail('Rasgo no encontrado')
+    const auto = automationFor(s!.id); if (!auto) fail(`${s!.name} no tiene automatización: activalo y resolvelo a mano`)
+    if (s!.destroyed) fail(`${s!.name} está destruido`)
+    if (!s!.charged) fail(`${s!.name}: sin recargar (Recharge ${s!.recharge}+)`)
+    const destroyed = a.statuses.includes('destroyed')
+    if (destroyed && !auto!.onDestroyed) fail(`${a.name} está destruido`)
+    if (!destroyed && !auto!.onDestroyed && hasCond(a, 'immobilized')) fail(`${a.name} está IMMOBILIZED`)
+    if (r.s.pending.length) fail('Hay reacciones pendientes')
+    const cost = auto!.cost ?? (tagOf(s!.tags, 'tg_full_action') ? 'full' : tagOf(s!.tags, 'tg_free_action') ? 'free' : 'quick')
+    if (auto!.onDestroyed) { if (!r.gm) fail('Este rasgo lo dispara el GM cuando el NPC es destruido') }
+    else spend(r, a, s!.name, cost, act.force)
+    // 1) movimiento
+    if (r.t.hasMap && a.cell) {
+      const to = String(act.to ?? a.cell)
+      if (to !== a.cell) {
+        const reach = chargeReach(r, a, auto!), node = reach.get(to)
+        if (!node) fail(auto!.straight ? 'Tiene que ser en línea recta, sin atravesar obstáculos ni enemigos, y hasta su SPEED' : 'No llega a esa casilla')
+        if (!node!.end) fail('No puede terminar en una casilla ocupada (p. 62)')
+        const prev = a.cell
+        a.cell = to
+        r.log('move', `${a.name} usa ${s!.name}: se mueve ${node!.cost}${auto!.straight ? ' en línea recta' : ''}${auto!.ignoreReactions ? ', sin provocar reacciones ni quedar frenado por ENGAGEMENT' : ''}.`, { actorId: a.id })
+        if (!a.flying) for (const k of node!.path.slice(1)) if (r.t.marks(k).includes('dangerous')) { dangerousCheck(r, a); break }
+        dragGrappled(r, a, prev)
+      } else r.log('move', `${a.name} usa ${s!.name} sin moverse.`, { actorId: a.id })
+    }
+    if (s!.recharge !== null) s!.charged = false
+    if (s!.uses !== null) s!.uses = Math.max(0, s!.uses - 1)
+    // 2) ataque
+    const w = a.weapons.find(x => auto!.weapon.test(x.name))
+    if (!w) { r.log('action', `${a.name} no tiene el arma del rasgo: el ataque lo resuelve el GM.`, { actorId: a.id }); return }
+    let targetId: string | null = act.target ?? null
+    if (auto!.target === 'random_adjacent') {
+      const adj = r.s.combatants.filter(o => o.id !== a.id && alive(o) && o.cell && isCharacter(o) && r.t.adjacent(a, o))
+      if (!adj.length) { r.log('action', `${a.name} termina la carga sin nadie adyacente: no ataca.`, { actorId: a.id }); return }
+      const pick = adj.length === 1 ? adj[0] : adj[die(r.rng, adj.length, `${a.name}: objetivo al azar de ${s!.name} (${adj.map((o, i) => `${i + 1} ${o.name}`).join(', ')})`) - 1]
+      targetId = pick.id
+      r.log('action', `${s!.name}: el objetivo al azar es ${pick.name}${pick.side === a.side ? ' (¡un aliado!)' : ''}.`, { actorId: a.id })
+    }
+    if (!targetId) { r.log('action', `${a.name} no eligió objetivo: no ataca.`, { actorId: a.id }); return }
+    if (!usable(w)) { r.log('action', `${w.name} no se puede usar ahora: no ataca.`, { actorId: a.id }); return }
+    deliver(r, resolveWeaponAttack(r, a, w, { weapon: w.key, targets: [targetId] }, act.options ?? {}, 'free'))
   },
   activate(r, act) {
     const a = actor(r, act), s = a.systems.find(x => x.key === act.system) ?? a.weapons.find(x => x.key === act.system)
@@ -1297,13 +1383,25 @@ export function applyAction(state: CombatState, action: any, ctx: CombatContext)
 /** Consultas sin cambios: alcance de movimiento, línea de visión, objetivos de un arma. */
 export function queryCombat(state: CombatState, q: any, ctx: CombatContext) {
   const t = new Tactical(ctx.map, state)
+  if (q.type === 'template') {
+    const src = q.pattern === 'Burst' ? state.combatants.find(c => c.deployed && c.cell && t.cells(c).includes(String(q.origin))) ?? null : null
+    return { cells: [...templateCells(t, String(q.pattern), Math.max(1, Number(q.val) || 1), src?.cell ?? String(q.origin), q.aim ? String(q.aim) : null, src)] }
+  }
+  if (q.type === 'charge') {
+    const c = state.combatants.find(x => x.id === q.id); if (!c) fail('Combatiente no encontrado')
+    const s = c!.systems.find(x => x.key === q.system), auto = s && automationFor(s.id); if (!auto) fail('Rasgo sin automatización')
+    const run = { t, s: state } as any
+    const reach = chargeReach(run, c!, auto!)
+    const w = c!.weapons.find(x => auto!.weapon.test(x.name))
+    return { straight: auto!.straight, target: auto!.target, weapon: w?.key ?? null, source: auto!.source, cells: [...reach.entries()].filter(([, v]) => v.end).map(([k, v]) => ({ cell: k, cost: v.cost, path: v.path })) }
+  }
   if (q.type === 'reach') {
     const c = state.combatants.find(x => x.id === q.id); if (!c) fail('Combatiente no encontrado')
     const turn = state.turn && (state.turn.actorId === c!.id || state.turn.actorId === c!.linkId) ? state.turn : null
     let budget = q.budget !== undefined ? Number(q.budget) : turn ? turn.standardLeft + turn.boostLeft : c!.stats.speed
     if (c!.kind === 'pilot') budget = Math.min(budget, c!.stats.speed)
     const reach = t.reachable(c!, budget, { disengage: turn?.disengaged })
-    return { budget, cells: [...reach.entries()].filter(([, v]) => v.end).map(([k, v]) => ({ cell: k, cost: v.cost, stop: v.stop })) }
+    return { budget, cells: [...reach.entries()].filter(([, v]) => v.end).map(([k, v]) => ({ cell: k, cost: v.cost, stop: v.stop, prev: v.prev })), via: [...reach.entries()].filter(([, v]) => !v.end).map(([k, v]) => ({ cell: k, prev: v.prev })) }
   }
   if (q.type === 'area') {
     const a = state.combatants.find(x => x.id === q.id); if (!a) fail('Combatiente no encontrado')
@@ -1325,9 +1423,12 @@ export function queryCombat(state: CombatState, q: any, ctx: CombatContext) {
     const a = state.combatants.find(x => x.id === q.id); if (!a) fail('Combatiente no encontrado')
     const w = a!.weapons.find(x => x.key === q.weapon)
     const melee = w ? isMelee(w) : false, max = w ? (melee ? threatOf(w) : Number(rangeOf(w, 'Range') ?? 0) + (patternOf(w)?.type !== 'Blast' ? patternOf(w)?.val ?? 0 : 0)) : a!.stats.sensors
+    const run = new Run(state, ctx)
     return state.combatants.filter(x => x.id !== a!.id && alive(x) && x.cell).map(x => {
-      const sgt = t.sightBetween(a!, x)
-      return { id: x.id, distance: sgt.distance, inRange: sgt.distance === null || sgt.distance <= max, los: sgt.los, cover: melee ? 'none' : sgt.cover }
+      const sgt = t.sightBetween(a!, x), cover = melee ? 'none' : sgt.cover
+      // modificadores que el motor aplica solo (p. 64–66, 77–78): se muestran en la ventana de ataque
+      const m = attackAccuracy(run, a!, x, w ?? null, w ? (melee ? 'melee' : 'ranged') : 'tech', cover as Cover, { consumeLockOn: q.consumeLockOn !== false })
+      return { id: x.id, distance: sgt.distance, inRange: sgt.distance === null || sgt.distance <= max, los: sgt.los, cover, mods: m.parts, net: m.net }
     })
   }
   fail('Consulta desconocida')
@@ -1346,7 +1447,7 @@ export function viewCombat(state: CombatState, viewer: CombatViewer) {
     const full = showNumbers(c)
     const hiddenFromMe = !gm && c.side !== 'player' && c.statuses.includes('hidden')
     const base = {
-      ...c, mine: mine(c), dangerZone: dangerZone(c), remainingTurns: Math.max(0, c.activations - c.turnsThisRound),
+      ...c, systems: c.systems.map(x => { const au = automationFor(x.id); return au ? { ...x, auto: { kind: au.kind, straight: au.straight, target: au.target, onDestroyed: !!au.onDestroyed, source: au.source } } : x }), mine: mine(c), dangerZone: dangerZone(c), remainingTurns: Math.max(0, c.activations - c.turnsThisRound),
       cell: hiddenFromMe ? null : c.cell
     }
     if (full) return base

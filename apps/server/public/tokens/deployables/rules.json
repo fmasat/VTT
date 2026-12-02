@@ -1,0 +1,49 @@
+{
+ "_doc": "Arte de drones y desplegables. Se usa la primera regla que coincide; 'text' se busca en el nombre del desplegable y del sistema que lo genera. 'pick' elige entre varias artes según el token (siempre la misma para ese token). El GM puede elegir otra en el panel GM (Arte del token).",
+ "arts": {
+  "cover": "Cobertura",
+  "kidd": "Kidd (desplegables)",
+  "nanite_cloud": "Nube de nanitos",
+  "turret": "Torreta",
+  "drone1": "Dron 1 (volador)",
+  "drone2": "Dron 2 (bípode)",
+  "drone3": "Dron 3 (disco)",
+  "drone4": "Dron 4 (reptante)",
+  "phantasm_hologram": "Holograma (Phantasm)"
+ },
+ "rules": [
+  {
+   "art": "phantasm_hologram",
+   "text": "hologram|decoy"
+  },
+  {
+   "art": "kidd",
+   "ownerFrame": "kidd"
+  },
+  {
+   "art": "nanite_cloud",
+   "text": "cloud|smoke|nanite|swarm|mist|fog|haze|field|zone|aura"
+  },
+  {
+   "art": "cover",
+   "text": "cover|wall|barricade|bulwark|barrier|shield|plate|bunker|aegis"
+  },
+  {
+   "art": "turret",
+   "text": "turret|sentry|gun|cannon|missile|emplacement"
+  },
+  {
+   "pick": [
+    "drone1",
+    "drone2",
+    "drone3",
+    "drone4"
+   ],
+   "kind": "drone"
+  },
+  {
+   "art": "cover",
+   "kind": "object"
+  }
+ ]
+}

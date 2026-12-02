@@ -91,39 +91,65 @@ export class Tactical {
    */
   sight(from: { cells: string[]; base: number; size: number }, to: { cells: string[]; base: number; size: number }) {
     if (!this.grid) return { los: true, cover: 'none' as Cover }
-    const lines: { blocked: boolean; hard: boolean; soft: boolean }[] = []
+    /** Altura de lo que hay en la celda que da cobertura dura: estructura, restos de mechas o cobertura dura suelta. */
+    const hardTop = (k: string) => {
+      const marks = this.marks(k)
+      const wrecks = this.state.combatants.filter(o => solidObject(o) && this.cells(o).includes(k))
+      const struct = Math.max(this.structure(k), ...wrecks.map(w => Math.max(1, Math.ceil(w.stats.size))), marks.includes('hard_cover') ? 1 : 0) // INFERENCIA: cobertura dura suelta = objeto de SIZE 1
+      return struct > 0 ? this.elev(k) + struct : null
+    }
+    // p. 66: tiene cobertura dura quien está ADYACENTE a algo que la da y es de su SIZE o más chico (altura ≥ SIZE)
+    const touching: string[] = []
+    for (const t of to.cells) { const pt = G.parseKey(t)!
+      for (const n of G.neighbors(this.grid, pt.c, pt.r) as Cell[]) { const k = G.cellKey(n.c, n.r); if (to.cells.includes(k) || touching.includes(k)) continue; const top = hardTop(k); if (top !== null && top - to.base >= to.size) touching.push(k) } }
+    const adjacentHard = touching.length > 0
+    // La pieza entera de cobertura (muro o edificio contiguo) que toca al objetivo no le corta la línea: se cubre con ella
+    // y recibe cobertura dura (figura de p. 66: el Pegasus pegado a los edificios). INFERENCIA para grilla hex.
+    const grow = (seed: string[]) => {
+      const piece = new Set(seed), stack = [...seed]
+      while (stack.length && piece.size < 400) { const pk = G.parseKey(stack.pop()!)!
+        for (const n of G.neighbors(this.grid, pk.c, pk.r) as Cell[]) { const k = G.cellKey(n.c, n.r); if (!piece.has(k) && hardTop(k) !== null) { piece.add(k); stack.push(k) } } }
+      return piece
+    }
+    const piece = grow(touching)
+    // p. 66: quien está en cobertura dura puede disparar "por encima, a través o alrededor" de ella: no le corta la línea al atacante
+    const fromTouch: string[] = []
+    for (const f of from.cells) { const pf = G.parseKey(f)!
+      for (const n of G.neighbors(this.grid, pf.c, pf.r) as Cell[]) { const k = G.cellKey(n.c, n.r); if (!from.cells.includes(k) && hardTop(k) !== null && !fromTouch.includes(k)) fromTouch.push(k) } }
+    const fromPiece = grow(fromTouch)
+    const lines: { blocked: boolean; touchHard: boolean; soft: boolean }[] = []
     for (const ka of from.cells) for (const kb of to.cells) {
       const pa = G.parseKey(ka)!, pb = G.parseKey(kb)!
       for (const nudge of [1, -1]) {
         const cells = G.lineCells(this.grid, pa, pb, nudge)
-        let blocked = false, hard = false, soft = false
+        let blocked = false, touchHard = false, soft = false
         for (const p of cells.slice(1, -1)) {
           const k = G.cellKey(p.c, p.r)
           if (from.cells.includes(k) || to.cells.includes(k)) continue
-          const marks = this.marks(k)
-          const wrecks = this.state.combatants.filter(o => solidObject(o) && this.cells(o).includes(k))
-          const struct = Math.max(this.structure(k), ...wrecks.map(w => Math.max(1, Math.ceil(w.stats.size))), marks.includes('hard_cover') ? 1 : 0) // INFERENCIA: cobertura dura suelta = objeto de SIZE 1
-          const top = this.elev(k) + struct
+          if (fromPiece.has(k) && !piece.has(k)) continue
+          if (this.marks(k).includes('soft_cover')) soft = true
+          const top = hardTop(k) ?? this.elev(k)
           const hT = top - to.base, hA = top - from.base
-          const adjT = to.cells.some(t => this.dist(p, G.parseKey(t)!) <= 1)
-          if (marks.includes('soft_cover')) soft = true
           if (hT <= 0) continue
-          if (adjT && struct > 0 && hT >= to.size) { hard = true; continue }
+          if (hardTop(k) !== null) {
+            touchHard = true
+            if (piece.has(k)) continue
+          }
+          // tapa al objetivo entero y el atacante no puede disparar por encima (p. 66: "shoot over … the same SIZE as themselves")
           if (hT >= to.size && hA > from.size) { blocked = true; break }
           soft = true
         }
-        lines.push({ blocked, hard, soft })
+        lines.push({ blocked, touchHard, soft })
       }
     }
     const open = lines.filter(r => !r.blocked)
     const targetInSoft = to.cells.some(k => this.marks(k).includes('soft_cover'))
-    let cover: Cover = 'none'
-    if (open.length) {
-      if (open.every(r => r.hard)) cover = 'hard'
-      else if (open.some(r => !r.hard && !r.soft)) cover = 'none'
-      else cover = 'soft'
-      if (cover === 'none' && targetInSoft) cover = 'soft'
-    }
+    // La cobertura se evalúa con TODAS las líneas (bloqueadas o no): un ARCING dispara sin línea de visión y la cobertura igual cuenta,
+    // y con línea de visión parcial la cobertura dura sigue valiendo (p. 65–66).
+    let cover: Cover
+    if (adjacentHard && lines.every(r => r.touchHard || r.blocked)) cover = 'hard'               // FLANQUEO: haría falta una línea libre de cobertura dura
+    else if (lines.some(r => !r.blocked && !r.touchHard && !r.soft)) cover = targetInSoft ? 'soft' : 'none'
+    else cover = 'soft'                                                                          // tapado por cobertura no adyacente, humo, bosque…
     return { los: open.length > 0, cover }
   }
   profile(c: Combatant) { return { cells: this.cells(c), base: this.base(c), size: Math.max(0.5, c.stats.size) } }
@@ -206,6 +232,44 @@ export class Tactical {
         const prev = out.get(nk); if (prev && prev.cost <= nc) continue
         out.set(nk, { cost: nc, prev: k, end: end && this.fits(mover, nk, { flying: !!mover.flying }), stop: stopping(k, nk) })
         queue.push([nk, nc])
+      }
+    }
+    return out
+  }
+
+  /**
+   * Movimiento en línea recta (las 6 direcciones del hex) hasta `budget`, como en las cargas de NPC.
+   * Se detiene antes de obstrucciones, estructuras de altura ≥ SIZE, objetos y hostiles; el terreno difícil cuesta 2.
+   * Con `ignoreEngagement` no se frena al quedar ENGAGED.
+   */
+  straightLines(mover: Combatant, budget: number, opts: { ignoreEngagement?: boolean } = {}) {
+    const out = new Map<string, { cost: number; prev: string | null; end: boolean; stop: boolean; path: string[] }>()
+    if (!this.grid || !mover.cell) return out
+    const g = this.grid, size = mover.stats.size, start = mover.cell, s = G.parseKey(start)!
+    const c0 = G.cellCenter(g, s.c, s.r)
+    out.set(start, { cost: 0, prev: null, end: true, stop: false, path: [start] })
+    for (const n of G.neighbors(g, s.c, s.r)) {
+      const c1 = G.cellCenter(g, n.c, n.r), dx = c1.x - c0.x, dy = c1.y - c0.y
+      let cost = 0, prev = start; const path = [start]
+      for (let i = 1; ; i++) {
+        const p = G.cellAt(g, c0.x + dx * i, c0.y + dy * i); if (!G.inBounds(g, p.c, p.r)) break
+        const k = G.cellKey(p.c, p.r)
+        let blocked = false, step = 1
+        for (const x of this.footprintAt(k, size)) {
+          const px = G.parseKey(x)!; if (!this.inBounds(px)) { blocked = true; break }
+          if (mover.flying) continue
+          const marks = this.marks(x), st = this.structure(x)
+          if (marks.includes('obstruction') || (st > 0 && st >= size)) { blocked = true; break }
+          const occ = this.occupants(x, mover.id)
+          if (occ.some(o => alive(o) && o.stats.size >= size && (o.kind === 'object' || this.hostileTo(mover, o)))) { blocked = true; break }
+          if (marks.includes('difficult') || occ.some(wreck)) step = 2
+        }
+        if (blocked || cost + step > budget) break
+        cost += step; path.push(k)
+        const stop = !opts.ignoreEngagement && this.state.combatants.some(o => alive(o) && o.cell && o.id !== mover.id && this.hostileTo(mover, o) && this.footprintAt(k, size).some(x => this.cells(o).some(y => this.dist(G.parseKey(x)!, G.parseKey(y)!) <= 1)))
+        out.set(k, { cost, prev, end: this.fits(mover, k, { flying: !!mover.flying }), stop, path: [...path] })
+        prev = k
+        if (stop) break
       }
     }
     return out

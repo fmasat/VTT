@@ -2,7 +2,7 @@
 
 Bitácora para retomar el proyecto sin contexto previo: otra instancia de IA, otra IA o un colaborador humano.
 **Mantenerla al día**: cada entrega agrega una entrada en *Bitácora de sesiones* y actualiza *Estado actual*, *Decisiones* y *Pendientes*.
-Última actualización: 2026-12-01 (rama `feat/play-mode`).
+Última actualización: 2026-12-01 (rama `feat/tactical-ui`, sobre `feat/play-mode`).
 
 ---
 
@@ -65,9 +65,10 @@ Smoke de UI usado por Claude: Playwright (Python) con `/usr/bin/google-chrome`, 
 | 3. Map Engine (+ Campaign Manager) | Hecha "en líneas generales"; quedan cosas por pulir que el usuario verá | PR #2 |
 | 4. Combat Manager + Rules Engine | Hecha (dos entregas, decisiones contestadas) | PR #3 (mergeado) |
 | Modo de juego + exportar/importar campañas + campaña de prueba + GM edita fichas + este log | En PR | rama `feat/play-mode` |
+| Interfaz táctica de combate (arrastre, regla, plantillas, dock, rasgos de carga) | En PR | rama `feat/tactical-ui` |
 | 5. Integración | No empezada | — |
 
-Tests: 152 (vitest). Typecheck limpio.
+Tests: 158 (vitest). Typecheck limpio.
 
 ## 5. Decisiones (por fase)
 Marcas: **[U]** decidido por el usuario · **[FAQ]** errata oficial · **[Mesa]** regla casera · **[Inf]** inferencia de Claude, a confirmar.
@@ -122,6 +123,29 @@ Marcas: **[U]** decidido por el usuario · **[FAQ]** errata oficial · **[Mesa]*
 - [Inf] Al importar, quien importa queda como GM y dueño de todo; personajes de jugadores → pregenerados (o del GM si se marca); combates importados con todo controlado por el GM; los usuarios no viajan entre servidores.
 - [Inf] NPC aliados empiezan visibles (eran ocultos como los hostiles).
 
+### Interfaz táctica (2026-12-01)
+- [U] Referencia: Lancer en Foundry VTT (video "How to Run LANCER RPG in FoundryVTT" y `system.json` del sistema). No se copia código: Foundry es propietario y el sistema de Lancer para Foundry es GPLv3.
+- [U] Arte de tokens sin cambios; solo se agregan HP, HEAT y contadores de STRUCTURE/STRESS.
+- [U] Menú de acciones abajo de la pantalla (dock).
+- [U] Estética **Industrial Tactical Sci-Fi**: paneles angulares con esquinas recortadas, metal oscuro/grafito, acentos cian (info/selección), naranja (acción), rojo (amenaza), verde (integridad); tipografía condensada (Bahnschrift) y monoespaciada para datos. Se aplica a toda la app vía variables de `style.css`.
+- [U] Tokens arrastrables, herramientas de medición, rasgos que mueven y atacan (AVALANCHE CHARGE).
+- [Inf] "Línea recta" en hex = una de las 6 direcciones; la carga se frena ante obstrucciones, estructuras de altura ≥ SIZE, objetos y hostiles; el terreno difícil cuesta 2. El objetivo al azar sale de un dado con tantas caras como adyacentes (personajes: PJ, NPC, pilotos).
+- [Inf] Inhibitor Chip del Brute: lo dispara el GM, sin costo y sin ignorar reacciones (el texto no lo dice).
+- [Inf] Rasgos sin etiqueta de acción se muestran como "pasivo" (activarlos solo los anota).
+- [U] Cobertura dura al estar adyacente a una estructura: corregido. [Inf] La pieza contigua de cobertura dura que toca al objetivo no le corta la línea y le da cobertura dura (figura del Pegasus, p. 66); la que toca al atacante tampoco le corta la línea ("shoot over, through or around", p. 66). Flanqueo = alguna línea abierta sin cobertura dura.
+- [U] Cobertura y línea de visión se calculan por separado (p. 65–66, texto citado por el usuario): sin línea de visión un ARCING igual sufre cobertura; con línea de visión parcial la cobertura dura vale. Detrás de un edificio sin estar pegado: sin línea de visión y cobertura blanda.
+- [U] En juego, bloques y áreas se muestran como una sola pieza con una sola etiqueta (como los mapas de batalla y el video de Foundry). Dentro de una estructura, cada altura distinta es un bloque propio con su contorno.
+- [U] Tokens de NPC con el arte de la clase (imágenes del usuario, 38 clases + Ronin Elite + 2 variantes de MBT (el GM elige la variante por NPC). [U] HUMAN y pilotos a pie: arte de piloto (2 variantes). [U] SQUAD: infantería de 10 con HP lleno y de 5 con HP a la mitad o menos (`__half`) como variante del template Elite; faltan 20 (Monstrosity no lleva): clases de encuentro, Enhanced Combat e Ingflame). Nombre del NPC en una placa sobre el token para distinguir varios de la misma clase.
+- [U] Arte de desplegables por reglas generales (no uno por uno): Kidd si el dueño tiene frame Kidd; nube de nanitos si el nombre dice cloud/smoke/nanite/swarm/field…; cobertura si dice cover/wall/barricade/shield…; torreta si dice turret/sentry/gun…; los drones usan uno de 4 artes de dron (fijo por token); cobertura para el resto de objetos. Reglas editables en `tokens/deployables/rules.json`; el GM elige otra por token.
+- [U] Los jugadores pueden subir arte propio para el token de su mecha y de sus drones/desplegables (`token-art.ts`; blobs + índice por personaje, fuera del JSON del piloto para no tocar el contrato de datos). Se exporta/importa con la campaña.
+- [U] Tokens de los 10 frames que faltaban con arte del usuario; se borró el humano (Kidd, White Witch, Emperor, Calendula) y se guardó también la versión con humano (`<frameId>__human.png`, elegible por el GM o el jugador dueño). Ya no faltan tokens de mechas de PJ.
+- [U] Arte de Behemoth, Supreme Leader (encuentros especiales), Parallel y Slinger (Ingflame). El resto de NPC de encuentros especiales (Demolition Target, Train, Scout Craft, Contract Killer, Artillery Emplacement) no lleva token por defecto.
+- [U] LEGIONNAIRES son mechas (no infantería): el usuario busca imágenes.
+- [U] MONSTROSITY no lleva token propio (es muy variable): queda con el nombre.
+- [U] BURST desde toda la huella del token (SIZE 2, 3… generan áreas más amplias), también en la plantilla.
+- [U] La ventana de ataque carga sola los modificadores automáticos por objetivo; los de talentos se suman a mano (los talentos no están automatizados).
+- [U] Ninguna tirada se hace sin preguntar: el servidor devuelve 428 con los dados necesarios (`askDice`) y el usuario elige tirar en la app o cargar resultados. Modo por usuario guardado en el navegador (preguntar / app / manual).
+
 ## 6. Pendientes y preguntas abiertas
 - Arte de 10 frames faltantes (ver Fase 4).
 - Inferencias marcadas [Inf] esperando confirmación.
@@ -141,4 +165,9 @@ Marcas: **[U]** decidido por el usuario · **[FAQ]** errata oficial · **[Mesa]*
 - **2026-11-25 → 27** · Relevamiento de Drive, arquitectura y plan. Extracción del dataset NPC desde PDF/LCP (pendientes listados por PDF). Fase 1 (Encounter Builder) y Fase 2 (Character Manager, compatibilidad COMP/CON 3). v0.1 en GitHub. Login y campañas (PR #1).
 - **2026-11-27 → 28** · Fase 3 Map Engine (PR #2): grilla, capas, terreno, zonas, notas, medición, estructura sólida con altura.
 - **2026-11-28** · Fase 4 primera entrega (combate completo en servidor, SSE, deshacer). El usuario contestó 15 decisiones → segunda entrega: huellas por SIZE, tokens, vuelo, áreas, pilotos, drones, GRAPPLE, dados físicos, estado guardado, FULL REPAIR, regla de la mesa del reactor (PR #3, mergeado 2026-12-01).
+- **2026-12-02** · Rama `feat/npc-tokens-ec-ingflame`: arte de los 11 NPC que faltaban (Enhanced Combat: Amplifier, Crusader, Executioner, Fortress, Legionnaires, Morningstar, Necromancer, Nosferatu, Phantasm; IngFlame: Deluge, Lobber) en `tokens/npcs/` (copia en Drive `VTT/Lancer Ruleset/Tokens NPC`); holograma del Phantasm como desplegable (`deployables/phantasm_hologram.png`, regla `hologram|decoy` en `rules.json`, para Generate Decoys).
+- **2026-12-02** · Arte de 37 clases de NPC (+ Ronin Elite) en `tokens/npcs/`.
+- **2026-12-02** · Cobertura independiente de la línea de visión; terreno y zonas dibujados por piezas con una etiqueta.
+- **2026-12-01 (noche)** · Correcciones en `feat/tactical-ui`: cobertura dura adyacente, BURST por SIZE, modificadores automáticos visibles en la ventana de ataque, confirmación de dados antes de cada tirada.
+- **2026-12-01 (tarde)** · Rama `feat/tactical-ui`: rediseño táctico de la pantalla de combate (barra de herramientas, dock de acciones, ventana de ataque con −/+, registro en tarjetas), arrastre de tokens con camino y costo, regla de varios tramos, plantillas compartidas (`template_add/remove/clear`), automatización de cargas (`charge`, `automations.ts`), tema visual global.
 - **2026-12-01** · Rama `feat/play-mode`: página Jugar + asistente de combate; exportar/importar campañas (`transfer.ts`, revisión previa con avisos); campaña de prueba en `samples/`; GM edita fichas de jugadores y asigna control de aliados; aliados visibles desde el inicio; este PROJECT_LOG.
