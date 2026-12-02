@@ -139,6 +139,7 @@ Marcas: **[U]** decidido por el usuario · **[FAQ]** errata oficial · **[Mesa]*
 - [U] Arte de desplegables por reglas generales (no uno por uno): Kidd si el dueño tiene frame Kidd; nube de nanitos si el nombre dice cloud/smoke/nanite/swarm/field…; cobertura si dice cover/wall/barricade/shield…; torreta si dice turret/sentry/gun…; los drones usan uno de 4 artes de dron (fijo por token); cobertura para el resto de objetos. Reglas editables en `tokens/deployables/rules.json`; el GM elige otra por token.
 - [U] Los jugadores pueden subir arte propio para el token de su mecha y de sus drones/desplegables (`token-art.ts`; blobs + índice por personaje, fuera del JSON del piloto para no tocar el contrato de datos). Se exporta/importa con la campaña.
 - [U] Tokens de los 10 frames que faltaban con arte del usuario; se borró el humano (Kidd, White Witch, Emperor, Calendula) y se guardó también la versión con humano (`<frameId>__human.png`, elegible por el GM o el jugador dueño). Ya no faltan tokens de mechas de PJ.
+- [U] Arte de Behemoth, Supreme Leader (encuentros especiales), Parallel y Slinger (Ingflame). El resto de NPC de encuentros especiales (Demolition Target, Train, Scout Craft, Contract Killer, Artillery Emplacement) no lleva token por defecto.
 - [U] LEGIONNAIRES son mechas (no infantería): el usuario busca imágenes.
 - [U] MONSTROSITY no lleva token propio (es muy variable): queda con el nombre.
 - [U] BURST desde toda la huella del token (SIZE 2, 3… generan áreas más amplias), también en la plantilla.
