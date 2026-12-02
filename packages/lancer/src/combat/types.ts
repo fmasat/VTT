@@ -150,7 +150,12 @@ export interface Combatant {
   sceneUses?: Record<string, number>
   /** EJECT ya usado (p. 71): no se puede volver a eyectar hasta una FULL REPAIR. */
   ejected?: boolean
+  /** Sección destructible de una estructura del mapa (p. 67): ocupa estas celdas; `breach` = altura del hueco que deja (null = la borra entera). */
+  section?: { cells: string[]; breach: number | null }
 }
+
+/** Hueco que dejó una sección destruida: sin estructura (height null) o con un hueco de esa altura desde el suelo. */
+export interface Breach { id: string; name: string; cells: string[]; height: number | null }
 
 export interface TurnState {
   actorId: string
@@ -232,4 +237,6 @@ export interface CombatState {
   mapId: string | null
   sitrepId?: string
   gmNotes?: string
+  /** Secciones de estructura ya destruidas (modifican el mapa solo dentro de este combate). */
+  breaches?: Breach[]
 }
