@@ -42,6 +42,8 @@ function npcImg(classId) {
   if (!npcImgs.has(classId)) { const img = new Image(); img.onload = () => draw(); img.onerror = () => npcImgs.set(classId, null); img.src = `/tokens/npcs/${encodeURIComponent(classId)}.png`; npcImgs.set(classId, img) }
   const img = npcImgs.get(classId); return img?.complete && img.naturalWidth ? img : null
 }
+/** Variante por template (p. ej. `npcc_ronin__npct_elite.png`) y si no, la de la clase. */
+const npcArt = (c) => { for (const t of c.ref?.templateIds ?? []) { const v = npcImg(`${c.ref.classId}__${t}`); if (v) return v } return npcImg(c.ref?.classId) }
 const memberName = (uid) => members.find(m => m.userId === uid)?.displayName ?? '—'
 
 // ================================================================ datos
@@ -741,7 +743,7 @@ function paint() {
     const rad = (Math.max(0, ...cens.map(q => Math.hypot(q.x - ctr.x, q.y - ctr.y))) + g.cellSize * 0.48) * small
     const col = c.side === 'player' ? (c.kind === 'pc' ? '#4f8fe0' : '#3fb26b') : '#e0524a'
     const shape = () => { ctx.beginPath(); for (const x of fp) { const pts = G.cellPolygon(g, x.c, x.r).map(q => ({ x: ctr.x + (q.x - ctr.x) * small, y: ctr.y + (q.y - ctr.y) * small })); ctx.moveTo(pts[0].x, pts[0].y); for (let k = 1; k < pts.length; k++) ctx.lineTo(pts[k].x, pts[k].y); ctx.closePath() } }
-    const img = dead ? null : c.kind === 'pc' ? frameImg(c.ref?.frameId) : c.kind === 'npc' ? npcImg(c.ref?.classId) : null
+    const img = dead ? null : c.kind === 'pc' ? frameImg(c.ref?.frameId) : c.kind === 'npc' ? npcArt(c) : null
     if (c.kind === 'pilot') { ctx.beginPath(); ctx.arc(ctr.x, ctr.y, rad * 0.8, 0, Math.PI * 2) } else shape()
     ctx.fillStyle = dead ? '#2a2d33' : hexA(col, img ? 0.45 : 0.85); ctx.fill()
     if (img) { ctx.save(); shape(); ctx.clip(); const sz = rad * 2; ctx.drawImage(img, ctr.x - sz / 2, ctr.y - sz / 2, sz, sz); ctx.restore() }
