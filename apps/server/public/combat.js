@@ -695,18 +695,17 @@ function paint() {
   const px = 1 / viewState.zoom, s = G.gridPixelSize(g)
   ctx.fillStyle = bgImg ? '#1a1c20' : '#3b4048'; ctx.fillRect(g.offsetX, g.offsetY, s.width, s.height)
   if (bgImg && L.background?.visible !== false) ctx.drawImage(bgImg, 0, 0, map.background.width, map.background.height)
-  // terreno
-  const markDef = (id) => profile.marks.find(m => m.id === id)
+  // terreno y zonas: cada bloque contiguo se dibuja como UNA pieza (contorno exterior) con UNA etiqueta
+  if (!regionCache || regionCache.map !== map) regionCache = { map, list: buildRegions() }
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
-  for (const [k, t] of Object.entries(map.terrain ?? {})) {
-    const p = G.parseKey(k); if (!p) continue
-    const defs = (t.marks ?? []).map(markDef).filter(Boolean)
-    if (t.structure) { poly(p.c, p.r); ctx.fillStyle = hexA(profile.structure?.color ?? '#4a5568', 0.85); ctx.fill(); ctx.strokeStyle = '#cbd5e0'; ctx.lineWidth = 1.5 * px; ctx.stroke() }
-    else if (defs.length) { poly(p.c, p.r); ctx.fillStyle = hexA(defs[0].color, 0.42); ctx.fill() }
-    const lab = [t.structure ? `■${t.structure}` : '', defs.map(d => d.short).join(' '), t.elevation ? `H${t.elevation}` : ''].filter(Boolean).join(' ')
-    if (lab && g.cellSize * viewState.zoom > 30) { const ctr = G.cellCenter(g, p.c, p.r); ctx.font = `600 ${Math.min(14, g.cellSize * 0.24)}px Bahnschrift, sans-serif`; ctx.fillStyle = '#fffc'; ctx.fillText(lab, ctr.x, ctr.y + g.cellSize * 0.32) }
+  const showText = g.cellSize * viewState.zoom > 18
+  for (const R of regionCache.list) {
+    ctx.beginPath(); for (const k of R.cells) { const p = G.parseKey(k), pts = G.cellPolygon(g, p.c, p.r); ctx.moveTo(pts[0].x, pts[0].y); for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y); ctx.closePath() }
+    ctx.fillStyle = hexA(R.color, R.fill); ctx.fill()
+    ctx.beginPath(); for (const [a, b] of R.edges) { ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y) }
+    ctx.strokeStyle = hexA(R.color, R.kind === 'zone' ? 0.95 : 0.9); ctx.lineWidth = (R.kind === 'structure' ? 3 : 2) * px; if (R.dash) ctx.setLineDash([6 * px, 4 * px]); ctx.stroke(); ctx.setLineDash([])
   }
-  for (const z of map.zones ?? []) { ctx.fillStyle = hexA(z.color, 0.18); for (const k of z.cells) { const p = G.parseKey(k); if (p) { poly(p.c, p.r); ctx.fill() } } }
+  if (showText) for (const R of regionCache.list) if (R.label) regionLabel(R, px)
   // grilla
   if (g.opacity > 0) { ctx.strokeStyle = hexA(g.color, g.opacity); ctx.lineWidth = px; ctx.beginPath(); for (let r = 0; r < g.rows; r++) for (let c = 0; c < g.cols; c++) { const pts = G.cellPolygon(g, c, r); ctx.moveTo(pts[0].x, pts[0].y); for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y); ctx.closePath() } ctx.stroke() }
   // alcance de movimiento
@@ -761,6 +760,59 @@ function paint() {
   }
   if (ruler) drawRuler(px)
   hud()
+}
+let regionCache = null
+/** Agrupa las celdas de terreno y zonas en piezas contiguas (estructuras por altura, cada marca, cada desnivel, cada zona). */
+function buildRegions() {
+  const g = map.grid, groups = new Map()
+  const add = (key, k, meta) => { if (!groups.has(key)) groups.set(key, { ...meta, set: new Set() }); groups.get(key).set.add(k) }
+  const markDef = (id) => profile.marks.find(m => m.id === id)
+  for (const [k, t] of Object.entries(map.terrain ?? {})) {
+    if (t.structure) add('structure', k, { kind: 'structure', color: '#e5484d', fill: 0.42 })
+    for (const id of t.marks ?? []) { const d = markDef(id); if (d) add('m:' + id, k, { kind: 'mark', color: d.color, fill: 0.22, dash: id === 'soft_cover', name: d.name ?? d.short, short: d.short }) }
+    if (t.elevation) add('e:' + t.elevation, k, { kind: 'elev', color: '#9aa3ad', fill: 0.12, dash: true, name: `H${t.elevation}`, short: `H${t.elevation}` })
+  }
+  for (const z of map.zones ?? []) if (!z.gmOnly || gm()) for (const k of z.cells) add('z:' + z.id, k, { kind: 'zone', color: z.color, fill: 0.16, name: z.label || z.type?.toUpperCase(), short: z.label || z.type?.toUpperCase() })
+  const out = []
+  for (const grp of groups.values()) {
+    const left = new Set(grp.set)
+    while (left.size) {
+      const first = left.values().next().value, comp = [first], stack = [first]; left.delete(first)
+      while (stack.length) { const p = G.parseKey(stack.pop()); for (const n of G.neighbors(g, p.c, p.r)) { const k = G.cellKey(n.c, n.r); if (left.has(k)) { left.delete(k); comp.push(k); stack.push(k) } } }
+      let label = grp.name
+      if (grp.kind === 'structure') { const hs = [...new Set(comp.map(k => map.terrain[k].structure))].sort((a, b) => a - b); label = hs.length === 1 ? `${hs[0]}` : `${hs[0]}–${hs[hs.length - 1]}` }
+      out.push({ ...grp, set: undefined, cells: comp, edges: outlineEdges(comp), label, anchor: anchorCell(comp) })
+    }
+  }
+  const order = { zone: 0, elev: 1, mark: 2, structure: 3 }
+  return out.sort((a, b) => order[a.kind] - order[b.kind])
+}
+/** Bordes exteriores de un conjunto de celdas: los lados que no comparte con otra celda del conjunto. */
+function outlineEdges(cells) {
+  const g = map.grid, seen = new Map(), key = (a, b) => { const p = `${Math.round(a.x * 4)},${Math.round(a.y * 4)}`, q = `${Math.round(b.x * 4)},${Math.round(b.y * 4)}`; return p < q ? p + '|' + q : q + '|' + p }
+  for (const k of cells) { const c = G.parseKey(k), pts = G.cellPolygon(g, c.c, c.r)
+    for (let i = 0; i < pts.length; i++) { const a = pts[i], b = pts[(i + 1) % pts.length], kk = key(a, b); seen.set(kk, seen.has(kk) ? null : [a, b]) } }
+  return [...seen.values()].filter(Boolean)
+}
+/** Celda de la pieza más cercana a su centro: ahí va la única etiqueta. */
+function anchorCell(cells) {
+  const cen = cells.map(k => { const p = G.parseKey(k); return G.cellCenter(map.grid, p.c, p.r) })
+  const mx = cen.reduce((a, b) => a + b.x, 0) / cen.length, my = cen.reduce((a, b) => a + b.y, 0) / cen.length
+  let best = 0; cen.forEach((c, i) => { if (Math.hypot(c.x - mx, c.y - my) < Math.hypot(cen[best].x - mx, cen[best].y - my)) best = i })
+  return { x: cells.length > 2 ? mx : cen[best].x, y: cells.length > 2 ? my : cen[best].y, inside: cen[best] }
+}
+function regionLabel(R, px) {
+  const g = map.grid, a = R.kind === 'structure' ? R.anchor.inside : R.anchor
+  if (R.kind === 'structure') { // altura en una placa, como en los mapas de batalla
+    const sz = Math.max(12 * px, g.cellSize * 0.34); ctx.fillStyle = '#0a0c0fdd'; ctx.fillRect(a.x - sz * 0.6, a.y - sz * 0.6, sz * 1.2, sz * 1.2); ctx.strokeStyle = '#e5484d'; ctx.lineWidth = 1.5 * px; ctx.strokeRect(a.x - sz * 0.6, a.y - sz * 0.6, sz * 1.2, sz * 1.2)
+    ctx.fillStyle = '#f0f2f5'; ctx.font = `700 ${sz * 0.8}px ${MONO}`; ctx.fillText(R.label, a.x, a.y + px); return }
+  const big = R.cells.length >= 4 && g.cellSize * viewState.zoom > 34
+  const text = (big ? R.name : R.short ?? R.name ?? '').toUpperCase(); if (!text) return
+  const fs = R.kind === 'zone' ? Math.max(11 * px, g.cellSize * 0.3) : Math.max(9 * px, g.cellSize * 0.22)
+  ctx.font = `700 ${fs}px Bahnschrift, "Roboto Condensed", sans-serif`
+  const w = ctx.measureText(text).width + fs * 0.8, hh = fs * 1.4
+  ctx.fillStyle = '#0a0c0fcc'; ctx.fillRect(a.x - w / 2, a.y - hh / 2, w, hh); ctx.strokeStyle = hexA(R.color, 0.9); ctx.lineWidth = px; ctx.strokeRect(a.x - w / 2, a.y - hh / 2, w, hh)
+  ctx.fillStyle = R.kind === 'zone' ? hexA(R.color, 1) : '#e8ecf0'; ctx.fillText(text, a.x, a.y + px)
 }
 const MONO = '"Cascadia Mono", Consolas, "JetBrains Mono", "SFMono-Regular", monospace'
 function cellsFill(cells, color, a, sa, px) { for (const k of cells) { const p = G.parseKey(k); if (!p) continue; poly(p.c, p.r); ctx.fillStyle = hexA(color, a); ctx.fill(); ctx.strokeStyle = hexA(color, sa * 0.6); ctx.lineWidth = px; ctx.stroke() } }

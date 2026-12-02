@@ -144,14 +144,12 @@ export class Tactical {
     }
     const open = lines.filter(r => !r.blocked)
     const targetInSoft = to.cells.some(k => this.marks(k).includes('soft_cover'))
-    let cover: Cover = 'none'
-    if (open.length) {
-      // FLANQUEO (p. 66): si alguna línea abierta queda totalmente libre de cobertura dura, no hay cobertura dura
-      if (adjacentHard && open.every(r => r.touchHard)) cover = 'hard'
-      else if (open.some(r => !r.touchHard && !r.soft)) cover = 'none'
-      else cover = 'soft'
-      if (cover === 'none' && targetInSoft) cover = 'soft'
-    }
+    // La cobertura se evalúa con TODAS las líneas (bloqueadas o no): un ARCING dispara sin línea de visión y la cobertura igual cuenta,
+    // y con línea de visión parcial la cobertura dura sigue valiendo (p. 65–66).
+    let cover: Cover
+    if (adjacentHard && lines.every(r => r.touchHard || r.blocked)) cover = 'hard'               // FLANQUEO: haría falta una línea libre de cobertura dura
+    else if (lines.some(r => !r.blocked && !r.touchHard && !r.soft)) cover = targetInSoft ? 'soft' : 'none'
+    else cover = 'soft'                                                                          // tapado por cobertura no adyacente, humo, bosque…
     return { los: open.length > 0, cover }
   }
   profile(c: Combatant) { return { cells: this.cells(c), base: this.base(c), size: Math.max(0.5, c.stats.size) } }

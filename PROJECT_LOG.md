@@ -133,6 +133,8 @@ Marcas: **[U]** decidido por el usuario · **[FAQ]** errata oficial · **[Mesa]*
 - [Inf] Inhibitor Chip del Brute: lo dispara el GM, sin costo y sin ignorar reacciones (el texto no lo dice).
 - [Inf] Rasgos sin etiqueta de acción se muestran como "pasivo" (activarlos solo los anota).
 - [U] Cobertura dura al estar adyacente a una estructura: corregido. [Inf] La pieza contigua de cobertura dura que toca al objetivo no le corta la línea y le da cobertura dura (figura del Pegasus, p. 66); la que toca al atacante tampoco le corta la línea ("shoot over, through or around", p. 66). Flanqueo = alguna línea abierta sin cobertura dura.
+- [U] Cobertura y línea de visión se calculan por separado (p. 65–66, texto citado por el usuario): sin línea de visión un ARCING igual sufre cobertura; con línea de visión parcial la cobertura dura vale. Detrás de un edificio sin estar pegado: sin línea de visión y cobertura blanda.
+- [U] En juego, bloques y áreas se muestran como una sola pieza con una sola etiqueta (como los mapas de batalla y el video de Foundry).
 - [U] BURST desde toda la huella del token (SIZE 2, 3… generan áreas más amplias), también en la plantilla.
 - [U] La ventana de ataque carga sola los modificadores automáticos por objetivo; los de talentos se suman a mano (los talentos no están automatizados).
 - [U] Ninguna tirada se hace sin preguntar: el servidor devuelve 428 con los dados necesarios (`askDice`) y el usuario elige tirar en la app o cargar resultados. Modo por usuario guardado en el navegador (preguntar / app / manual).
@@ -156,6 +158,7 @@ Marcas: **[U]** decidido por el usuario · **[FAQ]** errata oficial · **[Mesa]*
 - **2026-11-25 → 27** · Relevamiento de Drive, arquitectura y plan. Extracción del dataset NPC desde PDF/LCP (pendientes listados por PDF). Fase 1 (Encounter Builder) y Fase 2 (Character Manager, compatibilidad COMP/CON 3). v0.1 en GitHub. Login y campañas (PR #1).
 - **2026-11-27 → 28** · Fase 3 Map Engine (PR #2): grilla, capas, terreno, zonas, notas, medición, estructura sólida con altura.
 - **2026-11-28** · Fase 4 primera entrega (combate completo en servidor, SSE, deshacer). El usuario contestó 15 decisiones → segunda entrega: huellas por SIZE, tokens, vuelo, áreas, pilotos, drones, GRAPPLE, dados físicos, estado guardado, FULL REPAIR, regla de la mesa del reactor (PR #3, mergeado 2026-12-01).
+- **2026-12-02** · Cobertura independiente de la línea de visión; terreno y zonas dibujados por piezas con una etiqueta.
 - **2026-12-01 (noche)** · Correcciones en `feat/tactical-ui`: cobertura dura adyacente, BURST por SIZE, modificadores automáticos visibles en la ventana de ataque, confirmación de dados antes de cada tirada.
 - **2026-12-01 (tarde)** · Rama `feat/tactical-ui`: rediseño táctico de la pantalla de combate (barra de herramientas, dock de acciones, ventana de ataque con −/+, registro en tarjetas), arrastre de tokens con camino y costo, regla de varios tramos, plantillas compartidas (`template_add/remove/clear`), automatización de cargas (`charge`, `automations.ts`), tema visual global.
 - **2026-12-01** · Rama `feat/play-mode`: página Jugar + asistente de combate; exportar/importar campañas (`transfer.ts`, revisión previa con avisos); campaña de prueba en `samples/`; GM edita fichas de jugadores y asigna control de aliados; aliados visibles desde el inicio; este PROJECT_LOG.

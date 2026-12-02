@@ -274,8 +274,9 @@ describe('Cobertura dura y BURST por SIZE', () => {
     const s = active([a, t, f], { map: m })
     expect((queryCombat as any)(s, { type: 'los', from: a.id, to: t.id }, ctx({ map: m }))).toMatchObject({ los: true, cover: 'hard' })
     expect((queryCombat as any)(s, { type: 'los', from: f.id, to: t.id }, ctx({ map: m })).cover).toBe('none')
-    const tg = (queryCombat as any)(s, { type: 'targets', id: a.id, weapon: 'w1' }, ctx({ map: m }))
-    void tg
+    // detrás del edificio sin estar pegado: sin línea de visión, pero un ARCING igual tiene que lidiar con cobertura blanda
+    const behind = mk({ cell: '11,3' }), s2 = active([a, behind], { map: m })
+    expect((queryCombat as any)(s2, { type: 'los', from: a.id, to: behind.id }, ctx({ map: m }))).toMatchObject({ los: false, cover: 'soft' })
   })
   it('BURST 1 de un SIZE 2 cubre más casillas que el de un SIZE 1 (p. 64)', () => {
     const big = mk({ cell: '5,5', stats: { size: 2 }, weapons: [weapon({ range: [{ type: 'Burst', val: 1 }] })] }), small = mk({ cell: '12,5', weapons: [weapon({ range: [{ type: 'Burst', val: 1 }] })] })
