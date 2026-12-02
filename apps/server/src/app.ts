@@ -9,6 +9,7 @@ import { registerAuthAndCampaigns } from './campaigns'
 import { registerMaps } from './maps'
 import { registerCombat } from './combat'
 import { registerTransfer } from './transfer'
+import { registerTokenArt } from './token-art'
 import { validateEncounterExport, validatePilotExport } from '@vtt/schemas'
 import { DEFAULT_CONFIG, LancerCatalog, PcCatalog, THRESHOLDS, availableItems, exportUnit, importCompconEncounter, importCompconNpcs, createLancerRuleset, evaluateEncounter, exportPilot, importPilot, loadDataset, mergeConfig, normalizePilot, progression, validatePilot, type EncounterData, type PilotData, type Tier, type UnitInstance } from '@vtt/lancer'
 
@@ -73,6 +74,7 @@ export async function buildApp(opts: AppOptions) {
   const { campaignScope } = registerAuthAndCampaigns(app, { storage, auth, httpError })
   registerMaps(app, { storage, httpError })
   registerCombat(app, { storage, ruleset, catalog, pc, httpError, rng: opts.rng })
+  registerTokenArt(app, { storage, httpError })
   registerTransfer(app, { storage, httpError, checks: {
     pilot: (rid, data) => { if (rid !== 'lancer') return []; try { const v = validatePilot(normalizePilot(data), pc); return v.issues.filter((i: any) => i.level === 'error').map((i: any) => i.message) } catch (e: any) { return [e.message] } },
     encounter: (rid, data) => { if (rid !== 'lancer') return []; const out: string[] = []

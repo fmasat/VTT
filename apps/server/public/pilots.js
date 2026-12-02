@@ -238,6 +238,30 @@ async function showLicense(l) {
 // ---------- mechas
 const FITS = { Main: [['Main', 'Auxiliary']], Heavy: [['Superheavy', 'Heavy', 'Main', 'Auxiliary']], 'Aux/Aux': [['Auxiliary'], ['Auxiliary']], 'Main/Aux': [['Main', 'Auxiliary'], ['Auxiliary']], Flex: [['Main', 'Auxiliary'], ['Auxiliary']], Aux: [['Auxiliary']] }
 const ok = (kind, id) => !S.avail || S.avail[kind]?.has(id)
+/** Arte propio para el token del mecha y de sus desplegables/drones (opcional; si no, se usa el de la app). */
+function tokensSection(m, dv) {
+  const box = h('div', { class: 'tokens-sec' }, h('h3', {}, 'Tokens'))
+  if (!S.id) { box.append(h('p', { class: 'muted' }, 'Guardá el personaje para poder subir arte propio.')); return box }
+  if (S.artFor !== S.id) { S.artFor = S.id; S.art = {}; api(`/api/pilots/${S.id}/art`).then(r => { S.art = r; renderTab() }).catch(() => {}) }
+  const url = (slot) => S.art?.[slot] ? `/api/pilots/${S.id}/art/${encodeURIComponent(slot)}?v=${encodeURIComponent(S.art[slot].updatedAt)}` : null
+  const slotRow = (slot, label, fallback) => {
+    const input = h('input', { type: 'file', accept: 'image/png,image/jpeg,image/webp,image/gif', hidden: true, onchange: async (e) => {
+      const f = e.target.files?.[0]; e.target.value = ''; if (!f) return
+      try { const r = await fetch(`/api/pilots/${S.id}/art/${encodeURIComponent(slot)}`, { method: 'PUT', headers: { 'content-type': f.type || 'image/png' }, body: f, credentials: 'same-origin' }); const j = await r.json(); if (!r.ok) throw new Error(j.error); S.art = j; renderTab(); status('Arte guardado') } catch (err) { status(err.message, true) } } })
+    const src = url(slot) ?? fallback
+    return h('div', { class: 'tok-row' }, src ? h('img', { src, alt: '', class: 'tok-prev' }) : h('span', { class: 'tok-prev empty' }, '—'),
+      h('div', { class: 'grow' }, h('strong', {}, label), h('div', { class: 'muted small' }, url(slot) ? 'Arte propio' : fallback ? 'Arte de la app' : 'Sin arte: se dibuja la forma con el nombre')),
+      h('label', { class: 'btn mini' }, input, url(slot) ? 'Cambiar' : 'Subir imagen'),
+      url(slot) ? h('button', { class: 'mini', onclick: async () => { try { S.art = await api(`/api/pilots/${S.id}/art/${encodeURIComponent(slot)}`, { method: 'DELETE' }); renderTab() } catch (err) { status(err.message, true) } } }, 'Usar el de la app') : null)
+  }
+  box.append(h('p', { class: 'muted small' }, 'PNG, JPEG, WebP o GIF de hasta 2048 px y 4 MB. Mejor con fondo transparente: se recorta a la forma del SIZE.'),
+    slotRow(`mech:${m.id}`, `Mecha: ${m.name}`, `/tokens/frames/${m.frameId}.png`))
+  const deps = [...m.systems.map(id => S.c.systems[id]).filter(Boolean), ...(dv?.integratedSystems ?? []).map(x => S.c.systems[x.id] ?? x)]
+    .filter((x, i, a) => a.findIndex(y => y.id === x.id) === i && (x.tags ?? []).some(t => t.id === 'tg_deployable' || t.id === 'tg_drone'))
+  for (const d of deps) box.append(slotRow(`dep:${d.id}`, `${(d.tags ?? []).some(t => t.id === 'tg_drone') ? 'Dron' : 'Desplegable'}: ${d.name}`, null))
+  if (!deps.length) box.append(h('p', { class: 'muted small' }, 'Este mecha no tiene sistemas con drones ni desplegables.'))
+  return box
+}
 function tabMechs() {
   const p = S.pilot, box = h('div')
   if (!p.mechs.length) { box.append(h('p', { class: 'muted' }, 'Sin mechas. En LL0 solo está disponible el GMS Everest.')) }
@@ -310,6 +334,7 @@ function tabMechs() {
   if (dv.frame?.core_system) { const c = dv.frame.core_system; box.append(h('details', {}, h('summary', {}, `Core: ${c.name}`), c.passive_effect ? h('p', {}, plain(c.passive_effect)) : null, h('p', {}, h('strong', {}, c.active_name ?? ''), ' ', plain(c.active_effect)))) }
   if (dv.conditionalBonuses?.length || dv.accuracyBonuses?.length) box.append(h('details', {}, h('summary', {}, 'Bonificaciones condicionales (no sumadas a los stats)'), h('p', {}, [...dv.conditionalBonuses.map(b => `${b.source}: ${b.id} ${b.val ?? ''}`), ...dv.accuracyBonuses.map(b => `${b.source}: ${b.accuracy > 0 ? '+' : ''}${b.accuracy} Accuracy en ${b.id}`)].join('\n'))))
   box.append(field('Notas del mecha', text(m, 'notes', { area: true })))
+  box.append(tokensSection(m, dv))
   return box
 }
 

@@ -8,6 +8,7 @@ import type { FastifyInstance } from 'fastify'
 import { randomUUID } from 'node:crypto'
 import { generateJoinCode, normalizeMapData, type Storage } from '@vtt/core'
 import { mapProfile } from './maps'
+import { artIndex } from './token-art'
 
 export const BUNDLE_FORMAT = 'vtt-campaign'
 export const BUNDLE_VERSION = 1
@@ -45,7 +46,9 @@ export function registerTransfer(app: FastifyInstance, deps: { storage: Storage;
     const pilots = storage.pilots.listByCampaign(id).map(p => ({
       id: p.id, name: p.name, data: p.data,
       role: (p.pregenState === 'available' ? 'pregen' : p.pregenState === 'claimed' ? 'claimed' : p.ownerId === c.ownerId ? 'gm' : 'player') as PilotRole,
-      player: names.get(p.ownerId) ?? null
+      player: names.get(p.ownerId) ?? null,
+      // arte propio de tokens (mechas y desplegables)
+      art: Object.fromEntries(Object.entries(artIndex(storage, p.id)).map(([slot, meta]) => { const b = storage.blobs.get(`pilot-art-${p.id}-${slot}`); return [slot, b ? { mime: meta.mime, base64: Buffer.from(b).toString('base64') } : null] }).filter(([, v]) => v))
     }))
     const encounters = storage.encounters.listByCampaign(id).map(e => ({ id: e.id, name: e.name, data: e.data }))
     const maps = storage.maps.listByCampaign(id).map(m => {
@@ -123,7 +126,15 @@ export function registerTransfer(app: FastifyInstance, deps: { storage: Storage;
       storage.maps.update(id, rec.version, { data, visibleToPlayers: !!m.visibleToPlayers })
     }
     for (const e of b.encounters ?? []) { const id = final.get(e.id)!; storage.encounters.update(id, me, { data: remapIds(e.data, final) }) }
-    for (const p of b.pilots ?? []) { const id = final.get(p.id)!; storage.pilots.update(id, me, { data: remapIds(p.data, final) }) }
+    for (const p of b.pilots ?? []) {
+      const id = final.get(p.id)!; storage.pilots.update(id, me, { data: remapIds(p.data, final) })
+      const idx: Record<string, { mime: string; updatedAt: string }> = {}
+      for (const [slot, a] of Object.entries<any>(p.art ?? {})) {
+        if (!/^(mech|dep):[\w.-]{1,100}$/.test(slot) || !a?.base64 || !/^image\/(png|jpeg|webp|gif)$/.test(a.mime)) continue
+        storage.blobs.put(`pilot-art-${id}-${slot}`, new Uint8Array(Buffer.from(a.base64, 'base64'))); idx[slot] = { mime: a.mime, updatedAt: new Date().toISOString() }
+      }
+      if (Object.keys(idx).length) storage.blobs.put(`pilot-art-index-${id}`, new Uint8Array(Buffer.from(JSON.stringify(idx))))
+    }
     if (includeCombats) for (const x of b.combats ?? []) {
       storage.combats.create({ campaignId: c.id, ownerId: me, rulesetId: info.rulesetId, name: String(x.name ?? 'Combate'), encounterId: x.encounterId ? final.get(x.encounterId) ?? null : null, mapId: x.mapId ? final.get(x.mapId) ?? null : null, state: remapIds(x.state, final), status: x.status })
       created.combats++

@@ -68,7 +68,7 @@ Smoke de UI usado por Claude: Playwright (Python) con `/usr/bin/google-chrome`, 
 | Interfaz táctica de combate (arrastre, regla, plantillas, dock, rasgos de carga) | En PR | rama `feat/tactical-ui` |
 | 5. Integración | No empezada | — |
 
-Tests: 157 (vitest). Typecheck limpio.
+Tests: 158 (vitest). Typecheck limpio.
 
 ## 5. Decisiones (por fase)
 Marcas: **[U]** decidido por el usuario · **[FAQ]** errata oficial · **[Mesa]** regla casera · **[Inf]** inferencia de Claude, a confirmar.
@@ -135,8 +135,10 @@ Marcas: **[U]** decidido por el usuario · **[FAQ]** errata oficial · **[Mesa]*
 - [U] Cobertura dura al estar adyacente a una estructura: corregido. [Inf] La pieza contigua de cobertura dura que toca al objetivo no le corta la línea y le da cobertura dura (figura del Pegasus, p. 66); la que toca al atacante tampoco le corta la línea ("shoot over, through or around", p. 66). Flanqueo = alguna línea abierta sin cobertura dura.
 - [U] Cobertura y línea de visión se calculan por separado (p. 65–66, texto citado por el usuario): sin línea de visión un ARCING igual sufre cobertura; con línea de visión parcial la cobertura dura vale. Detrás de un edificio sin estar pegado: sin línea de visión y cobertura blanda.
 - [U] En juego, bloques y áreas se muestran como una sola pieza con una sola etiqueta (como los mapas de batalla y el video de Foundry). Dentro de una estructura, cada altura distinta es un bloque propio con su contorno.
-- [U] Tokens de NPC con el arte de la clase (imágenes del usuario, 38 clases + Ronin Elite + 2 variantes de MBT (el GM elige la variante por NPC). [U] HUMAN y pilotos a pie: arte de piloto (2 variantes). [U] SQUAD: infantería de 10 con HP lleno y de 5 con HP a la mitad o menos (`__half`) como variante del template Elite; faltan 21: Monstrosity, clases de encuentro, Enhanced Combat e Ingflame). Nombre del NPC en una placa sobre el token para distinguir varios de la misma clase.
+- [U] Tokens de NPC con el arte de la clase (imágenes del usuario, 38 clases + Ronin Elite + 2 variantes de MBT (el GM elige la variante por NPC). [U] HUMAN y pilotos a pie: arte de piloto (2 variantes). [U] SQUAD: infantería de 10 con HP lleno y de 5 con HP a la mitad o menos (`__half`) como variante del template Elite; faltan 20 (Monstrosity no lleva): clases de encuentro, Enhanced Combat e Ingflame). Nombre del NPC en una placa sobre el token para distinguir varios de la misma clase.
 - [U] Arte de desplegables por reglas generales (no uno por uno): Kidd si el dueño tiene frame Kidd; nube de nanitos si el nombre dice cloud/smoke/nanite/swarm/field…; cobertura si dice cover/wall/barricade/shield…; torreta si dice turret/sentry/gun…; los drones usan uno de 4 artes de dron (fijo por token); cobertura para el resto de objetos. Reglas editables en `tokens/deployables/rules.json`; el GM elige otra por token.
+- [U] Los jugadores pueden subir arte propio para el token de su mecha y de sus drones/desplegables (`token-art.ts`; blobs + índice por personaje, fuera del JSON del piloto para no tocar el contrato de datos). Se exporta/importa con la campaña.
+- [U] MONSTROSITY no lleva token propio (es muy variable): queda con el nombre.
 - [U] BURST desde toda la huella del token (SIZE 2, 3… generan áreas más amplias), también en la plantilla.
 - [U] La ventana de ataque carga sola los modificadores automáticos por objetivo; los de talentos se suman a mano (los talentos no están automatizados).
 - [U] Ninguna tirada se hace sin preguntar: el servidor devuelve 428 con los dados necesarios (`askDice`) y el usuario elige tirar en la app o cargar resultados. Modo por usuario guardado en el navegador (preguntar / app / manual).

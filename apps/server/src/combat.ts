@@ -9,6 +9,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
 import { getRandomValues } from 'node:crypto'
 import { playerView, type CombatRecord, type CombatViewer, type Ruleset, type Storage } from '@vtt/core'
 import { buildNpcCombatant, buildPcCombatant, buildPilotCombatant, manualRng, mechCondition, newCombatState, Tactical, type LancerCatalog, type PcCatalog, type Tier } from '@vtt/lancer'
+import { artIndex } from './token-art'
 import { mapProfile } from './maps'
 
 /** Dados del servidor: crypto (no Math.random). */
@@ -53,7 +54,9 @@ export function registerCombat(app: FastifyInstance, deps: { storage: Storage; r
       view: rules.view(c.state, viewer),
       map: m ? { id: m.id, name: m.name, data: gm ? m.data : playerView(m.data) } : null,
       profile: mapProfile(c.rulesetId),
-      members: storage.campaigns.members(c.campaignId).map(x => ({ userId: x.userId, displayName: x.displayName, role: x.role }))
+      members: storage.campaigns.members(c.campaignId).map(x => ({ userId: x.userId, displayName: x.displayName, role: x.role })),
+      // arte propio de los jugadores (mechas y desplegables) por personaje
+      tokenArt: Object.fromEntries([...new Set(c.state.combatants.map((x: any) => x.ref?.pilotId).filter(Boolean))].map((id: any) => [id, artIndex(storage, id)]))
     }
   }
 

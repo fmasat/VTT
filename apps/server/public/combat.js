@@ -36,12 +36,22 @@ function frameImg(id) {
   const img = frameImgs.get(id); return img?.complete && img.naturalWidth ? img : null
 }
 const npcImgs = new Map()
-let artVariants = {}, depRules = null
+let artVariants = {}, depRules = null, tokenArt = {}
+const customImgs = new Map()
+/** Arte subido por el jugador (ficha del personaje → Tokens). */
+function customArt(pilotId, slot) {
+  const meta = tokenArt[pilotId]?.[slot]; if (!meta) return null
+  const url = `/api/pilots/${encodeURIComponent(pilotId)}/art/${encodeURIComponent(slot)}?v=${encodeURIComponent(meta.updatedAt)}`
+  if (!customImgs.has(url)) { const img = new Image(); img.onload = () => draw(); img.onerror = () => customImgs.set(url, null); img.src = url; customImgs.set(url, img) }
+  const img = customImgs.get(url); return img?.complete && img.naturalWidth ? img : null
+}
 fetch('/tokens/deployables/rules.json').then(r => r.ok ? r.json() : null).then(j => { depRules = j; if (view) { renderSide(); draw() } }).catch(() => {})
 const depImgs = new Map()
 function depImg(art) { if (!depImgs.has(art)) { const img = new Image(); img.onload = () => draw(); img.onerror = () => depImgs.set(art, null); img.src = `/tokens/deployables/${encodeURIComponent(art)}.png`; depImgs.set(art, img) } const img = depImgs.get(art); return img?.complete && img.naturalWidth ? img : null }
 /** Drones y desplegables: arte elegido por el GM o la primera regla de rules.json que coincide. */
 function depArt(c) {
+  const ow = c.linkId ? byId(c.linkId) : null, sy = ow?.systems?.find(s => s.key === c.ref?.unitId)
+  if (!c.art && ow?.ref?.pilotId && sy) { const mine = customArt(ow.ref.pilotId, `dep:${sy.id}`); if (mine) return mine }
   if (c.art) return depImg(c.art)
   if (!depRules) return null
   const owner = c.linkId ? byId(c.linkId) : null, sys = owner?.systems?.find(s => s.key === c.ref?.unitId)
@@ -74,7 +84,7 @@ async function load() {
   apply(r)
 }
 function apply(r) {
-  rec = r.combat; view = r.view; role = r.role; profile = r.profile; members = r.members
+  rec = r.combat; view = r.view; role = r.role; profile = r.profile; members = r.members; tokenArt = r.tokenArt ?? {}
   map = r.map?.data ?? null
   const key = map?.background ? `${rec.mapId}:${map.background.updatedAt}` : ''
   if (key !== bgKey) { bgKey = key; bgImg = null; if (key) { const img = new Image(); img.onload = () => { bgImg = img; draw() }; img.src = `/api/combats/${combatId}/background?v=${encodeURIComponent(map.background.updatedAt)}` } }
@@ -768,7 +778,7 @@ function paint() {
     const rad = (Math.max(0, ...cens.map(q => Math.hypot(q.x - ctr.x, q.y - ctr.y))) + g.cellSize * 0.48) * small
     const col = c.side === 'player' ? (c.kind === 'pc' ? '#4f8fe0' : '#3fb26b') : '#e0524a'
     const shape = () => { ctx.beginPath(); for (const x of fp) { const pts = G.cellPolygon(g, x.c, x.r).map(q => ({ x: ctr.x + (q.x - ctr.x) * small, y: ctr.y + (q.y - ctr.y) * small })); ctx.moveTo(pts[0].x, pts[0].y); for (let k = 1; k < pts.length; k++) ctx.lineTo(pts[k].x, pts[k].y); ctx.closePath() } }
-    const img = dead ? null : c.kind === 'pc' ? frameImg(c.ref?.frameId) : c.kind === 'npc' ? npcArt(c) : c.kind === 'pilot' ? pilotArt(c) : c.kind === 'drone' || c.kind === 'object' ? depArt(c) : null
+    const img = dead ? null : c.kind === 'pc' ? (customArt(c.ref?.pilotId, `mech:${c.ref?.mechId}`) ?? frameImg(c.ref?.frameId)) : c.kind === 'npc' ? npcArt(c) : c.kind === 'pilot' ? pilotArt(c) : c.kind === 'drone' || c.kind === 'object' ? depArt(c) : null
     if (c.kind === 'pilot') { ctx.beginPath(); ctx.arc(ctr.x, ctr.y, rad * 0.8, 0, Math.PI * 2) } else shape()
     ctx.fillStyle = dead ? '#2a2d33' : hexA(col, img ? 0.45 : 0.85); ctx.fill()
     if (img) { ctx.save(); if (c.kind === 'pilot') { ctx.beginPath(); ctx.arc(ctr.x, ctr.y, rad * 0.8, 0, Math.PI * 2) } else shape(); ctx.clip(); const sz = rad * 2; ctx.drawImage(img, ctr.x - sz / 2, ctr.y - sz / 2, sz, sz); ctx.restore() }
