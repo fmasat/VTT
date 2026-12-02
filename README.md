@@ -47,6 +47,7 @@ API: `POST /api/auth/{register,login,logout}` · `GET /api/auth/me` · `GET /api
 ## Pantalla de combate (estética Industrial Tactical Sci-Fi)
 Inspirada en cómo se juega Lancer en Foundry VTT (sin código de Foundry ni del sistema de Lancer para Foundry, que es GPL).
 - **Barra izquierda**: Seleccionar (V), Regla (M), Plantillas (T), Encuadrar (0), Borrar marcas (Supr), mostrar u ocultar el orden de turnos y el panel derecho.
+- **Tokens de NPC**: arte por clase en `apps/server/public/tokens/npcs/<classId>.png` (fondo y cartel quitados, recortado a la huella) con el nombre en una placa arriba; sin arte, el nombre de la clase.
 - **Tokens**: el arte no cambia; debajo, barras de HP y HEAT con números y contadores de STRUCTURE (S) y STRESS (R). Corchetes cian = seleccionado, blancos = su turno, rojos con retícula = objetivo.
 - **Arrastrar tokens**: en tu turno arrastrás tu token y se ve el camino, el costo de movimiento y "NO LLEGA" si no alcanza; en preparación (o el GM en cualquier momento) lo reubica.
 - **Regla**: clic agrega tramos (cada tramo con su distancia), clic derecho o doble clic termina, Esc borra.

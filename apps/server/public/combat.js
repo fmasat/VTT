@@ -35,6 +35,13 @@ function frameImg(id) {
   if (!frameImgs.has(id)) { const img = new Image(); img.onload = () => draw(); img.onerror = () => { const base = id.replace(/_alt_.*$/, ''); if (base !== id) { const b = new Image(); b.onload = () => draw(); b.src = `/tokens/frames/${base}.png`; frameImgs.set(id, b) } else frameImgs.set(id, null) }; img.src = `/tokens/frames/${id}.png`; frameImgs.set(id, img) }
   const img = frameImgs.get(id); return img?.complete && img.naturalWidth ? img : null
 }
+const npcImgs = new Map()
+/** Arte de la clase de NPC (tokens/npcs/<classId>.png); si no hay, el token muestra el nombre. */
+function npcImg(classId) {
+  if (!classId) return null
+  if (!npcImgs.has(classId)) { const img = new Image(); img.onload = () => draw(); img.onerror = () => npcImgs.set(classId, null); img.src = `/tokens/npcs/${encodeURIComponent(classId)}.png`; npcImgs.set(classId, img) }
+  const img = npcImgs.get(classId); return img?.complete && img.naturalWidth ? img : null
+}
 const memberName = (uid) => members.find(m => m.userId === uid)?.displayName ?? '—'
 
 // ================================================================ datos
@@ -734,9 +741,9 @@ function paint() {
     const rad = (Math.max(0, ...cens.map(q => Math.hypot(q.x - ctr.x, q.y - ctr.y))) + g.cellSize * 0.48) * small
     const col = c.side === 'player' ? (c.kind === 'pc' ? '#4f8fe0' : '#3fb26b') : '#e0524a'
     const shape = () => { ctx.beginPath(); for (const x of fp) { const pts = G.cellPolygon(g, x.c, x.r).map(q => ({ x: ctr.x + (q.x - ctr.x) * small, y: ctr.y + (q.y - ctr.y) * small })); ctx.moveTo(pts[0].x, pts[0].y); for (let k = 1; k < pts.length; k++) ctx.lineTo(pts[k].x, pts[k].y); ctx.closePath() } }
+    const img = dead ? null : c.kind === 'pc' ? frameImg(c.ref?.frameId) : c.kind === 'npc' ? npcImg(c.ref?.classId) : null
     if (c.kind === 'pilot') { ctx.beginPath(); ctx.arc(ctr.x, ctr.y, rad * 0.8, 0, Math.PI * 2) } else shape()
-    ctx.fillStyle = dead ? '#2a2d33' : hexA(col, c.kind === 'pc' ? 0.55 : 0.85); ctx.fill()
-    const img = c.kind === 'pc' && !dead ? frameImg(c.ref?.frameId) : null
+    ctx.fillStyle = dead ? '#2a2d33' : hexA(col, img ? 0.45 : 0.85); ctx.fill()
     if (img) { ctx.save(); shape(); ctx.clip(); const sz = rad * 2; ctx.drawImage(img, ctr.x - sz / 2, ctr.y - sz / 2, sz, sz); ctx.restore() }
     if (c.kind === 'pilot') { ctx.beginPath(); ctx.arc(ctr.x, ctr.y, rad * 0.8, 0, Math.PI * 2) } else shape()
     ctx.lineWidth = 1.5 * px; ctx.strokeStyle = hexA(col, 0.9)
@@ -745,7 +752,11 @@ function paint() {
     if (c.id === selectedId) brackets(ctr, rad + 4 * px, '#2ec4d6', px)
     if (turn()?.actorId === c.id) brackets(ctr, rad + 9 * px, '#f0f2f5', px, true)
     // NPC: nombre de la clase; PJ sin arte: nombre del frame; resto: iniciales
-    const label = c.kind === 'npc' ? (c.name || '?') : c.kind === 'pc' && !img ? (c.label?.split(' · ').pop() || initials(c.name)) : img ? '' : c.kind === 'pilot' ? 'P' : initials(c.name)
+    if (c.kind === 'npc' && img && g.cellSize * viewState.zoom > 26) { // con arte: el nombre en una placa arriba, para distinguir varios de la misma clase
+      const nm = (c.name || '?').toUpperCase(); ctx.font = `700 ${9 * px}px ${MONO}`; const w = ctx.measureText(nm).width + 8 * px, y = ctr.y - rad - 9 * px
+      ctx.fillStyle = '#0a0c0fdd'; ctx.fillRect(ctr.x - w / 2, y - 6 * px, w, 12 * px); ctx.fillStyle = col; ctx.fillRect(ctr.x - w / 2, y - 6 * px, 2 * px, 12 * px); ctx.fillStyle = '#e8ecf0'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(nm, ctr.x, y + px)
+    }
+    const label = c.kind === 'npc' ? (img ? '' : c.name || '?') : c.kind === 'pc' && !img ? (c.label?.split(' · ').pop() || initials(c.name)) : img ? '' : c.kind === 'pilot' ? 'P' : initials(c.name)
     if (label) { ctx.fillStyle = dead ? '#9097a0' : '#fff'; let fs = Math.max(8, rad * 0.42); ctx.font = `700 ${fs}px Bahnschrift, sans-serif`; while (fs > 7 && ctx.measureText(label).width > rad * 1.7) { fs -= 1; ctx.font = `700 ${fs}px Bahnschrift, sans-serif` } ctx.fillText(label, ctr.x, ctr.y + px) }
     if (c.flying || c.altitude) { ctx.fillStyle = '#111d'; ctx.fillRect(ctr.x - rad * 0.95, ctr.y - rad * 0.95, 26 * px, 14 * px); ctx.fillStyle = '#7fd4ff'; ctx.font = `700 ${10 * px}px Bahnschrift, sans-serif`; ctx.fillText(`↑${c.altitude ?? 0}`, ctr.x - rad * 0.95 + 13 * px, ctr.y - rad * 0.95 + 7 * px) }
     if (c.jockeyOn) { ctx.fillStyle = '#f2a516'; ctx.font = `700 ${11 * px}px Bahnschrift, sans-serif`; ctx.fillText('J', ctr.x + rad * 0.75, ctr.y + rad * 0.6) }
