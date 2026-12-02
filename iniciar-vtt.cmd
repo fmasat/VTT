@@ -27,8 +27,11 @@ if %NODE_MAJOR% GTR 24 (
   echo Aviso: Node.js %NODE_MAJOR% es muy nuevo y better-sqlite3 puede no tener binario. Recomendado: Node 22 ^(fnm use 22^).
 )
 
-if not exist node_modules (
-  echo Instalando dependencias ^(solo la primera vez^)...
+rem Instala si falta node_modules o si package-lock.json cambio desde la ultima instalacion
+rem (p. ej. despues de un git pull que agrega una libreria nueva).
+node -e "const f=require('fs');try{process.exit(f.statSync('package-lock.json').mtimeMs>f.statSync('node_modules/.package-lock.json').mtimeMs?1:0)}catch{process.exit(1)}"
+if errorlevel 1 (
+  echo Instalando o actualizando dependencias...
   call npm install
   if errorlevel 1 goto :fin
 )

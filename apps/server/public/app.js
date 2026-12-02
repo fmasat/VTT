@@ -223,7 +223,8 @@ function unitsBlock() {
     const d = h('details', {}, h('summary', {}, 'Variante y opcionales'))
     d.addEventListener('toggle', async () => { if (d.open && !d.dataset.loaded) { d.dataset.loaded = '1'; await fillUnitDetails(d, u) } })
     box.append(h('div', { class: 'unit' },
-      h('header', {}, h('input', { value: u.name, oninput: (e) => { u.name = e.target.value; renderSummary() }, style: 'flex:1' }),
+      h('header', {}, h('input', { value: u.name, oninput: (e) => { u.name = e.target.value; renderSummary() }, style: 'flex:1', 'aria-label': 'Nombre del NPC' }),
+        h('input', { value: u.pilotName ?? '', placeholder: 'Piloto (opcional)', title: 'Nombre del piloto: se muestra en la ficha del NPC', 'aria-label': 'Piloto', oninput: (e) => { const v = e.target.value; if (v.trim()) u.pilotName = v; else delete u.pilotName }, style: 'flex:0 1 160px' }),
         h('select', { onchange: (e) => { u.tier = Number(e.target.value); renderSummary(); refresh() } }, [1, 2, 3].map(t => h('option', { value: t, selected: u.tier === t }, 'T' + t))),
         h('button', { title: 'Exportar este NPC para COMP/CON', onclick: () => exportUnit(u) }, '⤓'),
         h('button', { title: 'Duplicar', onclick: () => { S.encounter.units.splice(idx + 1, 0, { ...structuredClone(u), id: uid(), name: u.name + ' (copia)' }); renderUnitsDialog(); refresh() } }, '⧉'),

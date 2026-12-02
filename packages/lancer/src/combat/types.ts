@@ -91,6 +91,8 @@ export interface Combatant {
   kind: 'pc' | 'npc' | 'pilot' | 'drone' | 'object'
   side: Side
   name: string
+  /** NPC: nombre del piloto asignado al armarlo en el Encounter Builder (opcional). */
+  pilotName?: string
   /** Usuario que lo controla (jugador dueño del piloto). null = el GM. */
   controller: string | null
   label: string

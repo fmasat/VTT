@@ -150,7 +150,7 @@ export function buildNpcCombatant(u: UnitInstance, cat: LancerCatalog, players: 
   const resist = [...new Set(feats.flatMap((f: any) => f.resistance ?? []).map(String))]
   const immune = [...new Set(feats.flatMap((f: any) => f.immunity ?? []).map(String))]
   return base({
-    kind: 'npc', side: u.side === 'ally' ? 'player' : 'hostile', name: u.name || cls.name, label: `${cls.name} T${t}${templateNames.length ? ' · ' + templateNames.join(', ') : ''}`,
+    kind: 'npc', side: u.side === 'ally' ? 'player' : 'hostile', name: u.name || cls.name, ...(u.pilotName?.trim() ? { pilotName: u.pilotName.trim().slice(0, 60) } : {}), label: `${cls.name} T${t}${templateNames.length ? ' · ' + templateNames.join(', ') : ''}`,
     ref: { unitId: u.id, classId: u.classId, tier: t, templateIds: u.templateIds }, tags: [String(cls.role ?? '')].filter(Boolean),
     stats, weapons, systems, resist, immune, activations: Math.max(1, der.activations), deployed: !u.reinforcement, revealed: u.side === 'ally' && !u.reinforcement, cp: false,
     notes: der.notes.join('\n')
