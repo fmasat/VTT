@@ -728,6 +728,8 @@ const H: Record<string, Handler> = {
     c.deployed = true; c.revealed = act.reveal !== false; if (act.cell) c.cell = act.cell
     r.log('place', `Llegan refuerzos: ${c.name}.`, { actorId: c.id })
   },
+  /** El GM marca o desmarca un NPC como escaneado (los jugadores ven su ficha y sus números, como tras un SCAN, p. 70). */
+  scan_mark(r, act) { if (!r.gm) forbid('Solo el GM'); const c = r.get(act.id); c.scanned = act.scanned !== false; r.log('action', `${c.name}: ${c.scanned ? 'marcado como escaneado por el GM' : 'ya no figura como escaneado'}.`, { actorId: c.id, gmOnly: !c.revealed }) },
   reveal(r, act) { if (!r.gm) forbid('Solo el GM'); const c = r.get(act.id); c.revealed = !!act.revealed; if (c.revealed) r.log('place', `${c.name} aparece en el campo.`, { actorId: c.id }) },
   remove(r, act) { const c = r.get(act.id); if (!r.gm && !((c.kind === 'drone' || c.kind === 'object') && c.controller === r.ctx.viewer.userId)) forbid('Solo el GM'); r.s.combatants = r.s.combatants.filter(x => x.id !== c.id); r.s.pending = r.s.pending.filter(p => (p.kind === 'brace' ? p.targetId : p.moverId) !== c.id); if (r.s.turn?.actorId === c.id) r.s.turn = null; r.log('info', `${c.name} sale del combate.`, { gmOnly: true }) },
   add_combatant(r, act) {
@@ -1373,7 +1375,7 @@ export function applyAction(state: CombatState, action: any, ctx: CombatContext)
   const type = String(action?.type ?? '')
   const h = H[type]; if (!h) fail(`Acción desconocida: ${type}`)
   if (s.phase === 'ended' && !['reopen', 'note', 'roll'].includes(type)) fail('El combate terminó')
-  if (s.phase === 'setup' && !['start', 'place', 'deploy', 'reveal', 'remove', 'add_combatant', 'adjust', 'condition', 'status', 'settings', 'note', 'roll', 'end', 'fly', 'dice_mode'].includes(type)) fail('El combate todavía no empezó')
+  if (s.phase === 'setup' && !['start', 'place', 'deploy', 'reveal', 'scan_mark', 'remove', 'add_combatant', 'adjust', 'condition', 'status', 'settings', 'note', 'roll', 'end', 'fly', 'dice_mode'].includes(type)) fail('El combate todavía no empezó')
   const reactionTypes = ['respond', 'skip_pending', 'note', 'roll', 'adjust', 'condition', 'status', 'end', 'save', 'damage', 'heal', 'dice_mode']
   if (s.pending.length && !reactionTypes.includes(type)) fail('Primero hay que resolver las reacciones pendientes')
   h(r, action)

@@ -1,6 +1,7 @@
 // Combat Manager · interfaz. Las reglas se aplican en el servidor; acá solo se arman acciones y se muestran resultados.
 import { $, h, api, mountUserBadge, requireUser } from './session.js'
 import * as G from '/lib/map-geometry.js'
+import { openSheet } from './sheet.js'
 
 const q = new URLSearchParams(location.search), combatId = q.get('id')
 const canvas = $('#canvas'), ctx = canvas.getContext('2d'), stage = $('#stage')
@@ -191,7 +192,7 @@ function renderTracker() {
   const t = turn()
   const row = (c) => {
     const can = view.phase === 'active' && !t && alive(c) && c.remainingTurns > 0 && (gm() || (c.mine && c.side === 'player')) && (c.side === view.nextSide || gm())
-    return h('div', { class: 'trow' + (c.id === selectedId ? ' sel' : '') + (t?.actorId === c.id ? ' now' : '') + (!alive(c) ? ' out' : '') + (c.remainingTurns === 0 ? ' done' : ''), onclick: () => select(c.id) },
+    return h('div', { class: 'trow' + (c.id === selectedId ? ' sel' : '') + (t?.actorId === c.id ? ' now' : '') + (!alive(c) ? ' out' : '') + (c.remainingTurns === 0 ? ' done' : ''), onclick: () => select(c.id), oncontextmenu: (e) => { e.preventDefault(); tokenMenu(c, e.clientX, e.clientY) } },
       h('div', { class: 'tname' }, h('i', { class: 'dot ' + (c.side === 'player' ? (c.kind === 'pc' ? 'p' : 'a') : 'h') }), h('strong', {}, c.name), c.mine ? h('span', { class: 'tag ok' }, 'vos') : null,
         c.kind === 'pilot' && c.mounted ? h('span', { class: 'tag' }, 'montado') : c.jockeyOn ? h('span', { class: 'tag' }, 'JOCKEY') : !c.deployed ? h('span', { class: 'tag rf' }, 'refuerzo') : null, gm() && c.kind === 'npc' && !c.revealed ? h('span', { class: 'tag' }, 'oculto') : null,
         h('span', { class: 'turns', title: 'Turnos que le quedan esta ronda' }, c.activations > 1 ? `${c.remainingTurns}/${c.activations}` : c.remainingTurns ? '●' : '○')),
@@ -629,12 +630,13 @@ function gmPanel() {
   const st = view.settings
   const q2 = h('input', { placeholder: 'Buscar clase NPC (p. ej. Assault)' }), tier = h('select', {}, ...[1, 2, 3].map(t => h('option', { value: t }, 'T' + t)))
   const side = h('select', {}, h('option', { value: 'enemy' }, 'Hostil'), h('option', { value: 'ally' }, 'Aliado')), rf = h('input', { type: 'checkbox' })
+  const pilotIn = h('input', { placeholder: 'Piloto (opcional)', title: 'Se muestra en la ficha del NPC' })
   const results = h('div', { class: 'clist small' })
   const search = async () => {
     classCache ??= await api('/api/lancer/classes?restricted=1')
     const t = q2.value.trim().toLowerCase()
     results.replaceChildren(...classCache.filter(c => !t || c.name.toLowerCase().includes(t)).slice(0, 12).map(c => h('div', { class: 'crow' }, h('strong', {}, c.name), h('span', { class: 'muted' }, c.role), h('button', { class: 'mini', onclick: async () => {
-      const r = await act({ type: 'add_npc', classId: c.id, tier: Number(tier.value), side: side.value, reinforcement: rf.checked })
+      const r = await act({ type: 'add_npc', classId: c.id, tier: Number(tier.value), side: side.value, reinforcement: rf.checked, ...(pilotIn.value.trim() ? { pilotName: pilotIn.value.trim() } : {}) })
       const added = r && cs()[cs().length - 1]
       if (added) { selectedId = added.id; sideTab = 'sheet'; if (map && added.deployed) setMode({ kind: 'place', id: added.id, force: true }); renderAll() }
     } }, 'Sumar'))))
@@ -650,7 +652,7 @@ function gmPanel() {
     h('h3', {}, 'Turnos'),
     h('div', { class: 'actions' }, h('button', { class: 'mini', onclick: () => act({ type: 'set_next_side', side: view.nextSide === 'player' ? 'hostile' : 'player' }) }, `Pasar la elección a ${view.nextSide === 'player' ? 'hostiles' : 'jugadores'}`),
       turn() ? h('button', { class: 'mini', onclick: () => act({ type: 'end_turn' }) }, 'Terminar el turno en curso') : null),
-    h('h3', {}, 'Sumar NPC'), h('div', { class: 'line' }, q2, tier, side, h('label', { class: 'chk' }, rf, 'Refuerzo')), results,
+    h('h3', {}, 'Sumar NPC'), h('div', { class: 'line' }, q2, tier, side, h('label', { class: 'chk' }, rf, 'Refuerzo')), h('div', { class: 'line' }, pilotIn), results,
     h('h3', {}, 'Sumar PJ de la campaña'), pcs,
     h('h3', {}, 'Ajustes'),
     h('label', { class: 'chk' }, h('input', { type: 'checkbox', checked: st.showNpcNumbers, onchange: (e) => act({ type: 'settings', showNpcNumbers: e.target.checked }) }), 'Mostrar a los jugadores los números de los NPC sin SCAN'),
@@ -992,10 +994,38 @@ canvas.addEventListener('pointerup', async (ev) => {
     } else await act({ type: 'place', id: c.id, cell: k, ...(gm() ? { force: true } : {}) }, { quiet: true })
     return
   }
-  const d = drag; drag = null; if (d?.click && !d.moved) onCell(cellFromEvent(ev))
+  const d = drag; drag = null; panMoved = !!d?.moved; if (d?.click && !d.moved) onCell(cellFromEvent(ev))
 })
 canvas.addEventListener('dblclick', () => { if (tool === 'ruler' && ruler) { ruler.done = true; draw() } })
-canvas.addEventListener('contextmenu', (e) => e.preventDefault())
+let panMoved = false
+canvas.addEventListener('contextmenu', (e) => {
+  e.preventDefault()
+  if (panMoved || drag?.moved || (tool === 'ruler' && ruler)) return
+  const cell = cellFromEvent(e), tok = cell && tokenAt(G.cellKey(cell.c, cell.r))
+  if (tok) tokenMenu(tok, e.clientX, e.clientY)
+})
+
+// ================================================================ menú contextual y fichas
+/** Mismo criterio que el servidor (canViewSheet): el GM ve todo; los jugadores, su bando y los hostiles escaneados. */
+const canSheet = (c) => gm() || c.kind === 'pc' || c.side === 'player' || !!c.scanned
+function closeMenu() { document.querySelector('.ctx-menu')?.remove() }
+function tokenMenu(c, x, y) {
+  closeMenu()
+  const ok = canSheet(c)
+  const m = h('div', { class: 'ctx-menu', role: 'menu' },
+    h('div', { class: 'ctx-t' }, c.name),
+    h('button', { role: 'menuitem', disabled: !ok, onclick: () => { closeMenu(); openSheet(`/api/combats/${combatId}/sheet/${c.id}`, { toast }) } }, 'Ver ficha', ok ? null : h('small', {}, 'Requiere SCAN o que el GM lo marque')),
+    gm() && c.kind === 'npc' && c.side === 'hostile'
+      ? h('button', { role: 'menuitem', onclick: () => { closeMenu(); act({ type: 'scan_mark', id: c.id, scanned: !c.scanned }) } }, c.scanned ? 'Quitar escaneado' : 'Marcar como escaneado', h('small', {}, c.scanned ? 'Los jugadores dejan de ver su ficha' : 'Los jugadores podrán ver su ficha'))
+      : null)
+  document.body.append(m)
+  const r = m.getBoundingClientRect()
+  m.style.left = Math.min(x, innerWidth - r.width - 6) + 'px'; m.style.top = Math.min(y, innerHeight - r.height - 6) + 'px'
+  m.querySelector('button:not(:disabled)')?.focus()
+}
+window.addEventListener('pointerdown', (e) => { if (!e.target.closest?.('.ctx-menu')) closeMenu() }, true)
+window.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeMenu() })
+window.addEventListener('blur', closeMenu)
 canvas.addEventListener('wheel', (ev) => {
   ev.preventDefault(); const r = canvas.getBoundingClientRect(), mx = ev.clientX - r.left, my = ev.clientY - r.top
   const z = Math.min(6, Math.max(0.05, viewState.zoom * (ev.deltaY < 0 ? 1.12 : 1 / 1.12)))
