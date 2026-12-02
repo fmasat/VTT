@@ -45,7 +45,10 @@ function npcImg(classId) {
   const img = npcImgs.get(classId); return img?.complete && img.naturalWidth ? img : null
 }
 /** Variante por template (p. ej. `npcc_ronin__npct_elite.png`) y si no, la de la clase. */
-const npcArt = (c) => { if (c.art) { const v = npcImg(`${c.ref?.classId}__${c.art}`); if (v) return v } for (const t of c.ref?.templateIds ?? []) { const v = npcImg(`${c.ref.classId}__${t}`); if (v) return v } return npcImg(c.ref?.classId) }
+const hurt = (c) => c.hp !== null && c.hp !== undefined ? c.stats.hp && c.hp <= c.stats.hp / 2 : c.health === 'damaged' || c.health === 'critical'
+/** Pilotos a pie: arte de humano (alterna entre dos por id). */
+const pilotArt = (c) => npcImg(c.art ? `npcc_human__${c.art}` : [...String(c.id)].reduce((a, ch) => a + ch.charCodeAt(0), 0) % 2 ? 'npcc_human__v2' : 'npcc_human')
+const npcArt = (c) => { if (hurt(c)) { const v = npcImg(`${c.ref?.classId}__half`); if (v) return v } if (c.art) { const v = npcImg(`${c.ref?.classId}__${c.art}`); if (v) return v } for (const t of c.ref?.templateIds ?? []) { const v = npcImg(`${c.ref.classId}__${t}`); if (v) return v } return npcImg(c.ref?.classId) }
 const memberName = (uid) => members.find(m => m.userId === uid)?.displayName ?? '—'
 
 // ================================================================ datos
@@ -748,10 +751,10 @@ function paint() {
     const rad = (Math.max(0, ...cens.map(q => Math.hypot(q.x - ctr.x, q.y - ctr.y))) + g.cellSize * 0.48) * small
     const col = c.side === 'player' ? (c.kind === 'pc' ? '#4f8fe0' : '#3fb26b') : '#e0524a'
     const shape = () => { ctx.beginPath(); for (const x of fp) { const pts = G.cellPolygon(g, x.c, x.r).map(q => ({ x: ctr.x + (q.x - ctr.x) * small, y: ctr.y + (q.y - ctr.y) * small })); ctx.moveTo(pts[0].x, pts[0].y); for (let k = 1; k < pts.length; k++) ctx.lineTo(pts[k].x, pts[k].y); ctx.closePath() } }
-    const img = dead ? null : c.kind === 'pc' ? frameImg(c.ref?.frameId) : c.kind === 'npc' ? npcArt(c) : null
+    const img = dead ? null : c.kind === 'pc' ? frameImg(c.ref?.frameId) : c.kind === 'npc' ? npcArt(c) : c.kind === 'pilot' ? pilotArt(c) : null
     if (c.kind === 'pilot') { ctx.beginPath(); ctx.arc(ctr.x, ctr.y, rad * 0.8, 0, Math.PI * 2) } else shape()
     ctx.fillStyle = dead ? '#2a2d33' : hexA(col, img ? 0.45 : 0.85); ctx.fill()
-    if (img) { ctx.save(); shape(); ctx.clip(); const sz = rad * 2; ctx.drawImage(img, ctr.x - sz / 2, ctr.y - sz / 2, sz, sz); ctx.restore() }
+    if (img) { ctx.save(); if (c.kind === 'pilot') { ctx.beginPath(); ctx.arc(ctr.x, ctr.y, rad * 0.8, 0, Math.PI * 2) } else shape(); ctx.clip(); const sz = rad * 2; ctx.drawImage(img, ctr.x - sz / 2, ctr.y - sz / 2, sz, sz); ctx.restore() }
     if (c.kind === 'pilot') { ctx.beginPath(); ctx.arc(ctr.x, ctr.y, rad * 0.8, 0, Math.PI * 2) } else shape()
     ctx.lineWidth = 1.5 * px; ctx.strokeStyle = hexA(col, 0.9)
     if (c.statuses.includes('hidden')) ctx.setLineDash([5 * px, 4 * px])
