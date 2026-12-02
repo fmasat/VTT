@@ -119,7 +119,16 @@ export function createSqliteStorage(path: string, opts: { blobDir?: string } = {
     role: (campaignId, userId) => (db.prepare('SELECT role FROM campaign_members WHERE campaign_id=? AND user_id=?').get(campaignId, userId) as any)?.role as CampaignRole | undefined,
     listForUser: (userId) => db.prepare('SELECT c.*, m.role FROM campaigns c JOIN campaign_members m ON m.campaign_id=c.id WHERE m.user_id=? ORDER BY m.joined_at DESC').all(userId).map((r: any) => ({ ...toCampaign(r), role: r.role })),
     members: (campaignId) => db.prepare('SELECT u.id, u.username, u.display_name, m.role, m.joined_at FROM campaign_members m JOIN users u ON u.id=m.user_id WHERE m.campaign_id=? ORDER BY m.role, m.joined_at').all(campaignId)
-      .map((r: any) => ({ userId: r.id, username: r.username, displayName: r.display_name, role: r.role, joinedAt: r.joined_at }))
+      .map((r: any) => ({ userId: r.id, username: r.username, displayName: r.display_name, role: r.role, joinedAt: r.joined_at })),
+    delete: (id) => db.transaction(() => {
+      if (!db.prepare('SELECT 1 FROM campaigns WHERE id=?').get(id)) return undefined
+      const deletedPilotIds = (db.prepare('SELECT id FROM pilots WHERE campaign_id=? AND pregen_state IS NOT NULL').all(id) as any[]).map(r => r.id)
+      db.prepare('DELETE FROM pilots WHERE campaign_id=? AND pregen_state IS NOT NULL').run(id)
+      db.prepare('UPDATE pilots SET campaign_id=NULL, updated_at=? WHERE campaign_id=?').run(new Date().toISOString(), id)
+      db.prepare('DELETE FROM encounters WHERE campaign_id=?').run(id)
+      db.prepare('DELETE FROM campaigns WHERE id=?').run(id) // maps, combats y miembros caen en cascada
+      return { deletedPilotIds }
+    })()
   }
 
   const toMap = (r: any): MapRecord => ({ id: r.id, campaignId: r.campaign_id, ownerId: r.owner_id, name: r.name, visibleToPlayers: !!r.visible_to_players, data: JSON.parse(r.data), version: r.version, createdAt: r.created_at, updatedAt: r.updated_at })
