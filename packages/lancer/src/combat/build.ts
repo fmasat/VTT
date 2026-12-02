@@ -194,6 +194,17 @@ export function buildPilotCombatant(pilotId: string, p: PilotData, cat: PcCatalo
   })
 }
 
+/**
+ * Sección destructible de una estructura (p. 67): EVASION 5, 10 HP por cada sección de SIZE 1 (una por hex), ARMOR a criterio del GM
+ * (0 por defecto; roca sólida 1–2; búnker, mamparo o casco 3–4). Sin E-DEFENSE: el manual no la define (los objetos son inmunes a tech en el motor).
+ */
+export function buildSection(opts: { name: string; cells: string[]; height: number; armor?: number; breach?: number | null }): Combatant {
+  const n = opts.cells.length, size = Math.max(1, opts.height)
+  const stats: CombatStats = { hp: 10 * n, armor: Math.max(0, Math.min(4, Number(opts.armor) || 0)), evasion: 5, edef: 0, speed: 0, sensors: 0, save: 0, heatcap: 0, size, structure: 1, stress: 1, repcap: 0, techAttack: 0, attackBonus: 0, hull: 0, agi: 0, sys: 0, eng: 0, tierBonus: 0 }
+  return base({ kind: 'object', side: 'hostile', name: opts.name.slice(0, 60), label: 'Sección de estructura', tags: ['Object', 'Terrain'], stats, cp: false, activations: 0,
+    cell: opts.cells[0], section: { cells: [...opts.cells], breach: opts.breach && opts.breach > 0 ? Math.round(opts.breach) : null } })
+}
+
 /** Dron o desplegable (p. 105): dron = personaje SIZE 1/2, EVASION 10, 5 HP, ARMOR 0; desplegable = objeto, EVASION 5, 10 HP por SIZE. */
 export function buildDeployed(owner: Combatant, opts: { kind: 'drone' | 'object'; name: string; size?: number; hp?: number; evasion?: number; edef?: number; armor?: number; systemKey?: string }): Combatant {
   const drone = opts.kind === 'drone', size = Math.max(0.5, Number(opts.size) || (drone ? 0.5 : 1))

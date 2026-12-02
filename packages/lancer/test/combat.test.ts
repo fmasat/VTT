@@ -297,3 +297,46 @@ describe('Cobertura dura y BURST por SIZE', () => {
     expect(r.net).toBe(0)
   })
 })
+
+describe('Iniciativa y secciones de estructura', () => {
+  it('los NPC sin mostrar y los refuerzos sin desplegar no tienen turno hasta que aparecen', () => {
+    const p = mk(), hid = mk({ kind: 'npc', side: 'hostile', controller: null, revealed: false }), reinf = mk({ kind: 'npc', side: 'hostile', controller: null, deployed: false })
+    let s = active([p, hid, reinf])
+    expect(() => act(s, { type: 'start_turn', id: hid.id, force: true })).toThrow()
+    expect(() => act(s, { type: 'start_turn', id: reinf.id, force: true })).toThrow()
+    s = act(s, { type: 'reveal', id: hid.id, revealed: true })
+    expect(act(s, { type: 'start_turn', id: hid.id, force: true }).turn?.actorId).toBe(hid.id)
+  })
+  it('una sección de 2 hexes tiene 20 HP y EVASION 5 (p. 67); al romperse se recalcula la línea de visión', () => {
+    const wallCells = ['5,3', '5,4', '5,5', '5,6', '5,7']
+    const m = map(Object.fromEntries(wallCells.map(k => [k, { marks: [], structure: 3 }])))
+    const a = mk({ cell: '2,5', weapons: [weapon({ damage: [{ type: 'Kinetic', val: 25 }] })] }), b = mk({ kind: 'npc', side: 'hostile', controller: null, cell: '8,5' })
+    let s = active([a, b], { map: m })
+    expect((queryCombat as any)(s, { type: 'los', from: a.id, to: b.id }, ctx({ map: m })).los).toBe(false)
+    s = act(s, { type: 'section_add', name: 'Brecha', cells: ['5,5', '5,4'] }, { map: m })
+    const sec = s.combatants.find(c => c.section)!
+    expect(sec.stats.hp).toBe(20); expect(sec.stats.evasion).toBe(5); expect(sec.activations).toBe(0)
+    expect(() => act(s, { type: 'section_add', cells: ['5,5'] }, { map: m })).toThrow()
+    expect(() => act(s, { type: 'section_add', cells: ['1,1'] }, { map: m })).toThrow()
+    s = act(s, { type: 'start_turn', id: a.id, force: true }, { map: m })
+    s = act(s, { type: 'attack', id: a.id, mode: 'skirmish', attacks: [{ weapon: 'w1', targets: [sec.id] }] }, { map: m, rng: fixed(0.5) })
+    expect(by(s, sec.id).statuses).toContain('destroyed')
+    expect(s.breaches?.[0].cells).toEqual(['5,5', '5,4'])
+    expect((queryCombat as any)(s, { type: 'los', from: a.id, to: b.id }, ctx({ map: m })).los).toBe(true)
+  })
+  it('un hueco de H2 deja pasar y ver a SIZE 1 pero no a SIZE 3', () => {
+    const wallCells = ['5,3', '5,4', '5,5', '5,6', '5,7']
+    const m = map(Object.fromEntries(wallCells.map(k => [k, { marks: [], structure: 5 }])))
+    const a = mk({ cell: '2,5' }), b = mk({ kind: 'npc', side: 'hostile', controller: null, cell: '8,5' }), big = mk({ cell: '2,9', stats: { size: 3 } })
+    let s = active([a, b, big], { map: m })
+    s = act(s, { type: 'section_add', name: 'Hueco', cells: ['5,5', '5,4', '5,6'], breach: 2 }, { map: m })
+    const sec = s.combatants.find(c => c.section)!
+    expect(sec.section?.breach).toBe(2)
+    s = { ...s, combatants: s.combatants.filter(c => c.id !== sec.id), breaches: [{ id: sec.id, name: 'Hueco', cells: ['5,5', '5,4', '5,6'], height: 2 }] }
+    expect((queryCombat as any)(s, { type: 'los', from: a.id, to: b.id }, ctx({ map: m })).los).toBe(true)
+    const reach = (queryCombat as any)(s, { type: 'reach', id: a.id, budget: 4 }, ctx({ map: m })).cells.map((c: any) => c.cell)
+    expect(reach).toContain('5,5')
+    const reachBig = (queryCombat as any)(s, { type: 'reach', id: big.id, budget: 6 }, ctx({ map: m })).cells.map((c: any) => c.cell)
+    expect(reachBig).not.toContain('5,5')
+  })
+})

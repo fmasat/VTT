@@ -5,7 +5,7 @@
  */
 import type { CombatContext, CombatViewer } from '@vtt/core'
 import { d3, die, parseDice, rollAccuracy, rollCheck, rollDamage, type Rng } from './dice'
-import { buildDeployed, tagOf } from './build'
+import { buildDeployed, buildSection, tagOf } from './build'
 import { automationFor } from './automations'
 import { Tactical, alive, cellOf, parse, type Cover } from './geo'
 import { CONDITIONS, STATUSES, type Combatant, type CombatState, type ConditionId, type DamagePacket, type DamagePart, type DamageType, type Pending, type Side, type StatusId, type TurnState, type WeaponState } from './types'
@@ -69,6 +69,8 @@ const evasionOf = (c: Combatant) => (hasCond(c, 'stunned') || hasStatus(c, 'shut
  */
 const remainingIn = (s: CombatState) => (c: Combatant) => {
   if (c.kind === 'drone' || c.kind === 'object') return false
+  // Refuerzos sin desplegar y NPC que el GM todavía no mostró: fuera de la iniciativa hasta que aparezcan
+  if (!c.deployed || (c.kind === 'npc' && !c.revealed)) return false
   if (c.kind === 'pilot') { const m = s.combatants.find(x => x.id === c.linkId); return alive(c) && !c.mounted && (!m || !alive(m)) && c.turnsThisRound < 1 }
   return alive(c) && c.turnsThisRound < c.activations
 }
@@ -206,6 +208,11 @@ function destroy(r: Run, c: Combatant, why: string, annihilate = false) {
   addStatus(c, 'destroyed'); delStatus(c, 'hidden'); delStatus(c, 'braced')
   c.hp = 0
   r.s.grapples = (r.s.grapples ?? []).filter(g => g.attackerId !== c.id && g.defenderId !== c.id)
+  if (c.section) {
+    const breach = { id: c.id, name: c.name, cells: [...c.section.cells], height: c.section.breach }
+    r.s.breaches = [...(r.s.breaches ?? []).filter(b => b.id !== c.id), breach]; c.cell = null
+    return r.log('destroyed', `${c.name} queda destruida: ${breach.height ? `se abre un hueco de H${breach.height} desde el suelo (por debajo se pasa y se ve; arriba sigue la estructura)` : 'esa parte de la estructura desaparece'}.`, { actorId: c.id })
+  }
   if (c.kind === 'drone' || c.kind === 'object' || c.kind === 'pilot') { c.cell = null; return r.log('destroyed', `${c.name} queda fuera de combate (${why}).`, { actorId: c.id }) }
   const pilot = c.linkId ? r.s.combatants.find(x => x.id === c.linkId && x.kind === 'pilot') : undefined
   if (annihilate) {
@@ -531,7 +538,7 @@ function resolveWeaponAttack(r: Run, a: Combatant, w: WeaponState, spec: AttackS
       ? (() => { const s3 = r.t.sight(origin!, r.t.profile(x)); return { los: s3.los, cover: s3.cover } })()
       : r.t.sightBetween(a, x)
     if (!sight.los && !arcing && !seeking && r.t.hasMap && !opts.ignoreRange) fail(`Sin línea de visión a ${x.name} (p. 65)`)
-    const cover: Cover = melee && !tagOf(w.tags, 'tg_thrown') ? 'none' : seeking ? 'none' : sight.cover
+    const cover: Cover = x.section || (melee && !tagOf(w.tags, 'tg_thrown')) ? 'none' : seeking ? 'none' : sight.cover // la estructura no se cubre con sí misma
     const acc = attackAccuracy(r, a, x, w, melee ? 'melee' : 'ranged', cover, opts)
     // INVISIBLE: 50 % de fallar antes de tirar (p. 65)
     if (hasStatus(x, 'invisible') && die(r.rng, 2, `INVISIBLE: 1 = falla (${x.name})`) === 1) { r.log('attack', `${a.name} → ${x.name} con ${w.name}: falla por INVISIBLE (50 %).`, { actorId: a.id }); continue }
@@ -730,6 +737,31 @@ const H: Record<string, Handler> = {
   },
   /** El GM marca o desmarca un NPC como escaneado (los jugadores ven su ficha y sus números, como tras un SCAN, p. 70). */
   scan_mark(r, act) { if (!r.gm) forbid('Solo el GM'); const c = r.get(act.id); c.scanned = act.scanned !== false; r.log('action', `${c.name}: ${c.scanned ? 'marcado como escaneado por el GM' : 'ya no figura como escaneado'}.`, { actorId: c.id, gmOnly: !c.revealed }) },
+  /** El GM marca una sección destructible de estructura (p. 67): hexes contiguos con estructura sólida. */
+  section_add(r, act) {
+    if (!r.gm) forbid('Solo el GM')
+    if (!r.t.hasMap) fail('Hace falta un mapa')
+    const cells: string[] = [...new Set<string>((Array.isArray(act.cells) ? act.cells : []).map(String))]
+    if (!cells.length) fail('Elegí los hexes de la sección')
+    if (cells.length > 40) fail('Máximo 40 hexes por sección')
+    const bad = cells.filter(k => r.t.structure(k) <= 0); if (bad.length) fail(`${bad.length} hexes no tienen estructura sólida`)
+    const taken = r.s.combatants.filter(o => o.section && alive(o)).flatMap(o => o.section!.cells)
+    if (cells.some(k => taken.includes(k))) fail('Algún hex ya es parte de otra sección')
+    const height = Math.max(...cells.map(k => r.t.structure(k)))
+    const breach = act.breach === null || act.breach === undefined || act.breach === '' ? null : Math.max(1, Math.min(height, Math.round(Number(act.breach)) || 1))
+    const c = buildSection({ name: String(act.name || `Sección ${r.s.combatants.filter(o => o.section).length + 1}`), cells, height, armor: act.armor, breach })
+    r.s.combatants.push(c)
+    r.log('place', `${c.name}: sección destructible de ${cells.length} hex${cells.length > 1 ? 'es' : ''} (EVASION 5, ${c.stats.hp} HP, ARMOR ${c.stats.armor}${breach ? `; al romperse deja un hueco de H${breach}` : ''}; p. 67).`, { actorId: c.id })
+  },
+  /** El GM cambia el hueco que deja la sección o su ARMOR. */
+  section_set(r, act) {
+    if (!r.gm) forbid('Solo el GM')
+    const c = r.get(act.id), sec = c.section; if (!sec) return fail('No es una sección de estructura')
+    if ('breach' in act) sec.breach = act.breach ? Math.max(1, Math.round(Number(act.breach)) || 1) : null
+    if ('armor' in act) c.stats.armor = Math.max(0, Math.min(4, Math.round(Number(act.armor)) || 0))
+  },
+  /** Deshace una brecha (el GM corrigió un error): vuelve la estructura del mapa. */
+  breach_remove(r, act) { if (!r.gm) forbid('Solo el GM'); r.s.breaches = (r.s.breaches ?? []).filter(b => b.id !== act.id) },
   reveal(r, act) { if (!r.gm) forbid('Solo el GM'); const c = r.get(act.id); c.revealed = !!act.revealed; if (c.revealed) r.log('place', `${c.name} aparece en el campo.`, { actorId: c.id }) },
   remove(r, act) { const c = r.get(act.id); if (!r.gm && !((c.kind === 'drone' || c.kind === 'object') && c.controller === r.ctx.viewer.userId)) forbid('Solo el GM'); r.s.combatants = r.s.combatants.filter(x => x.id !== c.id); r.s.pending = r.s.pending.filter(p => (p.kind === 'brace' ? p.targetId : p.moverId) !== c.id); if (r.s.turn?.actorId === c.id) r.s.turn = null; r.log('info', `${c.name} sale del combate.`, { gmOnly: true }) },
   add_combatant(r, act) {
@@ -1427,7 +1459,7 @@ export function queryCombat(state: CombatState, q: any, ctx: CombatContext) {
     const melee = w ? isMelee(w) : false, max = w ? (melee ? threatOf(w) : Number(rangeOf(w, 'Range') ?? 0) + (patternOf(w)?.type !== 'Blast' ? patternOf(w)?.val ?? 0 : 0)) : a!.stats.sensors
     const run = new Run(state, ctx)
     return state.combatants.filter(x => x.id !== a!.id && alive(x) && x.cell).map(x => {
-      const sgt = t.sightBetween(a!, x), cover = melee ? 'none' : sgt.cover
+      const sgt = t.sightBetween(a!, x), cover = melee || x.section ? 'none' : sgt.cover
       // modificadores que el motor aplica solo (p. 64–66, 77–78): se muestran en la ventana de ataque
       const m = attackAccuracy(run, a!, x, w ?? null, w ? (melee ? 'melee' : 'ranged') : 'tech', cover as Cover, { consumeLockOn: q.consumeLockOn !== false })
       return { id: x.id, distance: sgt.distance, inRange: sgt.distance === null || sgt.distance <= max, los: sgt.los, cover, mods: m.parts, net: m.net }
@@ -1443,13 +1475,13 @@ export const combatStatus = (s: CombatState) => s.phase
 export function viewCombat(state: CombatState, viewer: CombatViewer) {
   const gm = viewer.role === 'gm'
   const visible = (c: Combatant) => gm || c.kind === 'pc' || c.side === 'player' || (c.revealed && c.deployed)
-  const showNumbers = (c: Combatant) => gm || c.side === 'player' || c.scanned || state.settings.showNpcNumbers
+  const showNumbers = (c: Combatant) => gm || !!c.section || c.side === 'player' || c.scanned || state.settings.showNpcNumbers
   const mine = (c: Combatant) => c.controller === viewer.userId
   const combatants = state.combatants.filter(visible).map(c => {
     const full = showNumbers(c)
     const hiddenFromMe = !gm && c.side !== 'player' && c.statuses.includes('hidden')
     const base = {
-      ...c, systems: c.systems.map(x => { const au = automationFor(x.id); return au ? { ...x, auto: { kind: au.kind, straight: au.straight, target: au.target, onDestroyed: !!au.onDestroyed, source: au.source } } : x }), mine: mine(c), dangerZone: dangerZone(c), remainingTurns: Math.max(0, c.activations - c.turnsThisRound),
+      ...c, systems: c.systems.map(x => { const au = automationFor(x.id); return au ? { ...x, auto: { kind: au.kind, straight: au.straight, target: au.target, onDestroyed: !!au.onDestroyed, source: au.source } } : x }), mine: mine(c), dangerZone: dangerZone(c), remainingTurns: remainingIn(state)(c) ? Math.max(0, c.activations - c.turnsThisRound) : 0,
       cell: hiddenFromMe ? null : c.cell
     }
     if (full) return base

@@ -29,7 +29,13 @@ export class Tactical {
   terrain(k: string) { return this.map?.terrain?.[k] ?? null }
   marks(k: string): string[] { return this.terrain(k)?.marks ?? [] }
   elev(k: string) { return Number(this.terrain(k)?.elevation ?? 0) }
-  structure(k: string) { return Number(this.terrain(k)?.structure ?? 0) }
+  /** Altura de la estructura sólida; 0 si una sección destruida la borró entera. */
+  structure(k: string) { const b = this.breachAt(k); return b && b.height === null ? 0 : Number(this.terrain(k)?.structure ?? 0) }
+  breachAt(k: string) { return (this.state.breaches ?? []).find(b => b.cells.includes(k)) ?? null }
+  /** Hueco desde el suelo que dejó una brecha (0 si no hay). */
+  gap(k: string) { const b = this.breachAt(k); return b?.height ?? 0 }
+  /** Estructura que frena a una figura de ese SIZE a pie: por un hueco de altura ≥ SIZE se pasa (INFERENCIA). */
+  structFor(k: string, size: number) { const st = this.structure(k); return st > 0 && this.gap(k) >= Math.max(1, size) ? 0 : st }
   inBounds(p: Cell) { return !this.grid || G.inBounds(this.grid, p.c, p.r) }
   dist(a: Cell, b: Cell) { return G.distance(this.grid, a, b) }
 
@@ -40,7 +46,7 @@ export class Tactical {
     if (!fp) { const p = G.parseKey(k)!; fp = G.footprint(this.grid, p.c, p.r, size).map((x: Cell) => G.cellKey(x.c, x.r)); this.fpCache.set(id, fp!) }
     return fp!
   }
-  cells(c: Combatant): string[] { return c.cell && this.grid ? this.footprintAt(c.cell, c.stats.size) : c.cell ? [c.cell] : [] }
+  cells(c: Combatant): string[] { if (c.section) return c.cell ? c.section.cells : []; return c.cell && this.grid ? this.footprintAt(c.cell, c.stats.size) : c.cell ? [c.cell] : [] }
   /** Altura de los pies: suelo más alto bajo la huella + altura de vuelo. */
   base(c: Combatant) { return Math.max(0, ...this.cells(c).map(k => this.elev(k))) + (c.flying ? c.altitude ?? 0 : 0) }
 
@@ -75,7 +81,7 @@ export class Tactical {
     for (const x of this.footprintAt(k, c.stats.size)) {
       const p = G.parseKey(x)!; if (!this.inBounds(p)) return false
       if (this.occupants(x, c.id).length) return false
-      if (!opts.flying && (this.structure(x) > 0 || this.marks(x).includes('obstruction'))) return false
+      if (!opts.flying && (this.structFor(x, c.stats.size) > 0 || this.marks(x).includes('obstruction'))) return false
     }
     return true
   }
@@ -92,10 +98,13 @@ export class Tactical {
   sight(from: { cells: string[]; base: number; size: number }, to: { cells: string[]; base: number; size: number }) {
     if (!this.grid) return { los: true, cover: 'none' as Cover }
     /** Altura de lo que hay en la celda que da cobertura dura: estructura, restos de mechas o cobertura dura suelta. */
+    // Por una brecha con hueco se ve si los dos quedan por debajo del borde del hueco (INFERENCIA)
+    const topOf = Math.max(from.base + from.size, to.base + to.size)
     const hardTop = (k: string) => {
       const marks = this.marks(k)
+      const gap = this.gap(k), structure = gap && topOf - this.elev(k) <= gap ? 0 : this.structure(k)
       const wrecks = this.state.combatants.filter(o => solidObject(o) && this.cells(o).includes(k))
-      const struct = Math.max(this.structure(k), ...wrecks.map(w => Math.max(1, Math.ceil(w.stats.size))), marks.includes('hard_cover') ? 1 : 0) // INFERENCIA: cobertura dura suelta = objeto de SIZE 1
+      const struct = Math.max(structure, ...wrecks.map(w => Math.max(1, Math.ceil(w.stats.size))), marks.includes('hard_cover') ? 1 : 0) // INFERENCIA: cobertura dura suelta = objeto de SIZE 1
       return struct > 0 ? this.elev(k) + struct : null
     }
     // p. 66: tiene cobertura dura quien está ADYACENTE a algo que la da y es de su SIZE o más chico (altura ≥ SIZE)
@@ -215,7 +224,7 @@ export class Tactical {
           const px = G.parseKey(x)!
           if (!this.inBounds(px)) { blocked = true; break }
           if (mover.flying) continue // vuelo estacionario: pasa por encima de todo
-          const marks = this.marks(x), st = this.structure(x)
+          const marks = this.marks(x), st = this.structFor(x, size)
           if (marks.includes('obstruction') || (st > 0 && st >= size)) { blocked = true; break }
           const occ = this.occupants(x, mover.id)
           // obstruyen: hostiles y objetos de SIZE ≥ al propio; los mechas atraviesan pilotos a pie (p. 62, 74)
@@ -258,7 +267,7 @@ export class Tactical {
         for (const x of this.footprintAt(k, size)) {
           const px = G.parseKey(x)!; if (!this.inBounds(px)) { blocked = true; break }
           if (mover.flying) continue
-          const marks = this.marks(x), st = this.structure(x)
+          const marks = this.marks(x), st = this.structFor(x, size)
           if (marks.includes('obstruction') || (st > 0 && st >= size)) { blocked = true; break }
           const occ = this.occupants(x, mover.id)
           if (occ.some(o => alive(o) && o.stats.size >= size && (o.kind === 'object' || this.hostileTo(mover, o)))) { blocked = true; break }

@@ -203,7 +203,12 @@ function renderTracker() {
       h('div', { class: 'chips' }, ...chips(c)),
       can ? h('button', { class: 'mini primary', onclick: (e) => { e.stopPropagation(); act({ type: 'start_turn', id: c.id, force: gm() && c.side !== view.nextSide }) } }, c.side !== view.nextSide ? 'Turno (forzar)' : 'Empezar turno') : null)
   }
-  $('#tracker').replaceChildren(...groups.map(([side, label]) => h('section', {}, h('h3', {}, label), ...cs().filter(c => c.side === side).map(row))),
+  // Ocultos y refuerzos quedan fuera de la iniciativa hasta que aparecen; las secciones de estructura no tienen turno
+  const waiting = (c) => c.kind === 'npc' && (!c.revealed || !c.deployed)
+  const inInit = cs().filter(c => !c.section && !waiting(c)), held = cs().filter(waiting), secs = cs().filter(c => c.section)
+  $('#tracker').replaceChildren(...groups.map(([side, label]) => h('section', {}, h('h3', {}, label), ...inInit.filter(c => c.side === side).map(row))),
+    ...(held.length ? [h('section', {}, h('h3', {}, 'En espera (ocultos y refuerzos)'), ...held.map(row))] : []),
+    ...(secs.length ? [h('section', {}, h('h3', {}, 'Estructuras destructibles'), ...secs.map(row))] : []),
     ...[view.sitrepId || (gm() && view.gmNotes) ? h('details', { class: 'small' }, h('summary', {}, 'Encuentro'), view.gmNotes && gm() ? h('p', {}, view.gmNotes) : null, view.sitrepId ? h('p', { class: 'muted' }, 'Sitrep: ' + view.sitrepId) : null) : null].filter(Boolean))
 }
 
@@ -232,6 +237,15 @@ function renderPending() {
 function renderModeBar() {
   const bar2 = $('#modebar')
   if (!mode) { bar2.hidden = true; return }
+  if (mode.kind === 'section') {
+    const nm = h('input', { value: mode.name ?? '', placeholder: 'Nombre (p. ej. Pared 1)', size: '14', oninput: (e) => { mode.name = e.target.value } })
+    const ar = h('select', { title: 'ARMOR (p. 67): 0 por defecto; roca sólida 1–2; búnker, mamparo o casco 3–4', onchange: (e) => { mode.armor = Number(e.target.value) } }, ...[0, 1, 2, 3, 4].map(v => h('option', { value: v, selected: (mode.armor ?? 0) === v }, `ARMOR ${v}`)))
+    const br = h('input', { type: 'number', min: '0', max: '20', value: String(mode.breach ?? 0), size: '3', title: 'Hueco que deja al romperse, desde el suelo (0 = borra la estructura entera en esos hexes)', oninput: (e) => { mode.breach = Number(e.target.value) || 0 } })
+    const go = h('button', { class: 'mini primary', disabled: !mode.cells.length, onclick: async () => {
+      const r = await act({ type: 'section_add', name: mode.name, cells: mode.cells, armor: mode.armor ?? 0, breach: mode.breach || null }); if (r) cancelMode() } }, `Crear sección (${mode.cells.length} hex · ${mode.cells.length * 10} HP)`)
+    bar2.replaceChildren(h('span', {}, 'Clic en los hexes de estructura que forman la sección'), nm, ar, h('label', { class: 'small' }, 'Hueco H', br), go, h('button', { class: 'mini', onclick: cancelMode }, 'Cancelar (Esc)'))
+    bar2.hidden = false; return
+  }
   const text = { charge: 'Elegí hasta dónde carga (casillas resaltadas)', move: 'Elegí la casilla de destino (o arrastrá el token)', place: 'Elegí la celda donde colocarlo', target: 'Clic en los objetivos (o en el centro del BLAST)', pick: mode.label ?? 'Elegí un objetivo', push: 'Elegí la casilla a la que lo empujás' }[mode.kind]
   bar2.replaceChildren(h('span', {}, text), h('button', { class: 'mini', onclick: cancelMode }, 'Cancelar (Esc)'))
   bar2.hidden = false
@@ -654,6 +668,11 @@ function gmPanel() {
       turn() ? h('button', { class: 'mini', onclick: () => act({ type: 'end_turn' }) }, 'Terminar el turno en curso') : null),
     h('h3', {}, 'Sumar NPC'), h('div', { class: 'line' }, q2, tier, side, h('label', { class: 'chk' }, rf, 'Refuerzo')), h('div', { class: 'line' }, pilotIn), results,
     h('h3', {}, 'Sumar PJ de la campaña'), pcs,
+    map ? h('h3', {}, 'Estructuras destructibles') : null,
+    map ? h('p', { class: 'muted small' }, 'EVASION 5 y 10 HP por hex (p. 67). Al romperse la sección se recalculan la línea de visión y el movimiento.') : null,
+    map ? h('div', { class: 'actions' }, h('button', { class: 'mini', onclick: () => { setTool('select'); setMode({ kind: 'section', cells: [], armor: 0, breach: 0 }) } }, 'Marcar sección destructible')) : null,
+    ...(view.breaches ?? []).map(b => h('div', { class: 'line small' }, h('span', { class: 'grow' }, `${b.name}: ${b.height ? `hueco H${b.height}` : 'estructura borrada'} (${b.cells.length} hex)`),
+      h('button', { class: 'mini', title: 'Devuelve la estructura del mapa', onclick: () => act({ type: 'breach_remove', id: b.id }) }, 'Restaurar'))),
     h('h3', {}, 'Ajustes'),
     h('label', { class: 'chk' }, h('input', { type: 'checkbox', checked: st.showNpcNumbers, onchange: (e) => act({ type: 'settings', showNpcNumbers: e.target.checked }) }), 'Mostrar a los jugadores los números de los NPC sin SCAN'),
     h('label', { class: 'chk' }, h('input', { type: 'checkbox', checked: st.autoMeltdownSaves, onchange: (e) => act({ type: 'settings', autoMeltdownSaves: e.target.checked }) }), 'Tirar solo las salvaciones de las explosiones de reactor'),
@@ -750,7 +769,8 @@ function paint() {
   ctx.fillStyle = bgImg ? '#1a1c20' : '#3b4048'; ctx.fillRect(g.offsetX, g.offsetY, s.width, s.height)
   if (bgImg && L.background?.visible !== false) ctx.drawImage(bgImg, 0, 0, map.background.width, map.background.height)
   // terreno y zonas: cada bloque contiguo se dibuja como UNA pieza (contorno exterior) con UNA etiqueta
-  if (!regionCache || regionCache.map !== map) regionCache = { map, list: buildRegions() }
+  const bkey = JSON.stringify(view.breaches ?? [])
+  if (!regionCache || regionCache.map !== map || regionCache.bkey !== bkey) regionCache = { map, bkey, list: buildRegions() }
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
   const showText = g.cellSize * viewState.zoom > 18
   for (const R of regionCache.list) {
@@ -774,12 +794,14 @@ function paint() {
   // plantillas compartidas y la que se está poniendo
   for (const t of view.templates ?? []) cellsFill(t.cells, t.color, 0.2, 0.7, px)
   if (tpl.preview) cellsFill(tpl.preview, '#2ec4d6', 0.28, 1, px)
+  if (mode?.kind === 'section') cellsFill(mode.cells, '#f2a516', 0.4, 1, px)
   if (tool === 'template' && tpl.origin) { const o = G.parseKey(tpl.origin); poly(o.c, o.r); ctx.strokeStyle = '#2ec4d6'; ctx.lineWidth = 3 * px; ctx.stroke() }
   // carga (rasgo automatizado): destinos válidos
   if (mode?.kind === 'charge' && chargeInfo) cellsFill(chargeInfo.cells.filter(x => x.cost > 0).map(x => x.cell), '#f08a24', 0.22, 0.8, px)
   // tokens
   for (const c of cs()) {
     if (!c.cell || !c.deployed) continue
+    if (c.section) { drawSection(c, px); continue }
     const p = G.parseKey(c.cell), dead = c.statuses.includes('destroyed'), size = c.stats.size ?? 1
     // huella por SIZE (p. 59): 1 hex, triángulo de 3, 7, 12, 19…; SIZE ½ y pilotos, más chicos dentro de su hex
     const fp = G.footprint(g, p.c, p.r, size), cens = fp.map(x => G.cellCenter(g, x.c, x.r))
@@ -827,13 +849,30 @@ function paint() {
   if (ruler) drawRuler(px)
   hud()
 }
+/** Sección destructible: contorno sobre sus hexes, nombre y HP. */
+function drawSection(c, px) {
+  const g = map.grid, cells = c.section.cells, R = { edges: outlineEdges(cells) }
+  for (const k of cells) { const p = G.parseKey(k); poly(p.c, p.r); ctx.fillStyle = '#f2a51622'; ctx.fill() }
+  ctx.beginPath(); for (const [a, b] of R.edges) { ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y) }
+  ctx.strokeStyle = c.id === selectedId ? '#2ec4d6' : '#f2a516'; ctx.lineWidth = 2.5 * px; ctx.setLineDash([7 * px, 4 * px]); ctx.stroke(); ctx.setLineDash([])
+  const an = anchorCell(cells), txt = `${c.name.toUpperCase()} · ${c.hp ?? '?'}/${c.stats.hp ?? '?'} HP`
+  ctx.font = `700 ${9 * px}px ${MONO}`; const w = ctx.measureText(txt).width + 10 * px
+  ctx.fillStyle = '#0a0c0fe6'; ctx.fillRect(an.x - w / 2, an.y - 7 * px, w, 14 * px); ctx.fillStyle = '#f2a516'; ctx.fillRect(an.x - w / 2, an.y - 7 * px, 2 * px, 14 * px)
+  const pct = c.stats.hp ? Math.max(0, c.hp) / c.stats.hp : 0; ctx.fillStyle = '#46c17a'; ctx.fillRect(an.x - w / 2, an.y + 5 * px, w * pct, 2 * px)
+  ctx.fillStyle = '#e8ecf0'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(txt, an.x, an.y)
+  const ti = targetInfo?.get(c.id), targeted = Object.values(ab?.targets ?? {}).some(L => L.includes(c.id))
+  if ((mode?.kind === 'target' && ti) || targeted) { const r = g.cellSize * 0.6; if (targeted) reticle(an, r, px); else brackets(an, r, !ti.los ? '#e5484d' : !ti.inRange ? '#6b7380' : '#46c17a', px) }
+}
 let regionCache = null
 /** Agrupa las celdas de terreno y zonas en piezas contiguas (estructuras por altura, cada marca, cada desnivel, cada zona). */
 function buildRegions() {
   const g = map.grid, groups = new Map()
   const add = (key, k, meta) => { if (!groups.has(key)) groups.set(key, { ...meta, set: new Set() }); groups.get(key).set.add(k) }
   const markDef = (id) => profile.marks.find(m => m.id === id)
+  const breachOf = (k) => (view.breaches ?? []).find(b => b.cells.includes(k))
+  for (const b of view.breaches ?? []) if (b.height) for (const k of b.cells) add('b:' + b.id, k, { kind: 'mark', color: '#f2a516', fill: 0.3, dash: true, name: `${b.name} · hueco H${b.height}`, short: `H${b.height}` })
   for (const [k, t] of Object.entries(map.terrain ?? {})) {
+    if (t.structure && breachOf(k)?.height === null) continue // la sección destruida se llevó la estructura
     if (t.structure) add('s:' + t.structure, k, { kind: 'structure', color: '#e5484d', fill: 0.42 })  // cada altura es su propio bloque, con su contorno
     for (const id of t.marks ?? []) { const d = markDef(id); if (d) add('m:' + id, k, { kind: 'mark', color: d.color, fill: 0.22, dash: id === 'soft_cover', name: d.name ?? d.short, short: d.short }) }
     if (t.elevation) add('e:' + t.elevation, k, { kind: 'elev', color: '#9aa3ad', fill: 0.12, dash: true, name: `H${t.elevation}`, short: `H${t.elevation}` })
@@ -963,7 +1002,7 @@ function hud() {
 
 // interacción con el mapa
 let drag = null
-const canDrag = (c) => !!c && controls(c) && c.deployed && !!map && (view.phase === 'setup' || (gm() && !myTurn(c)) || (myTurn(c) && view.phase === 'active' && (!mode || mode.kind === 'move')))
+const canDrag = (c) => !!c && !c.section && controls(c) && c.deployed && !!map && (view.phase === 'setup' || (gm() && !myTurn(c)) || (myTurn(c) && view.phase === 'active' && (!mode || mode.kind === 'move')))
 canvas.addEventListener('pointerdown', (ev) => {
   if (ev.button === 2 && tool === 'ruler' && ruler && !ruler.done) { ruler.done = true; draw(); return }
   if (ev.button === 1 || ev.button === 2 || ev.shiftKey) { drag = { x: ev.clientX, y: ev.clientY, vx: viewState.x, vy: viewState.y, moved: false }; canvas.setPointerCapture(ev.pointerId); return }
@@ -1017,7 +1056,9 @@ function tokenMenu(c, x, y) {
     h('button', { role: 'menuitem', disabled: !ok, onclick: () => { closeMenu(); openSheet(`/api/combats/${combatId}/sheet/${c.id}`, { toast }) } }, 'Ver ficha', ok ? null : h('small', {}, 'Requiere SCAN o que el GM lo marque')),
     gm() && c.kind === 'npc' && c.side === 'hostile'
       ? h('button', { role: 'menuitem', onclick: () => { closeMenu(); act({ type: 'scan_mark', id: c.id, scanned: !c.scanned }) } }, c.scanned ? 'Quitar escaneado' : 'Marcar como escaneado', h('small', {}, c.scanned ? 'Los jugadores dejan de ver su ficha' : 'Los jugadores podrán ver su ficha'))
-      : null)
+      : null,
+    gm() && c.section && alive(c) ? h('button', { role: 'menuitem', onclick: () => { closeMenu(); const v = prompt('Hueco que deja al romperse (altura desde el suelo; 0 = borra la estructura entera)', String(c.section.breach ?? 0)); if (v !== null) act({ type: 'section_set', id: c.id, breach: Number(v) || null }) } }, 'Cambiar el hueco que deja', h('small', {}, c.section.breach ? `Ahora: H${c.section.breach}` : 'Ahora: la borra entera')) : null,
+    gm() && c.section ? h('button', { role: 'menuitem', onclick: () => { closeMenu(); act({ type: 'remove', id: c.id }) } }, 'Quitar la sección', h('small', {}, 'Deja de ser un objetivo')) : null)
   document.body.append(m)
   const r = m.getBoundingClientRect()
   m.style.left = Math.min(x, innerWidth - r.width - 6) + 'px'; m.style.top = Math.min(y, innerHeight - r.height - 6) + 'px'
@@ -1032,7 +1073,17 @@ canvas.addEventListener('wheel', (ev) => {
   viewState.x = mx - (mx - viewState.x) * (z / viewState.zoom); viewState.y = my - (my - viewState.y) * (z / viewState.zoom); viewState.zoom = z; draw()
 }, { passive: false })
 
-function tokenAt(k) { const here = cs().filter(c => c.cell === k && c.deployed); return here.find(alive) ?? here[0] ?? null }
+/** Celdas que ocupa un token: su huella por SIZE (p. 59) o las celdas de la sección de estructura. */
+function cellsOf(c) {
+  if (!c.cell) return []
+  if (c.section) return c.section.cells
+  const p = G.parseKey(c.cell); return p && map ? G.footprint(map.grid, p.c, p.r, c.stats.size ?? 1).map(x => G.cellKey(x.c, x.r)) : [c.cell]
+}
+/** Token en la celda: cualquier hex de su huella es clickeable; prefiere personajes vivos a secciones y restos. */
+function tokenAt(k) {
+  const here = cs().filter(c => c.deployed && cellsOf(c).includes(k))
+  return here.find(c => alive(c) && !c.section) ?? here.find(alive) ?? here[0] ?? null
+}
 async function onCell(cell) {
   if (!cell) return
   const k = G.cellKey(cell.c, cell.r), tok = tokenAt(k)
@@ -1051,6 +1102,7 @@ async function onCell(cell) {
   if (mode?.kind === 'place') { const r = await act({ type: 'place', id: mode.id, cell: k }, { quiet: true }); if (r) cancelMode(); return }
   if (mode?.kind === 'cell') { const then = mode.then; const r = await then(k); if (r) cancelMode(); return }
   if (mode?.kind === 'push') { const r = await act({ type: 'forced_move', id: mode.id, by: mode.by, to: k }); if (r) cancelMode(); return }
+  if (mode?.kind === 'section') { const i = mode.cells.indexOf(k); if (i >= 0) mode.cells.splice(i, 1); else mode.cells.push(k); renderModeBar(); draw(); return }
   if (mode?.kind === 'pick') { if (!tok) return; const then = mode.then; mode = null; renderModeBar(); await then(tok.id); return }
   if (mode?.kind === 'target' && ab?.active) {
     const w = sel()?.weapons.find(x => x.key === ab.active), pat = areaOf(w)
