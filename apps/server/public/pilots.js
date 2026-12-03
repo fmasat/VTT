@@ -207,7 +207,7 @@ function clockEditor(c, onRemove) {
 }
 function tabBond() {
   const p = S.pilot, box = h('div'), bonds = Object.values(S.c.bonds)
-  box.append(h('p', { class: 'muted' }, 'Bonds de Karrakin Trade Baronies (datos oficiales de Massif). Las reglas de avance (poderes por LL, XP, stress y burdens) siguen a COMP/CON: el libro de KTB no está en la biblioteca, así que solo avisan y siempre se pueden editar a mano.'))
+  box.append(h('p', { class: 'muted' }, 'Bonds de Karrakin Trade Baronies (datos oficiales de Massif). Las reglas de avance (poderes por LL, XP, stress y cargas) siguen a COMP/CON: el libro de KTB no está en la biblioteca, así que solo avisan y siempre se pueden editar a mano.'))
   box.append(field('Bond', select(bonds.map(b => ({ value: b.id, label: b.name })), p.bond?.bondId ?? '', v => {
     if (!v) delete p.bond
     else if (!p.bond || confirm('Cambiar de bond borra los poderes y respuestas elegidos. ¿Seguir?')) {
@@ -230,9 +230,9 @@ function tabBond() {
   })
   // XP, stress
   const lvlUp = h('button', { disabled: bs.xp < 8, title: 'COMP/CON: con 8 XP se vuelve a 0 y se gana una selección de poder', onclick: () => { bs.xp = 0; bs.powerSelections++; changed(); renderTab(); toast('Ganaste una selección de poder') } }, 'Canjear 8 XP por un poder')
-  const burden = h('button', { disabled: bs.stress < bs.maxStress || bs.burdens.length >= 3, title: 'COMP/CON: al llegar al máximo de stress, vuelve a 0 y se agrega un burden (4, 6 y 10 segmentos)', onclick: () => {
-    const name = prompt('Nombre del burden'); if (name === null) return
-    bs.stress = 0; bs.burdens.push(newClock(name || 'Burden', [4, 6, 10][bs.burdens.length] ?? 10)); changed(); renderTab() } }, 'Agregar burden (stress al máximo)')
+  const burden = h('button', { disabled: bs.stress < bs.maxStress || bs.burdens.length >= 3, title: 'COMP/CON: al llegar al máximo de stress, vuelve a 0 y se agrega una carga (4, 6 y 10 segmentos)', onclick: () => {
+    const name = prompt('Nombre de la carga'); if (name === null) return
+    bs.stress = 0; bs.burdens.push(newClock(name || 'Carga', [4, 6, 10][bs.burdens.length] ?? 10)); changed(); renderTab() } }, 'Agregar carga (stress al máximo)')
   box.append(h('h3', {}, 'XP y stress'), h('div', { class: 'grid2' },
     field('XP (0–8)', num(bs.xp, v => bs.xp = Math.max(0, Math.min(8, v)), { max: 8, rerender: true })),
     field('Selecciones de poder ganadas', num(bs.powerSelections, v => bs.powerSelections = Math.max(0, v), { rerender: true })),
@@ -258,7 +258,7 @@ function tabBond() {
   const blocked = (b.powers ?? []).filter(x => !has(x.name, b.id) && st?.eligibility?.[b.id + '|' + x.name])
   if (blocked.length) box.append(h('details', {}, h('summary', {}, `Poderes de ${b.name} no disponibles todavía (${blocked.length})`), h('ul', {}, ...blocked.map(x => h('li', {}, h('strong', {}, x.name), ': ', st.eligibility[b.id + '|' + x.name])))))
   // burdens y relojes
-  box.append(h('h3', {}, 'Burdens'), ...bs.burdens.map(c => clockEditor(c, () => bs.burdens.splice(bs.burdens.indexOf(c), 1))),
+  box.append(h('h3', {}, 'Cargas'), ...bs.burdens.map(c => clockEditor(c, () => bs.burdens.splice(bs.burdens.indexOf(c), 1))),
     h('h3', {}, 'Relojes'), ...bs.clocks.map(c => clockEditor(c, () => bs.clocks.splice(bs.clocks.indexOf(c), 1))),
     h('button', { onclick: () => { bs.clocks.push(newClock('Nuevo reloj', 6)); changed(); renderTab() } }, 'Agregar reloj'))
   return box

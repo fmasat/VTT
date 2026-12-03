@@ -67,7 +67,7 @@ export const H_TURN: Record<string, Handler> = {
     c.cell = act.to; dragGrappled(r, c, prev!); pruneGrapples(r); if (by && r.s.turn) r.s.turn.knockback[c.id] = Math.max(0, allowance - d)
     r.log('move', `${c.name} es empujado ${d} casillas (movimiento involuntario: no provoca reacciones, p. 62).`, { actorId: c.id })
   },
-  disengage(r, act) { const c = actor(r, act); spend(r, c, 'DISENGAGE', 'full', act.force); r.s.turn!.disengaged = true; r.log('action', `${c.name}: DISENGAGE (ignora enganche y reacciones al moverse este turno, p. 71).`, { actorId: c.id }) },
+  disengage(r, act) { const c = actor(r, act); spend(r, c, 'DISENGAGE', 'full', act.force); r.s.turn!.disengaged = true; r.log('action', `${c.name}: DISENGAGE (ignora el enfrentamiento y las reacciones al moverse este turno, p. 71).`, { actorId: c.id }) },
 
   // ---- ataques
 }

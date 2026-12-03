@@ -37,7 +37,7 @@ const FILES: Record<string, { kind: string; items: Extractor }> = {
 function* walk(dir: string): Generator<string> {
   for (const f of readdirSync(dir).sort()) {
     const p = join(dir, f)
-    if (statSync(p).isDirectory()) yield* walk(p)
+    if (statSync(p).isDirectory()) { if (f !== 'i18n') yield* walk(p) } // i18n/: traducciones, no contenido
     else if (f in FILES || f === '_manifest.json') yield p
   }
 }
@@ -100,5 +100,19 @@ export function loadDataset(dir: string): ContentRecord[] {
     }
   }
   for (const b of BUILTIN_RECORDS) out.push(b)
+  return out
+}
+
+/**
+ * Traducciones del contenido (data/lancer/i18n/<lang>/**.json): cada archivo es { "texto original": "traducción" }
+ * más claves "_meta" que se ignoran. Devuelve las tablas para `buildTranslationMap` del Core.
+ */
+export function loadTranslations(dataDir: string, lang: string): Record<string, string>[] {
+  const root = join(dataDir, 'i18n', lang), out: Record<string, string>[] = []
+  const rec = (d: string) => {
+    let names: string[] = []; try { names = readdirSync(d).sort() } catch { return }
+    for (const f of names) { const p = join(d, f); if (statSync(p).isDirectory()) rec(p); else if (f.endsWith('.json')) out.push(JSON.parse(readFileSync(p, 'utf8'))) }
+  }
+  rec(root)
   return out
 }

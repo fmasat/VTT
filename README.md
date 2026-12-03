@@ -98,6 +98,17 @@ Inspirada en cómo se juega Lancer en Foundry VTT (sin código de Foundry ni del
 - **BURST** se mide desde toda la huella del token: un SIZE 2 o 3 genera un área más amplia; la plantilla BURST hecha sobre un token también.
 - **Rasgos que mueven y atacan** (`packages/lancer/src/combat/automations.ts`): AVALANCHE CHARGE (Berserker: línea recta hasta SPEED, sin reacciones ni ENGAGEMENT, ataque con la Chain Axe a un adyacente al azar, aliado incluido), CHARGE (Cataphract: igual, con la Ram Cannon al objetivo que elijas) e Inhibitor Chip del Brute (al ser destruido; lo dispara el GM). Se eligen en Activaciones y se marcan los destinos válidos.
 
+## Ajustes: tema e idiomas
+Botón **Ajustes** al lado del nombre de usuario (también en el login). Se guarda por usuario en el servidor (`/api/me/settings`) y en el navegador.
+- **Tema**: oscuro (el original) o claro. El claro sale de las mismas variables de color (`style.css`, `html[data-theme=light]`).
+- **Idioma de los menús** (español / inglés): pantallas, formularios y botones fuera de la partida.
+- **Idioma de juego** (español / inglés): lo que aporta el sistema (reglas, armas, sistemas, NPC, entornos, bonds…) y lo que pasa en la partida (pantalla de combate, registro, avisos del motor, fichas y PDF).
+- Cómo funciona:
+  - La interfaz y los mensajes del motor están escritos en español; el inglés sale del diccionario `public/i18n/en.json`, aplicado sobre el DOM por `public/i18n.js`. Para buscar textos nuevos sin traducir: `node tools/i18n-extract.mjs missing`.
+  - El contenido del sistema está en inglés (libros de Massif). En español se muestra la **traducción propia** (no oficial) de `data/lancer/i18n/es/`, que el servidor aplica al vuelo a las respuestas de `/api/lancer`, `/api/combats` y las fichas. El dato original no cambia, y los pilotos y encuentros guardados nunca reciben texto traducido.
+  - Los nombres propios y las palabras clave del juego quedan en inglés; ver `data/lancer/i18n/GLOSARIO.md`. Herramientas: `tools/i18n-content.py` (textos pendientes) y `tools/i18n-merge.py` (valida y une).
+  - El chat, el journal y los nombres que escriben los usuarios no se traducen.
+
 ## Mesa: chat, journal y handouts
 - **Chat** (pestaña Chat de la campaña y del panel derecho del combate): mensajes a la mesa o **susurros** al GM o a un jugador (los ve solo quien manda y quien recibe). `/gm texto` susurra al GM.
 - **Tiradas genéricas** en el chat: `/r 2d6+3 comentario`, `d20-1`, `4d6kh3` (conserva los 3 más altos), `2d20kl1`. Las tira el servidor; se ve cada dado (máximos en verde, mínimos en rojo, descartados tachados). Son tiradas libres: las del combate siguen pasando por el motor de reglas.
@@ -283,6 +294,8 @@ Estado al 2026-12-03: Fases 1–4 hechas y las 4 tandas de mejoras del benchmark
 - Organizaciones del Character Manager.
 - Ampliar el reconocimiento de efectos de texto (frases que hoy no se proponen y el GM carga a mano en el diálogo).
 - Páginas de los libros fuera del Core (Long Rim, Wallflower, KTB, etc.).
+
+- Inclusividad para personas ciegas: lector de pantalla integrado o facilidad para que lo interprete un lector externo (hoy hay accesibilidad básica: turnos con teclado y resumen del tablero en `aria-live`).
 
 **3. Código**
 - Terminar de dividir `combat.js` pasando a un store (mapa, dock, paneles, vista teléfono); hoy solo salieron `combat-log.js` y `combat-help.js`.

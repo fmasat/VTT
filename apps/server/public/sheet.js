@@ -57,7 +57,7 @@ function bondBlock(b) {
     txt('Ideales mayores: ' + b.majorIdeals.join(' / ')), b.minorIdeal ? txt('Ideal menor: ' + b.minorIdeal) : null,
     b.answers.filter(a => a.answer).map(a => txt(`${a.question} ${a.answer}`)),
     b.powers.map(x => h('article', { class: 'sh-item' }, h('header', {}, h('strong', {}, x.name), x.tag || x.frequency ? h('small', {}, '// ' + [x.tag, x.frequency].filter(Boolean).join(' · ')) : null), txt(x.text))),
-    b.burdens.length ? [h('div', { class: 'sh-act-h' }, 'Burdens'), h('div', { class: 'sh-skills' }, b.burdens.map(clk))] : null,
+    b.burdens.length ? [h('div', { class: 'sh-act-h' }, 'Cargas'), h('div', { class: 'sh-skills' }, b.burdens.map(clk))] : null,
     b.clocks.length ? [h('div', { class: 'sh-act-h' }, 'Relojes'), h('div', { class: 'sh-skills' }, b.clocks.map(clk))] : null]
 }
 
@@ -126,7 +126,7 @@ async function download(url, toast) {
 export async function openSheet(url, { toast = undefined } = {}) {
   let data
   try { data = await api(url) } catch (e) { toast?.(e.message, true); return }
-  const d = h('dialog', { class: 'sheet-dlg' })
+  const d = h('dialog', { class: 'sheet-dlg', 'data-lang': 'game' })
   const body = h('div', { class: 'dlg-body sheet-body' })
   let tab = data.tab ?? 'pilot'
   const title = data.type === 'pc' ? (data.pilot.callsign || data.pilot.name) : data.npc.name

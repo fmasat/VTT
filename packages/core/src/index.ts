@@ -165,6 +165,7 @@ export interface BlobStore {
 export * from './auth'
 export * from './table'
 export * from './totp'
+export * from './i18n'
 export * from './combat'
 import type { CombatRepository, CombatRules } from './combat'
 export * from './map/model'

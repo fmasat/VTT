@@ -1,5 +1,6 @@
 // Compendio: busca en todo el contenido del Ruleset (PJ, NPC, encuentros) y lista las reglas que cita el motor con su página.
 import { $, h, api, requireUser, mountUserBadge } from './session.js'
+import { getSettings } from './i18n.js'
 const user = await requireUser()
 mountUserBadge(user)
 
@@ -35,6 +36,7 @@ async function open(x, btn) {
     const full = await api(x.url)
     d.replaceChildren(h('h2', {}, x.name), h('p', { class: 'muted' }, [x.kind, x.sub, book(x.book)].filter(Boolean).join(' · ')),
       x.page ? h('p', { class: 'small' }, h('strong', {}, `Página ${x.page}`), ` · ${book(x.book) || 'manual'}`) : h('p', { class: 'muted small' }, 'Página del manual: no está registrada en el dataset de este contenido; buscala por nombre en el libro indicado.'),
+      getSettings().game === 'es' ? h('p', { class: 'tag tr-note', title: 'Original en inglés (Massif Press). Cambialo en Ajustes → Idioma de juego.' }, 'Traducción propia, no oficial') : null,
       fields(full))
   } catch (e) { d.replaceChildren(h('p', { class: 'form-err' }, e.message)) }
 }

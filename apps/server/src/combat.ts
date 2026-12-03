@@ -15,8 +15,9 @@ import { mapProfile } from './maps'
 /** Dados del servidor: crypto (no Math.random). */
 export const cryptoRng = () => { const a = new Uint32Array(1); getRandomValues(a); return a[0] / 4294967296 }
 
-export function registerCombat(app: FastifyInstance, deps: { storage: Storage; ruleset: Ruleset; catalog: LancerCatalog; pc: PcCatalog; httpError: (code: number, msg: string) => Error; rng?: () => number }) {
+export function registerCombat(app: FastifyInstance, deps: { storage: Storage; ruleset: Ruleset; catalog: LancerCatalog; pc: PcCatalog; httpError: (code: number, msg: string) => Error; rng?: () => number; translate?: <T>(uid: string | undefined, v: T) => T }) {
   const { storage, ruleset, catalog, pc, httpError } = deps
+  const translate = deps.translate ?? (<T>(_u: string | undefined, v: T) => v)
   const rules = ruleset.combat!
   const rng = deps.rng ?? cryptoRng
   const streams = new Map<string, Set<FastifyReply>>()
@@ -46,7 +47,7 @@ export function registerCombat(app: FastifyInstance, deps: { storage: Storage; r
     const mapVersion = mapOf(rec)?.version ?? null
     for (const r of streams.get(rec.id) ?? []) {
       const v = viewers.get(r); if (!v) continue
-      const view = rules.view(rec.state, v), last = lastSent.get(r)
+      const view = translate(v.userId, rules.view(rec.state, v)), last = lastSent.get(r)
       lastSent.set(r, { version: rec.version, view })
       try {
         if (!last) r.raw.write(`event: update\ndata: ${JSON.stringify({ version: rec.version })}\n\n`)

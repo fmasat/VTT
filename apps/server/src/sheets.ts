@@ -8,8 +8,9 @@ import type { Storage } from '@vtt/core'
 import { canViewSheet, mechSheet, npcSheet, pilotSheet, type LancerCatalog, type PcCatalog } from '@vtt/lancer'
 import { renderPcPdf } from './sheet-pdf'
 
-export function registerSheets(app: FastifyInstance, deps: { storage: Storage; catalog: LancerCatalog; pc: PcCatalog; httpError: (code: number, msg: string) => Error }) {
+export function registerSheets(app: FastifyInstance, deps: { storage: Storage; catalog: LancerCatalog; pc: PcCatalog; httpError: (code: number, msg: string) => Error; translate?: <T>(uid: string | undefined, v: T) => T }) {
   const { storage, catalog, pc, httpError } = deps
+  const translate = deps.translate ?? (<T>(_u: string | undefined, v: T) => v)
   const tagDef = (id: string) => pc.tag(id)
 
   /** Ficha de PJ (piloto + mecha). `live`: el mecha en combate; `pilotLive`: el piloto a pie en combate. */
@@ -49,7 +50,7 @@ export function registerSheets(app: FastifyInstance, deps: { storage: Storage; c
     if (!(c.kind === 'pc' || c.kind === 'pilot') || !c.ref?.pilotId) throw httpError(400, 'Solo se exportan a PDF las fichas de PJ')
     const mechC = c.kind === 'pc' ? c : combat.state.combatants.find((x: any) => x.id === c.linkId)
     const s = pcSheet(c.ref.pilotId, mechC?.ref?.mechId, mechC ?? null)
-    return sendPdf(reply, s, (req.query as any).part)
+    return sendPdf(reply, translate(req.user.id, s), (req.query as any).part)
   })
 
   /** Dueño del piloto, o cualquier miembro de su campaña (lectura). */
@@ -64,7 +65,7 @@ export function registerSheets(app: FastifyInstance, deps: { storage: Storage; c
   })
   app.get('/api/pilots/:id/sheet.pdf', async (req, reply) => {
     const rec = readablePilot(req), q = req.query as any
-    return sendPdf(reply, pcSheet(rec.id, q.mech), q.part)
+    return sendPdf(reply, translate(req.user.id, pcSheet(rec.id, q.mech)), q.part)
   })
 
   async function sendPdf(reply: any, s: ReturnType<typeof pcSheet>, part?: string) {

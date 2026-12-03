@@ -365,7 +365,7 @@ function bondIssues(p: PilotData, cat: PcCatalog, add: (level: Issue['level'], c
   else if (st.counted > st.expected) add('warning', 'bond_powers_over', `${name}: tiene ${st.counted} poderes; COMP/CON espera ${st.expected} (no verificado con el libro de KTB).`)
   if (b.answers.filter(x => x.trim()).length < (st.bond.questions ?? []).length) add('pending', 'bond_answers', `${name}: faltan respuestas a las preguntas del bond.`)
   if (!b.minorIdeal) add('pending', 'bond_minor_ideal', `${name}: elige un ideal menor.`)
-  if (b.burdens.length > 3) add('warning', 'bond_burdens_max', 'COMP/CON admite hasta tres burdens.')
+  if (b.burdens.length > 3) add('warning', 'bond_burdens_max', 'COMP/CON admite hasta tres cargas (burdens).')
 }
 
 export function validatePilot(p: PilotData, cat: PcCatalog) {

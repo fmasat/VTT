@@ -1,4 +1,6 @@
 // Utilidades compartidas: sesión, API y contexto de campaña.
+import { openSettings, syncSettings } from './i18n.js'
+export { t, tg } from './i18n.js'
 /** @returns {any} */
 export const $ = (s) => document.querySelector(s)
 export const h = (tag, attrs = {}, ...kids) => {
@@ -28,6 +30,7 @@ export async function api(path, opts) {
 export async function requireUser() {
   const r = await fetch('/api/auth/me')
   if (!r.ok) { toLogin(); return new Promise(() => {}) } // la página se va al login: no seguir
+  syncSettings() // los ajustes siguen al usuario entre dispositivos
   return (await r.json()).user
 }
 
@@ -35,7 +38,7 @@ export async function logout() { await fetch('/api/auth/logout', { method: 'POST
 
 /** Muestra el usuario y el botón Salir en la cabecera. */
 export function mountUserBadge(user, into = document.querySelector('header')) {
-  into.append(h('div', { class: 'user-badge' }, h('a', { href: '/compendium.html', class: 'mini-link', title: 'Compendio de contenido y reglas' }, 'Compendio'), h('a', { href: '/account.html', class: 'mini-link', title: 'Tu cuenta y seguridad' }, user.displayName), h('button', { class: 'mini', onclick: logout }, 'Salir')))
+  into.append(h('div', { class: 'user-badge' }, h('a', { href: '/compendium.html', class: 'mini-link', title: 'Compendio de contenido y reglas' }, 'Compendio'), h('a', { href: '/account.html', class: 'mini-link', title: 'Tu cuenta y seguridad' }, user.displayName), h('button', { class: 'mini', id: 'btn-settings', title: 'Tema e idiomas', onclick: () => openSettings() }, 'Ajustes'), h('button', { class: 'mini', onclick: logout }, 'Salir')))
 }
 
 export const campaignParam = () => new URLSearchParams(location.search).get('campaign')

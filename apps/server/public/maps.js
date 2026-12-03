@@ -150,7 +150,7 @@ function hexA(color, a) { const n = parseInt(color.slice(1), 16); return `rgba($
 function paint() {
   const dpr = window.devicePixelRatio || 1, g = data.grid, L = data.layers
   ctx.setTransform(1, 0, 0, 1, 0, 0)
-  ctx.fillStyle = '#0b0c0e'; ctx.fillRect(0, 0, canvas.width, canvas.height)
+  ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() || '#0b0c0e'; ctx.fillRect(0, 0, canvas.width, canvas.height)
   ctx.setTransform(dpr * view.zoom, 0, 0, dpr * view.zoom, dpr * view.x, dpr * view.y)
   const px = 1 / view.zoom, cellPx = g.cellSize * view.zoom, range = visibleRange()
   const inRange = (c, r) => c >= range.c0 && c <= range.c1 && r >= range.r0 && r <= range.r1
