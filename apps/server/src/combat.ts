@@ -21,6 +21,22 @@ export function registerCombat(app: FastifyInstance, deps: { storage: Storage; r
   const rng = deps.rng ?? cryptoRng
   const streams = new Map<string, Set<FastifyReply>>()
 
+  const viewers = new WeakMap<FastifyReply, CombatViewer>()
+  /**
+   * Marcas de objetivo compartidas (efímeras: no son estado del combate ni pasan por el motor).
+   * Por combate y por usuario: a quién marcó para el turno `seq`. Los clientes ignoran las de otro turno.
+   */
+  const marks = new Map<string, Map<string, { userId: string; name: string; seq: number; ids: string[] }>>()
+  const marksFor = (combat: CombatRecord, viewer: CombatViewer) => {
+    const list = [...(marks.get(combat.id)?.values() ?? [])]
+    if (viewer.role === 'gm') return list
+    const visible = new Set((rules.view(combat.state, viewer) as any).combatants?.map((c: any) => c.id) ?? [])
+    return list.map(m => ({ ...m, ids: m.ids.filter(id => visible.has(id)) })).filter(m => m.ids.length)
+  }
+  const pushMarks = (combat: CombatRecord) => {
+    for (const r of streams.get(combat.id) ?? []) { const v = viewers.get(r); if (!v) continue; try { r.raw.write(`event: marks\ndata: ${JSON.stringify(marksFor(combat, v))}\n\n`) } catch { /* cerrada */ } }
+  }
+
   const notify = (id: string, version: number) => {
     for (const r of streams.get(id) ?? []) { try { r.raw.write(`event: update\ndata: ${JSON.stringify({ version })}\n\n`) } catch { /* conexión cerrada */ } }
   }
@@ -50,12 +66,13 @@ export function registerCombat(app: FastifyInstance, deps: { storage: Storage; r
     return {
       combat: { id: c.id, name: c.name, status: c.status, version: c.version, campaignId: c.campaignId, encounterId: c.encounterId, mapId: c.mapId, updatedAt: c.updatedAt },
       role: viewer.role, me: viewer.userId,
-      campaign: { id: campaign.id, name: campaign.name },
+      campaign: { id: campaign.id, name: campaign.name, voiceUrl: campaign.voiceUrl ?? null },
       view: rules.view(c.state, viewer),
       map: m ? { id: m.id, name: m.name, data: gm ? m.data : playerView(m.data) } : null,
       profile: mapProfile(c.rulesetId),
       members: storage.campaigns.members(c.campaignId).map(x => ({ userId: x.userId, displayName: x.displayName, role: x.role })),
       // arte propio de los jugadores (mechas y desplegables) por personaje
+      marks: marksFor(c, viewer),
       tokenArt: Object.fromEntries([...new Set(c.state.combatants.map((x: any) => x.ref?.pilotId).filter(Boolean))].map((id: any) => [id, artIndex(storage, id)]))
     }
   }
@@ -143,7 +160,7 @@ export function registerCombat(app: FastifyInstance, deps: { storage: Storage; r
 
   app.delete('/api/combats/:id', async (req, reply) => {
     const { combat, role } = load(req); if (role !== 'gm') throw httpError(403, 'Solo el GM borra combates')
-    storage.combats.delete(combat.id); notify(combat.id, -1); reply.status(204).send()
+    storage.combats.delete(combat.id); marks.delete(combat.id); notify(combat.id, -1); reply.status(204).send()
   })
 
   app.post('/api/combats/:id/actions', async (req) => {
@@ -181,6 +198,18 @@ export function registerCombat(app: FastifyInstance, deps: { storage: Storage; r
     return { ...full(rec, viewer), events: res.events.filter((e: any) => viewer.role === 'gm' || !e.gmOnly) }
   })
 
+  app.post('/api/combats/:id/marks', async (req) => {
+    const { combat, viewer } = load(req)
+    const b: any = req.body ?? {}
+    const known = new Set(combat.state.combatants.map((c: any) => c.id))
+    const ids = (Array.isArray(b.ids) ? b.ids : []).map(String).filter((id: string) => known.has(id)).slice(0, 20)
+    const byUser = marks.get(combat.id) ?? new Map(); marks.set(combat.id, byUser)
+    if (ids.length) byUser.set(req.user.id, { userId: req.user.id, name: req.user.displayName, seq: Number(b.seq) || 0, ids })
+    else byUser.delete(req.user.id)
+    pushMarks(combat)
+    return { marks: marksFor(combat, viewer) }
+  })
+
   app.post('/api/combats/:id/query', async (req) => {
     const { combat, viewer } = load(req)
     if (!rules.query) throw httpError(400, 'Consultas no disponibles')
@@ -205,8 +234,9 @@ export function registerCombat(app: FastifyInstance, deps: { storage: Storage; r
   })
 
   app.get('/api/combats/:id/stream', (req, reply) => {
-    const { combat } = load(req)
+    const { combat, viewer } = load(req)
     reply.hijack()
+    viewers.set(reply, viewer)
     reply.raw.writeHead(200, { 'Content-Type': 'text/event-stream; charset=utf-8', 'Cache-Control': 'no-cache, no-transform', Connection: 'keep-alive', 'X-Accel-Buffering': 'no' })
     reply.raw.write(`event: hello\ndata: ${JSON.stringify({ version: combat.version })}\n\n`)
     const set = streams.get(combat.id) ?? new Set(); set.add(reply); streams.set(combat.id, set)

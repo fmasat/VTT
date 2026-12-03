@@ -70,6 +70,8 @@ export interface Storage {
   /** Archivos binarios (imágenes de fondo). En Supabase: un bucket de Storage. */
   blobs: BlobStore
   combats: CombatRepository
+  /** Copia consistente de toda la base a un archivo (opcional: los adaptadores gestionados, como Supabase, tienen sus propios backups). */
+  backup?(destPath: string): Promise<void>
   close(): void
 }
 
@@ -106,13 +108,14 @@ export interface SessionRepository {
 }
 
 export type CampaignRole = 'gm' | 'player'
-export interface Campaign { id: string; name: string; rulesetId: string; ownerId: string; joinCode: string; createdAt: string }
+export interface Campaign { id: string; name: string; rulesetId: string; ownerId: string; joinCode: string; createdAt: string; /** Enlace de voz de la mesa (Discord u otro), opcional. */ voiceUrl?: string | null }
 export interface CampaignMember { userId: string; username: string; displayName: string; role: CampaignRole; joinedAt: string }
 export interface CampaignRepository {
   create(input: { name: string; rulesetId: string; ownerId: string; joinCode: string }): Campaign
   get(id: string): Campaign | undefined
   findByCode(joinCode: string): Campaign | undefined
   setJoinCode(id: string, joinCode: string): void
+  setVoiceUrl(id: string, url: string | null): void
   addMember(campaignId: string, userId: string, role: CampaignRole): void
   role(campaignId: string, userId: string): CampaignRole | undefined
   listForUser(userId: string): (Campaign & { role: CampaignRole })[]

@@ -4,7 +4,7 @@
  * Al pasar a Supabase, este servicio se reemplaza por uno que delega en Supabase Auth
  * (que además resuelve el login con Google) sin tocar los módulos que usan `AuthProvider`.
  */
-import { createHash, randomBytes, scryptSync, timingSafeEqual } from 'node:crypto'
+import { createHash, randomBytes, scrypt, scryptSync, timingSafeEqual, type ScryptOptions } from 'node:crypto'
 import type { SessionRepository, User, UserRepository } from './index'
 
 export interface AuthUser { id: string; username: string; displayName: string }
@@ -12,8 +12,8 @@ export interface AuthSession { user: AuthUser; token: string; expiresAt: string 
 
 /** Puerto de autenticación que consume el servidor. */
 export interface AuthProvider {
-  register(input: { username: string; password: string; displayName?: string }): AuthSession
-  login(username: string, password: string): AuthSession
+  register(input: { username: string; password: string; displayName?: string }): Promise<AuthSession>
+  login(username: string, password: string): Promise<AuthSession>
   authenticate(token: string | undefined): AuthUser | undefined
   logout(token: string | undefined): void
 }
@@ -27,42 +27,48 @@ export const PASSWORD_MIN = 8
 const SESSION_DAYS = 30
 const SCRYPT = { N: 16384, r: 8, p: 1, keylen: 64 }
 
-export function hashPassword(password: string): string {
+/** scrypt asíncrono: no bloquea el event loop mientras se calcula (los combates abiertos siguen respondiendo). */
+const scryptAsync = (pw: string, salt: Buffer, len: number, o: ScryptOptions) =>
+  new Promise<Buffer>((res, rej) => scrypt(pw, salt, len, o, (err, key) => (err ? rej(err) : res(key))))
+const encode = (salt: Buffer, hash: Buffer) => `scrypt$${SCRYPT.N}$${SCRYPT.r}$${SCRYPT.p}$${salt.toString('base64')}$${hash.toString('base64')}`
+
+export async function hashPassword(password: string): Promise<string> {
   const salt = randomBytes(16)
-  const hash = scryptSync(password, salt, SCRYPT.keylen, { N: SCRYPT.N, r: SCRYPT.r, p: SCRYPT.p })
-  return `scrypt$${SCRYPT.N}$${SCRYPT.r}$${SCRYPT.p}$${salt.toString('base64')}$${hash.toString('base64')}`
+  return encode(salt, await scryptAsync(password, salt, SCRYPT.keylen, { N: SCRYPT.N, r: SCRYPT.r, p: SCRYPT.p }))
 }
 
-export function verifyPassword(password: string, stored: string): boolean {
+export async function verifyPassword(password: string, stored: string): Promise<boolean> {
   const [alg, N, r, p, salt, hash] = stored.split('$')
   if (alg !== 'scrypt' || !salt || !hash) return false
   const expected = Buffer.from(hash, 'base64')
-  const actual = scryptSync(password, Buffer.from(salt, 'base64'), expected.length, { N: Number(N), r: Number(r), p: Number(p) })
+  const actual = await scryptAsync(password, Buffer.from(salt, 'base64'), expected.length, { N: Number(N), r: Number(r), p: Number(p) })
   return timingSafeEqual(actual, expected)
 }
 
 export const hashToken = (token: string) => createHash('sha256').update(token).digest('hex')
 
 /** Hash ficticio para que un usuario inexistente tarde lo mismo que uno con contraseña incorrecta. */
-const DUMMY_HASH = hashPassword(randomBytes(12).toString('hex'))
+const DUMMY_HASH = (() => { const salt = randomBytes(16); return encode(salt, scryptSync(randomBytes(12).toString('hex'), salt, SCRYPT.keylen, { N: SCRYPT.N, r: SCRYPT.r, p: SCRYPT.p })) })()
 
 export class PasswordAuth implements AuthProvider {
   constructor(private users: UserRepository, private sessions: SessionRepository, private now: () => Date = () => new Date()) {}
 
-  register({ username, password, displayName }: { username: string; password: string; displayName?: string }): AuthSession {
+  async register({ username, password, displayName }: { username: string; password: string; displayName?: string }): Promise<AuthSession> {
     const u = String(username ?? '').trim()
     if (!USERNAME_RE.test(u)) throw new AuthError(400, 'El usuario debe tener entre 3 y 32 caracteres: letras, números, punto, guion o guion bajo')
     if (typeof password !== 'string' || password.length < PASSWORD_MIN) throw new AuthError(400, `La contraseña debe tener al menos ${PASSWORD_MIN} caracteres`)
     if (password.length > 200) throw new AuthError(400, 'La contraseña es demasiado larga')
     if (this.users.findByUsername(u)) throw new AuthError(409, 'Ese nombre de usuario ya existe')
     const name = String(displayName ?? '').trim().slice(0, 60) || u
-    const user = this.users.create({ username: u, displayName: name, passwordHash: hashPassword(password) })
+    const passwordHash = await hashPassword(password)
+    if (this.users.findByUsername(u)) throw new AuthError(409, 'Ese nombre de usuario ya existe') // otro registro pudo ganar mientras se calculaba el hash
+    const user = this.users.create({ username: u, displayName: name, passwordHash })
     return this.openSession(user)
   }
 
-  login(username: string, password: string): AuthSession {
+  async login(username: string, password: string): Promise<AuthSession> {
     const rec = this.users.findByUsername(String(username ?? '').trim())
-    const ok = verifyPassword(String(password ?? ''), rec?.passwordHash ?? DUMMY_HASH)
+    const ok = await verifyPassword(String(password ?? ''), rec?.passwordHash ?? DUMMY_HASH)
     if (!rec || !ok) throw new AuthError(401, 'Usuario o contraseña incorrectos')
     return this.openSession(rec)
   }

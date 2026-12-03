@@ -1,0 +1,28 @@
+# Red local:            docker compose up -d                  → http://<IP-de-la-PC>:3000
+# Internet con HTTPS:   docker compose --profile online up -d (editá deploy/Caddyfile con tu dominio; ver DEPLOY.md)
+services:
+  vtt:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    volumes:
+      - vtt-data:/data
+    environment:
+      # Detrás de Caddy (perfil online) poné VTT_TRUST_PROXY=1 y VTT_SECURE_COOKIES=1
+      VTT_TRUST_PROXY: ${VTT_TRUST_PROXY:-0}
+      VTT_SECURE_COOKIES: ${VTT_SECURE_COOKIES:-0}
+  caddy:
+    profiles: ["online"]
+    image: caddy:2
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+    depends_on: [vtt]
+volumes:
+  vtt-data:
+  caddy-data:

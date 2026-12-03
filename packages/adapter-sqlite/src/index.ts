@@ -34,6 +34,8 @@ export function createSqliteStorage(path: string, opts: { blobDir?: string } = {
     if (!cols.some(c => c.name === 'pregen_state')) db.exec(`ALTER TABLE ${table} ADD COLUMN pregen_state TEXT`)
     db.exec(`CREATE INDEX IF NOT EXISTS idx_${table}_campaign ON ${table} (campaign_id)`)
   }
+  // Migración: enlace de voz por campaña.
+  if (!(db.prepare('PRAGMA table_info(campaigns)').all() as any[]).some(c => c.name === 'voice_url')) db.exec('ALTER TABLE campaigns ADD COLUMN voice_url TEXT')
 
   const toContent = (r: any): ContentRecord => ({ rulesetId: r.ruleset_id, kind: r.kind, id: r.id, name: r.name, source: r.source, data: JSON.parse(r.data) })
   const upsert = db.prepare('INSERT INTO content (ruleset_id, kind, id, name, source, data) VALUES (?,?,?,?,?,?) ON CONFLICT(ruleset_id, kind, id) DO UPDATE SET name=excluded.name, source=excluded.source, data=excluded.data')
@@ -102,7 +104,7 @@ export function createSqliteStorage(path: string, opts: { blobDir?: string } = {
     purgeExpired: (now) => db.prepare('DELETE FROM sessions WHERE expires_at<=?').run(now).changes
   }
 
-  const toCampaign = (r: any) => ({ id: r.id, name: r.name, rulesetId: r.ruleset_id, ownerId: r.owner_id, joinCode: r.join_code, createdAt: r.created_at })
+  const toCampaign = (r: any) => ({ id: r.id, name: r.name, rulesetId: r.ruleset_id, ownerId: r.owner_id, joinCode: r.join_code, createdAt: r.created_at, voiceUrl: r.voice_url ?? null })
   const campaigns: CampaignRepository = {
     create({ name, rulesetId, ownerId, joinCode }) {
       const id = randomUUID(), now = new Date().toISOString()
@@ -115,6 +117,7 @@ export function createSqliteStorage(path: string, opts: { blobDir?: string } = {
     get: (id) => { const r = db.prepare('SELECT * FROM campaigns WHERE id=?').get(id); return r ? toCampaign(r) : undefined },
     findByCode: (code) => { const r = db.prepare('SELECT * FROM campaigns WHERE join_code=?').get(code); return r ? toCampaign(r) : undefined },
     setJoinCode: (id, code) => { db.prepare('UPDATE campaigns SET join_code=? WHERE id=?').run(code, id) },
+    setVoiceUrl: (id, url) => { db.prepare('UPDATE campaigns SET voice_url=? WHERE id=?').run(url, id) },
     addMember: (campaignId, userId, role) => { db.prepare('INSERT OR IGNORE INTO campaign_members (campaign_id, user_id, role, joined_at) VALUES (?,?,?,?)').run(campaignId, userId, role, new Date().toISOString()) },
     role: (campaignId, userId) => (db.prepare('SELECT role FROM campaign_members WHERE campaign_id=? AND user_id=?').get(campaignId, userId) as any)?.role as CampaignRole | undefined,
     listForUser: (userId) => db.prepare('SELECT c.*, m.role FROM campaigns c JOIN campaign_members m ON m.campaign_id=c.id WHERE m.user_id=? ORDER BY m.joined_at DESC').all(userId).map((r: any) => ({ ...toCampaign(r), role: r.role })),
@@ -186,5 +189,9 @@ export function createSqliteStorage(path: string, opts: { blobDir?: string } = {
     delete: (id) => db.prepare('DELETE FROM combats WHERE id=?').run(id).changes > 0
   }
 
-  return { content, encounters, pilots, users, sessions, campaigns, maps, blobs, combats, close: () => db.close() }
+  return {
+    content, encounters, pilots, users, sessions, campaigns, maps, blobs, combats,
+    backup: async (dest: string) => { if (path === ':memory:') throw new Error('Una base en memoria no se respalda'); mkdirSync(dirname(dest), { recursive: true }); await db.backup(dest) },
+    close: () => db.close()
+  }
 }

@@ -6,15 +6,19 @@
   "scripts": {
     "dev": "tsx watch src/main.ts",
     "start": "tsx src/main.ts",
-    "import-data": "tsx src/import-cli.ts"
+    "import-data": "tsx src/import-cli.ts",
+    "backup": "tsx src/backup-cli.ts"
   },
   "dependencies": {
+    "@fastify/helmet": "^13.2.0",
+    "@fastify/rate-limit": "^10.3.0",
     "@fastify/static": "^8.0.2",
     "@vtt/adapter-sqlite": "*",
     "@vtt/core": "*",
     "@vtt/lancer": "*",
     "@vtt/schemas": "*",
     "fastify": "^5.1.0",
-    "pdfkit": "^0.17.2"
+    "pdfkit": "^0.17.2",
+    "qrcode": "^1.5.4"
   }
 }

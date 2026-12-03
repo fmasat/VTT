@@ -1,4 +1,4 @@
-# VTT · Lancer — Fases 1 a 4 (Encounter Builder, Character Manager, Map Engine, Combat Manager y Rules Engine)
+# VTT · Lancer — Fases 1 a 4 (Encounter Builder, Character Manager, Map Engine, Combat Manager y Rules Engine) + mejoras de base
 
 > Para retomar el proyecto (otra instancia de IA o un colaborador): leer primero **`PROJECT_LOG.md`**.
 
@@ -19,17 +19,43 @@ npm test           # tests (encuentros, reglas de PJ, compatibilidad COMP/CON, e
 ```
 Al iniciar se imprimen las direcciones: `http://localhost:3000` y `http://<IP de tu PC>:3000`. El Character Manager está en `/pilots.html` (enlace en la cabecera).
 
-Variables opcionales: `PORT` (3000), `HOST` (0.0.0.0), `VTT_DB` (ruta del archivo SQLite; por defecto `storage/vtt.sqlite`).
+Variables opcionales:
+
+| Variable | Por defecto | Para qué |
+| --- | --- | --- |
+| `PORT` / `HOST` | `3000` / `0.0.0.0` | Puerto y dirección donde escucha. |
+| `VTT_DB` | `storage/vtt.sqlite` | Archivo de la base. |
+| `VTT_ASSETS` | `assets/` junto a la base | Imágenes subidas (fondos de mapa, arte de tokens). |
+| `VTT_BACKUPS` | `1` | Backups automáticos (al arrancar y cada `VTT_BACKUP_HOURS`). |
+| `VTT_BACKUP_DIR` / `VTT_BACKUP_KEEP` / `VTT_BACKUP_HOURS` | `backups/` junto a la base / `14` / `24` | Dónde, cuántas copias guardar y cada cuántas horas. |
+| `VTT_RATE_LIMIT` | `1` | Límites de solicitudes por IP. |
+| `VTT_TRUST_PROXY` / `VTT_SECURE_COOKIES` | `0` / `0` | Solo para publicar detrás de un proxy con HTTPS (ver `DEPLOY.md`). |
+
+## Backups
+- Al arrancar y cada 24 h se crea `backups/vtt-AAAAMMDD-HHMMSS/` con la base (copia consistente aunque haya partidas abiertas) y las imágenes. Se guardan las últimas 14.
+- Copia a mano: `npm run backup` (o `npm run backup -- D:\otra\carpeta`).
+- **Restaurar:** cerrar el servidor, reemplazar `storage/vtt.sqlite` y `storage/assets/` por los de la copia, y volver a arrancar.
+- Recomendado: que `VTT_BACKUP_DIR` apunte a una carpeta sincronizada (Google Drive, OneDrive) para tener copia fuera de la PC.
+
+## Seguridad
+- Encabezados de seguridad con `@fastify/helmet`: CSP sin scripts en línea (todo el JS está en archivos), sin embebido en otros sitios (`frame-ancestors 'none'`), `nosniff`. HSTS solo con HTTPS.
+- Límites por IP (`@fastify/rate-limit`): 1500 solicitudes/min en general (la mesa entera y sus imágenes entran holgadas), 10 cuentas nuevas por hora, 10 importaciones cada 10 min; el login además se bloquea tras 10 intentos fallidos en 15 min.
+- Contraseñas con scrypt asíncrono (no frena el servidor mientras se calcula).
+- Los errores 500 responden "Error interno del servidor"; el detalle queda en la consola.
+- La importación de campañas valida la estructura del archivo (`packages/schemas/schemas/campaign-bundle.schema.json`) y normaliza encuentros y personajes antes de crear nada; un archivo dañado se rechaza entero.
+- Para publicar en internet: `DEPLOY.md`.
 
 ## Probar desde otra PC de la red
 1. En tu PC ejecuta `npm run dev` y anota la línea `Red: http://192.168.x.x:3000`.
 2. Desde la otra PC abre esa dirección en el navegador.
 3. Si no conecta: permite el puerto 3000 en el firewall (Windows: "Permitir una aplicación" para Node.js o una regla de entrada TCP 3000).
-4. Todas las PC comparten la misma base de datos. Cada persona entra con su propio usuario (ver *Login y campañas*). La cookie de sesión viaja sin cifrar por HTTP: sirve para la red local, no para exponer el servidor a internet sin HTTPS.
+4. Todas las PC comparten la misma base de datos. Cada persona entra con su propio usuario (ver *Login y campañas*). La cookie de sesión viaja sin cifrar por HTTP: sirve para la red local, no para exponer el servidor a internet sin HTTPS (ver `DEPLOY.md`).
+5. Desde un teléfono o tablet: en la campaña, el GM toca **QR de la red local** y los jugadores lo escanean; el enlace abre el inicio con el código de la campaña ya cargado (`/home.html?join=ABC234`).
 
 ## Login y campañas
 - **Login** (`/login.html`): usuario y contraseña. Contraseñas con scrypt (sin guardar en claro), sesión en cookie HttpOnly de 30 días (en la base solo se guarda el hash del token) y bloqueo tras 10 intentos fallidos en 15 minutos. El login con Google queda para la migración a Supabase Auth: el servidor usa el puerto `AuthProvider` (`packages/core/src/auth.ts`) y se reemplaza la implementación sin tocar los módulos.
-- **Inicio** (`/home.html`): crear una campaña o unirse a una, y la lista de tus campañas.
+- **Inicio** (`/home.html`): crear una campaña o unirse a una, y la lista de tus campañas. `?join=CODIGO` abre el formulario con el código cargado.
+- **Voz de la mesa:** el GM carga un enlace (Discord, Jitsi…) en la campaña; todos lo ven ahí y en la pantalla de combate (🎧 Voz). Solo `http(s)`.
 - **Crear** → Campaign Manager (`/campaign.html`): 1) elegir ruleset, 2) nombre. Quedás como GM, con un código fijo de 6 caracteres para invitar. Pestañas: Encuentros (abre el Encounter Builder dentro de la campaña), Mapas (Map Engine), Personajes del grupo (los de los jugadores en solo lectura, y los pregenerados del GM) y Miembros.
 - **Unirse** → código → elegir personaje: crear uno nuevo, usar uno propio sin campaña o tomar un pregenerado del GM (el jugador recibe una copia y el original queda desactivado).
 - **Crear personaje** (sin campaña) → elegir ruleset → creación de personajes de ese ruleset.
@@ -46,7 +72,11 @@ API: `POST /api/auth/{register,login,logout}` · `GET /api/auth/me` · `GET /api
 
 ## Pantalla de combate (estética Industrial Tactical Sci-Fi)
 Inspirada en cómo se juega Lancer en Foundry VTT (sin código de Foundry ni del sistema de Lancer para Foundry, que es GPL).
-- **Barra izquierda**: Seleccionar (V), Regla (M), Plantillas (T), Encuadrar (0), Borrar marcas (Supr), mostrar u ocultar el orden de turnos y el panel derecho.
+- **Barra izquierda**: Seleccionar (V), Regla (M), Plantillas (T), Encuadrar (0), Borrar marcas (Supr), Compartir marcas (S), Atajos (?), mostrar u ocultar el orden de turnos ([) y el panel derecho (]). Con teclado también: + / − zoom y flechas para desplazar.
+- **Táctil**: pinza para zoom y dos dedos para desplazar (mapa de combate y editor de mapas); un dedo funciona como el mouse.
+- **Marcas de objetivo compartidas**: la marca (clic derecho → Marcar como objetivo) la ven los demás con corchetes cian punteados y "marcado por …" en la barra inferior; valen solo para ese turno. Cada uno decide si comparte las suyas (S). Son efímeras: no entran al estado del combate ni al deshacer.
+- **Bando con forma además de color**: ▲ hostil, ◆ aliado NPC (en el token y en el orden de turnos), ⚠ en DANGER ZONE.
+- **Tipografía**: Barlow Condensed (OFL, incluida en `public/fonts/`), igual en todos los sistemas.
 - **Tokens de NPC**: arte por clase en `apps/server/public/tokens/npcs/<classId>.png` (fondo y cartel quitados, recortado a la huella; variante por template como `npcc_ronin__npct_elite.png`; variantes libres como `ows_npcc_mbt__v2.png`, que el GM elige por NPC en el panel GM → "Arte del token"; la lista está en `tokens/npcs/variants.json`; `__half` se usa sola cuando el NPC está a la mitad de HP o menos, p. ej. SQUAD con 10 soldados → 5). Los pilotos a pie usan el arte de HUMAN.
 - **Tokens de mechas faltantes** (Kidd, Sagarmatha, White Witch, Emperor, CHOMOLUNGMA y las variantes Enkidu, Worldkiller, Swallowtail Ranger, Orchis, Calendula) armados con el arte del usuario en el mismo estilo que los del zip (forma por SIZE, borde gris). Donde el arte traía un humano, se borró; la versión con piloto queda como variante `__human` (en el combate: "Arte del token" → Con piloto, lo elige el GM o el jugador dueño).
 - **Arte propio del jugador**: en la ficha del personaje → Mechas → Tokens, cada jugador (o el GM) puede subir una imagen para el token de su mecha y para cada dron o desplegable de sus sistemas (`PUT /api/pilots/:id/art/mech:<mechId>` o `dep:<systemId>`). Tiene prioridad sobre el arte de la app; se exporta con la campaña.
@@ -211,9 +241,9 @@ Límites: COMP/CON no guarda LL ni cantidad de jugadores del encuentro (al impor
 - **Exportación:** ya no hay inferencias: los campos siguen el código de COMP/CON (ver arriba). `stats.max` queda en 0 como en el ejemplo (COMP/CON los recalcula); los stats calculados van en `vtt.derived`.
 
 ## Limitaciones conocidas
-- Sin autenticación ni permisos (puerto `AuthProvider` listo, implementación local).
+- Login solo con usuario y contraseña (Google queda para más adelante).
 - Sitreps: 20 de Enhanced Combat (incluye las versiones actualizadas de Control, Escort, Extraction, Gauntlet y Holdout), Recon del Core Rulebook y Basic Combat del ejemplo. Entornos: los 20 de Enhanced Combat y Extreme Cold del ejemplo (texto parcial); faltan los entornos del Core.
 - No modela unidades de 4 (Legionnaires), reglas de grupo (Squad) ni la activación compartida de Spec Ops.
 - La interfaz es mínima (sin framework).
-- Fase 4: no se automatizan talentos, core systems ni efectos de texto de armas y sistemas (se registran y el GM ajusta); la caída al volar la resuelve el GM; faltan los tokens de 10 frames (se dibuja la huella con el nombre).
+- Fase 4: no se automatizan talentos, core systems ni efectos de texto de armas y sistemas (se registran y el GM ajusta); la caída al volar la resuelve el GM.
 - Fase 2: un solo loadout por mecha; no se modelan Bonds (KTB), organizaciones ni el reparto de reallocations al subir de LL (se edita directamente); el prototipo de Engineer y otras armas configurables se muestran con su perfil base.

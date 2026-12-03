@@ -9,6 +9,7 @@ import { randomUUID } from 'node:crypto'
 import { generateJoinCode, normalizeMapData, type Storage } from '@vtt/core'
 import { mapProfile } from './maps'
 import { artIndex } from './token-art'
+import { validateCampaignBundle } from '@vtt/schemas'
 
 export const BUNDLE_FORMAT = 'vtt-campaign'
 export const BUNDLE_VERSION = 1
@@ -18,6 +19,9 @@ export interface TransferChecks {
   pilot?: (rulesetId: string, data: any) => string[]
   /** Problemas de un encuentro (clases o templates inexistentes…). */
   encounter?: (rulesetId: string, data: any) => string[]
+  /** Normaliza los datos antes de guardarlos (mismo criterio que al crear desde la API). Lanza un error si son inválidos. */
+  normalizePilot?: (rulesetId: string, data: any) => any
+  normalizeEncounter?: (rulesetId: string, data: any) => any
 }
 
 type PilotRole = 'gm' | 'player' | 'pregen' | 'claimed'
@@ -65,6 +69,13 @@ export function registerTransfer(app: FastifyInstance, deps: { storage: Storage;
   function inspect(b: any) {
     if (!b || b.format !== BUNDLE_FORMAT) throw httpError(400, 'No es un archivo de campaña del VTT')
     if (Number(b.version) > BUNDLE_VERSION) throw httpError(400, `El archivo es de una versión más nueva (${b.version})`)
+    const shape = validateCampaignBundle(b)
+    if (!shape.valid) throw httpError(400, `El archivo de campaña está dañado o mal formado: ${shape.errors.slice(0, 5).join('; ')}`)
+    const dup = (k: string) => { const seen = new Set<string>(); for (const x of b[k] ?? []) { if (seen.has(x.id)) return x.id; seen.add(x.id) } return null }
+    for (const k of ['pilots', 'encounters', 'maps', 'combats']) { const d = dup(k); if (d) throw httpError(400, `El archivo de campaña repite el id ${d} en ${k}`) }
+    // Normalización previa: si algún documento es inválido se rechaza todo antes de crear nada
+    for (const e of b.encounters ?? []) try { if (checks.normalizeEncounter) e.data = checks.normalizeEncounter(String(b.campaign.rulesetId), e.data) } catch (err: any) { throw httpError(400, `Encuentro ${e.name ?? e.id}: ${err.message}`) }
+    for (const p of b.pilots ?? []) try { if (checks.normalizePilot) p.data = checks.normalizePilot(String(b.campaign.rulesetId), p.data) } catch (err: any) { throw httpError(400, `Personaje ${p.name ?? p.id}: ${err.message}`) }
     const rulesetId = String(b.campaign?.rulesetId ?? '')
     if (!rulesetId) throw httpError(400, 'Al archivo le falta el sistema de juego')
     const warnings: string[] = []
@@ -82,7 +93,7 @@ export function registerTransfer(app: FastifyInstance, deps: { storage: Storage;
     return { name: String(b.campaign?.name ?? 'Campaña importada').slice(0, 80), rulesetId, counts: { pilots: count('pilots'), encounters: count('encounters'), maps: count('maps'), combats: count('combats') }, pilotRoles: roles, warnings }
   }
 
-  app.post('/api/campaigns/import', { bodyLimit: 80 * 1024 * 1024 }, async (req, reply) => {
+  app.post('/api/campaigns/import', { bodyLimit: 80 * 1024 * 1024, config: { rateLimit: { max: 10, timeWindow: '10 minutes' } } }, async (req, reply) => {
     const body: any = req.body ?? {}, b = body.bundle ?? body, q: any = req.query ?? {}
     const info = inspect(b)
     if (q.dryRun === '1' || body.dryRun) return info

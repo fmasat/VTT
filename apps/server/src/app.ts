@@ -1,5 +1,7 @@
 import Fastify from 'fastify'
 import fastifyStatic from '@fastify/static'
+import helmet from '@fastify/helmet'
+import rateLimit from '@fastify/rate-limit'
 import { createHash, randomUUID } from 'node:crypto'
 import { existsSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
@@ -11,10 +13,36 @@ import { registerCombat } from './combat'
 import { registerTransfer } from './transfer'
 import { registerTokenArt } from './token-art'
 import { registerSheets } from './sheets'
+import { registerLan } from './lan'
 import { validateEncounterExport, validatePilotExport } from '@vtt/schemas'
 import { DEFAULT_CONFIG, LancerCatalog, PcCatalog, THRESHOLDS, availableItems, exportUnit, importCompconEncounter, importCompconNpcs, createLancerRuleset, evaluateEncounter, exportPilot, importPilot, loadDataset, mergeConfig, normalizePilot, progression, validatePilot, type EncounterData, type PilotData, type Tier, type UnitInstance } from '@vtt/lancer'
 
-export interface AppOptions { storage: Storage; datasetDir?: string; logger?: boolean; rng?: () => number }
+export interface AppOptions {
+  storage: Storage; datasetDir?: string; logger?: boolean; rng?: () => number
+  /** Detrás de un proxy inverso: confiar en X-Forwarded-For/Proto. */
+  trustProxy?: boolean
+  /** Cookie de sesión con `Secure` siempre (sitio servido por HTTPS). */
+  secureCookies?: boolean
+  /** Límites de tasa. Por defecto activos, salvo en los tests. */
+  rateLimit?: boolean
+  /** Puerto real del servidor (para armar los enlaces de la red local). */
+  port?: number
+}
+
+/** Política de seguridad de contenido: todo desde el propio servidor; sin scripts en línea. */
+export const CSP_DIRECTIVES = {
+  defaultSrc: ["'self'"],
+  scriptSrc: ["'self'"],
+  styleSrc: ["'self'", "'unsafe-inline'"],   // estilos en línea de la UI (atributos style); no ejecutan código
+  imgSrc: ["'self'", 'data:', 'blob:'],
+  fontSrc: ["'self'"],
+  connectSrc: ["'self'"],
+  objectSrc: ["'none'"],
+  frameAncestors: ["'none'"],
+  baseUri: ["'self'"],
+  formAction: ["'self'"],
+  upgradeInsecureRequests: null              // en la red local se sirve por HTTP
+}
 
 export const DEFAULT_DATASET_DIR = fileURLToPath(new URL('../../../data/lancer', import.meta.url))
 
@@ -63,7 +91,16 @@ function httpError(statusCode: number, message: string) { return Object.assign(n
 
 export async function buildApp(opts: AppOptions) {
   const { storage } = opts
-  const app = Fastify({ logger: opts.logger ?? false })
+  const app = Fastify({ logger: opts.logger ?? false, trustProxy: !!opts.trustProxy })
+  await app.register(helmet, {
+    contentSecurityPolicy: { useDefaults: false, directives: CSP_DIRECTIVES as any },
+    hsts: opts.secureCookies ? { maxAge: 15552000 } : false,
+    crossOriginEmbedderPolicy: false
+  })
+  // General por IP, holgado para una mesa (las imágenes de tokens también cuentan). Rutas sensibles tienen el suyo.
+  // Sin el plugin (tests), la configuración `rateLimit` de cada ruta se ignora.
+  if (opts.rateLimit ?? !process.env.VITEST) await app.register(rateLimit, { global: true, max: 1500, timeWindow: '1 minute', enableDraftSpec: true,
+    errorResponseBuilder: (_req, ctx) => Object.assign(new Error(`Demasiadas solicitudes. Probá de nuevo en ${Math.ceil(ctx.ttl / 1000)} s.`), { statusCode: 429 }) })
   const auth = new PasswordAuth(storage.users, storage.sessions)
   ensureDataset(storage, opts.datasetDir ?? DEFAULT_DATASET_DIR)
   const catalog = new LancerCatalog(storage.content)
@@ -71,15 +108,23 @@ export async function buildApp(opts: AppOptions) {
   const ruleset = createLancerRuleset(catalog, pc)
   const owner = (req: any): string => req.user.id
 
-  app.setErrorHandler((err: any, _req, reply) => { reply.status(err.statusCode ?? 500).send({ error: err.message, ...(err.needDice ? { needDice: err.needDice } : {}) }) })
+  // Los errores 5xx no muestran detalles internos al cliente; quedan en el log del servidor.
+  app.setErrorHandler((err: any, req, reply) => {
+    const status = Number(err.statusCode) >= 400 ? Number(err.statusCode) : 500
+    if (status >= 500) { (opts.logger ? req.log.error(err) : console.error(`[${new Date().toISOString()}] ${req.method} ${req.url}`, err)); return reply.status(status).send({ error: 'Error interno del servidor' }) }
+    reply.status(status).send({ error: err.message, ...(err.needDice ? { needDice: err.needDice } : {}) })
+  })
 
-  const { campaignScope } = registerAuthAndCampaigns(app, { storage, auth, httpError })
+  const { campaignScope } = registerAuthAndCampaigns(app, { storage, auth, httpError, secureCookies: opts.secureCookies })
+  registerLan(app, { port: opts.port })
   registerMaps(app, { storage, httpError })
   registerCombat(app, { storage, ruleset, catalog, pc, httpError, rng: opts.rng })
   registerTokenArt(app, { storage, httpError })
   registerSheets(app, { storage, catalog, pc, httpError })
   registerTransfer(app, { storage, httpError, checks: {
     pilot: (rid, data) => { if (rid !== 'lancer') return []; try { const v = validatePilot(normalizePilot(data), pc); return v.issues.filter((i: any) => i.level === 'error').map((i: any) => i.message) } catch (e: any) { return [e.message] } },
+    normalizePilot: (rid, data) => (rid === 'lancer' ? normalizePilot(data) : data),
+    normalizeEncounter: (rid, data) => (rid === 'lancer' ? normalizeEncounter(data) : data),
     encounter: (rid, data) => { if (rid !== 'lancer') return []; const out: string[] = []
       for (const u of data?.units ?? []) { if (!catalog.getClass(u.classId)) out.push(`no existe la clase ${u.classId}`); for (const t of u.templateIds ?? []) if (!catalog.templateSheet(t)) out.push(`no existe el template ${t}`) }
       return out }

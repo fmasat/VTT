@@ -1,0 +1,166 @@
+import { $, h, api, requireUser, mountUserBadge } from './session.js'
+const user = await requireUser()
+mountUserBadge(user)
+const q = new URLSearchParams(location.search), main = $('#main')
+const toast = (m) => { const t = $('#toast'); t.textContent = m; t.showPopover?.(); setTimeout(() => t.hidePopover?.(), 1800) }
+const fail = (e) => main.replaceChildren(h('p', { class: 'form-err' }, e.message), h('a', { href: 'home.html' }, 'Volver al inicio'))
+
+// ---------- Crear: 1) ruleset, 2) nombre
+async function createFlow() {
+  document.title = 'VTT · Nueva campaña'
+  $('#title').replaceChildren('Nueva campaña')
+  const rulesets = await api('/api/rulesets')
+  let picked = rulesets.length === 1 ? rulesets[0].id : null
+  const render = () => {
+    main.replaceChildren(
+      h('p', { class: 'step' }, 'Paso 1 de 2'), h('h2', { class: 'lead' }, '¿Con qué sistema vas a jugar?'),
+      h('div', { class: 'choices', role: 'radiogroup' }, ...rulesets.map(r => h('button', {
+        class: 'choice' + (picked === r.id ? ' on' : ''), role: 'radio', 'aria-checked': String(picked === r.id), onclick: () => { picked = r.id; render() }
+      }, h('strong', {}, r.name), h('span', {}, 'Ruleset ' + r.id)))),
+      picked ? h('form', { class: 'stack panel', onsubmit: submit, novalidate: true },
+        h('p', { class: 'step' }, 'Paso 2 de 2'),
+        h('label', {}, 'Nombre de la campaña', h('input', { id: 'name', maxlength: '80', required: true, autofocus: true, placeholder: 'p. ej. Operación Cielo Roto' })),
+        h('p', { id: 'err', class: 'form-err', role: 'alert' }),
+        h('button', { class: 'primary big', id: 'go' }, 'Crear campaña')) : null)
+    $('#name')?.focus()
+  }
+  async function submit(e) {
+    e.preventDefault()
+    const name = $('#name').value.trim(); if (!name) return ($('#err').textContent = 'Poné un nombre')
+    $('#go').disabled = true
+    try { const c = await api('/api/campaigns', { method: 'POST', body: { name, rulesetId: picked } }); location.replace('campaign.html?id=' + c.id + '&created=1') }
+    catch (err) { $('#err').textContent = err.message; $('#go').disabled = false }
+  }
+  render()
+}
+
+// ---------- Ver campaña
+async function viewFlow(id) {
+  const c = await api('/api/campaigns/' + encodeURIComponent(id))
+  const r = c.ruleset, gm = c.role === 'gm', cq = 'campaign=' + encodeURIComponent(c.id)
+  document.title = 'VTT · ' + c.name
+  $('#title').replaceChildren(c.name, h('small', {}, r?.name ?? c.rulesetId))
+
+  const codeBox = gm ? h('div', { class: 'codebox panel' },
+    h('div', {}, h('div', { class: 'muted small' }, 'Código para que se unan los jugadores'), h('span', { class: 'code', id: 'code' }, c.joinCode)),
+    h('button', { onclick: async () => { await navigator.clipboard?.writeText($('#code').textContent); toast('Código copiado') } }, 'Copiar'),
+    h('button', { title: 'Mostrar las direcciones de la red local y un QR para entrar desde el teléfono', onclick: () => showLan(c.joinCode) }, 'QR de la red local')) : null
+
+  // Enlace de voz de la mesa: el GM lo carga; todos lo ven
+  const voiceBox = (gm || c.voiceUrl) ? h('div', { class: 'voicebox panel' },
+    h('div', { class: 'muted small' }, 'Voz de la mesa'),
+    c.voiceUrl ? h('a', { href: c.voiceUrl, target: '_blank', rel: 'noopener noreferrer', class: 'btn' }, '🎧 Entrar al canal de voz') : h('span', { class: 'muted' }, 'Sin enlace'),
+    gm ? h('button', { class: 'mini', onclick: async () => {
+      const v = prompt('Enlace del canal de voz (Discord, Jitsi…). Vacío para quitarlo.', c.voiceUrl ?? '')
+      if (v === null) return
+      try { const r = await api(`/api/campaigns/${c.id}/voice`, { method: 'PUT', body: { url: v } }); c.voiceUrl = r.voiceUrl; toast(r.voiceUrl ? 'Enlace de voz guardado' : 'Enlace de voz quitado'); viewFlow(id) } catch (e) { toast(e.message, true) }
+    } }, c.voiceUrl ? 'Cambiar' : 'Agregar enlace') : null) : null
+
+  const tabs = gm
+    ? [['enc', 'Encuentros'], ['maps', 'Mapas'], ['combats', 'Combates'], ['party', 'Personajes del grupo'], ['members', 'Miembros']]
+    : [['mine', 'Mis personajes'], ['combats', 'Combates'], ['maps', 'Mapas'], ['members', 'Miembros']]
+  let tab = q.get('choose') ? 'mine' : q.get('tab') && tabs.some(t => t[0] === q.get('tab')) ? q.get('tab') : tabs[0][0]
+  const body = h('section', { id: 'tab-body' })
+  const bar = h('div', { class: 'tabs', role: 'tablist' })
+  const renderBar = () => bar.replaceChildren(...tabs.map(([k, label]) => h('button', { role: 'tab', 'aria-selected': String(k === tab), onclick: () => { tab = k; renderBar(); renderTab() } }, label)))
+
+  async function renderTab() {
+    body.replaceChildren(h('p', { class: 'muted' }, 'Cargando…'))
+    try {
+      if (tab === 'enc') {
+        const list = await api('/api/encounters?' + cq)
+        body.replaceChildren(h('div', { class: 'actions' }, h('a', { class: 'btn primary', href: `${r.routes.encounters}?${cq}` }, 'Nuevo encuentro')),
+          list.length ? h('div', { class: 'clist' }, ...list.map(e => h('a', { class: 'crow', href: `${r.routes.encounters}?${cq}&open=${e.id}` },
+            h('strong', {}, e.name), h('span', { class: 'muted' }, `LL${e.licenseLevel} · ${e.playerCount} PJ · ${e.units} NPC`), h('span', { class: 'muted small' }, new Date(e.updatedAt).toLocaleString()))))
+            : h('p', { class: 'muted' }, 'Todavía no hay encuentros en esta campaña.'))
+      } else if (tab === 'maps') {
+        const list = await api(`/api/campaigns/${c.id}/maps`)
+        const open = (id) => `maps.html?id=${encodeURIComponent(id)}`
+        const row = (m) => h('a', { class: 'crow', href: open(m.id) },
+          h('strong', {}, m.name, gm ? h('span', { class: 'tag' + (m.visibleToPlayers ? ' gm' : '') }, m.visibleToPlayers ? 'Visible' : 'Oculto') : null),
+          h('span', { class: 'muted' }, `${m.grid.type === 'hex' ? 'Hex' : 'Cuadrada'} ${m.grid.cols}×${m.grid.rows}${m.hasBackground ? ' · con imagen' : ''}${m.encounter ? ' · ' + (m.encounter.name ?? 'encuentro') : ''}`),
+          h('span', { class: 'muted small' }, new Date(m.updatedAt).toLocaleString()))
+        const create = async (e) => {
+          e.preventDefault()
+          const btn = e.target.querySelector('button'); btn.disabled = true
+          try { const m = await api(`/api/campaigns/${c.id}/maps`, { method: 'POST', body: { name: e.target.querySelector('input').value } }); location.href = open(m.id) }
+          catch (err) { toast(err.message); btn.disabled = false }
+        }
+        body.replaceChildren(
+          gm ? h('form', { class: 'newmap', onsubmit: create }, h('input', { maxlength: '80', placeholder: 'Nombre del mapa nuevo', 'aria-label': 'Nombre del mapa nuevo' }), h('button', { class: 'primary' }, 'Nuevo mapa')) : null,
+          list.length ? h('div', { class: 'clist' }, ...list.map(row))
+            : h('p', { class: 'muted' }, gm ? 'Todavía no hay mapas. Creá uno, subí la imagen de fondo y ajustá la grilla.' : 'El GM todavía no compartió mapas.'))
+      } else if (tab === 'combats') {
+        const list = await api(`/api/campaigns/${c.id}/combats`)
+        const open = (id) => `combat.html?id=${encodeURIComponent(id)}`
+        const phase = { setup: 'Preparación', active: 'En curso', ended: 'Terminado' }
+        const row = (x) => h('a', { class: 'crow', href: open(x.id) },
+          h('strong', {}, x.name, h('span', { class: 'tag' + (x.status === 'active' ? ' gm' : '') }, phase[x.status] ?? x.status)),
+          h('span', { class: 'muted' }, [x.status !== 'setup' ? `Ronda ${x.round}` : '', `${x.combatants} combatientes`, x.encounter, x.map].filter(Boolean).join(' · ')),
+          h('span', { class: 'muted small' }, new Date(x.updatedAt).toLocaleString()))
+        const form = gm ? h('div', { class: 'actions' }, h('a', { class: 'btn primary', href: `play.html?campaign=${encodeURIComponent(c.id)}` }, 'Nuevo combate')) : null
+        body.replaceChildren(...[form,
+          list.length ? h('div', { class: 'clist' }, ...list.map(row)) : h('p', { class: 'muted' }, gm ? 'Todavía no hay combates. Elegí un encuentro y un mapa.' : 'El GM todavía no armó combates.')].filter(Boolean))
+      } else if (tab === 'party') {
+        const list = await api(`/api/campaigns/${c.id}/pilots`)
+        const state = (p) => h('span', { class: p.valid ? (p.complete ? 'good' : 'warn') : 'bad' }, p.valid ? (p.complete ? 'Completo' : 'Pendiente') : 'Con errores')
+        const row = (p) => h('a', { class: 'crow', href: `${r.routes.characterCreation}?${cq}&${p.mine ? 'open' : 'view'}=${p.id}`, title: p.mine ? '' : 'Como GM podés editar su ficha' },
+          h('strong', {}, p.name, p.pregenState ? h('span', { class: 'tag' + (p.pregenState === 'available' ? ' gm' : '') }, p.pregenState === 'available' ? 'Pregenerado' : 'Pregenerado tomado') : null),
+          h('span', { class: 'muted' }, `${p.mine ? (p.pregenState ? 'GM' : 'lo manejás vos') : p.player} · LL${p.licenseLevel} · ${p.mechs} mecha(s)`), state(p))
+        const players = list.filter(p => !p.pregenState), pregens = list.filter(p => p.pregenState)
+        body.replaceChildren(
+          h('h3', {}, 'Personajes de los jugadores'),
+          players.length ? h('div', { class: 'clist' }, ...players.map(row)) : h('p', { class: 'muted' }, 'Los jugadores todavía no sumaron personajes. Pasales el código de la campaña.'),
+          h('h3', {}, 'Pregenerados'),
+          h('div', { class: 'actions' }, h('a', { class: 'btn primary', href: `${r.routes.characterCreation}?${cq}` }, 'Nuevo pregenerado')),
+          pregens.length ? h('div', { class: 'clist' }, ...pregens.map(row)) : h('p', { class: 'muted' }, 'Cuando un jugador toma un pregenerado recibe su propia copia y el original queda desactivado.'))
+      } else if (tab === 'mine') {
+        const [list, free, pregens] = await Promise.all([api('/api/pilots?' + cq), api('/api/pilots?campaign=none'), api(`/api/campaigns/${c.id}/pregens`)])
+        const go = (id) => { location.href = `${r.routes.characterCreation}?${cq}&open=${id}` }
+        const act = async (url, pilotId) => { try { const x = await api(url, { method: 'POST', body: { pilotId } }); go(x.id) } catch (e) { toast(e.message) } }
+        const info = (p) => h('span', { class: 'muted' }, `LL${p.licenseLevel} · ${p.mechs} mecha(s)`)
+        body.replaceChildren(
+          list.length ? h('div', {}, h('h3', {}, 'En esta campaña'), h('div', { class: 'clist' }, ...list.map(p => h('a', { class: 'crow', href: `${r.routes.characterCreation}?${cq}&open=${p.id}` }, h('strong', {}, p.name), info(p), h('span', {}))))) : null,
+          h('h3', {}, list.length ? 'Sumar otro personaje' : 'Elegí tu personaje'),
+          h('div', { class: 'actions' }, h('a', { class: 'btn primary', href: `${r.routes.characterCreation}?${cq}` }, 'Crear uno nuevo')),
+          free.length ? h('div', {}, h('h3', {}, 'Usar uno tuyo (sin campaña)'), h('div', { class: 'clist' }, ...free.map(p => h('div', { class: 'crow' }, h('strong', {}, p.name), info(p),
+            h('button', { class: 'mini', onclick: () => act(`/api/campaigns/${c.id}/assign-pilot`, p.id) }, 'Usar en esta campaña'))))) : null,
+          pregens.length ? h('div', {}, h('h3', {}, 'Pregenerados del GM'), h('div', { class: 'clist' }, ...pregens.map(p => h('div', { class: 'crow' }, h('strong', {}, p.name), info(p),
+            h('button', { class: 'mini', onclick: () => act(`/api/campaigns/${c.id}/claim-pregen`, p.id) }, 'Tomar'))))) : null)
+      } else if (tab === 'members') {
+        body.replaceChildren(h('div', { class: 'clist' }, ...c.members.map(m => h('div', { class: 'crow' }, h('strong', {}, m.displayName), h('span', { class: 'muted' }, '@' + m.username), h('span', { class: 'tag' + (m.role === 'gm' ? ' gm' : '') }, m.role === 'gm' ? 'GM' : 'Jugador')))))
+      }
+    } catch (e) { body.replaceChildren(h('p', { class: 'form-err' }, e.message)) }
+  }
+  // Modo de juego: siempre a mano, arriba de todo
+  const combats = await api(`/api/campaigns/${c.id}/combats`).catch(() => [])
+  const running = combats.filter(x => x.status === 'active')
+  const playBox = h('div', { class: 'play-hero' },
+    h('a', { class: 'btn primary big', href: `play.html?campaign=${encodeURIComponent(c.id)}&auto=1` }, '▶ Jugar'),
+    h('span', { class: 'muted' }, running.length ? `${running.length === 1 ? 'Hay un combate en curso' : `Hay ${running.length} combates en curso`}: ${running.map(x => x.name).join(', ')}` : gm ? 'Armá el combate en tres pasos: encuentro, mapa y personajes.' : 'Entrás al combate cuando el GM lo arme.'),
+    gm ? h('a', { class: 'btn', href: `/api/campaigns/${encodeURIComponent(c.id)}/export`, download: '', title: 'Un archivo con personajes, encuentros, mapas (con imagen) y combates' }, 'Exportar campaña') : null)
+  main.replaceChildren(...[q.get('imported') ? h('div', { class: 'alert ok' }, 'Campaña importada. Tocá Jugar para arrancar un combate.') : q.get('created') ? h('div', { class: 'alert ok' }, 'Campaña creada. Pasá el código a tus jugadores y armá tus encuentros.') : null, playBox, codeBox, voiceBox, bar, body].filter(Boolean))
+  renderBar(); renderTab()
+}
+
+try {
+  if (q.get('new')) await createFlow()
+  else if (q.get('id')) await viewFlow(q.get('id'))
+  else location.replace('home.html')
+} catch (e) { fail(e) }
+
+/** Direcciones de la red local con QR (para unirse desde un teléfono o tablet en la misma Wi-Fi). */
+async function showLan(code) {
+  const dlg = h('dialog', { class: 'lan-dlg', 'aria-label': 'Entrar desde la red local' })
+  document.body.append(dlg); dlg.addEventListener('close', () => dlg.remove())
+  dlg.append(h('h2', {}, 'Entrar desde la red local'), h('p', { class: 'muted' }, 'Escaneá el QR con el teléfono (misma Wi-Fi). Si no conecta, revisá que el firewall permita el puerto del VTT.'))
+  dlg.showModal()
+  try {
+    const r = await api('/api/server/lan?code=' + encodeURIComponent(code))
+    dlg.append(r.addresses.length ? h('div', { class: 'lan-list' }, ...r.addresses.map(a => h('figure', {},
+      h('img', { src: 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(a.qr), alt: 'QR para ' + a.url, width: 180, height: 180 }),
+      h('figcaption', {}, h('code', {}, a.url)))))
+      : h('p', { class: 'form-err' }, 'El servidor no encontró direcciones de red local.'))
+  } catch (e) { dlg.append(h('p', { class: 'form-err' }, e.message)) }
+  dlg.append(h('div', { class: 'actions' }, h('button', { onclick: () => dlg.close() }, 'Cerrar')))
+}
