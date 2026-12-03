@@ -209,7 +209,7 @@ export async function buildApp(opts: AppOptions) {
   // ---- Fase 2: contenido de creación de PJ
   const PC_KINDS: Record<string, any> = {
     frames: 'frame', weapons: 'mech_weapon', systems: 'mech_system', mods: 'weapon_mod', talents: 'talent', 'core-bonuses': 'core_bonus',
-    skills: 'skill', backgrounds: 'background', 'pilot-gear': 'pilot_gear', reserves: 'reserve', tags: 'tag', manufacturers: 'manufacturer'
+    skills: 'skill', backgrounds: 'background', 'pilot-gear': 'pilot_gear', reserves: 'reserve', tags: 'tag', manufacturers: 'manufacturer', bonds: 'bond'
   }
   app.get('/api/lancer/pc/meta', async () => ({
     counts: pc.counts(), rules: pc.rules(), progression: Array.from({ length: 13 }, (_, ll) => ({ ll, ...progression(ll) })),
@@ -227,7 +227,7 @@ export async function buildApp(opts: AppOptions) {
     return { ...d, _dataset: pc.source(kind, id) }
   })
   // ---- Compendio: índice de todo el contenido del Ruleset y las reglas que cita el motor (con su página)
-  const KIND_LABEL: Record<string, string> = { frames: 'Frame', weapons: 'Arma', systems: 'Sistema', mods: 'Mod', talents: 'Talento', 'core-bonuses': 'Core bonus', skills: 'Skill', backgrounds: 'Background', 'pilot-gear': 'Equipo de piloto', reserves: 'Reserva', tags: 'Tag', manufacturers: 'Fabricante' }
+  const KIND_LABEL: Record<string, string> = { frames: 'Frame', weapons: 'Arma', systems: 'Sistema', mods: 'Mod', talents: 'Talento', 'core-bonuses': 'Core bonus', skills: 'Skill', backgrounds: 'Background', 'pilot-gear': 'Equipo de piloto', reserves: 'Reserva', tags: 'Tag', manufacturers: 'Fabricante', bonds: 'Bond (KTB)' }
   let compendiumCache: any = null
   app.get('/api/lancer/compendium', async () => {
     if (compendiumCache) return compendiumCache

@@ -193,6 +193,17 @@ function pilotPages(s: Sheet, p: PilotSheet) {
   s.band('Pilot Loadout')
   for (const it of p.loadout) s.item(it)
   if (!p.loadout.length) s.para('—', { color: C.muted })
+  if (p.bond) {
+    const b = p.bond
+    s.band(`Bond: ${b.name}`)
+    s.para(`XP ${b.xp}/8   ·   Stress ${b.stress}/${b.maxStress}${b.isBroken ? '   ·   BROKEN' : ''}`, { bold: true })
+    s.para('Ideales mayores: ' + b.majorIdeals.join(' / '))
+    if (b.minorIdeal) s.para('Ideal menor: ' + b.minorIdeal)
+    for (const a of b.answers) if (a.answer) s.para(`${a.question} ${a.answer}`)
+    for (const x of b.powers) { s.ensure(24); s.para(x.name.toUpperCase() + (x.tag || x.frequency ? `  (${[x.tag, x.frequency].filter(Boolean).join(' · ')})` : ''), { bold: true }); s.para(x.text, { indent: 8 }) }
+    if (b.burdens.length) s.para('Burdens: ' + b.burdens.map(c => `${c.title} ${c.progress}/${c.segments}`).join('   ·   '))
+    if (b.clocks.length) s.para('Relojes: ' + b.clocks.map(c => `${c.title} ${c.progress}/${c.segments}`).join('   ·   '))
+  }
 }
 
 function mechPages(s: Sheet, m: MechSheet, p: PilotSheet) {

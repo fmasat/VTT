@@ -43,7 +43,7 @@ const newMech = () => ({ id: uid(), name: 'Nuevo mecha', frameId: 'mf_standard_p
 // ---------- validación en vivo (servidor)
 function changed() { later(validate) }
 async function validate() {
-  try { const v = await api('/api/lancer/pc/validate', { method: 'POST', body: S.pilot }); S.val = v; S.avail = Object.fromEntries(Object.entries(v.available).map(([k, ids]) => [k, new Set(ids)])); renderState(); if (S.tab === 'mechs') renderTab() } catch (e) { status(e.message, true) }
+  try { const v = await api('/api/lancer/pc/validate', { method: 'POST', body: S.pilot }); S.val = v; S.avail = Object.fromEntries(Object.entries(v.available).map(([k, ids]) => [k, new Set(ids)])); renderState(); if (S.tab === 'mechs' || S.tab === 'bond') renderTab() } catch (e) { status(e.message, true) }
 }
 
 // ---------- detalle de ítems
@@ -103,9 +103,9 @@ const remove = (fn) => h('button', { class: 'danger mini', title: 'Quitar', oncl
 const rankPicker = (cur, max, set) => h('span', { class: 'ranks' }, ...Array.from({ length: max }, (_, i) => h('button', { class: 'mini' + (i < cur ? ' on' : ''), onclick: () => { set(i + 1); changed(); renderTab() } }, roman(i + 1))))
 
 // ---------- pestañas
-const TABS = [['pilot', 'Piloto'], ['talents', 'Talentos'], ['licenses', 'Licencias y core bonuses'], ['gear', 'Equipo y reservas'], ['mechs', 'Mechas']]
+const TABS = [['pilot', 'Piloto'], ['talents', 'Talentos'], ['licenses', 'Licencias y core bonuses'], ['gear', 'Equipo y reservas'], ['bond', 'Bond (KTB)'], ['mechs', 'Mechas']]
 function renderTabs() { $('#tabs').replaceChildren(...TABS.map(([k, l]) => h('button', { role: 'tab', class: S.tab === k ? 'on' : '', 'aria-selected': S.tab === k ? 'true' : 'false', onclick: () => { S.tab = k; renderTabs(); renderTab() } }, l))) }
-function renderTab() { const b = $('#tab-body'); b.replaceChildren(({ pilot: tabPilot, talents: tabTalents, licenses: tabLicenses, gear: tabGear, mechs: tabMechs })[S.tab]()) }
+function renderTab() { const b = $('#tab-body'); b.replaceChildren(({ pilot: tabPilot, talents: tabTalents, licenses: tabLicenses, gear: tabGear, bond: tabBond, mechs: tabMechs })[S.tab]()) }
 
 function tabPilot() {
   const p = S.pilot, box = h('div')
@@ -127,6 +127,75 @@ function tabPilot() {
   // mech skills
   box.append(h('h3', {}, 'Mech skills (0–6)'), h('div', { class: 'ms' }, ...[['hull', 'HULL'], ['agi', 'AGILITY'], ['sys', 'SYSTEMS'], ['eng', 'ENGINEERING']].map(([k, l]) => field(l, num(p.mechSkills[k], v => p.mechSkills[k] = v, { max: 6 })))))
   box.append(h('h3', {}, 'Notas'), field('Apariencia', text(p, 'appearance', { area: true })), field('Historia', text(p, 'history', { area: true })), field('Notas', text(p, 'notes', { area: true })))
+  return box
+}
+
+// ---------- Bond (KTB)
+const newClock = (title, segments) => ({ id: uid(), title, description: '', resolution: '', segments, progress: 0, linear: false, gmOnly: false })
+/** Reloj editable: título, segmentos y progreso con un clic por segmento. */
+function clockEditor(c, onRemove) {
+  const segs = h('span', { class: 'clock-segs', role: 'group', 'aria-label': `Progreso ${c.progress} de ${c.segments}` }, ...Array.from({ length: c.segments }, (_, i) =>
+    h('button', { class: 'mini' + (i < c.progress ? ' on' : ''), title: `${i + 1}/${c.segments}`, onclick: () => { c.progress = c.progress === i + 1 ? i : i + 1; changed(); renderTab() } }, i < c.progress ? '■' : '□')))
+  return h('div', { class: 'line' }, h('input', { value: c.title, 'aria-label': 'Título', onchange: (e) => { c.title = e.target.value; changed() } }),
+    h('label', { class: 'small' }, 'Segmentos ', h('input', { type: 'number', min: 2, max: 20, value: c.segments, style: 'width:4em', onchange: (e) => { c.segments = Math.max(2, Math.min(20, Number(e.target.value) || 4)); c.progress = Math.min(c.progress, c.segments); changed(); renderTab() } })),
+    segs, remove(onRemove))
+}
+function tabBond() {
+  const p = S.pilot, box = h('div'), bonds = Object.values(S.c.bonds)
+  box.append(h('p', { class: 'muted' }, 'Bonds de Karrakin Trade Baronies (datos oficiales de Massif). Las reglas de avance (poderes por LL, XP, stress y burdens) siguen a COMP/CON: el libro de KTB no está en la biblioteca, así que solo avisan y siempre se pueden editar a mano.'))
+  box.append(field('Bond', select(bonds.map(b => ({ value: b.id, label: b.name })), p.bond?.bondId ?? '', v => {
+    if (!v) delete p.bond
+    else if (!p.bond || confirm('Cambiar de bond borra los poderes y respuestas elegidos. ¿Seguir?')) {
+      const b = S.c.bonds[v]
+      p.bond = { bondId: v, xp: 0, stress: 0, maxStress: 8, powerSelections: 0, isBroken: false, answers: (b.questions ?? []).map(() => ''), minorIdeal: '', powers: [], burdens: [], clocks: [] }
+    }
+    changed(); renderTab()
+  }, { empty: '— sin bond —' })))
+  const b = p.bond && S.c.bonds[p.bond.bondId]; if (!b) return box
+  const bs = p.bond, st = S.val?.bond
+  // ideales
+  box.append(h('h3', {}, 'Ideales'), h('p', { class: 'muted small' }, 'Mayores (todos):'), h('ul', {}, ...(b.major_ideals ?? []).map(x => h('li', {}, x))),
+    field('Ideal menor', select((b.minor_ideals ?? []).map(x => ({ value: x, label: x })), bs.minorIdeal, v => { bs.minorIdeal = v; changed() }, { empty: '— elegí uno —' })))
+  // preguntas
+  box.append(h('h3', {}, 'Preguntas'))
+  ;(b.questions ?? []).forEach((q, i) => {
+    const list = 'bq-' + i
+    box.append(field(q.question, h('div', { class: 'bond-q' }, h('input', { list, value: bs.answers[i] ?? '', placeholder: 'Elegí una opción o escribí la tuya', onchange: (e) => { bs.answers[i] = e.target.value; changed() } }),
+      h('datalist', { id: list }, ...(q.options ?? []).map(o => h('option', { value: o }))))))
+  })
+  // XP, stress
+  const lvlUp = h('button', { disabled: bs.xp < 8, title: 'COMP/CON: con 8 XP se vuelve a 0 y se gana una selección de poder', onclick: () => { bs.xp = 0; bs.powerSelections++; changed(); renderTab(); toast('Ganaste una selección de poder') } }, 'Canjear 8 XP por un poder')
+  const burden = h('button', { disabled: bs.stress < bs.maxStress || bs.burdens.length >= 3, title: 'COMP/CON: al llegar al máximo de stress, vuelve a 0 y se agrega un burden (4, 6 y 10 segmentos)', onclick: () => {
+    const name = prompt('Nombre del burden'); if (name === null) return
+    bs.stress = 0; bs.burdens.push(newClock(name || 'Burden', [4, 6, 10][bs.burdens.length] ?? 10)); changed(); renderTab() } }, 'Agregar burden (stress al máximo)')
+  box.append(h('h3', {}, 'XP y stress'), h('div', { class: 'grid2' },
+    field('XP (0–8)', num(bs.xp, v => bs.xp = Math.max(0, Math.min(8, v)), { max: 8, rerender: true })),
+    field('Selecciones de poder ganadas', num(bs.powerSelections, v => bs.powerSelections = Math.max(0, v), { rerender: true })),
+    field(`Stress (0–${bs.maxStress})`, num(bs.stress, v => bs.stress = Math.max(0, Math.min(bs.maxStress, v)), { max: bs.maxStress, rerender: true })),
+    field('Stress máximo', num(bs.maxStress, v => bs.maxStress = Math.max(1, Math.min(20, v)), { min: 1, max: 20, rerender: true }))),
+    h('div', { class: 'line' }, lvlUp, burden, h('label', {}, h('input', { type: 'checkbox', checked: bs.isBroken, onchange: (e) => { bs.isBroken = e.target.checked; changed() } }), ' Quebrado (broken)')))
+  // poderes
+  const has = (name, origin) => bs.powers.some(x => x.name === name && x.origin === origin)
+  box.append(h('h3', {}, 'Poderes'), st ? h('p', { class: 'muted small' }, `Elegidos ${st.counted} de ${st.expected} (referencia COMP/CON; el poder veteran no cuenta).`) : null)
+  for (const x of bs.powers) {
+    const pw = (S.c.bonds[x.origin]?.powers ?? []).find(y => y.name === x.name)
+    box.append(h('div', { class: 'rank-card' }, h('div', { class: 'line' }, h('strong', { class: 'grow' }, x.name, pw?.veteran ? ' (veteran)' : '', pw?.master ? ' (master)' : '', x.origin !== bs.bondId ? ` · de ${S.c.bonds[x.origin]?.name ?? x.origin}` : '', pw?.frequency ? ` · ${pw.frequency}` : ''),
+      remove(() => bs.powers.splice(bs.powers.indexOf(x), 1))), pw ? h('p', { class: 'small' }, plain(pw.description)) : null))
+  }
+  const opt = (bond) => (bond.powers ?? []).filter(x => !has(x.name, bond.id)).map(x => {
+    const why = st?.eligibility?.[bond.id + '|' + x.name]
+    return { value: bond.id + '|' + x.name, label: `${x.name}${x.veteran ? ' (veteran)' : ''}${x.master ? ' (master)' : ''}${why ? ' — no disponible' : ''}`, disabled: !!why && !S.free }
+  })
+  const add = (v) => { if (!v) return; const [origin, ...n] = v.split('|'); bs.powers.push({ name: n.join('|'), origin }); changed(); renderTab() }
+  box.append(h('div', { class: 'line' }, select([{ group: b.name, items: opt(b) }, ...bonds.filter(o => o.id !== b.id).map(o => ({ group: `Otro bond: ${o.name}`, items: opt(o) }))], '', add, { empty: '— agregar poder —' }),
+    h('label', { class: 'small', title: 'Permite elegir poderes aunque no cumplan el prerrequisito (decisión del GM)' }, h('input', { type: 'checkbox', checked: !!S.free, onchange: (e) => { S.free = e.target.checked; renderTab() } }), ' Ignorar prerrequisitos (GM)')))
+  // motivos
+  const blocked = (b.powers ?? []).filter(x => !has(x.name, b.id) && st?.eligibility?.[b.id + '|' + x.name])
+  if (blocked.length) box.append(h('details', {}, h('summary', {}, `Poderes de ${b.name} no disponibles todavía (${blocked.length})`), h('ul', {}, ...blocked.map(x => h('li', {}, h('strong', {}, x.name), ': ', st.eligibility[b.id + '|' + x.name])))))
+  // burdens y relojes
+  box.append(h('h3', {}, 'Burdens'), ...bs.burdens.map(c => clockEditor(c, () => bs.burdens.splice(bs.burdens.indexOf(c), 1))),
+    h('h3', {}, 'Relojes'), ...bs.clocks.map(c => clockEditor(c, () => bs.clocks.splice(bs.clocks.indexOf(c), 1))),
+    h('button', { onclick: () => { bs.clocks.push(newClock('Nuevo reloj', 6)); changed(); renderTab() } }, 'Agregar reloj'))
   return box
 }
 
@@ -403,9 +472,10 @@ async function showRoster() {
 async function init() {
   await mountModuleHeader()
   const get = (k) => api(`/api/lancer/pc/${k}`)
-  const [meta, frames, weapons, systems, mods, talents, cbs, skills, backgrounds, gear, reserves, licenses, tags] = await Promise.all([api('/api/lancer/pc/meta'), ...Object.values(KINDS).map(get), get('licenses'), get('tags')])
+  const [meta, frames, weapons, systems, mods, talents, cbs, skills, backgrounds, gear, reserves, licenses, tags, bondList] = await Promise.all([api('/api/lancer/pc/meta'), ...Object.values(KINDS).map(get), get('licenses'), get('tags'), get('bonds')])
+  const bonds = await Promise.all(bondList.map(b => getDetail('bonds', b.id)))
   S.meta = meta
-  S.c = { frames: by(frames), weapons: by(weapons), systems: by(systems), mods: by(mods), talents: by(talents), cbs: by(cbs), skills: by(skills), backgrounds: by(backgrounds), gear: by(gear), reserves: by(reserves), licenses, tags: by(tags) }
+  S.c = { frames: by(frames), weapons: by(weapons), systems: by(systems), mods: by(mods), talents: by(talents), cbs: by(cbs), skills: by(skills), backgrounds: by(backgrounds), gear: by(gear), reserves: by(reserves), licenses, tags: by(tags), bonds: by(bonds) }
   S.pilot = newPilot()
   $('#btn-new').onclick = () => { S.id = null; S.pilot = newPilot(); S.mech = 0; listPilots(); renderTab(); validate() }
   $('#btn-save').onclick = save; $('#btn-export').onclick = exportJson

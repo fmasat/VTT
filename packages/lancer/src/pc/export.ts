@@ -143,7 +143,7 @@ export function exportPilot(pilotId: string, p: PilotData, cat: PcCatalog, now =
       licenses: p.licenses.map(l => { const f = cat.frame(l.id); return { id: l.id, rank: l.rank, stub: { id: l.id, name: f?.name ?? l.id, source: f?.source ?? '', frameName: f?.name ?? l.id, brew: cat.brew('frame', l.id) ?? undefined } } }),
       reserves: p.reserves.map(reserveObj).filter(Boolean),
       orgs: [],
-      bond: { xp: 0, stress: 0, isBroken: false, burdens: [], bondPowers: [], powerSelections: 0, maxStress: 8, bondAnswers: ['', ''], minorIdeal: '', clocks: [], force: false },
+      bond: exportBond(p, cat),
       img: { portrait: '', cloud_portrait: '' },
       loadouts: [{
         name: 'Loadout',
@@ -159,6 +159,24 @@ export function exportPilot(pilotId: string, p: PilotData, cat: PcCatalog, now =
       }
     }
   }
+}
+
+const clockOut = (c: any) => ({ id: c.id, title: c.title, description: c.description, resolution: c.resolution, segments: c.segments, progress: c.progress, linear: c.linear, gm_only: c.gmOnly })
+/** BondController.Serialize de COMP/CON. */
+function exportBond(p: PilotData, cat: PcCatalog) {
+  const b = p.bond
+  if (!b) return { xp: 0, stress: 0, isBroken: false, burdens: [], bondPowers: [], powerSelections: 0, maxStress: 8, bondAnswers: ['', ''], minorIdeal: '', clocks: [], force: false }
+  const data = cat.bond(b.bondId)
+  const power = (x: { name: string; origin: string }) => { const pw = (cat.bond(x.origin)?.powers ?? []).find((y: any) => y.name === x.name); return pw ? { ...pw, veteran: !!pw.veteran, master: !!pw.master, origin: x.origin } : { name: x.name, description: '', frequency: '', veteran: false, master: false, origin: x.origin } }
+  return {
+    bondId: b.bondId, ...(data ? { data } : {}), xp: b.xp, stress: b.stress, isBroken: b.isBroken, burdens: b.burdens.map(clockOut), bondPowers: b.powers.map(power),
+    powerSelections: b.powerSelections, maxStress: b.maxStress, bondAnswers: b.answers, minorIdeal: b.minorIdeal, clocks: b.clocks.map(clockOut), force: false
+  }
+}
+function importBond(d: any) {
+  if (!d?.bondId) return undefined
+  return { bondId: d.bondId, xp: d.xp, stress: d.stress, maxStress: d.maxStress, powerSelections: d.powerSelections, isBroken: d.isBroken, answers: d.bondAnswers ?? [], minorIdeal: d.minorIdeal ?? '',
+    powers: (d.bondPowers ?? []).map((x: any) => ({ name: x.name, origin: x.origin ?? d.bondId })), burdens: d.burdens ?? [], clocks: d.clocks ?? [] }
 }
 
 /**
@@ -214,5 +232,5 @@ export function importPilot(json: any, cat: PcCatalog): PilotData {
     return mech
   })
   p.activeMechId = d.favorite_mech || undefined
-  return normalizePilot(p)
+  return normalizePilot({ ...p, bond: importBond(d.bond) })
 }

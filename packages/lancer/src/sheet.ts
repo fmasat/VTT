@@ -34,6 +34,15 @@ export interface PilotSheet {
   licenses: { name: string; rank: number }[]
   reserves: { name: string; text: string }[]
   loadout: SheetItem[]
+  bond: SheetBond | null
+}
+export interface SheetBond {
+  name: string; xp: number; stress: number; maxStress: number; isBroken: boolean
+  majorIdeals: string[]; minorIdeal: string
+  answers: { question: string; answer: string }[]
+  powers: { name: string; text: string; frequency: string; tag: string }[]
+  burdens: { title: string; progress: number; segments: number }[]
+  clocks: { title: string; progress: number; segments: number }[]
 }
 export interface MechSheet {
   name: string; frame: string; manufacturer: string; roles: string[]; size: number
@@ -134,12 +143,30 @@ export function pilotSheet(p: PilotData, cat: PcCatalog): PilotSheet {
     coreBonuses: p.coreBonuses.map(id => { const d = cat.coreBonus(id); return { name: d?.name ?? id, text: htmlToText(d?.effect ?? d?.description) } }),
     licenses: p.licenses.map(l => ({ name: cat.license(l.id)?.name ?? cat.frame(l.id)?.name ?? l.id, rank: l.rank })),
     reserves: p.reserves.map(id => { const d = cat.reserve(id); return { name: d?.name ?? id, text: htmlToText(d?.description) } }),
-    loadout
+    loadout,
+    bond: bondSheet(p, cat)
   }
 }
 
 // ---------------------------------------------------------------- mecha
 const MOUNT_LABEL: Record<string, string> = { 'Main': 'Main Mount', 'Heavy': 'Heavy Mount', 'Flex': 'Flex Mount', 'Aux/Aux': 'Aux/Aux Mount', 'Main/Aux': 'Main/Aux Mount', 'Integrated': 'Integrated Mount', 'Superheavy': 'Superheavy Mount' }
+
+function bondSheet(p: PilotData, cat: PcCatalog): SheetBond | null {
+  const b = p.bond; if (!b) return null
+  const d = cat.bond(b.bondId)
+  const clock = (c: any) => ({ title: c.title, progress: c.progress, segments: c.segments })
+  return {
+    name: d?.name ?? b.bondId, xp: b.xp, stress: b.stress, maxStress: b.maxStress, isBroken: b.isBroken,
+    majorIdeals: d?.major_ideals ?? [], minorIdeal: b.minorIdeal,
+    answers: (d?.questions ?? []).map((q: any, i: number) => ({ question: q.question, answer: b.answers[i] ?? '' })),
+    powers: b.powers.map(x => {
+      const pw = (cat.bond(x.origin)?.powers ?? []).find((y: any) => y.name === x.name)
+      const tag = [pw?.veteran ? 'veteran' : '', pw?.master ? 'master' : '', x.origin !== b.bondId ? `de ${cat.bond(x.origin)?.name ?? x.origin}` : ''].filter(Boolean).join(' · ')
+      return { name: x.name, text: htmlToText(pw?.description), frequency: pw?.frequency ?? '', tag }
+    }),
+    burdens: b.burdens.map(clock), clocks: b.clocks.filter(c => !c.gmOnly).map(clock)
+  }
+}
 
 export function mechSheet(p: PilotData, mech: MechData, cat: PcCatalog, live?: Combatant | null): MechSheet | null {
   const d = deriveMech(p, mech, cat)

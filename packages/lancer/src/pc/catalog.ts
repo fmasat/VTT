@@ -1,7 +1,7 @@
 import type { ContentRecord, ContentRepository } from '@vtt/core'
 import { brewFromManifest, type BrewInfo } from '../compcon'
 
-const KINDS = ['frame', 'mech_weapon', 'mech_system', 'weapon_mod', 'talent', 'core_bonus', 'skill', 'background', 'pilot_gear', 'reserve', 'tag', 'manufacturer'] as const
+const KINDS = ['frame', 'mech_weapon', 'mech_system', 'weapon_mod', 'talent', 'core_bonus', 'skill', 'background', 'pilot_gear', 'reserve', 'tag', 'manufacturer', 'bond'] as const
 type Kind = typeof KINDS[number]
 
 export interface LicenseInfo {
@@ -62,6 +62,7 @@ export class PcCatalog {
   pilotGear(id: string) { return this.get('pilot_gear', id) }
   reserve(id: string) { return this.get('reserve', id) }
   tag(id: string) { return this.get('tag', id) }
+  bond(id: string) { return this.get('bond', id) }
   license(id: string) { return this.licenseIndex.get(id) }
   licenses() { return [...this.licenseIndex.values()].sort((a, b) => a.manufacturer.localeCompare(b.manufacturer) || a.name.localeCompare(b.name)) }
   /** Fabricante de una licencia (el del frame base). */
@@ -105,6 +106,7 @@ export class PcCatalog {
       case 'skill': return { ...base, family: d.family, description: d.description }
       case 'background': return { ...base, skills: d.skills ?? [] }
       case 'pilot_gear': return { ...base, brief: this.brief(kind, d), type: d.type, tags: d.tags ?? [] }
+      case 'bond': return { ...base, manufacturer: null, powers: (d.powers ?? []).map((x: any) => ({ name: x.name, veteran: !!x.veteran, master: !!x.master, frequency: x.frequency ?? null })), questions: (d.questions ?? []).length }
       case 'reserve': return { ...base, type: d.type ?? d.action_type ?? null, label: d.label ?? null }
       default: return base
     }

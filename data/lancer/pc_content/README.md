@@ -7,8 +7,7 @@ Datos oficiales en formato LCP/COMP-CON, tomados de los paquetes npm publicados 
 | `lancer_core/` | @massif/lancer-data 4.0.12 (Core, julio 2020) | 29 | 85 | 124 | 8 | 29 | 30 core bonuses, 22 skills, 20 backgrounds, 37 equipo de piloto, 40 reservas, 67 tags, 5 fabricantes, `rules.json` |
 | `long_rim/` | @massif/long-rim-data 1.2.2 | 6 | 11 | 25 | 2 | 2 | — |
 | `wallflower/` | @massif/wallflower-data 2.1.0 | 5 | 6 | 11 | — | 1 | 7 equipo de piloto, 10 reservas |
-| `ktb/` | @massif/ktb-data 1.2.4 | 4 | 4 | 9 | — | 2 | 1 tag |
-| `solstice_rain/` | solstice-rain-1.0.0.lcp (subido por el usuario) | 1 | 2 | 3 | — | 2 | 10 reservas |
+| `ktb/` | @massif/ktb-data 1.2.4 | 4 | 4 | 9 | — | 2 | 1 tag, 8 bonds |
 | `solstice_rain/` | solstice-rain-1.0.0.lcp (subido por el usuario) | 1 | 2 | 3 | — | 2 | 10 reservas |
 
 Los frames variantes de Enhanced Combat (sección 9) se convierten al formato de frame al importar (`variantToFrame`, en `packages/lancer/src/importer.ts`) y quedan en el rango II de la licencia del frame base.
@@ -22,5 +21,10 @@ Los frames variantes de Enhanced Combat (sección 9) se convierten al formato de
 ## Contradicción resuelta
 El ejemplo de Taro Oda en LL3 (p. 37) no cuadra con el bloque del Raleigh (p. 144). Decisión del usuario: **priorizar siempre el bloque del frame** frente a ejemplos del libro.
 
+## Bonds (KTB)
+`ktb/bonds.json`: los 8 bonds tal como vienen en el paquete (ideales, preguntas, poderes con `veteran`, `master`, `frequency` y `prerequisite`).
+- **Texto oficial que se valida:** el prerrequisito del poder master (cuatro poderes del bond, incluido el veteran) y el del veteran (poderes de otro bond: con dos o más propios, dos veces como máximo).
+- **Comportamiento de COMP/CON (BondController), no verificado con el libro de KTB, que no está en la biblioteca:** poderes por LL (1 hasta LL4, 3 hasta LL9, 5 desde LL10, más las selecciones ganadas), XP 0–8 que se canjea por una selección, stress 0–máximo (8 por defecto) y burdens de 4, 6 y 10 segmentos (hasta tres). En la app solo avisan y todo se puede editar a mano.
+
 ## No incluido
-- Bonds (KTB), statuses de KTB, organizaciones, sitreps y entornos de `lancer-data` (los de encuentro ya vienen de Enhanced Combat).
+- Statuses de KTB, organizaciones y sitreps de `lancer-data` (los de encuentro vienen de Enhanced Combat; los entornos del Core están en `core_rulebook/environmental_effects.json`).

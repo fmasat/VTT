@@ -40,6 +40,27 @@ export interface MechCondition {
   combatId?: string; updatedAt?: string
 }
 
+/** Reloj narrativo (formato Clock de COMP/CON). */
+export interface ClockData { id: string; title: string; description: string; resolution: string; segments: number; progress: number; linear: boolean; gmOnly: boolean }
+
+/** Bond de KTB. Mismos campos que BondController de COMP/CON; los poderes se guardan por nombre y bond de origen. */
+export interface PilotBond {
+  bondId: string
+  xp: number
+  stress: number
+  maxStress: number
+  /** Selecciones de poder ganadas además de las que da el License Level (COMP/CON: powerSelections). */
+  powerSelections: number
+  isBroken: boolean
+  /** Respuestas a las preguntas del bond, en orden. */
+  answers: string[]
+  /** Ideal menor elegido (los ideales mayores del bond se aplican todos). */
+  minorIdeal: string
+  powers: { name: string; origin: string }[]
+  burdens: ClockData[]
+  clocks: ClockData[]
+}
+
 export interface PilotData {
   name: string
   callsign: string
@@ -63,6 +84,7 @@ export interface PilotData {
   notes: string
   mechs: MechData[]
   activeMechId?: string
+  bond?: PilotBond
 }
 
 export type IssueLevel = 'error' | 'pending' | 'warning'

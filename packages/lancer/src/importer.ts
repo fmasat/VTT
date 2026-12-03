@@ -29,6 +29,7 @@ const FILES: Record<string, { kind: string; items: Extractor }> = {
   'pilot_gear.json': { kind: 'pilot_gear', items: arr('pilot_gear') },
   'tags.json': { kind: 'tag', items: arr('tags') },
   'manufacturers.json': { kind: 'manufacturer', items: arr('manufacturers') },
+  'bonds.json': { kind: 'bond', items: arr('bonds') },
   'rules.json': { kind: 'pc_rules', items: j => [{ id: 'core', name: 'Reglas base de creación', ...j }] }
 }
 

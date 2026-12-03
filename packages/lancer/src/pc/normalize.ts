@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import type { MechData, PilotData, WeaponSlotRef } from './types'
+import type { ClockData, MechData, PilotBond, PilotData, WeaponSlotRef } from './types'
 
 const str = (v: any, max = 20000) => (typeof v === 'string' ? v : v == null ? '' : String(v)).slice(0, max)
 const int = (v: any, lo: number, hi: number, d = lo) => { const n = Math.floor(Number(v)); return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : d }
@@ -43,6 +43,22 @@ function normCondition(c: any) {
   }
 }
 
+export function normClock(c: any): ClockData {
+  const segments = int(c?.segments, 2, 20, 4)
+  return { id: typeof c?.id === 'string' && c.id ? c.id.slice(0, 80) : randomUUID(), title: str(c?.title, 120), description: str(c?.description, 2000), resolution: str(c?.resolution, 2000),
+    segments, progress: int(c?.progress, 0, segments, 0), linear: !!c?.linear, gmOnly: !!(c?.gmOnly ?? c?.gm_only) }
+}
+export function normBond(b: any): PilotBond | undefined {
+  if (!b || typeof b !== 'object' || !b.bondId) return undefined
+  const maxStress = int(b.maxStress, 1, 20, 8)
+  return {
+    bondId: str(b.bondId, 200), xp: int(b.xp, 0, 8, 0), stress: int(b.stress, 0, maxStress, 0), maxStress, powerSelections: int(b.powerSelections, 0, 20, 0), isBroken: !!b.isBroken,
+    answers: (Array.isArray(b.answers) ? b.answers : []).slice(0, 10).map((x: any) => str(x, 2000)), minorIdeal: str(b.minorIdeal, 500),
+    powers: (Array.isArray(b.powers) ? b.powers : []).filter((x: any) => x?.name).slice(0, 30).map((x: any) => ({ name: str(x.name, 200), origin: str(x.origin, 200) || str(b.bondId, 200) })),
+    burdens: (Array.isArray(b.burdens) ? b.burdens : []).slice(0, 10).map(normClock), clocks: (Array.isArray(b.clocks) ? b.clocks : []).slice(0, 30).map(normClock)
+  }
+}
+
 /** Sanea la entrada de la API. No aplica reglas: eso lo hace validatePilot. Rechaza solo datos malformados. */
 export function normalizePilot(b: any): PilotData {
   if (b == null || typeof b !== 'object') throw new InputError('Cuerpo inválido')
@@ -68,6 +84,7 @@ export function normalizePilot(b: any): PilotData {
     mechs: (Array.isArray(b.mechs) ? b.mechs : []).slice(0, 30).map(normalizeMech),
     ...(b.pilotCondition && typeof b.pilotCondition === 'object' ? { pilotCondition: { hp: int(b.pilotCondition.hp, 0, 999, 0), downAndOut: !!b.pilotCondition.downAndOut, ...(b.pilotCondition.updatedAt ? { updatedAt: str(b.pilotCondition.updatedAt, 40) } : {}) } } : {})
   }
+  const bond = normBond(b.bond); if (bond) p.bond = bond
   if (b.activeMechId && p.mechs.some(m => m.id === b.activeMechId)) p.activeMechId = String(b.activeMechId)
   return p
 }
