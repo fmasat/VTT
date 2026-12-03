@@ -22,3 +22,20 @@ describe('entornos', () => {
     expect((cat.getEnvironment('Extreme Cold') as any).special_rules).toContain('Resistance to Heat')
   })
 })
+
+describe('páginas del Core en el compendio', async () => {
+  const { createSqliteStorage } = await import('@vtt/adapter-sqlite')
+  const { PcCatalog, loadDataset } = await import('../src')
+  const { DATA } = await import('./helpers')
+  const st = createSqliteStorage(':memory:'); st.content.upsertMany(loadDataset(DATA))
+  const pc = new PcCatalog(st.content)
+  it('frames, licencias, talentos, core bonuses y equipo tienen su página impresa', () => {
+    expect(pc.page('frame', 'mf_standard_pattern_i_everest')?.page).toBe('122')
+    expect(pc.page('mech_weapon', 'mw_kinetic_hammer')?.page).toBe('147')   // Raleigh licencia III
+    expect(pc.page('mech_system', 'ms_turret_drones')?.page).toBe('121')    // GMS
+    expect(pc.page('talent', 't_engineer')?.page).toBe('94')
+    expect(pc.page('core_bonus', 'cb_reinforced_frame')?.page).toBe('127')
+    expect(pc.page('pilot_gear', 'pg_patch')?.page).toBe('112')
+    expect(pc.page('frame', 'mf_kidd')).toBeNull() // fuera del Core: sin página
+  })
+})

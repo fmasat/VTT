@@ -61,6 +61,7 @@ test('compendio: busca contenido y muestra las reglas que cita el motor', async 
   await page.goto('/compendium.html?q=everest')
   await page.locator('.cp-r').first().click()
   await expect(page.locator('#detail h2')).toContainText(/everest/i)
+  if (/frame/i.test(await page.locator('#detail').innerText())) await expect(page.locator('#detail')).toContainText('Página 122')
   await page.getByRole('tab', { name: 'Reglas citadas por el motor' }).click()
   await page.getByLabel('Filtrar reglas').fill('BRACE')
   await expect(page.locator('.cp-rule h3').first()).toContainText('p. 73')

@@ -15,6 +15,7 @@ export class PcCatalog {
   private maps = new Map<Kind, Map<string, ContentRecord>>()
   private licenseIndex = new Map<string, LicenseInfo>()
   private rulesData: any = {}
+  private pages: Record<string, { page: string; where: string }> = {}
 
   constructor(private repo: ContentRepository, private rulesetId = 'lancer') { this.reload() }
 
@@ -25,6 +26,7 @@ export class PcCatalog {
       this.maps.set(k, m)
     }
     this.rulesData = this.repo.get(this.rulesetId, 'pc_rules', 'core')?.data ?? {}
+    this.pages = this.repo.get(this.rulesetId, 'page_refs', 'pages')?.data?.pages ?? {}
     this.buildLicenses()
   }
 
@@ -44,6 +46,8 @@ export class PcCatalog {
   }
 
   rules() { return this.rulesData }
+  /** Página impresa del Core Rulebook (solo contenido del Core, verificado con el PDF). */
+  page(kind: Kind, id: string) { return this.pages[`${kind}/${id}`] ?? null }
   /** Información de LCP (formato COMP/CON) del paquete de donde viene un ítem; null si es del Core o no viene de un LCP. */
   brew(kind: Kind, id: string): BrewInfo | null {
     const src = this.source(kind, id); if (!src) return null

@@ -232,12 +232,12 @@ export async function buildApp(opts: AppOptions) {
   app.get('/api/lancer/compendium', async () => {
     if (compendiumCache) return compendiumCache
     const items: any[] = []
-    for (const [key, kind] of Object.entries(PC_KINDS)) for (const x of pc.listSummaries(kind)) items.push({ group: 'PJ', kind: KIND_LABEL[key], id: x.id, name: x.name, book: x.source, sub: [x.manufacturer, x.license ? `${x.license} ${x.license_level ?? ''}`.trim() : null].filter(Boolean).join(' · '), url: `/api/lancer/pc/${key}/${encodeURIComponent(x.id)}` })
-    for (const x of catalog.searchClasses({ includeRestricted: true }) as any[]) items.push({ group: 'NPC', kind: 'Clase NPC', id: x.id, name: x.name, book: x.source, sub: x.role ?? '', url: `/api/lancer/classes/${encodeURIComponent(x.id)}?tier=1` })
-    for (const x of catalog.listTemplates() as any[]) items.push({ group: 'NPC', kind: 'Template', id: x.id, name: x.name, book: x.source, sub: '', url: `/api/lancer/templates/${encodeURIComponent(x.id)}` })
-    for (const x of catalog.listSitreps()) items.push({ group: 'Encuentros', kind: 'Sitrep', id: x.id, name: x.name, book: x.source, sub: '', url: `/api/lancer/sitreps/${encodeURIComponent(x.id)}` })
-    for (const x of catalog.listEnvironments()) items.push({ group: 'Encuentros', kind: 'Efecto ambiental', id: x.id, name: x.name, book: x.source, sub: '', url: `/api/lancer/environments/${encodeURIComponent(x.id)}` })
-    for (const x of catalog.listObjectives()) items.push({ group: 'Encuentros', kind: 'Objetivo', id: x.id, name: x.name, book: x.source, sub: '', url: `/api/lancer/objectives/${encodeURIComponent(x.id)}` })
+    for (const [key, kind] of Object.entries(PC_KINDS)) for (const x of pc.listSummaries(kind)) items.push({ group: 'PJ', kind: KIND_LABEL[key], id: x.id, name: x.name, book: x.source, page: pc.page(kind, x.id)?.page ?? null, sub: [x.manufacturer, x.license ? `${x.license} ${x.license_level ?? ''}`.trim() : null].filter(Boolean).join(' · '), url: `/api/lancer/pc/${key}/${encodeURIComponent(x.id)}` })
+    for (const x of catalog.searchClasses({ includeRestricted: true }) as any[]) items.push({ group: 'NPC', kind: 'Clase NPC', id: x.id, name: x.name, book: x.source, page: catalog.getClass(x.id)?._source?.printed_page ?? null, sub: x.role ?? '', url: `/api/lancer/classes/${encodeURIComponent(x.id)}?tier=1` })
+    for (const x of catalog.listTemplates() as any[]) items.push({ group: 'NPC', kind: 'Template', id: x.id, name: x.name, book: x.source, page: catalog.getTemplate(x.id)?._source?.printed_page ?? null, sub: '', url: `/api/lancer/templates/${encodeURIComponent(x.id)}` })
+    for (const x of catalog.listSitreps()) items.push({ group: 'Encuentros', kind: 'Sitrep', id: x.id, name: x.name, book: x.source, page: catalog.getSitrep(x.id)?.source?.printed_pages ?? null, sub: '', url: `/api/lancer/sitreps/${encodeURIComponent(x.id)}` })
+    for (const x of catalog.listEnvironments()) items.push({ group: 'Encuentros', kind: 'Efecto ambiental', id: x.id, name: x.name, book: x.source, page: x.page ?? null, sub: '', url: `/api/lancer/environments/${encodeURIComponent(x.id)}` })
+    for (const x of catalog.listObjectives()) items.push({ group: 'Encuentros', kind: 'Objetivo', id: x.id, name: x.name, book: x.source, page: catalog.getObjective(x.id)?.source?.printed_pages ?? null, sub: '', url: `/api/lancer/objectives/${encodeURIComponent(x.id)}` })
     compendiumCache = { items, rules: RULE_REFS }
     return compendiumCache
   })
