@@ -1218,7 +1218,7 @@ function hud() {
     const om = here && markedByOthers(here); if (om?.length) parts.push(tg(`marcado por ${om.map(m => m.name).join(', ')}`))
     const s = sel(); if (s?.cell && G.parseKey(s.cell)) parts.push(`${G.distance(map.grid, G.parseKey(s.cell), hover)} hex desde ${s.name}`)
     const ti = here && targetInfo?.get(here.id); if (ti) parts.push(`${ti.los ? 'con línea de visión' : 'SIN línea de visión'}${ti.cover !== 'none' ? ` · cobertura ${ti.cover === 'hard' ? 'dura' : 'blanda'}` : ''}${ti.inRange ? '' : ' · fuera de alcance'}`)
-    const rc = mode?.kind === 'move' && reach?.cells.find(x => x.cell === k); if (rc) parts.push(`costo ${rc.cost}${rc.stop ? ' · queda ENGAGED' : ''}`)
+    const rc = mode?.kind === 'move' && reach?.cells.find(x => x.cell === k); if (rc) parts.push(`costo ${rc.cost}${rc.stop ? ' · queda en enfrentamiento' : ''}`)
   }
   $('#hud').replaceChildren(...parts.map((x, i) => h('span', { class: i ? '' : 'hud-k' }, x)))
 }

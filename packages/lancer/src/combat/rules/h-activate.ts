@@ -38,7 +38,7 @@ export const H_ACTIVATE: Record<string, Handler> = {
         if (!node!.end) fail('No puede terminar en una casilla ocupada (p. 62)')
         const prev = a.cell
         a.cell = to
-        r.log('move', `${a.name} usa ${s!.name}: se mueve ${node!.cost}${auto!.straight ? ' en línea recta' : ''}${auto!.ignoreReactions ? ', sin provocar reacciones ni quedar frenado por ENGAGEMENT' : ''}.`, { actorId: a.id })
+        r.log('move', `${a.name} usa ${s!.name}: se mueve ${node!.cost}${auto!.straight ? ' en línea recta' : ''}${auto!.ignoreReactions ? ', sin provocar reacciones ni quedar frenado por el enfrentamiento' : ''}.`, { actorId: a.id })
         if (!a.flying) for (const k of node!.path.slice(1)) if (r.t.marks(k).includes('dangerous')) { dangerousCheck(r, a); break }
         dragGrappled(r, a, prev)
       } else r.log('move', `${a.name} usa ${s!.name} sin moverse.`, { actorId: a.id })

@@ -14,12 +14,12 @@ muestra con "Idioma de juego: Español" (Ajustes); el dato original no se modifi
     Brace, Overwatch, Hide, Search, Shut Down, Boot Up, Mount, Dismount, Eject, Self-Destruct, Disengage,
     Improvised Attack, Quick Tech, Full Tech, Fragment Signal, Full Repair, Rest.
   - Condiciones y estados: Immobilized, Impaired, Jammed, Lock On, Shredded, Slowed, Stunned, Danger Zone,
-    Destroyed, Engaged, Exposed, Hidden, Invisible, Prone, Shut Down, Flying, Grappled.
+    Destroyed, Exposed, Hidden, Invisible, Prone, Shut Down, Flying, Grappled.
   - Daño y áreas: Kinetic, Explosive, Energy, Burn, Heat; Range, Threat, Line, Cone, Blast, Burst; Accuracy, Difficulty.
   - Tipos y montajes: Main, Heavy, Auxiliary, Superheavy, Flex, Integrated; Melee, CQB, Rifle, Launcher, Cannon,
     Nexus; Drone, Deployable, AI, Shield, Mod, Tech; Grunt, Elite, Veteran, Ultra, Tier, Commander.
   - Juego: Frame, Mech, Pilot, Core System, Core Bonus, License, License Level (LL), Talent, Trigger, Reserve,
-    Bond, Burden, Clock, Sitrep, GM, NPC, PC, Unit, Squad, Legion.
+    Bond, Clock, Sitrep, GM, NPC, PC, Unit, Squad, Legion.
 - Todo lo que va entre llaves (`{6/8/10}`, `{VAL}`), las etiquetas HTML, los números y los saltos de línea.
 
 ## Términos que sí se traducen
@@ -39,6 +39,10 @@ muestra con "Idioma de juego: Español" (Ajustes); el dato original no se modifi
 | round / turn / scene / mission | ronda / turno / escena / misión |
 | roll 1d6 | tirá 1d6 |
 | downtime | tiempo libre (downtime) |
+| engagement / Engaged | enfrentamiento / en enfrentamiento (decisión del usuario, 2026-12-03) |
+| burden (KTB) | carga (decisión del usuario, 2026-12-03) |
+| knocked Prone | derribado (Prone) |
+| Trigger (skill trigger del Core y de KTB) | queda en inglés |
 
 ## Estilo
 - Español rioplatense con voseo, como el resto de la app: "tirá", "elegí", "podés"; tercera persona para NPC.

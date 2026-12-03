@@ -58,7 +58,7 @@ export const H_FIGHT: Record<string, Handler> = {
     if (!hit) return
     ;(r.s.grapples ??= []).push({ id: `g${r.s.logSeq}`, attackerId: a.id, defenderId: x.id, larger: null })
     const lg = largerOf(r, a, x)
-    r.log('info', `GRAPPLE: los dos quedan ENGAGED, sin BOOST ni reacciones mientras dure${lg ? `; ${(lg === a ? x : a).name} queda inmovilizado y se mueve con ${lg.name}` : '; mismo SIZE: al inicio de su turno cualquiera puede tirar HULL enfrentado para ver quién cuenta como más grande'} (p. 69).`, { actorId: a.id })
+    r.log('info', `GRAPPLE: los dos quedan en enfrentamiento, sin BOOST ni reacciones mientras dure${lg ? `; ${(lg === a ? x : a).name} queda inmovilizado y se mueve con ${lg.name}` : '; mismo SIZE: al inicio de su turno cualquiera puede tirar HULL enfrentado para ver quién cuenta como más grande'} (p. 69).`, { actorId: a.id })
   },
   grapple_end(r, act) {
     const a = actor(r, act); const g = (r.s.grapples ?? []).find(x => x.attackerId === a.id && (!act.target || x.defenderId === act.target))
@@ -138,7 +138,7 @@ export const H_FIGHT: Record<string, Handler> = {
   },
   hide(r, act) {
     const a = actor(r, act)
-    if (r.t.engagedWith(a).length) fail('HIDE: no podés estar ENGAGED (p. 69)')
+    if (r.t.engagedWith(a).length) fail('HIDE: no podés estar en enfrentamiento (p. 69)')
     spend(r, a, 'HIDE', 'quick', act.force)
     const seen = r.t.hasMap ? r.s.combatants.filter(o => o.side !== a.side && alive(o) && o.cell && r.t.sightBetween(o, a).cover === 'none' && r.t.sightBetween(o, a).los) : []
     if (seen.length && !hasStatus(a, 'invisible') && !act.force) fail(`HIDE: ${seen.map(o => o.name).join(', ')} te ve sin cobertura suficiente (p. 69)`)
