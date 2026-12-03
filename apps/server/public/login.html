@@ -17,6 +17,7 @@
       <label>Usuario <input id="username" name="username" autocomplete="username" required minlength="3" maxlength="32" autofocus></label>
       <label class="reg" hidden><span>Nombre visible <span class="muted">(opcional)</span></span><input id="displayName" maxlength="60" autocomplete="nickname"></label>
       <label>Contraseña <input id="password" type="password" autocomplete="current-password" required></label>
+      <label id="code-row" hidden>Código de verificación <span class="muted small">(app de autenticación o código de recuperación)</span><input id="code2fa" inputmode="numeric" autocomplete="one-time-code" maxlength="12"></label>
       <label class="reg" hidden>Repetir contraseña <input id="password2" type="password" autocomplete="new-password"></label>
       <p id="err" class="form-err" role="alert"></p>
       <button class="primary big" id="submit">Ingresar</button>

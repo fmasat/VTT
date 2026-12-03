@@ -99,6 +99,9 @@ export interface UserRepository {
   findByUsername(username: string): (User & { passwordHash: string }) | undefined
   get(id: string): User | undefined
   count(): number
+  /** Segundo factor (TOTP): secreto, si está activo y los hashes de los códigos de recuperación sin usar. */
+  getTwoFactor(id: string): { secret: string | null; enabled: boolean; recovery: string[] }
+  setTwoFactor(id: string, v: { secret: string | null; enabled: boolean; recovery: string[] }): void
 }
 
 export interface SessionRepository {
@@ -161,6 +164,7 @@ export interface BlobStore {
 
 export * from './auth'
 export * from './table'
+export * from './totp'
 export * from './combat'
 import type { CombatRepository, CombatRules } from './combat'
 export * from './map/model'

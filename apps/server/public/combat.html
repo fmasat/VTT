@@ -18,6 +18,8 @@
       <button id="btn-end" hidden>Terminar combate</button>
     </div>
   </header>
+  <section class="mybar" id="mybar" aria-label="Mi mecha" hidden></section>
+  <p class="sr-only" id="map-summary" aria-live="polite"></p>
   <div class="combat-layout" id="layout">
     <nav class="tool-rail" id="tools" aria-label="Herramientas del mapa"></nav>
     <aside class="tracker" id="tracker" aria-label="Orden de turnos"></aside>
@@ -35,6 +37,7 @@
       <div id="side-body"></div>
     </aside>
   </div>
+  <nav class="phone-nav" id="phone-nav" aria-label="Secciones (vista teléfono)" hidden></nav>
   <div id="toast" popover="manual" role="status" aria-live="polite"></div>
   <script type="module" src="combat.js"></script>
 </body>

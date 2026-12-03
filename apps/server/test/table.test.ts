@@ -80,3 +80,27 @@ describe('Journal y handouts', () => {
     await done()
   })
 })
+
+describe('Macros y compendio', () => {
+  it('macros por usuario validadas en el servidor', async () => {
+    const { gm, ana, done } = await table()
+    const put = (who: any, macros: any) => who.inject({ method: 'PUT', url: '/api/me/macros', payload: { macros } })
+    expect((await put(gm, [{ name: 'Daño', kind: 'roll', expr: '2d6+' }])).statusCode).toBe(400)
+    expect((await put(gm, [{ name: 'X', kind: 'check', skill: 'luck' }])).statusCode).toBe(400)
+    const ok = (await put(gm, [{ name: 'Daño', kind: 'roll', expr: '2d6+3' }, { name: 'Agi', kind: 'check', skill: 'agi', target: 12 }, { name: 'Hola', kind: 'chat', text: 'hola' }])).json()
+    expect(ok.map((m: any) => m.kind)).toEqual(['roll', 'check', 'chat'])
+    expect((await gm.inject('/api/me/macros')).json()).toHaveLength(3)
+    expect((await ana.inject('/api/me/macros')).json()).toEqual([])   // son de cada usuario
+    await done()
+  })
+  it('el compendio indexa contenido de PJ, NPC y encuentros, y las reglas citadas con página', async () => {
+    const { gm, done } = await table()
+    const c = (await gm.inject('/api/lancer/compendium')).json()
+    const kinds = new Set(c.items.map((x: any) => x.kind))
+    for (const k of ['Frame', 'Arma', 'Sistema', 'Talento', 'Tag', 'Clase NPC', 'Template', 'Sitrep']) expect(kinds.has(k), k).toBe(true)
+    const everest = c.items.find((x: any) => /everest/i.test(x.name) && x.kind === 'Frame')
+    expect((await gm.inject(everest.url)).statusCode).toBe(200)
+    expect(c.rules.find((r: any) => r.term === 'BRACE')?.pages).toContain('73')
+    await done()
+  })
+})

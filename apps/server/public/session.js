@@ -35,7 +35,7 @@ export async function logout() { await fetch('/api/auth/logout', { method: 'POST
 
 /** Muestra el usuario y el botón Salir en la cabecera. */
 export function mountUserBadge(user, into = document.querySelector('header')) {
-  into.append(h('div', { class: 'user-badge' }, h('span', {}, user.displayName), h('button', { class: 'mini', onclick: logout }, 'Salir')))
+  into.append(h('div', { class: 'user-badge' }, h('a', { href: '/compendium.html', class: 'mini-link', title: 'Compendio de contenido y reglas' }, 'Compendio'), h('a', { href: '/account.html', class: 'mini-link', title: 'Tu cuenta y seguridad' }, user.displayName), h('button', { class: 'mini', onclick: logout }, 'Salir')))
 }
 
 export const campaignParam = () => new URLSearchParams(location.search).get('campaign')

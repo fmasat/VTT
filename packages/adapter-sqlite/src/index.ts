@@ -34,6 +34,9 @@ export function createSqliteStorage(path: string, opts: { blobDir?: string } = {
     if (!cols.some(c => c.name === 'pregen_state')) db.exec(`ALTER TABLE ${table} ADD COLUMN pregen_state TEXT`)
     db.exec(`CREATE INDEX IF NOT EXISTS idx_${table}_campaign ON ${table} (campaign_id)`)
   }
+  // Migración: segundo factor (TOTP).
+  { const uc = db.prepare('PRAGMA table_info(users)').all() as any[]
+    if (!uc.some(c => c.name === 'totp_secret')) db.exec('ALTER TABLE users ADD COLUMN totp_secret TEXT; ALTER TABLE users ADD COLUMN totp_enabled INTEGER NOT NULL DEFAULT 0; ALTER TABLE users ADD COLUMN totp_recovery TEXT') }
   // Migración: enlace de voz por campaña.
   if (!(db.prepare('PRAGMA table_info(campaigns)').all() as any[]).some(c => c.name === 'voice_url')) db.exec('ALTER TABLE campaigns ADD COLUMN voice_url TEXT')
 
@@ -94,7 +97,9 @@ export function createSqliteStorage(path: string, opts: { blobDir?: string } = {
     },
     findByUsername: (username) => { const r = db.prepare('SELECT * FROM users WHERE lower(username)=lower(?)').get(username) as any; return r ? { ...toUser(r), passwordHash: r.password_hash } : undefined },
     get: (id) => { const r = db.prepare('SELECT * FROM users WHERE id=?').get(id); return r ? toUser(r) : undefined },
-    count: () => (db.prepare('SELECT COUNT(*) AS n FROM users').get() as any).n
+    count: () => (db.prepare('SELECT COUNT(*) AS n FROM users').get() as any).n,
+    getTwoFactor: (id) => { const r = db.prepare('SELECT totp_secret, totp_enabled, totp_recovery FROM users WHERE id=?').get(id) as any; return { secret: r?.totp_secret ?? null, enabled: !!r?.totp_enabled, recovery: r?.totp_recovery ? JSON.parse(r.totp_recovery) : [] } },
+    setTwoFactor: (id, v) => { db.prepare('UPDATE users SET totp_secret=?, totp_enabled=?, totp_recovery=? WHERE id=?').run(v.secret, v.enabled ? 1 : 0, JSON.stringify(v.recovery ?? []), id) }
   }
 
   const sessions: SessionRepository = {

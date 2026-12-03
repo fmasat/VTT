@@ -1,5 +1,6 @@
 import { $, h, api, requireUser, mountUserBadge } from './session.js'
 import { connectCampaign, mountChat, mountJournal, showEntry } from './table.js'
+import { runTour, tourSeen } from './tour.js'
 const user = await requireUser()
 mountUserBadge(user)
 const q = new URLSearchParams(location.search), main = $('#main')
@@ -154,6 +155,12 @@ async function viewFlow(id) {
     h('a', { class: 'btn primary big', href: `play.html?campaign=${encodeURIComponent(c.id)}&auto=1` }, '▶ Jugar'),
     h('span', { class: 'muted' }, running.length ? `${running.length === 1 ? 'Hay un combate en curso' : `Hay ${running.length} combates en curso`}: ${running.map(x => x.name).join(', ')}` : gm ? 'Armá el combate en tres pasos: encuentro, mapa y personajes.' : 'Entrás al combate cuando el GM lo arme.'),
     gm ? h('a', { class: 'btn', href: `/api/campaigns/${encodeURIComponent(c.id)}/export`, download: '', title: 'Un archivo con personajes, encuentros, mapas (con imagen) y combates' }, 'Exportar campaña') : null)
+  if (!tourSeen('campaign') && !q.get('notour')) setTimeout(() => runTour('campaign', [
+    { sel: '.play-hero', title: 'Jugar', text: 'Desde acá se entra al combate. El GM lo arma con un asistente de 3 pasos.' },
+    { sel: '.codebox', title: 'Invitar', text: 'Pasá el código a tus jugadores, o mostrales el QR si están en la misma Wi-Fi.' },
+    { sel: '.voicebox', title: 'Voz', text: 'Enlace al canal de voz de la mesa (Discord, Jitsi…).' },
+    { sel: '.tabs', title: 'Secciones', text: 'Encuentros, mapas, combates, personajes, journal (notas y handouts) y chat con tiradas.' },
+    { sel: 'a.mini-link[href="/account.html"]', title: 'Tu cuenta', text: 'Desde tu nombre activás la verificación en dos pasos.' }]), 500)
   main.replaceChildren(...[q.get('imported') ? h('div', { class: 'alert ok' }, 'Campaña importada. Tocá Jugar para arrancar un combate.') : q.get('created') ? h('div', { class: 'alert ok' }, 'Campaña creada. Pasá el código a tus jugadores y armá tus encuentros.') : null, playBox, codeBox, voiceBox, bar, body].filter(Boolean))
   renderBar(); renderTab()
 }

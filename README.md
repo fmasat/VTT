@@ -105,6 +105,16 @@ Inspirada en cómo se juega Lancer en Foundry VTT (sin código de Foundry ni del
 - **Handouts**: el GM abre una entrada y toca **Mostrar a la mesa**: se vuelve visible para todos, aparece en la pantalla de cada uno (campaña o combate) y queda anotada en el chat.
 - Todo en tiempo real por campaña (`GET /api/campaigns/:id/stream`). El journal viaja al exportar la campaña (sin las notas privadas de los jugadores); el chat no.
 
+## Jugadores: teléfono, compendio, macros, tour y accesibilidad
+- **Vista teléfono** (combate; automática en pantallas de hasta 700 px, o con 📱): arriba *mi mecha* (HP, HEAT, STRUCTURE, STRESS, estados, Empezar/Terminar turno y macros); abajo, secciones Acciones · Turnos · Mapa · Ficha · Chat. En Turnos, **Marcar objetivo** reemplaza al clic derecho. Si hay una reacción pendiente (BRACE, OVERWATCH) aparece un aviso para ir a resolverla.
+- **Compendio** (`/compendium.html`, enlace arriba a la derecha): busca en frames, armas, sistemas, mods, talentos, core bonuses, tags, skills, backgrounds, equipo, reservas, clases y templates NPC, Sitreps, efectos y objetivos, con el libro de origen. La pestaña *Reglas citadas por el motor* lista cada mensaje del motor que cita página del Core Rulebook (`packages/lancer/src/combat/rule-refs.json`, se regenera con `node tools/gen-rule-refs.mjs`). El dataset no registra la página de cada ítem de contenido: el compendio lo dice en vez de inventarla.
+- **Macros** (Registro del combate y barra de mi mecha): tiradas (`2d6+3`), chequeos de habilidad (usan SKILL CHECK, acción completa) y mensajes al chat. Se guardan en el servidor por usuario; clic derecho sobre una macro para editarla.
+- **Tour guiado**: la primera vez que se abre el combate o una campaña; se repite desde la ayuda (`?` → Ver el tour).
+- **Accesibilidad**: la lista de turnos se maneja con teclado (Tab, Enter selecciona, tecla de menú o Shift+F10 abre el menú del token), muestra la distancia al seleccionado, y un resumen en texto del tablero se anuncia a lectores de pantalla al cambiar (ronda, turno, cuántos de cada bando, seleccionado y su HP).
+
+## Verificación en dos pasos
+Opcional, desde tu nombre arriba a la derecha → *Tu cuenta*: escaneás el QR con una app de autenticación (TOTP, RFC 6238), confirmás con un código y recibís 8 códigos de recuperación de un solo uso. Desde entonces el login pide el código. Recomendada si el VTT se publica en internet.
+
 ## Registro del combate y niebla de guerra
 - **Registro** (panel derecho): filtro (Tiradas, Ataques y daño, Movimiento, Notas y GM), detalle de los dados de cada tirada y **Descargar** como texto. **Avisos en el mapa**: lo que hacen los demás (ataques, daño, STRUCTURE, chequeos) aparece unos segundos arriba a la derecha; se apaga desde el Registro.
 - **Niebla de guerra** (GM → Ajustes): herramienta del GM, *no es regla del manual* (Lancer solo define línea de visión, p. 65–66). Los jugadores ven las casillas a las que su bando tiene una línea sin tapar por estructuras más altas que el que mira; lo explorado queda en penumbra; los hostiles fuera de la vista no les llegan (se filtran en el servidor). El GM ve una sombra suave sobre lo que los jugadores no ven. Criterio de bloqueo: INFERENCIA documentada en `packages/lancer/src/combat/fog.ts`. La imagen de fondo del mapa sí llega entera al navegador del jugador.
@@ -255,6 +265,40 @@ Límites: COMP/CON no guarda LL ni cantidad de jugadores del encuentro (al impor
 - **Reserva "Skill Point":** suma +2 puntos de trigger (un paso de trigger, como al subir de LL).
 - **Equipo exótico (Wallflower):** solo disponible si el GM lo otorga como equipo especial.
 - **Exportación:** ya no hay inferencias: los campos siguen el código de COMP/CON (ver arriba). `stats.max` queda en 0 como en el ejemplo (COMP/CON los recalcula); los stats calculados van en `vtt.derived`.
+
+## Roadmap: lo que falta
+
+Estado al 2026-12-03: Fases 1–4 hechas y las 4 tandas de mejoras del benchmark (PR #11–#14) listas para mergear. Lo pendiente, en orden sugerido:
+
+**1. Cierre de las mejoras (corto plazo)**
+- Mergear #11, #12, #13 y #14 en ese orden y confirmar que la CI (tests + E2E) queda en verde en `main`.
+- Probar en dispositivos reales lo que solo se probó con emulación: pinza y dos dedos, vista teléfono, QR de la red local (y la regla del firewall de Windows).
+- Confirmar las inferencias marcadas [Inf] en el PROJECT_LOG.
+- Pulir el Map Engine (Fase 3): detalles que quedaron anotados para revisar.
+- Fase 5 original (integración): definir alcance.
+
+**2. Contenido y reglas de Lancer**
+- Legionnaires (unidades de 4), reglas de Squad y activación compartida de Spec Ops.
+- Character Manager: varios loadouts por mecha, Bonds (KTB), organizaciones, reparto de reallocations al subir de LL, armas configurables (prototipo del Engineer).
+- Entornos del Core Rulebook en el Encounter Builder.
+- Automatizar los talentos y core systems más usados (hoy los aplica el GM a mano), sin romper el principio de que la app ayuda y no juega por los jugadores.
+- Compendio: cargar la página del manual de cada ítem en el dataset, verificada contra los PDF (hoy solo hay páginas en las reglas que cita el motor).
+
+**3. Código**
+- Terminar de dividir `combat.js` pasando a un store (mapa, dock, paneles, vista teléfono); hoy solo salieron `combat-log.js` y `combat-help.js`.
+- Distancias de la lista de turnos por huella completa (hoy se miden desde la celda ancla del token).
+
+**4. Publicación en internet (cuando se decida salir de la red local)**
+- Revisar la licencia de Massif para el contenido y el arte de tokens (pospuesto por el usuario).
+- Login con Google (pospuesto por el usuario).
+- Migración a Supabase/Postgres con tiempo real multi-instancia (hoy una sola instancia: SSE y límites viven en memoria).
+- Copia de los backups fuera del servidor y verificación en dos pasos en la cuenta del GM (ver `DEPLOY.md`).
+
+**5. Multisistema**
+- Contrato de Ruleset versionado con tests de compatibilidad (pospuesto por el usuario).
+- Ruleset de D&D 5e.
+
+**Descartado por ahora**: audio ambiente (playlists del GM). **Opcional**: animaciones de armas.
 
 ## Limitaciones conocidas
 - Login solo con usuario y contraseña (Google queda para más adelante).

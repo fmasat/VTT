@@ -1,0 +1,546 @@
+[
+ {
+  "term": "BLAST",
+  "pages": [
+   "64"
+  ],
+  "text": "No hay línea de visión al centro del BLAST (p. 64)"
+ },
+ {
+  "term": "BOOST",
+  "pages": [
+   "63"
+  ],
+  "text": "… está a más de 10 casillas sobre la superficie: solo puede moverse y hacer BOOST, sin reacciones (p. 63)."
+ },
+ {
+  "term": "BOOT UP",
+  "pages": [
+   "71"
+  ],
+  "text": "BOOT UP es una acción completa (p. 71)"
+ },
+ {
+  "term": "BRACE",
+  "pages": [
+   "73"
+  ],
+  "text": "… viene de BRACE: solo una acción rápida, sin mover ni sobrecargar (p. 73)."
+ },
+ {
+  "term": "BRACE",
+  "pages": [
+   "73"
+  ],
+  "text": "…: BRACE — resistencia a todo el daño del ataque; +1 dificultad para atacarlo y turno restringido hasta el fin de su próximo turno (p. 73)."
+ },
+ {
+  "term": "BRACE",
+  "pages": [
+   "73"
+  ],
+  "text": "Después de BRACE no podés moverte normalmente (p. 73)"
+ },
+ {
+  "term": "BRACE",
+  "pages": [
+   "73"
+  ],
+  "text": "Después de BRACE solo podés tomar una acción rápida (p. 73)"
+ },
+ {
+  "term": "CORE POWER",
+  "pages": [
+   "33"
+  ],
+  "text": "Sin CORE POWER (p. 33)"
+ },
+ {
+  "term": "DESTRUIDO",
+  "pages": [],
+  "text": "… queda DESTRUIDO (…).…"
+ },
+ {
+  "term": "EJECT",
+  "pages": [
+   "71"
+  ],
+  "text": "… se eyecta de … (EJECT): el mecha queda IMPAIRED hasta la próxima FULL REPAIR (p. 71)."
+ },
+ {
+  "term": "EJECT",
+  "pages": [
+   "71"
+  ],
+  "text": "EJECT es de un solo uso hasta la próxima FULL REPAIR (p. 71)"
+ },
+ {
+  "term": "EJECT",
+  "pages": [
+   "71"
+  ],
+  "text": "EJECT: hasta 6 casillas (p. 71)"
+ },
+ {
+  "term": "ENGINEERING",
+  "pages": [
+   "81"
+  ],
+  "text": "Meltdown …: falla el ENGINEERING; el reactor explota en … turnos suyos (1d6). Errata: se puede evitar repitiendo el chequeo de ENGINEERING como acción completa (p. 81)."
+ },
+ {
+  "term": "FIGHT",
+  "pages": [
+   "74"
+  ],
+  "text": "FIGHT es la acción de ataque de los pilotos a pie (p. 74)"
+ },
+ {
+  "term": "GRAPPLE",
+  "pages": [
+   "69"
+  ],
+  "text": "… está agarrado (GRAPPLE): se mueve con quien lo agarra (p. 69)"
+ },
+ {
+  "term": "GRAPPLE",
+  "pages": [
+   "69"
+  ],
+  "text": "GRAPPLE: HULL … vs … → … cuenta como más grande hasta el próximo chequeo (p. 69)."
+ },
+ {
+  "term": "GRAPPLE",
+  "pages": [
+   "69"
+  ],
+  "text": "GRAPPLE: no se puede hacer BOOST mientras dure (p. 69)"
+ },
+ {
+  "term": "GRAPPLE",
+  "pages": [
+   "69"
+  ],
+  "text": "GRAPPLE: objetivo adyacente (p. 69)"
+ },
+ {
+  "term": "GRIT",
+  "pages": [
+   "75"
+  ],
+  "text": "… intenta trepar a …: GRIT … vs HULL … → … (p. 75)."
+ },
+ {
+  "term": "HIDDEN",
+  "pages": [
+   "69"
+  ],
+  "text": "… está HIDDEN: no se lo puede atacar directamente, solo con áreas (p. 69)"
+ },
+ {
+  "term": "HIDE",
+  "pages": [
+   "69"
+  ],
+  "text": "HIDE: … te ve sin cobertura suficiente (p. 69)"
+ },
+ {
+  "term": "HIDE",
+  "pages": [
+   "69"
+  ],
+  "text": "HIDE: no podés estar ENGAGED (p. 69)"
+ },
+ {
+  "term": "HULL",
+  "pages": [
+   "75"
+  ],
+  "text": "… intenta sacarse a …: HULL … vs GRIT … → … (p. 75)."
+ },
+ {
+  "term": "HULL",
+  "pages": [
+   "69"
+  ],
+  "text": "… intenta soltarse: HULL … vs … → … (p. 69)."
+ },
+ {
+  "term": "IMMOBILIZED",
+  "pages": [
+   "77"
+  ],
+  "text": "IMMOBILIZED: no puede pararse (p. 77)"
+ },
+ {
+  "term": "IMPROVISED ATTACK",
+  "pages": [
+   "71"
+  ],
+  "text": "IMPROVISED ATTACK: objetivo adyacente (p. 71)"
+ },
+ {
+  "term": "JAMMED",
+  "pages": [
+   "78"
+  ],
+  "text": "… está JAMMED: no puede tomar acciones de tech (p. 78)"
+ },
+ {
+  "term": "JAMMED",
+  "pages": [
+   "78"
+  ],
+  "text": "… está JAMMED: solo IMPROVISED ATTACK, GRAPPLE o RAM (p. 78)"
+ },
+ {
+  "term": "JOCKEY",
+  "pages": [
+   "75"
+  ],
+  "text": "JOCKEY: adyacente al mecha (p. 75)"
+ },
+ {
+  "term": "KNOCKBACK",
+  "pages": [
+   "105"
+  ],
+  "text": "KNOCKBACK …: … puede empujar a … (p. 105)."
+ },
+ {
+  "term": "LOCK ON",
+  "pages": [
+   "70"
+  ],
+  "text": "LOCK ON: requiere línea de visión (p. 70)"
+ },
+ {
+  "term": "ORDNANCE",
+  "pages": [
+   "105"
+  ],
+  "text": "Las armas ORDNANCE no sirven para OVERWATCH (p. 105)"
+ },
+ {
+  "term": "ORDNANCE",
+  "pages": [
+   "105"
+  ],
+  "text": "ORDNANCE: no se puede usar contra objetivos enganchados con vos (p. 105)"
+ },
+ {
+  "term": "ORDNANCE",
+  "pages": [
+   "105"
+  ],
+  "text": "ORDNANCE: solo antes de moverte o tomar otra acción en el turno (p. 105)"
+ },
+ {
+  "term": "OVERCHARGE",
+  "pages": [
+   "280"
+  ],
+  "text": "Los NPC no pueden hacer OVERCHARGE (p. 280)"
+ },
+ {
+  "term": "OVERCHARGE",
+  "pages": [
+   "73"
+  ],
+  "text": "OVERCHARGE: una vez por turno (p. 73)"
+ },
+ {
+  "term": "OVERWATCH",
+  "pages": [
+   "73"
+  ],
+  "text": "…: OVERWATCH contra … (p. 73)."
+ },
+ {
+  "term": "PRONE",
+  "pages": [
+   "63"
+  ],
+  "text": "… vuela: inmune a PRONE (p. 63)."
+ },
+ {
+  "term": "PRONE",
+  "pages": [
+   "63"
+  ],
+  "text": "… vuela… a altura …: pasa por encima de los obstáculos…, inmune a PRONE; si no se mueve en su turno, cae (p. 63)."
+ },
+ {
+  "term": "RAM",
+  "pages": [
+   "70"
+  ],
+  "text": "RAM: el objetivo tiene que ser de tu SIZE o menor (p. 70)"
+ },
+ {
+  "term": "RAM",
+  "pages": [
+   "70"
+  ],
+  "text": "RAM: objetivo adyacente (p. 70)"
+ },
+ {
+  "term": "REPAIRS",
+  "pages": [
+   "82"
+  ],
+  "text": "Sin REPAIRS (p. 82)"
+ },
+ {
+  "term": "SCAN",
+  "pages": [
+   "70"
+  ],
+  "text": "SCAN: requiere línea de visión (p. 70)"
+ },
+ {
+  "term": "SEARCH",
+  "pages": [
+   "70"
+  ],
+  "text": "SEARCH: el objetivo tiene que estar dentro de SENSORS (p. 70)"
+ },
+ {
+  "term": "SHUT DOWN",
+  "pages": [
+   "72"
+  ],
+  "text": "… está SHUT DOWN: el calor se descarta (p. 72)."
+ },
+ {
+  "term": "SHUT DOWN",
+  "pages": [
+   "72"
+  ],
+  "text": "…: SHUT DOWN — limpia calor y EXPOSED, termina LOCK ON; queda STUNNED e inmune a tech hasta BOOT UP (p. 72)."
+ },
+ {
+  "term": "SIZE",
+  "pages": [
+   "69"
+  ],
+  "text": ": '; mismo SIZE: al inicio de su turno cualquiera puede tirar HULL enfrentado para ver quién cuenta como más grande'} (p. 69)."
+ },
+ {
+  "term": "SIZE",
+  "pages": [
+   "59"
+  ],
+  "text": "No entra ahí: la huella de SIZE … pisa algo ocupado u obstruido (p. 59)"
+ },
+ {
+  "term": "SLOWED",
+  "pages": [
+   "78"
+  ],
+  "text": "SLOWED: solo el movimiento estándar (p. 78)"
+ },
+ {
+  "term": "STABILIZE",
+  "pages": [
+   "280"
+  ],
+  "text": "…: STABILIZE — limpia el calor y EXPOSED, recarga sus armas LOADING (p. 280)."
+ },
+ {
+  "term": "STABILIZE",
+  "pages": [
+   "71"
+  ],
+  "text": "Elegí la segunda opción de STABILIZE (p. 71)"
+ },
+ {
+  "term": "STRESS",
+  "pages": [
+   "81"
+  ],
+  "text": "… llega a 0 STRESS: fusión del reactor al final de su próximo turno (p. 81)."
+ },
+ {
+  "term": "SUPERHEAVY",
+  "pages": [
+   "70"
+  ],
+  "text": "Las armas SUPERHEAVY solo se disparan con BARRAGE (p. 70)"
+ },
+ {
+  "term": "THREAT",
+  "pages": [
+   "73"
+  ],
+  "text": "… empieza a moverse dentro de la THREAT de …: pueden hacer OVERWATCH (p. 73)."
+ },
+ {
+  "term": "General",
+  "pages": [
+   "78"
+  ],
+  "text": "… está …: no puede actuar (p. 78)"
+ },
+ {
+  "term": "General",
+  "pages": [
+   "81"
+  ],
+  "text": "… estaba adentro: muere en la fusión (p. 81)."
+ },
+ {
+  "term": "General",
+  "pages": [
+   "74"
+  ],
+  "text": "… no tiene a su piloto adentro (p. 74)"
+ },
+ {
+  "term": "General",
+  "pages": [
+   "75"
+  ],
+  "text": "… se baja de … (p. 75)."
+ },
+ {
+  "term": "General",
+  "pages": [
+   "63"
+  ],
+  "text": "… vuela pero no puede moverse: empieza a caer (p. 63). La caída la resuelve el GM."
+ },
+ {
+  "term": "General",
+  "pages": [
+   "63"
+  ],
+  "text": "… vuela y no se movió este turno: empieza a caer (p. 63). La caída la resuelve el GM."
+ },
+ {
+  "term": "General",
+  "pages": [
+   "70"
+  ],
+  "text": "…: el auxiliar extra tiene que estar en un montaje que disparó (p. 70)"
+ },
+ {
+  "term": "General",
+  "pages": [
+   "60"
+  ],
+  "text": "Ahora elige el bando … (p. 60)"
+ },
+ {
+  "term": "General",
+  "pages": [
+   "105"
+  ],
+  "text": "El empujón tiene que alejar al objetivo en línea recta (p. 105)"
+ },
+ {
+  "term": "General",
+  "pages": [
+   "60"
+  ],
+  "text": "Empieza el combate. Ronda 1: siempre actúan primero los jugadores (p. 60)."
+ },
+ {
+  "term": "General",
+  "pages": [
+   "64"
+  ],
+  "text": "Los ataques de tech requieren línea de visión (p. 64)"
+ },
+ {
+  "term": "General",
+  "pages": [
+   "73"
+  ],
+  "text": "Los protocolos se activan al inicio del turno (p. 73)"
+ },
+ {
+  "term": "General",
+  "pages": [
+   "65"
+  ],
+  "text": "No podés atacarte a vos mismo (p. 65)"
+ },
+ {
+  "term": "General",
+  "pages": [
+   "62"
+  ],
+  "text": "No podés terminar el movimiento en una casilla ocupada (p. 62)"
+ },
+ {
+  "term": "General",
+  "pages": [
+   "62"
+  ],
+  "text": "No puede terminar en una casilla ocupada (p. 62)"
+ },
+ {
+  "term": "General",
+  "pages": [
+   "61"
+  ],
+  "text": "No te quedan acciones rápidas (p. 61)"
+ },
+ {
+  "term": "General",
+  "pages": [
+   "77"
+  ],
+  "text": "Pararse reemplaza el movimiento estándar (p. 77)"
+ },
+ {
+  "term": "General",
+  "pages": [
+   "60"
+  ],
+  "text": "Ronda …. Empieza el bando … (p. 60)."
+ },
+ {
+  "term": "General",
+  "pages": [
+   "69"
+  ],
+  "text": "Se tira al inicio de su turno (p. 69)"
+ },
+ {
+  "term": "General",
+  "pages": [
+   "65"
+  ],
+  "text": "Sin línea de visión a … (p. 65)"
+ },
+ {
+  "term": "General",
+  "pages": [
+   "80"
+  ],
+  "text": "System Trauma …: … — … (p. 80)"
+ },
+ {
+  "term": "General",
+  "pages": [
+   "71"
+  ],
+  "text": "Tiene que estar adyacente al mecha (p. 71)"
+ },
+ {
+  "term": "General",
+  "pages": [
+   "61"
+  ],
+  "text": "Ya no te queda una acción completa: dos rápidas o una completa por turno (p. 61)"
+ },
+ {
+  "term": "General",
+  "pages": [
+   "68"
+  ],
+  "text": "Ya tomaste … este turno (p. 68)"
+ }
+]

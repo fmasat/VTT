@@ -1,4 +1,8 @@
 import type { CombatRules } from '@vtt/core'
+import RULE_REFS_JSON from './rule-refs.json' with { type: 'json' }
+
+/** Mensajes del motor que citan página del Core Rulebook (para el compendio). Generado desde combat/rules/*.ts. */
+export const RULE_REFS: { term: string; pages: string[]; text: string }[] = RULE_REFS_JSON
 import { applyAction, combatStatus, queryCombat, viewCombat } from './engine'
 
 export * from './types'

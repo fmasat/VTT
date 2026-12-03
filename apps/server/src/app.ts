@@ -16,7 +16,7 @@ import { registerSheets } from './sheets'
 import { registerLan } from './lan'
 import { registerTable } from './table'
 import { validateEncounterExport, validatePilotExport } from '@vtt/schemas'
-import { DEFAULT_CONFIG, LancerCatalog, PcCatalog, THRESHOLDS, availableItems, exportUnit, importCompconEncounter, importCompconNpcs, createLancerRuleset, evaluateEncounter, exportPilot, importPilot, loadDataset, mergeConfig, normalizePilot, progression, validatePilot, type EncounterData, type PilotData, type Tier, type UnitInstance } from '@vtt/lancer'
+import { RULE_REFS, DEFAULT_CONFIG, LancerCatalog, PcCatalog, THRESHOLDS, availableItems, exportUnit, importCompconEncounter, importCompconNpcs, createLancerRuleset, evaluateEncounter, exportPilot, importPilot, loadDataset, mergeConfig, normalizePilot, progression, validatePilot, type EncounterData, type PilotData, type Tier, type UnitInstance } from '@vtt/lancer'
 
 export interface AppOptions {
   storage: Storage; datasetDir?: string; logger?: boolean; rng?: () => number
@@ -113,7 +113,7 @@ export async function buildApp(opts: AppOptions) {
   app.setErrorHandler((err: any, req, reply) => {
     const status = Number(err.statusCode) >= 400 ? Number(err.statusCode) : 500
     if (status >= 500) { (opts.logger ? req.log.error(err) : console.error(`[${new Date().toISOString()}] ${req.method} ${req.url}`, err)); return reply.status(status).send({ error: 'Error interno del servidor' }) }
-    reply.status(status).send({ error: err.message, ...(err.needDice ? { needDice: err.needDice } : {}) })
+    reply.status(status).send({ error: err.message, ...(err.needDice ? { needDice: err.needDice } : {}), ...(err.need2fa ? { need2fa: true } : {}) })
   })
 
   const { campaignScope } = registerAuthAndCampaigns(app, { storage, auth, httpError, secureCookies: opts.secureCookies })
@@ -225,6 +225,21 @@ export async function buildApp(opts: AppOptions) {
     const kind = PC_KINDS[k]; if (!kind) throw httpError(404, 'Tipo de contenido desconocido')
     const d = pc.get(kind, id); if (!d) throw httpError(404, 'No encontrado')
     return { ...d, _dataset: pc.source(kind, id) }
+  })
+  // ---- Compendio: índice de todo el contenido del Ruleset y las reglas que cita el motor (con su página)
+  const KIND_LABEL: Record<string, string> = { frames: 'Frame', weapons: 'Arma', systems: 'Sistema', mods: 'Mod', talents: 'Talento', 'core-bonuses': 'Core bonus', skills: 'Skill', backgrounds: 'Background', 'pilot-gear': 'Equipo de piloto', reserves: 'Reserva', tags: 'Tag', manufacturers: 'Fabricante' }
+  let compendiumCache: any = null
+  app.get('/api/lancer/compendium', async () => {
+    if (compendiumCache) return compendiumCache
+    const items: any[] = []
+    for (const [key, kind] of Object.entries(PC_KINDS)) for (const x of pc.listSummaries(kind)) items.push({ group: 'PJ', kind: KIND_LABEL[key], id: x.id, name: x.name, book: x.source, sub: [x.manufacturer, x.license ? `${x.license} ${x.license_level ?? ''}`.trim() : null].filter(Boolean).join(' · '), url: `/api/lancer/pc/${key}/${encodeURIComponent(x.id)}` })
+    for (const x of catalog.searchClasses({ includeRestricted: true }) as any[]) items.push({ group: 'NPC', kind: 'Clase NPC', id: x.id, name: x.name, book: x.source, sub: x.role ?? '', url: `/api/lancer/classes/${encodeURIComponent(x.id)}?tier=1` })
+    for (const x of catalog.listTemplates() as any[]) items.push({ group: 'NPC', kind: 'Template', id: x.id, name: x.name, book: x.source, sub: '', url: `/api/lancer/templates/${encodeURIComponent(x.id)}` })
+    for (const x of catalog.listSitreps()) items.push({ group: 'Encuentros', kind: 'Sitrep', id: x.id, name: x.name, book: x.source, sub: '', url: `/api/lancer/sitreps/${encodeURIComponent(x.id)}` })
+    for (const x of catalog.listEnvironments()) items.push({ group: 'Encuentros', kind: 'Efecto ambiental', id: x.id, name: x.name, book: x.source, sub: '', url: `/api/lancer/environments/${encodeURIComponent(x.id)}` })
+    for (const x of catalog.listObjectives()) items.push({ group: 'Encuentros', kind: 'Objetivo', id: x.id, name: x.name, book: x.source, sub: '', url: `/api/lancer/objectives/${encodeURIComponent(x.id)}` })
+    compendiumCache = { items, rules: RULE_REFS }
+    return compendiumCache
   })
   app.post('/api/lancer/pc/validate', async (req) => { const p = normalizePilot(req.body); return { ...validatePilot(p, pc), available: availableItems(p, pc) } })
 

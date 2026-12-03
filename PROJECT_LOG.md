@@ -2,7 +2,7 @@
 
 Bitácora para retomar el proyecto sin contexto previo: otra instancia de IA, otra IA o un colaborador humano.
 **Mantenerla al día**: cada entrega agrega una entrada en *Bitácora de sesiones* y actualiza *Estado actual*, *Decisiones* y *Pendientes*.
-Última actualización: 2026-12-03 (rama `feat/calidad-escala`, sobre `feat/mesa-completa`).
+Última actualización: 2026-12-03 (rama `feat/jugadores-alcance`, sobre `feat/calidad-escala`; roadmap en la sección 6).
 
 ---
 
@@ -68,7 +68,7 @@ Smoke de UI usado por Claude: Playwright (Python) con `/usr/bin/google-chrome`, 
 | Mejoras tanda 1: base y seguridad (CI, backups, Docker, helmet, límites, import validado, QR LAN, voz, marcas compartidas, atajos, pinza, tipografía) | En PR | rama `feat/base-seguridad` |
 | Mejoras tanda 2: mesa completa (chat con susurros y tiradas, journal y handouts, niebla de guerra, registro con filtros y avisos) | En PR | rama `feat/mesa-completa` |
 | Mejoras tanda 3: calidad y escala (tiempo real incremental, E2E con Playwright, checkJs, motor dividido, caché del canvas) | En PR | rama `feat/calidad-escala` |
-| Mejoras tanda 4 (jugadores y alcance) | Pendiente | ver *Plan de mejoras* |
+| Mejoras tanda 4: jugadores y alcance (vista teléfono, compendio, macros, tour, accesibilidad, 2FA) | En PR | rama `feat/jugadores-alcance` |
 | 5. Integración | No empezada | — |
 
 Tests: 174 (vitest). Typecheck limpio. CI en GitHub Actions (`.github/workflows/ci.yml`).
@@ -103,7 +103,7 @@ Marcas: **[U]** decidido por el usuario · **[FAQ]** errata oficial · **[Mesa]*
 - [Inf] Altura entera por celda; comparar altura del muro con SIZE para bloquear/cubrir.
 
 ### Fase 4 — Combat Manager y Rules Engine
-- [U] Tokens con la **forma por SIZE** del manual (p. 59): ½ y 1 = 1 hex, 2 = 3, 3 = 7, 4 = 12 [Inf: el manual describe hasta 3], 5 = 19. PJ con arte del frame (zip del usuario, 35 frames); NPC solo con el nombre de la clase. Frames sin arte (Kidd, Sagarmatha, White Witch, Emperor, Chomolungma y variantes): huella con el nombre; las variantes Enkidu/Worldkiller/Orchis/Calendula usan el arte del frame base. **Pendiente**: el usuario tiene que subir el arte (PDF de Wallflower/Solstice Rain demasiado pesados para bajar por el conector; KTB no está en Drive).
+- [U] Tokens con la **forma por SIZE** del manual (p. 59): ½ y 1 = 1 hex, 2 = 3, 3 = 7, 4 = 12 [Inf: el manual describe hasta 3], 5 = 19. PJ con arte del frame (zip del usuario, 35 frames); NPC solo con el nombre de la clase. Frames sin arte (Kidd, Sagarmatha, White Witch, Emperor, Chomolungma y variantes): huella con el nombre; las variantes Enkidu/Worldkiller/Orchis/Calendula usan el arte del frame base. (Resuelto el 2026-12-02: el usuario subió el arte de los frames que faltaban.)
 - [U] Alcance de borde a borde.
 - [U] Vuelo cuenta movimiento (vertical incluido); **la caída la resuelve el GM**. [FAQ] Caída = AGILITY check; un volador no puede curvar.
 - [Mesa] **Explosión del reactor: AGILITY check contra 10** a quienes estén en BURST 2 (el manual dice save sin número y el FAQ no lo resuelve). [FAQ] La fusión se evita repitiendo ENGINEERING como acción completa.
@@ -171,12 +171,42 @@ Salió de un benchmark contra Roll20 y Foundry (doc en claude.ai: "VTT — Bench
 - [Inf] Límites: 1500 solicitudes/min por IP en general, 10 registros/hora, 10 importaciones/10 min. Desactivados en los tests (`VITEST`).
 
 ## 6. Pendientes y preguntas abiertas
-- Arte de 10 frames faltantes (ver Fase 4).
 - Inferencias marcadas [Inf] esperando confirmación.
-- Fase 3: el usuario dijo que hay detalles a pulir (no especificó cuáles).
-- Fase 5 (integración): sin definir.
-- Futuro: login con Google; migración a Supabase; D&D Ruleset.
 - Limitaciones conocidas: ver README (Legionnaires/Squad, Bonds de KTB, un loadout por mecha, etc.).
+
+### Roadmap: lo que falta
+
+Estado al 2026-12-03: Fases 1–4 hechas y las 4 tandas de mejoras del benchmark (PR #11–#14) listas para mergear. Lo pendiente, en orden sugerido:
+
+**1. Cierre de las mejoras (corto plazo)**
+- Mergear #11, #12, #13 y #14 en ese orden y confirmar que la CI (tests + E2E) queda en verde en `main`.
+- Probar en dispositivos reales lo que solo se probó con emulación: pinza y dos dedos, vista teléfono, QR de la red local (y la regla del firewall de Windows).
+- Confirmar las inferencias marcadas [Inf] en el PROJECT_LOG.
+- Pulir el Map Engine (Fase 3): detalles que quedaron anotados para revisar.
+- Fase 5 original (integración): definir alcance.
+
+**2. Contenido y reglas de Lancer**
+- Legionnaires (unidades de 4), reglas de Squad y activación compartida de Spec Ops.
+- Character Manager: varios loadouts por mecha, Bonds (KTB), organizaciones, reparto de reallocations al subir de LL, armas configurables (prototipo del Engineer).
+- Entornos del Core Rulebook en el Encounter Builder.
+- Automatizar los talentos y core systems más usados (hoy los aplica el GM a mano), sin romper el principio de que la app ayuda y no juega por los jugadores.
+- Compendio: cargar la página del manual de cada ítem en el dataset, verificada contra los PDF (hoy solo hay páginas en las reglas que cita el motor).
+
+**3. Código**
+- Terminar de dividir `combat.js` pasando a un store (mapa, dock, paneles, vista teléfono); hoy solo salieron `combat-log.js` y `combat-help.js`.
+- Distancias de la lista de turnos por huella completa (hoy se miden desde la celda ancla del token).
+
+**4. Publicación en internet (cuando se decida salir de la red local)**
+- Revisar la licencia de Massif para el contenido y el arte de tokens (pospuesto por el usuario).
+- Login con Google (pospuesto por el usuario).
+- Migración a Supabase/Postgres con tiempo real multi-instancia (hoy una sola instancia: SSE y límites viven en memoria).
+- Copia de los backups fuera del servidor y verificación en dos pasos en la cuenta del GM (ver `DEPLOY.md`).
+
+**5. Multisistema**
+- Contrato de Ruleset versionado con tests de compatibilidad (pospuesto por el usuario).
+- Ruleset de D&D 5e.
+
+**Descartado por ahora**: audio ambiente (playlists del GM). **Opcional**: animaciones de armas.
 
 ## 7. Cómo retomar
 1. `git fetch && git checkout main && git pull`; mirar PR abiertos en GitHub.
@@ -186,6 +216,7 @@ Salió de un benchmark contra Roll20 y Foundry (doc en claude.ai: "VTT — Bench
 5. Nueva tarea → rama nueva → PR → el usuario mergea. Al terminar, **agregar entrada abajo**.
 
 ## 8. Bitácora de sesiones
+- **2026-12-03** · Rama `feat/jugadores-alcance` (tanda 4, sin login con Google por pedido del usuario): vista teléfono dentro de `combat.js` (`body.phone`, `#mybar`, `#phone-nav`); compendio (`/api/lancer/compendium`, `compendium.html/js`, `rule-refs.json` generado por `tools/gen-rule-refs.mjs` desde los mensajes del motor); macros por usuario (`/api/me/macros`, blob `user-macros-<id>`, `public/macros.js`); tour (`public/tour.js`, combate y campaña); accesibilidad (turnos con teclado, distancias, resumen del tablero en `aria-live`); 2FA TOTP (`packages/core/src/totp.ts`, columnas `users.totp_*`, `/api/auth/2fa/*`, `account.html/js`, código en el login). [Diseño] El compendio no asigna páginas a ítems de contenido porque el dataset no las tiene; solo muestra las páginas que ya cita el motor.
 - **2026-12-03** · Rama `feat/calidad-escala` (tanda 3): (1) Tiempo real incremental: `packages/core/src/sync/patch.js` (diff/applyPatch, compartido con el navegador en `/lib/patch.js`); `combat.ts` guarda por conexión la última vista enviada y manda `event: patch` con solo lo que cambió (base + versión + versión del mapa); el cliente aplica o, si le falta la base o cambió el mapa, pide la vista entera. (2) `engine.ts` dividido en `combat/rules/` (core, damage, turns, movement, attacks, grapple, tech y cuatro grupos de acciones `h-*.ts`); `engine.ts` quedó con la API (applyAction, queryCombat, viewCombat). Corte mecánico, sin cambios de reglas. (3) `checkJs` del JS del navegador (`tsconfig.web.json`, incluido en `npm run typecheck`); salió un bug real: los toasts de error en Campaña y Character Manager no se distinguían. (4) De `combat.js` salieron `combat-log.js` y `combat-help.js`; el resto sigue junto porque comparte estado global (dividirlo más pide pasar a un store; queda pendiente). (5) Capa estática del mapa en un canvas aparte (fondo, terreno, zonas, grilla, niebla) que se redibuja solo si cambia algo o el zoom cambia de escalón. (6) Playwright: `playwright.config.ts`, `tests/e2e/`, job `e2e` en CI.
 - **2026-12-02** · Rama `feat/mesa-completa` (tanda 2): `packages/core/src/table.ts` (puertos ChatRepository y JournalRepository, `rollExpression`), `sql/006_table.sql`, `apps/server/src/table.ts` (canal SSE por campaña, chat, journal, handouts), `public/table.js` (chat, journal, handouts), `packages/lancer/src/combat/fog.ts` (niebla), pestañas Chat/Journal en la campaña y Chat en el combate, registro con filtros/dados/descarga/avisos. El journal se exporta con la campaña.
 - **2026-12-02** · Rama `feat/base-seguridad` (tanda 1 de mejoras): ver *Plan de mejoras*. Archivos nuevos: `apps/server/src/{backup,backup-cli,config,lan}.ts`, `apps/server/public/{gestures,home,login,campaign,play}.js` (los scripts en línea de las páginas pasaron a archivos por la CSP), `packages/schemas/schemas/campaign-bundle.schema.json`, `Dockerfile`, `docker-compose.yml`, `deploy/Caddyfile`, `DEPLOY.md`, `.github/workflows/ci.yml`, `public/fonts/`. Columna `campaigns.voice_url` (migración en el adaptador). `AuthProvider.register/login` ahora son asíncronos.
