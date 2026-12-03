@@ -110,7 +110,8 @@ function renderTab() { const b = $('#tab-body'); b.replaceChildren(({ pilot: tab
 function tabPilot() {
   const p = S.pilot, box = h('div')
   box.append(h('div', { class: 'grid2' }, field('Nombre', text(p, 'name')), field('Callsign', text(p, 'callsign')), field('Jugador', text(p, 'playerName')),
-    field('License Level (0–12)', num(p.licenseLevel, v => p.licenseLevel = Math.max(0, Math.min(12, v)), { max: 12, rerender: true }))))
+    field('License Level (0–12)', h('div', { class: 'line' }, num(p.licenseLevel, v => p.licenseLevel = Math.max(0, Math.min(12, v)), { max: 12, rerender: true }),
+      p.licenseLevel < 12 ? h('button', { class: 'mini', title: 'Asistente de subida de nivel (p. 18)', onclick: openLevelUp }, `Subir a LL${p.licenseLevel + 1}`) : null))))
   const bgs = Object.values(S.c.backgrounds)
   const isList = !!S.c.backgrounds[p.background]
   box.append(h('h3', {}, 'Background'), h('div', { class: 'grid2' },
@@ -127,6 +128,70 @@ function tabPilot() {
   // mech skills
   box.append(h('h3', {}, 'Mech skills (0–6)'), h('div', { class: 'ms' }, ...[['hull', 'HULL'], ['agi', 'AGILITY'], ['sys', 'SYSTEMS'], ['eng', 'ENGINEERING']].map(([k, l]) => field(l, num(p.mechSkills[k], v => p.mechSkills[k] = v, { max: 6 })))))
   box.append(h('h3', {}, 'Notas'), field('Apariencia', text(p, 'appearance', { area: true })), field('Historia', text(p, 'history', { area: true })), field('Notas', text(p, 'notes', { area: true })))
+  return box
+}
+
+// ---------- subida de nivel (p. 18)
+function openLevelUp() {
+  const p = S.pilot, ll = p.licenseLevel + 1, plan = {}
+  const body = $('#level-body'); body.replaceChildren()
+  $('#level-title').textContent = `Subir a LL${ll}`
+  const opt = (value, label, disabled = false) => ({ value, label, disabled })
+  // trigger
+  const trig = [{ group: 'Mejorar (+2)', items: p.skills.filter(s => s.rank < 3).map(s => opt(s.custom ? 'c:' + s.custom.name : s.id, `${s.custom?.name ?? S.c.skills[s.id]?.name ?? s.id}: +${2 * s.rank} → +${2 * s.rank + 2}`)) },
+    { group: 'Nuevo a +2', items: Object.values(S.c.skills).filter(s => !p.skills.some(x => x.id === s.id)).map(s => opt(s.id, s.name)) }]
+  const talentsNew = Object.values(S.c.talents).filter(t => !p.talents.some(x => x.id === t.id))
+  const licNew = (S.c.licenses ?? []).filter(l => !p.licenses.some(x => x.id === l.id))
+  const tname = (id) => S.c.talents[id]?.name ?? id, lname = (id) => (S.c.licenses ?? []).find(l => l.id === id)?.name ?? id
+  body.append(h('p', { class: 'muted' }, 'Elegí cada mejora (p. 18). Lo que dejes sin elegir queda pendiente en el piloto para completarlo después.'),
+    field('Trigger: +2 a uno existente o uno nuevo', select(trig, '', v => { if (!v) delete plan.trigger; else plan.trigger = v.startsWith('c:') ? { custom: v.slice(2) } : { id: v } }, { empty: '— elegir —' })),
+    field('Mech skill +1', select([['hull', 'HULL'], ['agi', 'AGILITY'], ['sys', 'SYSTEMS'], ['eng', 'ENGINEERING']].map(([k, l]) => opt(k, `${l} ${p.mechSkills[k]} → ${p.mechSkills[k] + 1}`, p.mechSkills[k] >= 6)), '', v => { if (v) plan.mechSkill = v; else delete plan.mechSkill }, { empty: '— elegir —' })),
+    field('Talento: +1 rango o uno nuevo', select([{ group: 'Subir rango', items: p.talents.map(t => opt(t.id, `${tname(t.id)} ${roman(t.rank)} → ${roman(t.rank + 1)}`, t.rank >= Math.min(3, S.c.talents[t.id]?.ranks?.length ?? 3))) },
+      { group: 'Nuevo (rango I)', items: talentsNew.map(t => opt(t.id, t.name)) }], '', v => { if (v) plan.talent = v; else delete plan.talent }, { empty: '— elegir —' })),
+    field('Licencia: +1 rango', select([{ group: 'Subir rango', items: p.licenses.map(l => opt(l.id, `${lname(l.id)} ${roman(l.rank)} → ${roman(l.rank + 1)}`, l.rank >= 3)) },
+      { group: 'Nueva (rango I)', items: licNew.map(l => opt(l.id, `${l.manufacturer} ${l.name}`)) }], '', v => { if (v) plan.license = v; else delete plan.license }, { empty: '— elegir —' })))
+  if (ll % 3 === 0) body.append(field(`Core bonus nuevo (LL${ll})`, select(Object.values(S.c.cbs).filter(c => !p.coreBonuses.includes(c.id)).map(c => opt(c.id, `${c.manufacturer} · ${c.name}`)), '', v => { if (v) plan.coreBonus = v; else delete plan.coreBonus }, { empty: '— elegir —' })))
+  // reasignación (una, opcional)
+  const rbox = h('div')
+  const drawRealloc = (kind) => {
+    rbox.replaceChildren(); if (!kind) { delete plan.realloc; return }
+    plan.realloc = { kind, from: '', to: '' }
+    const src = kind === 'talent' ? p.talents.map(t => opt(t.id, `${tname(t.id)} (${roman(t.rank)})`)) : kind === 'license' ? p.licenses.map(l => opt(l.id, `${lname(l.id)} (${roman(l.rank)})`)) : p.coreBonuses.map(id => opt(id, S.c.cbs[id]?.name ?? id))
+    const dst = kind === 'talent' ? Object.values(S.c.talents).map(t => opt(t.id, t.name)) : kind === 'license' ? (S.c.licenses ?? []).map(l => opt(l.id, `${l.manufacturer} ${l.name}`)) : Object.values(S.c.cbs).filter(c => !p.coreBonuses.includes(c.id)).map(c => opt(c.id, `${c.manufacturer} · ${c.name}`))
+    rbox.append(h('div', { class: 'grid2' }, field('Desde', select(src, '', v => { plan.realloc.from = v }, { empty: '— elegir —' })), field('Hacia', select(dst, '', v => { plan.realloc.to = v }, { empty: '— elegir —' }))))
+    if (kind === 'license') rbox.append(h('p', { class: 'muted small' }, 'Si así dejás de calificar para un core bonus, hay que reemplazarlo (p. 18): queda marcado como error para corregirlo.'))
+  }
+  body.append(h('h3', {}, 'Reasignar (opcional, una)'), field('Tipo', select([opt('talent', 'Todos los rangos de un talento a otro'), opt('license', 'Todos los rangos de una licencia a otra'), opt('core_bonus', 'Cambiar un core bonus')], '', drawRealloc, { empty: '— nada —' })), rbox)
+  const out = h('p', { class: 'muted', role: 'status' })
+  body.append(h('div', { class: 'line' }, h('button', { class: 'primary', onclick: async () => {
+    if (plan.realloc && (!plan.realloc.from || !plan.realloc.to)) delete plan.realloc
+    try {
+      const r = await api('/api/lancer/pc/level-up', { method: 'POST', body: { pilot: p, plan } })
+      S.pilot = r.pilot; $('#dlg-level').close(); renderTab(); validate()
+      toast(`LL${ll}: ${r.notes.join(' · ') || 'sin elecciones; completalas en las pestañas'}`)
+    } catch (e) { out.textContent = e.message; out.className = 'form-err' }
+  } }, `Aplicar LL${ll}`), out))
+  $('#dlg-level').showModal()
+}
+
+// ---------- armas configurables (Prototype Weapon del Engineer)
+/** Tirada de dados simple ("1d6+2", "2d6"): propone el valor y el jugador lo puede cambiar. */
+function rollExpr(expr) {
+  const m = /^(\d*)d(\d+)([+-]\d+)?$/i.exec(String(expr).replace(/\s+/g, '')); if (!m) return null
+  const n = Number(m[1] || 1), f = Number(m[2]), rolls = Array.from({ length: n }, () => 1 + Math.floor(Math.random() * f))
+  return { total: rolls.reduce((a, b) => a + b, 0) + Number(m[3] || 0), rolls }
+}
+function weaponConfigEditor(w, wd) {
+  const spec = wd.config, cfg = (w.config ??= {}), box = h('div', { class: 'wcfg' })
+  if (spec.weaponTypes) box.append(select(spec.weaponTypes.map(t => ({ value: t, label: `${t} (${t === 'Melee' ? 'Threat 1' : 'Range 10'})` })), cfg.weaponType ?? '', v => { if (v) cfg.weaponType = v; else delete cfg.weaponType; changed() }, { empty: 'Tipo de arma…' }))
+  if (spec.dice) {
+    const inp = h('input', { type: 'number', min: 0, max: 99, value: cfg.maxUses ?? '', placeholder: spec.dice, style: 'width:5em', 'aria-label': `Usos LIMITED (${spec.dice})`, onchange: (e) => { if (e.target.value === '') delete cfg.maxUses; else cfg.maxUses = Number(e.target.value); changed() } })
+    box.append(h('label', { class: 'small' }, `Usos (${spec.dice}) `, inp), h('button', { class: 'mini', title: 'Tira y propone el resultado; lo podés cambiar', onclick: () => { const r = rollExpr(spec.dice); if (!r) return; cfg.maxUses = r.total; inp.value = String(r.total); changed(); toast(`${spec.dice}: ${r.rolls.join(' + ')} → ${r.total}`) } }, 'Tirar'))
+  }
+  if (spec.tweaks) {
+    const sel = new Set(cfg.tweaks ?? [])
+    box.append(h('div', { class: 'small' }, `Mejoras (elegí ${spec.tweaks.choose}): `, ...spec.tweaks.options.map(o => h('label', { title: o.text }, h('input', { type: 'checkbox', checked: sel.has(o.id), onchange: (e) => { if (e.target.checked) sel.add(o.id); else sel.delete(o.id); cfg.tweaks = [...sel]; changed() } }), ' ', o.name, ' '))))
+  }
   return box
 }
 
@@ -332,6 +397,19 @@ function tokensSection(m, dv) {
   if (!deps.length) box.append(h('p', { class: 'muted small' }, 'Este mecha no tiene sistemas con drones ni desplegables.'))
   return box
 }
+/** Loadouts del mecha (como en COMP/CON): el activo se edita abajo; los guardados se activan intercambiándolos. */
+function loadoutBar(m) {
+  const take = () => ({ weapons: m.weapons, systems: m.systems, retrofitMount: m.retrofitMount, stabilizedMount: m.stabilizedMount })
+  const put = (l) => { m.weapons = l.weapons; m.systems = l.systems; if (l.retrofitMount) m.retrofitMount = l.retrofitMount; else delete m.retrofitMount; if (l.stabilizedMount) m.stabilizedMount = l.stabilizedMount; else delete m.stabilizedMount }
+  const alts = m.loadouts ?? []
+  const activate = (l) => { const cur = { id: uid(), name: m.loadoutName || 'Primary', ...structuredClone(take()) }; put(structuredClone(l)); m.loadoutName = l.name; m.loadouts = alts.filter(x => x !== l).concat(cur); changed(); renderTab() }
+  return h('div', { class: 'line loadouts', role: 'group', 'aria-label': 'Loadouts' },
+    h('span', { class: 'muted small' }, 'Loadout: '),
+    h('input', { value: m.loadoutName || 'Primary', 'aria-label': 'Nombre del loadout activo', style: 'width:10em', onchange: (e) => { m.loadoutName = e.target.value.trim() || 'Primary'; changed() } }),
+    ...alts.map(l => h('span', { class: 'tag' }, l.name, ' ', h('button', { class: 'mini', title: 'Usar este loadout', onclick: () => activate(l) }, 'Activar'), h('button', { class: 'mini danger', title: 'Borrar', onclick: () => { if (confirm(`¿Borrar el loadout ${l.name}?`)) { m.loadouts = alts.filter(x => x !== l); if (!m.loadouts.length) delete m.loadouts; changed(); renderTab() } } }, '✕'))),
+    h('button', { class: 'mini', title: 'Guarda una copia del loadout activo para armar otra variante', onclick: () => { const n = prompt('Nombre del nuevo loadout', `Loadout ${alts.length + 2}`); if (!n) return; m.loadouts = alts.concat({ id: uid(), name: n.trim() || 'Loadout', ...structuredClone(take()) }); changed(); renderTab() } }, '+ Loadout'))
+}
+
 function tabMechs() {
   const p = S.pilot, box = h('div')
   if (!p.mechs.length) { box.append(h('p', { class: 'muted' }, 'Sin mechas. En LL0 solo está disponible el GMS Everest.')) }
@@ -348,6 +426,7 @@ function tabMechs() {
       h('label', { class: 'chk' }, h('input', { type: 'radio', name: 'activemech', checked: p.activeMechId === m.id, onchange: () => { p.activeMechId = m.id; changed(); renderTab() } }), 'Mecha activo'),
       h('button', { onclick: () => { const c = structuredClone(m); c.id = uid(); c.name += ' (copia)'; p.mechs.push(c); S.mech = p.mechs.length - 1; changed(); renderTab() } }, 'Duplicar'),
       h('button', { class: 'danger', onclick: () => { if (confirm(`¿Quitar ${m.name}?`)) { p.mechs.splice(S.mech, 1); if (p.activeMechId === m.id) delete p.activeMechId; changed(); renderTab() } } }, 'Quitar mecha')))
+  box.append(loadoutBar(m))
   if (!dv) { box.append(h('p', { class: 'muted' }, 'Calculando…')); return box }
   // stats derivados
   box.append(h('h3', {}, `${dv.frame?.name ?? ''} · ${(dv.frame?.mechtype ?? []).join(' / ')}`),
@@ -371,7 +450,7 @@ function tabMechs() {
       if (slot === 1 && !first) return
       const opts = allW.filter(x => sizes.includes(x.mount) && (!S.onlyAvail || ok('mech_weapon', x.id) || x.id === w?.id))
       const wg = {}; for (const x of opts) (wg[x.license === 'GMS' || !x.license ? 'GMS' : `${x.manufacturer ?? ''} ${x.license} ${roman(x.license_level)}`] ??= []).push(x)
-      const set = (v) => { const i = m.weapons.indexOf(w); if (!v) { if (i >= 0) m.weapons.splice(i, 1); if (slot === 0) m.weapons = m.weapons.filter(x => x.mount !== mt.key) } else if (w) { w.id = v; delete w.modId; delete w.damageType; delete w.lockMount } else m.weapons.push({ mount: mt.key, slot, id: v }); changed(); renderTab() }
+      const set = (v) => { const i = m.weapons.indexOf(w); if (!v) { if (i >= 0) m.weapons.splice(i, 1); if (slot === 0) m.weapons = m.weapons.filter(x => x.mount !== mt.key) } else if (w) { w.id = v; delete w.modId; delete w.damageType; delete w.lockMount; delete w.config } else m.weapons.push({ mount: mt.key, slot, id: v }); changed(); renderTab() }
       const line = h('div', { class: 'line' }, h('span', { class: 'slot muted' }, `Ranura ${slot + 1}`),
         select(Object.entries(wg).map(([g, items]) => ({ group: g, items: items.map(x => ({ value: x.id, label: `${x.name}${x.brief ? ` (${x.brief})` : ''} · ${x.mount} ${x.type}${x.sp ? ` · ${x.sp} SP` : ''}${ok('mech_weapon', x.id) ? '' : ' — no disponible'}` })) })), w?.id ?? '', set, { empty: '— vacío —' }),
         w ? info('weapons', w.id) : null)
@@ -383,6 +462,8 @@ function tabMechs() {
           const mopts = mods.filter(x => (!x.allowed_types || x.allowed_types.includes(wd?.type)) && !(x.restricted_sizes ?? []).includes(wd?.mount) && (!S.onlyAvail || ok('weapon_mod', x.id) || x.id === w.modId))
           extra.append(select(mopts.map(x => ({ value: x.id, label: `${x.name} · ${x.sp} SP` })), w.modId ?? '', v => { if (v) w.modId = v; else delete w.modId; changed(); renderTab() }, { empty: 'Sin mod' }))
         }
+        if (/variable/i.test(wd?.brief ?? '') || (wd?.tags ?? []).some(t => t.id === 'tg_set_damage_type')) extra.append(select(['Kinetic', 'Explosive', 'Energy'].map(t => ({ value: t, label: t })), w.damageType ?? '', v => { if (v) w.damageType = v; else delete w.damageType; changed() }, { empty: 'Tipo de daño…' }))
+        if (wd?.config) extra.append(weaponConfigEditor(w, wd))
         if ((wd?.tags ?? []).length) extra.append(h('span', { class: 'muted' }, (wd.tags).map(t => (S.c.tags?.[t.id]?.name ?? t.id).replace('{VAL}', t.val ?? '')).join(', ')))
         if (wd?.mount === 'Superheavy') extra.append(select(regular.filter(x => x.key !== mt.key).map(x => ({ value: x.key, label: `Bloquear ${x.type} (${x.key})` })), w.lockMount ?? '', v => { if (v) w.lockMount = v; else delete w.lockMount; changed(); renderTab() }, { empty: 'Montaje adicional…' }))
         row.append(extra)
@@ -478,6 +559,7 @@ async function init() {
   S.c = { frames: by(frames), weapons: by(weapons), systems: by(systems), mods: by(mods), talents: by(talents), cbs: by(cbs), skills: by(skills), backgrounds: by(backgrounds), gear: by(gear), reserves: by(reserves), licenses, tags: by(tags), bonds: by(bonds) }
   S.pilot = newPilot()
   $('#btn-new').onclick = () => { S.id = null; S.pilot = newPilot(); S.mech = 0; listPilots(); renderTab(); validate() }
+  $('#close-level').onclick = () => $('#dlg-level').close()
   $('#btn-save').onclick = save; $('#btn-export').onclick = exportJson
   $('#btn-sheet').onclick = () => { if (!S.id) return toast('Guardá el piloto primero', true); openSheet(`/api/pilots/${S.id}/sheet`, { toast }) }
   $('#sel-open').onchange = (e) => open(e.target.value)

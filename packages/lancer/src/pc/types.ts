@@ -14,6 +14,16 @@ export interface WeaponSlotRef {
   modId?: string         // mod de arma
   damageType?: string    // daño elegido (si el arma lo pide)
   lockMount?: string     // montaje adicional ocupado por un arma superpesada
+  /** Armas configurables (Prototype Weapon del Engineer y armas con usos variables). */
+  config?: WeaponConfig
+}
+export interface WeaponConfig {
+  /** Tipo de arma elegido (Prototype Weapon: al instalarla o en cada FULL REPAIR). */
+  weaponType?: string
+  /** Usos LIMITED tirados (1d6+2, 2d6…), antes del bonus de ENGINEERING. */
+  maxUses?: number
+  /** Mejoras elegidas (Prototype Weapon II y III: dos de optics, computer, shielding). */
+  tweaks?: string[]
 }
 
 export interface MechData {
@@ -29,7 +39,12 @@ export interface MechData {
   systems: string[]
   /** Estado que dejó el último combate (se guarda al terminarlo; una FULL REPAIR lo borra, p. 82). */
   condition?: MechCondition
+  /** Nombre del loadout activo (los campos de arriba). */
+  loadoutName?: string
+  /** Loadouts alternativos guardados (como en COMP/CON): se activan desde el Mech Roster. */
+  loadouts?: MechLoadout[]
 }
+export interface MechLoadout { id: string; name: string; weapons: WeaponSlotRef[]; systems: string[]; retrofitMount?: string; stabilizedMount?: string }
 
 /** Daño y desgaste persistentes del mecha entre combates de una misión. */
 export interface MechCondition {

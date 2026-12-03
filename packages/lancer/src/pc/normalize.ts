@@ -19,7 +19,12 @@ function normWeapon(w: any): WeaponSlotRef | null {
   if (!w?.id || !w?.mount) return null
   return {
     mount: str(w.mount, 20), slot: int(w.slot, 0, 1), id: str(w.id, 200),
-    ...(w.modId ? { modId: str(w.modId, 200) } : {}), ...(w.damageType ? { damageType: str(w.damageType, 40) } : {}), ...(w.lockMount ? { lockMount: str(w.lockMount, 20) } : {})
+    ...(w.modId ? { modId: str(w.modId, 200) } : {}), ...(w.damageType ? { damageType: str(w.damageType, 40) } : {}), ...(w.lockMount ? { lockMount: str(w.lockMount, 20) } : {}),
+    ...(w.config && typeof w.config === 'object' ? { config: {
+      ...(w.config.weaponType ? { weaponType: str(w.config.weaponType, 40) } : {}),
+      ...(w.config.maxUses != null && w.config.maxUses !== '' ? { maxUses: int(w.config.maxUses, 0, 99, 0) } : {}),
+      ...(Array.isArray(w.config.tweaks) ? { tweaks: [...new Set(w.config.tweaks.map((x: any) => str(x, 40)))].slice(0, 3) as string[] } : {})
+    } } : {})
   }
 }
 
@@ -30,6 +35,12 @@ export function normalizeMech(m: any): MechData {
     ...(m?.retrofitMount ? { retrofitMount: str(m.retrofitMount, 20) } : {}), ...(m?.stabilizedMount ? { stabilizedMount: str(m.stabilizedMount, 20) } : {}),
     weapons: (Array.isArray(m?.weapons) ? m.weapons : []).map(normWeapon).filter(Boolean) as WeaponSlotRef[],
     systems: ids(m?.systems),
+    ...(m?.loadoutName ? { loadoutName: str(m.loadoutName, 60) } : {}),
+    ...(Array.isArray(m?.loadouts) && m.loadouts.length ? { loadouts: m.loadouts.slice(0, 10).map((l: any) => ({
+      id: typeof l?.id === 'string' && l.id ? l.id.slice(0, 80) : randomUUID(), name: str(l?.name, 60) || 'Loadout',
+      weapons: (Array.isArray(l?.weapons) ? l.weapons : []).map(normWeapon).filter(Boolean) as WeaponSlotRef[], systems: ids(l?.systems),
+      ...(l?.retrofitMount ? { retrofitMount: str(l.retrofitMount, 20) } : {}), ...(l?.stabilizedMount ? { stabilizedMount: str(l.stabilizedMount, 20) } : {})
+    })) } : {}),
     ...(m?.condition && typeof m.condition === 'object' ? { condition: normCondition(m.condition) } : {})
   }
 }

@@ -1,5 +1,6 @@
 import type { ContentRecord, ContentRepository } from '@vtt/core'
 import { brewFromManifest, type BrewInfo } from '../compcon'
+import { weaponConfigSpec } from './weapon-config'
 
 const KINDS = ['frame', 'mech_weapon', 'mech_system', 'weapon_mod', 'talent', 'core_bonus', 'skill', 'background', 'pilot_gear', 'reserve', 'tag', 'manufacturer', 'bond'] as const
 type Kind = typeof KINDS[number]
@@ -98,7 +99,7 @@ export class PcCatalog {
     const base = { id: r.id, name: d.name ?? r.name, kind, source: r.source, manufacturer: d.source ?? null, license: d.license ?? null, license_id: d.license_id ?? null, license_level: d.license_level ?? null }
     switch (kind) {
       case 'frame': return { ...base, mechtype: d.mechtype ?? [], mounts: d.mounts ?? [], variant: d.variant ?? null, stats: d.stats }
-      case 'mech_weapon': return { ...base, brief: this.brief(kind, d), mount: d.mount, type: d.type, sp: d.sp ?? 0, tags: d.tags ?? d.profiles?.[0]?.tags ?? [], talent_id: d.talent_id ?? null, talent_rank: d.talent_rank ?? null }
+      case 'mech_weapon': return { ...base, config: weaponConfigSpec(d), brief: this.brief(kind, d), mount: d.mount, type: d.type, sp: d.sp ?? 0, tags: d.tags ?? d.profiles?.[0]?.tags ?? [], talent_id: d.talent_id ?? null, talent_rank: d.talent_rank ?? null }
       case 'mech_system': return { ...base, type: d.type ?? null, sp: d.sp ?? 0, tags: d.tags ?? [], talent_id: d.talent_id ?? null, talent_rank: d.talent_rank ?? null }
       case 'weapon_mod': return { ...base, sp: d.sp ?? 0, allowed_types: d.allowed_types ?? null, restricted_sizes: d.restricted_sizes ?? null, tags: d.tags ?? [] }
       case 'talent': return { ...base, terse: d.terse, ranks: (d.ranks ?? []).map((x: any) => x.name) }

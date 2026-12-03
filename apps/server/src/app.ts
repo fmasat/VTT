@@ -16,7 +16,7 @@ import { registerSheets } from './sheets'
 import { registerLan } from './lan'
 import { registerTable } from './table'
 import { validateEncounterExport, validatePilotExport } from '@vtt/schemas'
-import { RULE_REFS, DEFAULT_CONFIG, LancerCatalog, PcCatalog, THRESHOLDS, availableItems, exportUnit, importCompconEncounter, importCompconNpcs, createLancerRuleset, evaluateEncounter, exportPilot, importPilot, loadDataset, mergeConfig, normalizePilot, progression, validatePilot, type EncounterData, type PilotData, type Tier, type UnitInstance } from '@vtt/lancer'
+import { RULE_REFS, DEFAULT_CONFIG, LancerCatalog, PcCatalog, THRESHOLDS, availableItems, exportUnit, importCompconEncounter, importCompconNpcs, createLancerRuleset, evaluateEncounter, exportPilot, importPilot, loadDataset, mergeConfig, normalizePilot, progression, validatePilot, type EncounterData, type PilotData, type Tier, type UnitInstance, levelUp } from '@vtt/lancer'
 
 export interface AppOptions {
   storage: Storage; datasetDir?: string; logger?: boolean; rng?: () => number
@@ -242,6 +242,11 @@ export async function buildApp(opts: AppOptions) {
     return compendiumCache
   })
   app.post('/api/lancer/pc/validate', async (req) => { const p = normalizePilot(req.body); return { ...validatePilot(p, pc), available: availableItems(p, pc) } })
+  app.post('/api/lancer/pc/level-up', async (req) => {
+    const b: any = req.body ?? {}
+    const r = levelUp(normalizePilot(b.pilot), b.plan ?? {}, pc)
+    return { ...r, validation: validatePilot(r.pilot, pc) }
+  })
 
   // ---- pilotos (Character Manager) y Mech Roster
   const pilotSummary = (r: any) => {

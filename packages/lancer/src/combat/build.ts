@@ -9,6 +9,7 @@ import { deriveUnit } from '../difficulty'
 import type { PcCatalog } from '../pc/catalog'
 import { deriveMech, grit } from '../pc/rules'
 import type { PilotData } from '../pc/types'
+import { prototypeRange, weaponConfigSpec } from '../pc/weapon-config'
 import type { UnitInstance } from '../types'
 import { tierValue } from './dice'
 import type { Combatant, CombatStats, SystemState, Tag, WeaponState } from './types'
@@ -49,12 +50,17 @@ export function buildPcCombatant(pilotId: string, p: PilotData, cat: PcCatalog, 
     const refs = m.type === 'Integrated' ? (m.integratedId ? [{ id: m.integratedId, slot: 0, damageType: undefined as string | undefined }] : []) : m.weapons
     for (const w of refs) {
       const wd = cat.weapon(w.id); if (!wd) continue
-      const tags = tagsOf(wd), lim = tagOf(tags, 'tg_limited')
+      let tags = tagsOf(wd); const lim = tagOf(tags, 'tg_limited')
       const dmg = (wd.damage ?? wd.profiles?.[0]?.damage ?? []).map((x: any) => ({ type: normType(x.type === 'Variable' && w.damageType ? w.damageType : x.type), val: x.val }))
-      const maxUses = lim ? num(lim.val) + st.limited_bonus : null
+      // armas configurables (Prototype Weapon): tipo, alcance, usos tirados y mejoras elegidas en el Character Manager
+      const spec = weaponConfigSpec(wd), cfg = (w as any).config ?? {}
+      const tw: string[] = spec?.tweaks ? cfg.tweaks ?? [] : []
+      if (tw.includes('computer') && !tagOf(tags, 'tg_smart')) tags = [...tags, { id: 'tg_smart' }]
+      const maxUses = lim ? (spec?.dice ? num(cfg.maxUses) : num(lim.val)) + st.limited_bonus : null
+      const wtype = spec?.weaponTypes && cfg.weaponType ? cfg.weaponType : wd.type
       weapons.push({
-        key: `${m.key}:${w.slot}`, id: wd.id, name: wd.name, size: wd.mount, wtype: wd.type, mount: m.key, tags,
-        range: wd.range ?? wd.profiles?.[0]?.range ?? [], damage: dmg, attackBonus: null, accuracy: m.accuracy ?? 0,
+        key: `${m.key}:${w.slot}`, id: wd.id, name: wd.name, size: wd.mount, wtype, mount: m.key, tags,
+        range: spec?.weaponTypes && cfg.weaponType ? prototypeRange(cfg.weaponType) : wd.range ?? wd.profiles?.[0]?.range ?? [], damage: dmg, attackBonus: null, accuracy: (m.accuracy ?? 0) + (tw.includes('optics') ? 1 : 0),
         loaded: true, uses: maxUses, maxUses, recharge: null, charged: true, destroyed: false,
         effect: String(wd.effect ?? wd.profiles?.[0]?.effect ?? ''), onHit: String(wd.on_hit ?? wd.profiles?.[0]?.on_hit ?? ''),
         integrated: m.type === 'Integrated'

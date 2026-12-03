@@ -6,6 +6,7 @@
  */
 import type { PcCatalog } from './catalog'
 import type { Issue, MechData, PilotData } from './types'
+import { weaponConfigSpec } from './weapon-config'
 
 export const MAX_LL = 12
 export const grit = (ll: number) => Math.ceil(ll / 2) // p. 13 y 18: mitad del LL redondeada hacia arriba
@@ -241,6 +242,15 @@ export function deriveMech(p: PilotData, mech: MechData, cat: PcCatalog) {
     spUsed += Number(d.sp ?? 0)
     const vary = (d.damage ?? d.profiles?.[0]?.damage ?? []).some((x: any) => String(x.type).toLowerCase() === 'variable')
     if (vary && !w.damageType) pend('damage_type', `${d.name}: elige el tipo de daño.`)
+    const spec = weaponConfigSpec(d)
+    if (spec?.weaponTypes && !w.config?.weaponType) pend('weapon_type', `${d.name}: elige el tipo de arma (al instalarla o en cada FULL REPAIR).`)
+    if (spec?.weaponTypes && w.config?.weaponType && !spec.weaponTypes.includes(w.config.weaponType)) err('weapon_type_bad', `${d.name}: tipo de arma inválido (${w.config.weaponType}).`)
+    if (spec?.dice && w.config?.maxUses == null) pend('weapon_uses', `${d.name}: tira ${spec.dice} para sus usos LIMITED.`)
+    if (spec?.tweaks) {
+      const n = (w.config?.tweaks ?? []).filter(x => spec.tweaks!.options.some(o => o.id === x)).length
+      if (n < spec.tweaks.choose) pend('weapon_tweaks', `${d.name}: elige ${spec.tweaks.choose} mejoras.`)
+      if (n > spec.tweaks.choose) err('weapon_tweaks_over', `${d.name}: solo ${spec.tweaks.choose} mejoras.`)
+    }
     if (w.modId) {
       const mod = cat.mod(w.modId)
       if (!mod) err('mod_missing', `Mod desconocido: ${w.modId}`)
@@ -279,7 +289,11 @@ export function deriveMech(p: PilotData, mech: MechData, cat: PcCatalog) {
   if (frame._acquisition && p.mechs.some(m => m.frameId === frame.license_id)) err('variant_exclusive', `${frame.name} es excluyente con ${cat.frame(frame.license_id)?.name ?? frame.license_id}: el piloto no puede usar ambos.`, 'Enhanced Combat p. 76')
 
   const limited = [
-    ...mech.weapons.map(w => cat.weapon(w.id)).filter(d => d && tagVal(d, 'tg_limited') !== undefined).map((d: any) => ({ id: d.id, name: d.name, base: Number(tagVal(d, 'tg_limited')), max: Number(tagVal(d, 'tg_limited')) + stats.limited_bonus })),
+    ...mech.weapons.map(w => ({ w, d: cat.weapon(w.id) })).filter(x => x.d && tagVal(x.d, 'tg_limited') !== undefined).map(({ w, d }: any) => {
+      // usos tirados (Prototype Weapon): los del arma configurada; sin tirar todavía, 0
+      const base = weaponConfigSpec(d)?.dice ? (w.config?.maxUses ?? 0) : Number(tagVal(d, 'tg_limited'))
+      return { id: d.id, name: d.name, base, max: base + stats.limited_bonus }
+    }),
     ...sysItems.map(s => cat.system(s.id)).filter(d => d && tagVal(d, 'tg_limited') !== undefined).map((d: any) => ({ id: d.id, name: d.name, base: Number(tagVal(d, 'tg_limited')), max: Number(tagVal(d, 'tg_limited')) + stats.limited_bonus }))
   ]
   return {
@@ -422,6 +436,11 @@ export function validatePilot(p: PilotData, cat: PcCatalog) {
   // mechas
   const mechs = p.mechs.map(m => deriveMech(p, m, cat))
   for (const m of mechs) for (const i of m.issues) issues.push({ ...i, message: `${m.name ?? 'Mecha'}: ${i.message}` })
+  // loadouts guardados: se revisan igual, pero solo avisan (no están en uso hasta activarlos)
+  for (const mech of p.mechs) for (const l of mech.loadouts ?? []) {
+    const d = deriveMech(p, { ...mech, weapons: l.weapons, systems: l.systems, retrofitMount: l.retrofitMount, stabilizedMount: l.stabilizedMount, loadouts: undefined }, cat)
+    for (const i of d.issues) if (i.level === 'error') issues.push({ ...i, level: 'warning', code: `loadout_${i.code}`, message: `${mech.name} · loadout «${l.name}»: ${i.message}` })
+  }
   if (!p.mechs.length) add('pending', 'no_mech', 'El piloto todavía no tiene mechas.')
   const errors = issues.filter(i => i.level === 'error').length
   const bs = bondStatus(p, cat)
