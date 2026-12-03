@@ -6,6 +6,7 @@ export * from './dice'
 export * from './build'
 export * from './geo'
 export * from './engine'
+export * from './fog'
 
 export const LANCER_COMBAT_RULES: CombatRules = {
   apply: (state, action, ctx) => applyAction(state, action, ctx),

@@ -70,6 +70,8 @@ export interface Storage {
   /** Archivos binarios (imágenes de fondo). En Supabase: un bucket de Storage. */
   blobs: BlobStore
   combats: CombatRepository
+  chat: import('./table').ChatRepository
+  journal: import('./table').JournalRepository
   /** Copia consistente de toda la base a un archivo (opcional: los adaptadores gestionados, como Supabase, tienen sus propios backups). */
   backup?(destPath: string): Promise<void>
   close(): void
@@ -158,6 +160,7 @@ export interface BlobStore {
 }
 
 export * from './auth'
+export * from './table'
 export * from './combat'
 import type { CombatRepository, CombatRules } from './combat'
 export * from './map/model'

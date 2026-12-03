@@ -2,6 +2,7 @@
 import { $, h, api, mountUserBadge, requireUser } from './session.js'
 import * as G from '/lib/map-geometry.js'
 import { attachPinch } from './gestures.js'
+import { connectCampaign, mountChat, showEntry } from './table.js'
 import { openSheet } from './sheet.js'
 
 const q = new URLSearchParams(location.search), combatId = q.get('id')
@@ -94,6 +95,7 @@ async function load() {
 function apply(r) {
   rec = r.combat; view = r.view; role = r.role; profile = r.profile; members = r.members; tokenArt = r.tokenArt ?? {}
   sharedMarks = r.marks ?? sharedMarks; campaignVoice = r.campaign?.voiceUrl ?? null
+  feedNew()
   map = r.map?.data ?? null
   const key = map?.background ? `${rec.mapId}:${map.background.updatedAt}` : ''
   if (key !== bgKey) { bgKey = key; bgImg = null; if (key) { const img = new Image(); img.onload = () => { bgImg = img; draw() }; img.src = `/api/combats/${combatId}/background?v=${encodeURIComponent(map.background.updatedAt)}` } }
@@ -265,10 +267,11 @@ function select(id) { selectedId = id; if (mode?.kind !== 'target' && mode?.kind
 // ================================================================ panel lateral
 function renderSide() { renderSidePanel(); renderDock(); renderBuilder() }
 function renderSidePanel() {
-  const tabs = [['sheet', 'Ficha'], ['log', 'Registro'], ...(gm() ? [['gm', 'GM']] : [])]
+  const tabs = [['sheet', 'Ficha'], ['log', 'Registro'], ['chat', 'Chat' + (chatUnread ? ` (${chatUnread})` : '')], ...(gm() ? [['gm', 'GM']] : [])]
   $('#side-tabs').replaceChildren(...tabs.map(([k, l]) => h('button', { role: 'tab', 'aria-selected': String(k === sideTab), onclick: () => { sideTab = k; renderSide() } }, l)))
   const body = $('#side-body')
-  if (sideTab === 'log') body.replaceChildren(...logPanel())
+  if (sideTab === 'chat') { chatUnread = 0; body.replaceChildren(chatPanel()) }
+  else if (sideTab === 'log') body.replaceChildren(...logPanel())
   else if (sideTab === 'gm') body.replaceChildren(...gmPanel())
   else body.replaceChildren(...sheetPanel())
 }
@@ -712,6 +715,7 @@ function gmPanel() {
       h('button', { class: 'mini', title: 'Devuelve la estructura del mapa', onclick: () => act({ type: 'breach_remove', id: b.id }) }, 'Restaurar'))),
     h('h3', {}, 'Ajustes'),
     h('label', { class: 'chk' }, h('input', { type: 'checkbox', checked: st.showNpcNumbers, onchange: (e) => act({ type: 'settings', showNpcNumbers: e.target.checked }) }), 'Mostrar a los jugadores los números de los NPC sin SCAN'),
+    h('label', { class: 'chk', title: 'Herramienta del GM (no es regla del manual): los jugadores ven solo lo que su bando tiene a la vista; lo explorado queda en penumbra' }, h('input', { type: 'checkbox', checked: !!st.fog, disabled: !map, onchange: (e) => act({ type: 'settings', fog: e.target.checked }) }), 'Niebla de guerra para los jugadores'),
     h('label', { class: 'chk' }, h('input', { type: 'checkbox', checked: st.autoMeltdownSaves, onchange: (e) => act({ type: 'settings', autoMeltdownSaves: e.target.checked }) }), 'Tirar solo las salvaciones de las explosiones de reactor'),
     h('label', {}, 'Daño del terreno peligroso ', h('select', { onchange: (e) => act({ type: 'settings', dangerousDamageType: e.target.value }) }, ...['Kinetic', 'Explosive', 'Energy', 'Burn'].map(d => h('option', { selected: st.dangerousDamageType === d }, d)))),
     h('h3', {}, 'Registro'), h('div', { class: 'line' }, note, h('button', { class: 'mini', onclick: () => note.value.trim() && act({ type: 'note', text: note.value }) }, 'Anotar')),
@@ -724,11 +728,51 @@ function gmPanel() {
 function logPanel() {
   const expr = h('input', { placeholder: '2d6+3', 'aria-label': 'Dados' })
   const roll = () => expr.value.trim() && act({ type: 'roll', id: sel() && controls(sel()) ? sel().id : undefined, expr: expr.value.trim() })
-  const list = h('div', { class: 'log' }, ...[...view.log].reverse().map(e => h('div', { class: 'lg lg-' + e.kind + (e.gmOnly ? ' gmonly' : '') }, h('span', { class: 'muted small' }, `R${e.round}`), ' ', e.text)))
+  const F = LOG_FILTERS.find(f => f[0] === logFilter) ?? LOG_FILTERS[0]
+  const entries = [...view.log].reverse().filter(e => !F[2] || F[2].includes(e.kind))
+  const list = h('div', { class: 'log', role: 'log', 'aria-label': 'Registro del combate' }, ...entries.map(e => h('div', { class: 'lg lg-' + e.kind + (e.gmOnly ? ' gmonly' : '') }, h('span', { class: 'muted small' }, `R${e.round}`), ' ', e.text,
+    e.rolls ? h('details', { class: 'lg-rolls' }, h('summary', {}, 'dados'), h('code', {}, rollsText(e.rolls))) : null)))
+  const filter = h('select', { 'aria-label': 'Filtrar el registro', onchange: (ev) => { logFilter = ev.target.value; renderSide() } }, ...LOG_FILTERS.map(([k, l]) => h('option', { value: k, selected: k === logFilter }, l)))
+  const download = h('button', { class: 'mini', title: 'Descarga el registro como texto', onclick: () => {
+    const txt = view.log.map(e => `[R${e.round} ${new Date(e.at).toLocaleTimeString()}] ${e.text}${e.rolls ? '  {' + rollsText(e.rolls) + '}' : ''}`).join('\n')
+    const a = h('a', { href: URL.createObjectURL(new Blob([txt], { type: 'text/plain;charset=utf-8' })), download: `${(rec.name || 'combate').replace(/[^\w.-]+/g, '_')}-registro.txt` }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000)
+  } }, 'Descargar')
   const dm = h('select', { onchange: (e) => { setDiceMode(e.target.value); if ((view.settings.manualDice ?? []).includes(user.id)) act({ type: 'dice_mode', manual: false }, { quiet: true }) } },
     ...[['ask', 'Preguntar en cada tirada'], ['auto', 'Tirar siempre en la app'], ['manual', 'Cargar siempre mis dados']].map(([k, l]) => h('option', { value: k, selected: diceMode() === k }, l)))
   return [h('label', { class: 'line small', title: 'Antes de tirar, la app muestra qué dados hacen falta' }, h('span', { class: 'mono' }, 'DADOS'), dm),
-    h('div', { class: 'line' }, expr, h('button', { class: 'mini', onclick: roll }, 'Tirar')), list]
+    h('div', { class: 'line' }, expr, h('button', { class: 'mini', onclick: roll }, 'Tirar')),
+    h('div', { class: 'line' }, filter, h('label', { class: 'chk small', title: 'Muestra en el mapa, por unos segundos, lo que hacen los demás' }, h('input', { type: 'checkbox', checked: feedOn, onchange: (ev) => { feedOn = ev.target.checked; try { localStorage.setItem('vtt.feed', feedOn ? '1' : '0') } catch { /* */ } } }), 'Avisos en el mapa'), download), list]
+}
+const LOG_FILTERS = [['all', 'Todo', null], ['rolls', 'Tiradas', ['attack', 'check', 'save', 'roll', 'structure', 'stress', 'damage', 'heat']],
+  ['fight', 'Ataques y daño', ['attack', 'damage', 'destroyed', 'structure', 'stress', 'heat', 'reaction']], ['move', 'Movimiento', ['move', 'place', 'flight']],
+  ['notes', 'Notas y GM', ['gm', 'info', 'round', 'turn']]]
+let logFilter = 'all', feedOn = (() => { try { return localStorage.getItem('vtt.feed') !== '0' } catch { return true } })(), lastLogSeq = null
+/** Detalle de dados de una entrada del registro, en una línea. */
+function rollsText(r) {
+  if (Array.isArray(r)) return r.map(rollsText).join(' · ')
+  if (!r || typeof r !== 'object') return String(r)
+  return Object.entries(r).filter(([, v]) => v !== null && v !== undefined && v !== '' && !(Array.isArray(v) && !v.length))
+    .map(([k, v]) => `${k} ${typeof v === 'object' ? (Array.isArray(v) ? v.map(x => typeof x === 'object' ? rollsText(x) : x).join(',') : rollsText(v)) : v}`).join(' ')
+}
+/** Avisos en el mapa: lo que hicieron los demás desde la última actualización (ataques, daño, estructura…). */
+function feedNew() {
+  const max = view.log.length ? view.log[view.log.length - 1].seq : 0
+  if (lastLogSeq === null) { lastLogSeq = max; return }
+  const fresh = view.log.filter(e => e.seq > lastLogSeq && ['attack', 'damage', 'destroyed', 'structure', 'stress', 'check', 'save', 'roll', 'reaction'].includes(e.kind))
+  lastLogSeq = max
+  if (!feedOn) return
+  let box = document.querySelector('.feed')
+  if (!box) { box = h('div', { class: 'feed', 'aria-live': 'polite' }); stage.append(box) }
+  for (const e of fresh.filter(e => { const a = e.actorId && byId(e.actorId); return !(a && controls(a) && !gm()) }).slice(-4)) {
+    const card = h('div', { class: 'feed-card lg-' + e.kind }, e.text)
+    box.append(card); setTimeout(() => card.remove(), 7000)
+    while (box.childElementCount > 4) box.firstElementChild.remove()
+  }
+}
+let chatNode = null, chatCtl = null, chatUnread = 0
+function chatPanel() {
+  if (!chatNode) { chatNode = h('div', { class: 'chat-wrap' }); chatCtl = mountChat(chatNode, { campaignId: rec.campaignId, user, members, compact: true }) }
+  return chatNode
 }
 
 // ================================================================ herramientas del mapa (barra izquierda)
@@ -816,6 +860,8 @@ async function refreshArea() {
 function poly(c, r) { const pts = G.cellPolygon(map.grid, c, r); ctx.beginPath(); ctx.moveTo(pts[0].x, pts[0].y); for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y); ctx.closePath() }
 const hexA = (color, a) => { const n = parseInt(color.slice(1), 16); return `rgba(${n >> 16 & 255},${n >> 8 & 255},${n & 255},${a})` }
 
+let fogCache = null
+function fogSets() { if (fogCache?.src !== view.fog) fogCache = { src: view.fog, visible: new Set(view.fog.visible), explored: new Set(view.fog.explored) }; return fogCache }
 function paint() {
   const dpr = window.devicePixelRatio || 1
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#0b0c0e'; ctx.fillRect(0, 0, canvas.width, canvas.height)
@@ -839,6 +885,17 @@ function paint() {
   if (showText) for (const R of regionCache.list) if (R.label) regionLabel(R, px)
   // grilla
   if (g.opacity > 0) { ctx.strokeStyle = hexA(g.color, g.opacity); ctx.lineWidth = px; ctx.beginPath(); for (let r = 0; r < g.rows; r++) for (let c = 0; c < g.cols; c++) { const pts = G.cellPolygon(g, c, r); ctx.moveTo(pts[0].x, pts[0].y); for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y); ctx.closePath() } ctx.stroke() }
+  // niebla de guerra: los jugadores no ven lo que su bando no ve (lo explorado queda en penumbra); el GM ve una sombra suave
+  if (view.fog) {
+    const F = fogSets(), dim = new Path2D(), dark = new Path2D()
+    for (let r = 0; r < g.rows; r++) for (let c = 0; c < g.cols; c++) {
+      const k = G.cellKey(c, r); if (F.visible.has(k)) continue
+      const P = gm() || F.explored.has(k) ? dim : dark, pts = G.cellPolygon(g, c, r)
+      P.moveTo(pts[0].x, pts[0].y); for (let i = 1; i < pts.length; i++) P.lineTo(pts[i].x, pts[i].y); P.closePath()
+    }
+    ctx.fillStyle = gm() ? '#00000045' : '#000000a8'; ctx.fill(dim)
+    ctx.fillStyle = '#05070af5'; ctx.fill(dark)
+  }
   // alcance de movimiento
   if (mode?.kind === 'move' && reach) {
     for (const x of reach.cells) { const p = G.parseKey(x.cell); poly(p.c, p.r); ctx.fillStyle = x.stop ? '#f08a2440' : '#2ec4d62e'; ctx.fill() }
@@ -1221,6 +1278,10 @@ try {
   if (campaignVoice) nav.append(h('a', { href: campaignVoice, target: '_blank', rel: 'noopener noreferrer', class: 'voice-link', title: 'Canal de voz de la mesa' }, '🎧 Voz'))
   mountUserBadge(user)
   resize(); fit(); connect()
+  connectCampaign(rec.campaignId, {
+    chat: (m) => { if (chatCtl) chatCtl.push(m); if (sideTab !== 'chat' && m.userId !== user.id) { chatUnread++; renderSide() } },
+    handout: (x) => showEntry(x.id, { by: x.by })
+  })
   document.fonts?.ready.then(() => draw())  // el canvas redibuja cuando llega la tipografía propia
 } catch (e) {
   document.querySelector('.combat-layout').replaceChildren(h('main', { class: 'narrow' }, h('p', { class: 'form-err' }, e.message), h('a', { href: '/home.html' }, 'Volver al inicio')))

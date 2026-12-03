@@ -14,6 +14,7 @@ import { registerTransfer } from './transfer'
 import { registerTokenArt } from './token-art'
 import { registerSheets } from './sheets'
 import { registerLan } from './lan'
+import { registerTable } from './table'
 import { validateEncounterExport, validatePilotExport } from '@vtt/schemas'
 import { DEFAULT_CONFIG, LancerCatalog, PcCatalog, THRESHOLDS, availableItems, exportUnit, importCompconEncounter, importCompconNpcs, createLancerRuleset, evaluateEncounter, exportPilot, importPilot, loadDataset, mergeConfig, normalizePilot, progression, validatePilot, type EncounterData, type PilotData, type Tier, type UnitInstance } from '@vtt/lancer'
 
@@ -117,6 +118,7 @@ export async function buildApp(opts: AppOptions) {
 
   const { campaignScope } = registerAuthAndCampaigns(app, { storage, auth, httpError, secureCookies: opts.secureCookies })
   registerLan(app, { port: opts.port })
+  registerTable(app, { storage, httpError, rng: opts.rng })
   registerMaps(app, { storage, httpError })
   registerCombat(app, { storage, ruleset, catalog, pc, httpError, rng: opts.rng })
   registerTokenArt(app, { storage, httpError })

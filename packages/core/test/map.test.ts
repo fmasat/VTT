@@ -108,3 +108,22 @@ describe('modelo de mapa', () => {
     expect(p.terrain).toEqual({}); expect(p.zones).toHaveLength(1); expect(p.notes.map(n => n.text)).toEqual(['cartel']); expect(p.encounterId).toBeNull()
   })
 })
+
+import { rollExpression } from '../src/table'
+describe('Tiradas genéricas del chat', () => {
+  const seq = (...v: number[]) => { let i = 0; return () => v[i++ % v.length] }
+  it('suma dados y modificadores', () => {
+    const r = rollExpression('2d6+3', seq(0, 0.99))   // 1 y 6
+    expect(r.total).toBe(10); expect(r.terms[0]).toMatchObject({ rolls: [1, 6] })
+    expect(rollExpression('d20-1', seq(0.5)).total).toBe(10)
+    expect(rollExpression('1d4 + 1d6 - 2', seq(0.99)).total).toBe(8)
+  })
+  it('conserva los más altos o los más bajos', () => {
+    const r = rollExpression('4d6kh3', seq(0, 0.5, 0.99, 0.2))   // 1, 4, 6, 2 → 4+6+2
+    expect(r.total).toBe(12)
+    expect(rollExpression('2d20kl1', seq(0.9, 0.1)).total).toBe(3)
+  })
+  it('rechaza expresiones inválidas o enormes', () => {
+    for (const bad of ['', 'hola', '2d', '2d6 3', '101d6', '1d1', 'd20;drop']) expect(() => rollExpression(bad, Math.random), bad).toThrow()
+  })
+})

@@ -93,6 +93,17 @@ Inspirada en cómo se juega Lancer en Foundry VTT (sin código de Foundry ni del
 - **BURST** se mide desde toda la huella del token: un SIZE 2 o 3 genera un área más amplia; la plantilla BURST hecha sobre un token también.
 - **Rasgos que mueven y atacan** (`packages/lancer/src/combat/automations.ts`): AVALANCHE CHARGE (Berserker: línea recta hasta SPEED, sin reacciones ni ENGAGEMENT, ataque con la Chain Axe a un adyacente al azar, aliado incluido), CHARGE (Cataphract: igual, con la Ram Cannon al objetivo que elijas) e Inhibitor Chip del Brute (al ser destruido; lo dispara el GM). Se eligen en Activaciones y se marcan los destinos válidos.
 
+## Mesa: chat, journal y handouts
+- **Chat** (pestaña Chat de la campaña y del panel derecho del combate): mensajes a la mesa o **susurros** al GM o a un jugador (los ve solo quien manda y quien recibe). `/gm texto` susurra al GM.
+- **Tiradas genéricas** en el chat: `/r 2d6+3 comentario`, `d20-1`, `4d6kh3` (conserva los 3 más altos), `2d20kl1`. Las tira el servidor; se ve cada dado (máximos en verde, mínimos en rojo, descartados tachados). Son tiradas libres: las del combate siguen pasando por el motor de reglas.
+- **Journal** (pestaña Journal): entradas con título, carpeta, texto con formato simple (`#` títulos, `- ` listas, `**negrita**`, `*cursiva*`, enlaces `[texto](https://…)`), imagen y vínculo opcional a un mapa o encuentro. Visibilidad: *Solo GM*, *Toda la mesa* o *Solo yo* (notas privadas de cada jugador, que ni el GM lee).
+- **Handouts**: el GM abre una entrada y toca **Mostrar a la mesa**: se vuelve visible para todos, aparece en la pantalla de cada uno (campaña o combate) y queda anotada en el chat.
+- Todo en tiempo real por campaña (`GET /api/campaigns/:id/stream`). El journal viaja al exportar la campaña (sin las notas privadas de los jugadores); el chat no.
+
+## Registro del combate y niebla de guerra
+- **Registro** (panel derecho): filtro (Tiradas, Ataques y daño, Movimiento, Notas y GM), detalle de los dados de cada tirada y **Descargar** como texto. **Avisos en el mapa**: lo que hacen los demás (ataques, daño, STRUCTURE, chequeos) aparece unos segundos arriba a la derecha; se apaga desde el Registro.
+- **Niebla de guerra** (GM → Ajustes): herramienta del GM, *no es regla del manual* (Lancer solo define línea de visión, p. 65–66). Los jugadores ven las casillas a las que su bando tiene una línea sin tapar por estructuras más altas que el que mira; lo explorado queda en penumbra; los hostiles fuera de la vista no les llegan (se filtran en el servidor). El GM ve una sombra suave sobre lo que los jugadores no ven. Criterio de bloqueo: INFERENCIA documentada en `packages/lancer/src/combat/fog.ts`. La imagen de fondo del mapa sí llega entera al navegador del jugador.
+
 ## Fichas y PDF
 - **Ver ficha**: clic derecho en un token (en el mapa o en la lista de turnos). PJ: pestañas Piloto y Mecha con los valores actuales del combate. NPC: ficha reducida con stats del tier, rasgos y armas, y el **piloto** si se le puso nombre al armarlo.
 - **Quién ve qué**: el GM, todo. Los jugadores ven PJ, pilotos y aliados; un NPC hostil solo después de un SCAN o si el GM lo marca como escaneado (opción del mismo menú).

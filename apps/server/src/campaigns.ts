@@ -122,8 +122,10 @@ export function registerAuthAndCampaigns(app: FastifyInstance, deps: { storage: 
     if (!c || !role) throw httpError(404, 'Campaña no encontrada')
     if (role !== 'gm') throw httpError(403, 'Solo el GM puede eliminar la campaña')
     const mapIds = storage.maps.listByCampaign(c.id).map(m => m.id)
+    const journalIds = storage.journal.listByCampaign(c.id).map(e => e.id)
     const res = storage.campaigns.delete(c.id)
     for (const m of mapIds) storage.blobs.delete(`map-${m}`)
+    for (const j of journalIds) storage.blobs.delete(`journal-${j}`)
     for (const p of res?.deletedPilotIds ?? []) {
       const idx = storage.blobs.get(`pilot-art-index-${p}`)
       if (idx) { try { for (const slot of Object.keys(JSON.parse(Buffer.from(idx).toString()))) storage.blobs.delete(`pilot-art-${p}-${slot}`) } catch { /* índice ilegible */ } storage.blobs.delete(`pilot-art-index-${p}`) }
@@ -155,7 +157,7 @@ export function registerAuthAndCampaigns(app: FastifyInstance, deps: { storage: 
     const c = storage.campaigns.get((req.params as any).id)
     const role = c && storage.campaigns.role(c.id, req.user.id)
     if (!c || !role) throw httpError(404, 'Campaña no encontrada')
-    return { ...view(c, role), members: storage.campaigns.members(c.id).map(m => ({ displayName: m.displayName, username: m.username, role: m.role, joinedAt: m.joinedAt })) }
+    return { ...view(c, role), members: storage.campaigns.members(c.id).map(m => ({ userId: m.userId, displayName: m.displayName, username: m.username, role: m.role, joinedAt: m.joinedAt })) }
   })
 
   /**

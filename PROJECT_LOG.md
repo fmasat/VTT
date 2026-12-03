@@ -2,7 +2,7 @@
 
 Bitácora para retomar el proyecto sin contexto previo: otra instancia de IA, otra IA o un colaborador humano.
 **Mantenerla al día**: cada entrega agrega una entrada en *Bitácora de sesiones* y actualiza *Estado actual*, *Decisiones* y *Pendientes*.
-Última actualización: 2026-12-02 (rama `feat/base-seguridad`).
+Última actualización: 2026-12-02 (rama `feat/mesa-completa`, sobre `feat/base-seguridad`).
 
 ---
 
@@ -66,7 +66,8 @@ Smoke de UI usado por Claude: Playwright (Python) con `/usr/bin/google-chrome`, 
 | 4. Combat Manager + Rules Engine | Hecha (dos entregas, decisiones contestadas) | PR #3 (mergeado) |
 | Modo de juego, exportar/importar, interfaz táctica, fichas, tokens, brechas | Mergeado | PR #4–#10 |
 | Mejoras tanda 1: base y seguridad (CI, backups, Docker, helmet, límites, import validado, QR LAN, voz, marcas compartidas, atajos, pinza, tipografía) | En PR | rama `feat/base-seguridad` |
-| Mejoras tandas 2–4 (mesa completa; calidad y escala; jugadores y alcance) | Pendiente | ver *Plan de mejoras* |
+| Mejoras tanda 2: mesa completa (chat con susurros y tiradas, journal y handouts, niebla de guerra, registro con filtros y avisos) | En PR | rama `feat/mesa-completa` |
+| Mejoras tandas 3–4 (calidad y escala; jugadores y alcance) | Pendiente | ver *Plan de mejoras* |
 | 5. Integración | No empezada | — |
 
 Tests: 174 (vitest). Typecheck limpio. CI en GitHub Actions (`.github/workflows/ci.yml`).
@@ -163,6 +164,9 @@ Salió de un benchmark contra Roll20 y Foundry (doc en claude.ai: "VTT — Bench
 - Tanda 3: sincronización incremental · Playwright en el repo y en CI · `checkJs` y división de `combat.js` · partir `engine.ts` · caché del canvas.
 - Tanda 4: vista "mi mecha" para teléfono · compendio con página del manual · tour guiado · alternativa accesible del tablero · macros simples · 2FA opcional.
 - [Inf] Marcas compartidas: efímeras en memoria del servidor (no son estado del combate, no entran al deshacer); valen para el `seq` del turno; a los jugadores solo les llegan ids que pueden ver.
+- [Diseño] Niebla de guerra: herramienta del GM, apagada por defecto; se calcula en el motor en cada acción (`fog.ts`) y la vista de jugadores filtra a los hostiles no vistos. Bloqueo por celda: estructura/restos/cobertura dura más alta que la cabeza del que mira y que el suelo de la celda [Inf].
+- [Diseño] Chat y journal son del Core (sin reglas); las tiradas del chat son genéricas (`rollExpression`), las del combate siguen en el motor. Susurros: solo emisor y receptor (el GM no lee susurros entre jugadores). Notas privadas: ni el GM las lee ni se exportan.
+- [Inf] El registro del combate ya existía (estado del combate, filtrado por gmOnly); la tanda 2 le sumó filtros, detalle de dados, descarga y avisos en el mapa.
 - [Inf] Límites: 1500 solicitudes/min por IP en general, 10 registros/hora, 10 importaciones/10 min. Desactivados en los tests (`VITEST`).
 
 ## 6. Pendientes y preguntas abiertas
@@ -181,6 +185,7 @@ Salió de un benchmark contra Roll20 y Foundry (doc en claude.ai: "VTT — Bench
 5. Nueva tarea → rama nueva → PR → el usuario mergea. Al terminar, **agregar entrada abajo**.
 
 ## 8. Bitácora de sesiones
+- **2026-12-02** · Rama `feat/mesa-completa` (tanda 2): `packages/core/src/table.ts` (puertos ChatRepository y JournalRepository, `rollExpression`), `sql/006_table.sql`, `apps/server/src/table.ts` (canal SSE por campaña, chat, journal, handouts), `public/table.js` (chat, journal, handouts), `packages/lancer/src/combat/fog.ts` (niebla), pestañas Chat/Journal en la campaña y Chat en el combate, registro con filtros/dados/descarga/avisos. El journal se exporta con la campaña.
 - **2026-12-02** · Rama `feat/base-seguridad` (tanda 1 de mejoras): ver *Plan de mejoras*. Archivos nuevos: `apps/server/src/{backup,backup-cli,config,lan}.ts`, `apps/server/public/{gestures,home,login,campaign,play}.js` (los scripts en línea de las páginas pasaron a archivos por la CSP), `packages/schemas/schemas/campaign-bundle.schema.json`, `Dockerfile`, `docker-compose.yml`, `deploy/Caddyfile`, `DEPLOY.md`, `.github/workflows/ci.yml`, `public/fonts/`. Columna `campaigns.voice_url` (migración en el adaptador). `AuthProvider.register/login` ahora son asíncronos.
 - **2026-12-02** · Rama `feat/fichas`: fichas de piloto, mecha y NPC (clic derecho → Ver ficha), permisos por escaneo (`scan_mark` del GM), piloto opcional de los NPC, exportación de PJ a PDF (`pdfkit`).
 - **2026-11-25 → 27** · Relevamiento de Drive, arquitectura y plan. Extracción del dataset NPC desde PDF/LCP (pendientes listados por PDF). Fase 1 (Encounter Builder) y Fase 2 (Character Manager, compatibilidad COMP/CON 3). v0.1 en GitHub. Login y campañas (PR #1).

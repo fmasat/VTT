@@ -340,3 +340,30 @@ describe('Iniciativa y secciones de estructura', () => {
     expect(reachBig).not.toContain('5,5')
   })
 })
+
+describe('Niebla de guerra (herramienta del GM, no regla del manual)', () => {
+  it('los jugadores no ven a un hostil detrás de un muro alto; el GM sí; lo explorado se recuerda', () => {
+    // muro de altura 3 en toda la columna 5; PJ en 2,5; hostil en 8,5 (tapado) y otro en 2,9 (a la vista)
+    const wall: any = {}; for (let r = 0; r < 20; r++) wall[`5,${r}`] = { marks: [], elevation: 0, structure: 3 }
+    const m = map(wall)
+    const pc = mk({ cell: '2,5' }), hidden = mk({ kind: 'npc', side: 'hostile', controller: null, cell: '8,5' }), open = mk({ kind: 'npc', side: 'hostile', controller: null, cell: '2,9' })
+    let s = newCombatState({ name: 'Niebla', combatants: [pc, hidden, open] })
+    s = act(s, { type: 'settings', fog: true }, { map: m })
+    expect(s.fog?.visible).toContain('2,9')
+    expect(s.fog?.visible).not.toContain('8,5')
+    expect(s.fog?.visible).toContain('5,5')            // el muro mismo se ve
+    const player = viewCombat(s, { userId: 'u1', role: 'player' })
+    expect(player.combatants.map((c: any) => c.id)).toEqual([pc.id, open.id])
+    expect(player.fog?.visible.length).toBeGreaterThan(0)
+    expect(viewCombat(s, gm).combatants).toHaveLength(3)
+    // el PJ cruza al otro lado: ahora ve al hostil y lo de antes queda explorado
+    s.combatants.find(c => c.id === pc.id)!.cell = '7,5'
+    s = act(s, { type: 'note', text: 'avanza' }, { map: m })
+    expect(s.fog?.visible).toContain('8,5')
+    expect(s.fog?.explored).toContain('2,9')
+    // al apagarla desaparece
+    s = act(s, { type: 'settings', fog: false }, { map: m })
+    expect(s.fog).toBeUndefined()
+    expect(viewCombat(s, { userId: 'u1', role: 'player' }).fog).toBeNull()
+  })
+})

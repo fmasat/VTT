@@ -487,3 +487,37 @@ dialog.lan-dlg[open], dialog.kbd-dlg[open] { display:block }
 .lan-list figcaption { margin-top:6px; font-size:12px; word-break:break-all }
 .kbd-table { border-collapse:collapse; width:100%; margin:8px 0 12px } .kbd-table th { text-align:left; padding:4px 12px 4px 0; white-space:nowrap; font-weight:400 } .kbd-table td { padding:4px 0; color:var(--muted) }
 .kbd-table kbd { border:1px solid var(--line); padding:1px 6px; font-size:12px }
+
+/* ---- Chat de mesa */
+.chat { display:flex; flex-direction:column; gap:6px; min-height:0 }
+.chat-list { display:flex; flex-direction:column; gap:4px; overflow:auto; max-height:60vh; min-height:160px; padding:4px; border:1px solid var(--line); background:var(--bg) }
+.chat.compact .chat-list { max-height:calc(100vh - 320px) }
+.chat-in { display:flex; gap:6px } .chat-in input { flex:1; min-width:0 } .chat-in select { max-width:40% }
+.msg { padding:4px 6px; border-left:2px solid var(--line); font-size:13px } .msg.mine { border-left-color:var(--cy, #2ec4d6) }
+.msg.private { background:#1a1626; border-left-color:#9b7be0 } .msg.sys { color:var(--muted); font-style:italic; border-left-color:var(--acc) }
+.msg-h { display:flex; gap:8px; align-items:baseline } .msg-h strong { font:600 13px var(--display); text-transform:uppercase; letter-spacing:.03em }
+.whisper { color:#b9a3f0; font-size:11px }
+.roll { display:flex; gap:10px; align-items:center; margin:3px 0 }
+.roll-total { font:700 22px/1 var(--display); min-width:42px; text-align:center; padding:4px 6px; border:1px solid var(--acc); color:var(--acc) }
+.roll-expr { font:12px var(--mono); color:var(--muted) } .roll-expr .dice b { color:var(--txt); font-weight:600 } .roll-expr .dice b.drop { text-decoration:line-through; opacity:.5 }
+.roll-expr .dice b.max { color:var(--ok) } .roll-expr .dice b.min { color:var(--bad) }
+
+/* ---- Registro: filtro, dados, avisos en el mapa */
+.lg-rolls { display:inline; margin-left:6px } .lg-rolls summary { display:inline; cursor:pointer; color:var(--muted); font-size:11px } .lg-rolls code { display:block; font-size:11px; color:var(--muted); white-space:normal }
+.feed { position:absolute; top:10px; right:10px; display:flex; flex-direction:column; gap:6px; max-width:min(380px, 60%); pointer-events:none; z-index:5 }
+.feed-card { background:#0a0c0fe6; border:1px solid var(--line); border-left:3px solid var(--acc); padding:6px 9px; font-size:12.5px; animation:feedin .2s ease-out }
+.feed-card.lg-damage, .feed-card.lg-destroyed { border-left-color:var(--bad) } .feed-card.lg-structure, .feed-card.lg-stress { border-left-color:#e8782a }
+@keyframes feedin { from { opacity:0; transform:translateY(-4px) } to { opacity:1; transform:none } }
+
+/* ---- Journal y handouts */
+.journal { display:grid; grid-template-columns:minmax(220px, 300px) 1fr; gap:16px; align-items:start }
+@media (max-width:800px) { .journal { grid-template-columns:1fr } }
+.jr-folder h3 { margin:12px 0 4px; font-size:12px; color:var(--muted); text-transform:uppercase; letter-spacing:.06em }
+.jr-item { display:flex; gap:6px; align-items:center; width:100%; text-align:left; margin:2px 0 } .jr-item span:first-child { flex:1 } .jr-item.on { border-color:var(--acc) }
+.jr-head { display:flex; gap:8px; align-items:center; flex-wrap:wrap } .jr-head h2 { margin:0; flex:1 }
+.jr-form { display:flex; flex-direction:column; gap:8px } .jr-form label { display:flex; flex-direction:column; gap:3px } .jr-form textarea { font:13px/1.5 var(--mono); width:100% }
+.jr-img, .ho-img { max-width:100%; max-height:60vh; display:block; margin:10px 0; border:1px solid var(--line) }
+.rich h3, .rich h4, .rich h5 { margin:14px 0 6px } .rich p { margin:6px 0 } .rich ul { margin:6px 0; padding-left:20px }
+dialog.handout-dlg { width:min(760px, 96vw); height:fit-content; max-height:92vh; inset:0; margin:auto; padding:16px 18px; overflow:auto }
+dialog.handout-dlg[open] { display:block } .ho-h { display:flex; gap:10px; align-items:baseline } .ho-h h2 { margin:0; flex:1 }
+.rich a, .msg-t a { color:var(--cy, #2ec4d6) }

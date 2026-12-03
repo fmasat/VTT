@@ -3,6 +3,7 @@
  * No conoce HTTP, SQLite ni Supabase. Toda regla lleva su página del Lancer Core Rulebook (numeración impresa).
  * Lo que no está en el manual se marca como DECISIÓN (de diseño del proyecto) o INFERENCIA.
  */
+import { computeFog } from './fog'
 import type { CombatContext, CombatViewer } from '@vtt/core'
 import { d3, die, parseDice, rollAccuracy, rollCheck, rollDamage, type Rng } from './dice'
 import { buildDeployed, buildSection, tagOf } from './build'
@@ -815,6 +816,7 @@ const H: Record<string, Handler> = {
     if (act.dangerousDamageType) st.dangerousDamageType = act.dangerousDamageType
     if (act.showNpcNumbers !== undefined) st.showNpcNumbers = !!act.showNpcNumbers
     if (act.autoMeltdownSaves !== undefined) st.autoMeltdownSaves = !!act.autoMeltdownSaves
+    if (act.fog !== undefined) { st.fog = !!act.fog; r.log('info', st.fog ? 'El GM activó la niebla de guerra.' : 'El GM desactivó la niebla de guerra.') }
     if (act.name) r.s.name = String(act.name).slice(0, 80)
   },
   /** Dados físicos: cada usuario elige si el servidor tira por él o si carga sus resultados a mano. */
@@ -1411,6 +1413,8 @@ export function applyAction(state: CombatState, action: any, ctx: CombatContext)
   const reactionTypes = ['respond', 'skip_pending', 'note', 'roll', 'adjust', 'condition', 'status', 'end', 'save', 'damage', 'heal', 'dice_mode']
   if (s.pending.length && !reactionTypes.includes(type)) fail('Primero hay que resolver las reacciones pendientes')
   h(r, action)
+  if (s.settings.fog && ctx.map) s.fog = computeFog(s, ctx.map, s.fog)
+  else delete s.fog
   return { state: s, events: r.events }
 }
 
@@ -1474,7 +1478,9 @@ export const combatStatus = (s: CombatState) => s.phase
 // ============================================================ vista por espectador
 export function viewCombat(state: CombatState, viewer: CombatViewer) {
   const gm = viewer.role === 'gm'
-  const visible = (c: Combatant) => gm || c.kind === 'pc' || c.side === 'player' || (c.revealed && c.deployed)
+  const fogged = !gm && !!state.settings.fog && !!state.fog
+  const seen = new Set(state.fog?.seen ?? [])
+  const visible = (c: Combatant) => gm || c.kind === 'pc' || c.side === 'player' || (c.revealed && c.deployed && (!fogged || seen.has(c.id)))
   const showNumbers = (c: Combatant) => gm || !!c.section || c.side === 'player' || c.scanned || state.settings.showNpcNumbers
   const mine = (c: Combatant) => c.controller === viewer.userId
   const combatants = state.combatants.filter(visible).map(c => {
@@ -1497,6 +1503,7 @@ export function viewCombat(state: CombatState, viewer: CombatViewer) {
   return {
     ...state,
     combatants,
+    fog: state.settings.fog && state.fog ? { visible: state.fog.visible, explored: state.fog.explored } : null,
     pending: state.pending.filter(p => gm || (p.kind === 'brace' ? ids.has(p.targetId) : true)).map(p => p.kind === 'overwatch' && !gm
       ? { ...p, opportunities: p.opportunities.filter(o => state.combatants.find(c => c.id === o.combatantId)?.controller === viewer.userId) }
       : p),
