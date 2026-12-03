@@ -2,7 +2,7 @@
 
 Bitácora para retomar el proyecto sin contexto previo: otra instancia de IA, otra IA o un colaborador humano.
 **Mantenerla al día**: cada entrega agrega una entrada en *Bitácora de sesiones* y actualiza *Estado actual*, *Decisiones* y *Pendientes*.
-Última actualización: 2026-12-03 (rama `feat/jugadores-alcance`, sobre `feat/calidad-escala`; roadmap en la sección 6).
+Última actualización: 2026-12-03 (rama `feat/contenido-lancer`, sobre `feat/jugadores-alcance`; roadmap en la sección 6).
 
 ---
 
@@ -10,7 +10,7 @@ Bitácora para retomar el proyecto sin contexto previo: otra instancia de IA, ot
 Mesa virtual de rol (VTT) **real** (persistencia, reglas en el servidor, login, tiempo real), no una demo. Multisistema: **Lancer RPG** primero; después D&D 5e y otros.
 Dueño del proyecto: fmasat (GitHub). Repo: https://github.com/fmasat/VTT (fuente de verdad desde v0.1; antes se usaba un zip en Drive).
 
-Principio de diseño del combate (lo pidió el usuario): **la app es una ayuda, no juega por los jugadores**. Cuenta movimiento, valida, tira dados si se pide, registra; los efectos de texto, las caídas y los casos raros los resuelve el GM a mano con las herramientas de ajuste.
+Principio de diseño del combate (lo pidió el usuario): **la app es una ayuda, no juega por los jugadores**. Cuenta movimiento, valida, tira dados si se pide, registra; los efectos de texto se **proponen** desde el texto oficial y el jugador o GM los revisa y confirma (2026-12-03); las caídas y los casos raros los resuelve el GM a mano.
 
 ## 2. Reglas de trabajo (instrucciones permanentes del Project "VTTRPG")
 - La documentación vive en Google Drive, carpeta `VTT/` (un Ruleset por sistema: `VTT/Lancer Ruleset`, `VTT/D&D Ruleset`…). En el Project de claude.ai también están las partes del *Lancer Core Rulebook* en PDF.
@@ -56,7 +56,7 @@ Principio de diseño del combate (lo pidió el usuario): **la app es una ayuda, 
 Comandos: `npm install` · `npm run dev` (0.0.0.0:3000) · `npm test` (vitest) · `npm run typecheck`. Windows: `iniciar-vtt.cmd` (detecta Node global o fnm con Node 22). Variables: `PORT`, `HOST`, `VTT_DB`.
 Smoke de UI usado por Claude: Playwright (Python) con `/usr/bin/google-chrome`, servidor con `VTT_DB=/tmp/... PORT=3123 npx tsx apps/server/src/main.ts`, helper `window.__cellToScreen(c,r)` en `combat.js` para clickear celdas.
 
-## 4. Estado actual (2026-12-02)
+## 4. Estado actual (2026-12-03)
 | Fase | Estado | Dónde |
 |---|---|---|
 | 1. Encounter Builder | Hecha (usuario: "suficiente por ahora") | PR inicial v0.1 |
@@ -69,9 +69,10 @@ Smoke de UI usado por Claude: Playwright (Python) con `/usr/bin/google-chrome`, 
 | Mejoras tanda 2: mesa completa (chat con susurros y tiradas, journal y handouts, niebla de guerra, registro con filtros y avisos) | En PR | rama `feat/mesa-completa` |
 | Mejoras tanda 3: calidad y escala (tiempo real incremental, E2E con Playwright, checkJs, motor dividido, caché del canvas) | En PR | rama `feat/calidad-escala` |
 | Mejoras tanda 4: jugadores y alcance (vista teléfono, compendio, macros, tour, accesibilidad, 2FA) | En PR | rama `feat/jugadores-alcance` |
+| Contenido de Lancer (entornos del Core, Bonds, Legionnaires/Squad/Spec Ops, subida de LL, loadouts, armas configurables, efectos propuestos, páginas del Core) | En PR | rama `feat/contenido-lancer` |
 | 5. Integración | No empezada | — |
 
-Tests: 174 (vitest). Typecheck limpio. CI en GitHub Actions (`.github/workflows/ci.yml`).
+Tests: 217 (vitest) + 9 E2E (Playwright). Typecheck limpio. CI en GitHub Actions (`.github/workflows/ci.yml`).
 
 ## 5. Decisiones (por fase)
 Marcas: **[U]** decidido por el usuario · **[FAQ]** errata oficial · **[Mesa]** regla casera · **[Inf]** inferencia de Claude, a confirmar.
@@ -172,7 +173,7 @@ Salió de un benchmark contra Roll20 y Foundry (doc en claude.ai: "VTT — Bench
 
 ## 6. Pendientes y preguntas abiertas
 - Inferencias marcadas [Inf] esperando confirmación.
-- Limitaciones conocidas: ver README (Legionnaires/Squad, Bonds de KTB, un loadout por mecha, etc.).
+- Limitaciones conocidas: ver README (organizaciones, reglas de Bonds sin verificar con el libro de KTB, heurísticas de efectos).
 
 ### Roadmap: lo que falta
 
@@ -186,11 +187,11 @@ Estado al 2026-12-03: Fases 1–4 hechas y las 4 tandas de mejoras del benchmark
 - Fase 5 original (integración): definir alcance.
 
 **2. Contenido y reglas de Lancer**
-- Legionnaires (unidades de 4), reglas de Squad y activación compartida de Spec Ops.
-- Character Manager: varios loadouts por mecha, Bonds (KTB), organizaciones, reparto de reallocations al subir de LL, armas configurables (prototipo del Engineer).
-- Entornos del Core Rulebook en el Encounter Builder.
-- Automatizar los talentos y core systems más usados (hoy los aplica el GM a mano), sin romper el principio de que la app ayuda y no juega por los jugadores.
-- Compendio: cargar la página del manual de cada ítem en el dataset, verificada contra los PDF (hoy solo hay páginas en las reglas que cita el motor).
+- Hecho en `feat/contenido-lancer` (ver bitácora 2026-12-03).
+- Verificar Bonds contra el libro de KTB (no está en Drive).
+- Organizaciones del Character Manager.
+- Ampliar el reconocimiento de efectos de texto.
+- Páginas de los libros fuera del Core.
 
 **3. Código**
 - Terminar de dividir `combat.js` pasando a un store (mapa, dock, paneles, vista teléfono); hoy solo salieron `combat-log.js` y `combat-help.js`.
@@ -216,6 +217,7 @@ Estado al 2026-12-03: Fases 1–4 hechas y las 4 tandas de mejoras del benchmark
 5. Nueva tarea → rama nueva → PR → el usuario mergea. Al terminar, **agregar entrada abajo**.
 
 ## 8. Bitácora de sesiones
+- **2026-12-03** · Rama `feat/contenido-lancer` (pedido: "armá todo lo que puedas sin mis decisiones; automatizá pero con intervención del jugador o GM"). (1) [U] Template Tempest: power 300. (2) Entornos del Core (pp. 278-279, 20) en `core_rulebook/environmental_effects.json`, agrupados por libro, con tirada d20 propuesta y guardados en el estado del combate; se quitó el Extreme Cold parcial del ejemplo. (3) Bonds (KTB) desde `@massif/ktb-data` 1.2.4: pestaña en el Character Manager, relojes, ficha y PDF, export/import con el formato de COMP/CON; prerrequisitos de powers según los datos oficiales, cantidades por LL según COMP/CON solo como aviso, casilla "Ignorar prerrequisitos (GM)". [Inf] Libro de KTB no verificado. (4) Legionnaires como 4 combatientes (solo el primero con el arma de apoyo), límites de acción, COHESION (JAMMED fuera de alcance de sensores, solo con mapa), STRENGTH IN NUMBERS, UNDERSIZE, SPREAD OUT; Squad inmune a Stunned/Grapple/Ram/Knockback; Spec Ops con turno extra descartable. [Inf] Power de la unidad de 4. (5) Asistente "Subir a LL n" (p. 18) con reallocations; varios loadouts por mecha (errores de los guardados = avisos); armas configurables (tipo, usos, ajustes del prototipo con tirada). (6) Efectos propuestos (`combat/effects.ts`): del texto oficial se proponen daño, calor, condiciones, estados, overshield, curación, knockback y saves; el diálogo "Efectos…" deja marcar, editar, agregar y aplicar (`apply_effects`); lo condicional o diferido sale sin marcar. (7) Páginas del Core en el compendio (`pc_content/lancer_core/page_refs.json`, 342 entradas leídas de los PDF del Project, muestreo verificado). Sitreps: completos según el usuario.
 - **2026-12-03** · Rama `feat/jugadores-alcance` (tanda 4, sin login con Google por pedido del usuario): vista teléfono dentro de `combat.js` (`body.phone`, `#mybar`, `#phone-nav`); compendio (`/api/lancer/compendium`, `compendium.html/js`, `rule-refs.json` generado por `tools/gen-rule-refs.mjs` desde los mensajes del motor); macros por usuario (`/api/me/macros`, blob `user-macros-<id>`, `public/macros.js`); tour (`public/tour.js`, combate y campaña); accesibilidad (turnos con teclado, distancias, resumen del tablero en `aria-live`); 2FA TOTP (`packages/core/src/totp.ts`, columnas `users.totp_*`, `/api/auth/2fa/*`, `account.html/js`, código en el login). [Diseño] El compendio no asigna páginas a ítems de contenido porque el dataset no las tiene; solo muestra las páginas que ya cita el motor.
 - **2026-12-03** · Rama `feat/calidad-escala` (tanda 3): (1) Tiempo real incremental: `packages/core/src/sync/patch.js` (diff/applyPatch, compartido con el navegador en `/lib/patch.js`); `combat.ts` guarda por conexión la última vista enviada y manda `event: patch` con solo lo que cambió (base + versión + versión del mapa); el cliente aplica o, si le falta la base o cambió el mapa, pide la vista entera. (2) `engine.ts` dividido en `combat/rules/` (core, damage, turns, movement, attacks, grapple, tech y cuatro grupos de acciones `h-*.ts`); `engine.ts` quedó con la API (applyAction, queryCombat, viewCombat). Corte mecánico, sin cambios de reglas. (3) `checkJs` del JS del navegador (`tsconfig.web.json`, incluido en `npm run typecheck`); salió un bug real: los toasts de error en Campaña y Character Manager no se distinguían. (4) De `combat.js` salieron `combat-log.js` y `combat-help.js`; el resto sigue junto porque comparte estado global (dividirlo más pide pasar a un store; queda pendiente). (5) Capa estática del mapa en un canvas aparte (fondo, terreno, zonas, grilla, niebla) que se redibuja solo si cambia algo o el zoom cambia de escalón. (6) Playwright: `playwright.config.ts`, `tests/e2e/`, job `e2e` en CI.
 - **2026-12-02** · Rama `feat/mesa-completa` (tanda 2): `packages/core/src/table.ts` (puertos ChatRepository y JournalRepository, `rollExpression`), `sql/006_table.sql`, `apps/server/src/table.ts` (canal SSE por campaña, chat, journal, handouts), `public/table.js` (chat, journal, handouts), `packages/lancer/src/combat/fog.ts` (niebla), pestañas Chat/Journal en la campaña y Chat en el combate, registro con filtros/dados/descarga/avisos. El journal se exporta con la campaña.
