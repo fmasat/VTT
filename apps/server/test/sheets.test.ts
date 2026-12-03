@@ -19,6 +19,8 @@ async function setup() {
   const storage = createSqliteStorage(':memory:')
   const { app } = await buildApp({ storage, rng: seededRng(7) })
   const gm = await login(app, 'gm1'), player = await login(app, 'jugador1'), other = await login(app, 'jugador2'), outsider = await login(app, 'ajeno1')
+  // Los textos esperados son los originales en inglés del libro (idioma de juego: inglés)
+  for (const u of [gm, player, other, outsider]) await u.inject({ method: 'PUT', url: '/api/me/settings', payload: { game: 'en' } })
   const c = (await gm.inject({ method: 'POST', url: '/api/campaigns', payload: { name: 'Fichas', rulesetId: 'lancer' } })).json()
   for (const p of [player, other]) await p.inject({ method: 'POST', url: '/api/campaigns/join', payload: { code: c.joinCode } })
   const pl = (await player.inject({ method: 'POST', url: `/api/pilots?campaign=${c.id}`, payload: pilot })).json()

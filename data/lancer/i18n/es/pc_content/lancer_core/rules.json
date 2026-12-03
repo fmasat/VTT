@@ -1,0 +1,12 @@
+{
+ "_meta": {
+  "lang": "es",
+  "kind": "traduccion_propia",
+  "note": "Traducción propia del proyecto (no oficial). Original en inglés de Massif Press; ver data/lancer/i18n/GLOSARIO.md."
+ },
+ "use, resist, and apply direct force, physical or otherwise": "usar, resistir y aplicar fuerza directa, física o de otro tipo",
+ "perform skillfully and accurately under pressure": "actuar con habilidad y precisión bajo presión",
+ "notice details, think creatively, and prepare": "notar detalles, pensar creativamente y prepararse",
+ "talk, lead, change minds, make connections, and requisition resources": "hablar, liderar, hacer cambiar de opinión, generar contactos y requisar recursos",
+ "Custom Skill Triggers": "Skill Triggers personalizados"
+}

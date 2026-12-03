@@ -1,0 +1,10 @@
+{
+ "_meta": {
+  "lang": "es",
+  "kind": "traduccion_propia",
+  "note": "Traducción propia del proyecto (no oficial). Original en inglés de Massif Press; ver data/lancer/i18n/GLOSARIO.md."
+ },
+ "The MBT is a heavily armed and armored \"set-piece\" unit that can quickly overwhelm enemies with its combination of speed and firepower. It can quickly deal a tremendous amount of damage using Barrage with its main gun and secondary weapon as well as by using Tank Shock to run over other characters, and Composite Armor makes it incredibly resilient. These advantages must be balanced with both the restrictions to its movement and its visible armored facing, which make it vulnerable to being flanked. Choosing when to fire from range and when to press the attack are key to getting the most out of this unit.": "El MBT es una unidad \"pieza central\" fuertemente armada y blindada que puede abrumar rápidamente a sus enemigos con su combinación de velocidad y potencia de fuego. Puede infligir rápidamente una enorme cantidad de daño usando Barrage con su cañón principal y su arma secundaria, así como usando Tank Shock para atropellar a otros personajes, y Composite Armor lo vuelve increíblemente resistente. Estas ventajas deben equilibrarse con las restricciones a su movimiento y con su frente blindado visible, que lo hacen vulnerable a ser flanqueado. Elegir cuándo disparar a distancia y cuándo presionar el ataque es clave para sacarle el máximo provecho a esta unidad.",
+ "Armas principales y secundarias": "Armas principales y secundarias",
+ "Agregarlas como opcionales, como otras armas opcionales": "Agregarlas como opcionales, como otras armas opcionales"
+}

@@ -1,5 +1,5 @@
 // Combat Manager · interfaz. Las reglas se aplican en el servidor; acá solo se arman acciones y se muestran resultados.
-import { $, h, api, mountUserBadge, requireUser } from './session.js'
+import { $, h, api, mountUserBadge, requireUser, tg } from './session.js'
 import * as G from '/lib/map-geometry.js'
 import { attachPinch } from './gestures.js'
 import { LOG_FILTERS, rollsText } from './combat-log.js'
@@ -983,8 +983,8 @@ let fogCache = null
 function fogSets() { if (fogCache?.src !== view.fog) fogCache = { src: view.fog, visible: new Set(view.fog.visible), explored: new Set(view.fog.explored) }; return fogCache }
 function paint() {
   const dpr = window.devicePixelRatio || 1
-  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#0b0c0e'; ctx.fillRect(0, 0, canvas.width, canvas.height)
-  if (!map) { ctx.fillStyle = '#9097a0'; ctx.font = `${14 * dpr}px Segoe UI, sans-serif`; ctx.fillText('Combate sin mapa: las distancias y la cobertura las decide el GM.', 20 * dpr, 30 * dpr); $('#hud').textContent = ''; return }
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() || '#0b0c0e'; ctx.fillRect(0, 0, canvas.width, canvas.height)
+  if (!map) { ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--muted').trim() || '#9097a0'; ctx.font = `${14 * dpr}px Segoe UI, sans-serif`; ctx.fillText(tg('Combate sin mapa: las distancias y la cobertura las decide el GM.'), 20 * dpr, 30 * dpr); $('#hud').textContent = ''; return }
   const g = map.grid, L = map.layers ?? {}
   ctx.setTransform(dpr * viewState.zoom, 0, 0, dpr * viewState.zoom, dpr * viewState.x, dpr * viewState.y)
   const px = 1 / viewState.zoom, s = G.gridPixelSize(g)
@@ -1134,7 +1134,7 @@ function regionLabel(R, px) {
     const sz = Math.max(12 * px, g.cellSize * 0.34); ctx.fillStyle = '#0a0c0fdd'; ctx.fillRect(a.x - sz * 0.6, a.y - sz * 0.6, sz * 1.2, sz * 1.2); ctx.strokeStyle = '#e5484d'; ctx.lineWidth = 1.5 * px; ctx.strokeRect(a.x - sz * 0.6, a.y - sz * 0.6, sz * 1.2, sz * 1.2)
     ctx.fillStyle = '#f0f2f5'; ctx.font = `700 ${sz * 0.8}px ${MONO}`; ctx.fillText(R.label, a.x, a.y + px); return }
   const big = R.cells.length >= 4 && g.cellSize * viewState.zoom > 34
-  const text = (big ? R.name : R.short ?? R.name ?? '').toUpperCase(); if (!text) return
+  const text = tg(big ? R.name : R.short ?? R.name ?? '').toUpperCase(); if (!text) return
   const fs = R.kind === 'zone' ? Math.max(11 * px, g.cellSize * 0.3) : Math.max(9 * px, g.cellSize * 0.22)
   ctx.font = `700 ${fs}px "Barlow Condensed", Bahnschrift, "Roboto Condensed", sans-serif`
   const w = ctx.measureText(text).width + fs * 0.8, hh = fs * 1.4
@@ -1185,7 +1185,7 @@ function dragGhost(px) {
   const pts = path.map(x => { const p = G.parseKey(x); return G.cellCenter(map.grid, p.c, p.r) })
   ctx.strokeStyle = ok ? '#2ec4d6' : '#e5484d'; ctx.lineWidth = 3 * px; ctx.setLineDash([8 * px, 5 * px]); ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)); ctx.stroke(); ctx.setLineDash([])
   poly(hover.c, hover.r); ctx.fillStyle = ok ? '#2ec4d640' : '#e5484d40'; ctx.fill()
-  const end = pts[pts.length - 1]; label(end.x, end.y - map.grid.cellSize * 0.55, ok ? (cost !== null ? `${cost} MOV` : `${G.distance(map.grid, from, hover)} HEX`) : 'NO LLEGA', ok ? '#2ec4d6' : '#e5484d', px)
+  const end = pts[pts.length - 1]; label(end.x, end.y - map.grid.cellSize * 0.55, ok ? (cost !== null ? `${cost} MOV` : `${G.distance(map.grid, from, hover)} HEX`) : tg('NO LLEGA'), ok ? '#2ec4d6' : '#e5484d', px)
 }
 function label(x, y, text, color, px) {
   ctx.font = `700 ${11 * px}px ${MONO}`; const w = ctx.measureText(text).width + 10 * px, hgt = 16 * px
@@ -1215,7 +1215,7 @@ function hud() {
     if (t?.elevation) parts.push(`H${t.elevation}`); if (t?.structure) parts.push(`■${t.structure}`)
     for (const m of t?.marks ?? []) parts.push(profile.marks.find(x => x.id === m)?.name ?? m)
     if (here) parts.push(here.name)
-    const om = here && markedByOthers(here); if (om?.length) parts.push(`marcado por ${om.map(m => m.name).join(', ')}`)
+    const om = here && markedByOthers(here); if (om?.length) parts.push(tg(`marcado por ${om.map(m => m.name).join(', ')}`))
     const s = sel(); if (s?.cell && G.parseKey(s.cell)) parts.push(`${G.distance(map.grid, G.parseKey(s.cell), hover)} hex desde ${s.name}`)
     const ti = here && targetInfo?.get(here.id); if (ti) parts.push(`${ti.los ? 'con línea de visión' : 'SIN línea de visión'}${ti.cover !== 'none' ? ` · cobertura ${ti.cover === 'hard' ? 'dura' : 'blanda'}` : ''}${ti.inRange ? '' : ' · fuera de alcance'}`)
     const rc = mode?.kind === 'move' && reach?.cells.find(x => x.cell === k); if (rc) parts.push(`costo ${rc.cost}${rc.stop ? ' · queda ENGAGED' : ''}`)

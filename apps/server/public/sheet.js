@@ -126,7 +126,7 @@ async function download(url, toast) {
 export async function openSheet(url, { toast = undefined } = {}) {
   let data
   try { data = await api(url) } catch (e) { toast?.(e.message, true); return }
-  const d = h('dialog', { class: 'sheet-dlg' })
+  const d = h('dialog', { class: 'sheet-dlg', 'data-lang': 'game' })
   const body = h('div', { class: 'dlg-body sheet-body' })
   let tab = data.tab ?? 'pilot'
   const title = data.type === 'pc' ? (data.pilot.callsign || data.pilot.name) : data.npc.name

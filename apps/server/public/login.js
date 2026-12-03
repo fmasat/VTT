@@ -1,4 +1,5 @@
 import { $ } from './session.js'
+import { openSettings } from './i18n.js'
 const next = (() => { const n = new URLSearchParams(location.search).get('next'); return n && n.startsWith('/') && !n.startsWith('//') && !n.startsWith('/login') ? n : '/home.html' })()
 // Si ya hay sesión, seguir de largo
 fetch('/api/auth/me').then(r => { if (r.ok) location.replace(next) })
@@ -28,3 +29,5 @@ $('#form').onsubmit = async (e) => {
     location.replace(next)
   } catch (err) { $('#err').textContent = err.message; $('#submit').disabled = false }
 }
+
+$('#btn-settings').onclick = () => openSettings({ loggedIn: false })

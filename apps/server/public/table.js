@@ -59,9 +59,9 @@ function msgView(m, me) {
   const whisper = m.toUserId ? h('span', { class: 'whisper' }, m.userId === me ? `→ ${m.toName ?? 'privado'}` : '(susurro)') : null
   if (m.kind === 'system') return h('div', { class: 'msg sys', 'data-seq': m.seq }, h('span', { class: 'muted small' }, when), ' ', m.text)
   return h('div', { class: 'msg' + (m.toUserId ? ' private' : '') + (m.userId === me ? ' mine' : ''), 'data-seq': m.seq },
-    h('div', { class: 'msg-h' }, h('strong', {}, m.displayName), whisper, h('span', { class: 'muted small' }, when)),
+    h('div', { class: 'msg-h' }, h('strong', { translate: 'no' }, m.displayName), whisper, h('span', { class: 'muted small' }, when)),
     m.kind === 'roll' ? rollView(m.data) : null,
-    m.text ? h('div', { class: 'msg-t' }, ...inline(m.text)) : null)
+    m.text ? h('div', { class: 'msg-t', translate: 'no' }, ...inline(m.text)) : null)
 }
 
 /** Panel de chat. `members`: [{ userId, displayName, role }]. Devuelve `push(msg)` para el tiempo real. */
@@ -105,7 +105,7 @@ export async function showEntry(id, { by = undefined } = {}) {
   const dlg = h('dialog', { class: 'handout-dlg', 'data-id': id, 'aria-label': e.title },
     h('div', { class: 'ho-h' }, h('h2', {}, e.title), by ? h('span', { class: 'muted small' }, `Lo muestra ${by}`) : null),
     e.image ? h('img', { class: 'ho-img', src: `/api/journal/${e.id}/image?v=${encodeURIComponent(e.image.updatedAt)}`, alt: e.title }) : null,
-    e.body ? renderText(e.body) : null,
+    e.body ? h('div', { translate: 'no' }, renderText(e.body)) : null,
     h('div', { class: 'actions' }, h('button', { class: 'primary', onclick: () => dlg.close() }, 'Cerrar')))
   dlg.addEventListener('close', () => dlg.remove())
   document.body.append(dlg); dlg.showModal()
@@ -143,7 +143,7 @@ export function mountJournal(el, { campaign, user, role, toast = (_m, _bad = fal
         h('div', { class: 'jr-head' }, h('h2', {}, e.title), h('span', { class: 'tag' }, VIS_LABEL[e.visibility]),
           canEdit ? h('button', { class: 'mini', onclick: () => open(id, true) }, 'Editar') : null,
           gm ? h('button', { class: 'mini primary', title: 'La muestra en la pantalla de todos y la vuelve visible para la mesa', onclick: async () => { try { await api(`/api/journal/${id}/show`, { method: 'POST' }); toast('Handout mostrado a la mesa'); open(id) } catch (err) { toast(err.message, true) } } }, 'Mostrar a la mesa') : null),
-        img, e.body ? renderText(e.body) : h('p', { class: 'muted' }, 'Sin texto.')))
+        img, e.body ? h('div', { translate: 'no' }, renderText(e.body)) : h('p', { class: 'muted' }, 'Sin texto.')))
       return
     }
     const title = h('input', { value: e.title, maxlength: 160, 'aria-label': 'Título' })

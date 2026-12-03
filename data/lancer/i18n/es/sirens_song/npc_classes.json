@@ -1,0 +1,18 @@
+{
+ "_meta": {
+  "lang": "es",
+  "kind": "traduccion_propia",
+  "note": "Traducción propia del proyecto (no oficial). Original en inglés de Massif Press; ver data/lancer/i18n/GLOSARIO.md."
+ },
+ "The Leech serves both controller and support roles on the battlefield. It is best used when accompanying fast and deadly chassis on a diverse range of target-elimination operations. Use it to bolster NPCs who need extra defenses or to target single PCs and disrupt their plans.": "El Leech cumple roles de controlador y de apoyo en el campo de batalla. Rinde mejor cuando acompaña a chasis rápidos y letales en una gama diversa de operaciones de eliminación de objetivos. Usalo para reforzar a NPC que necesitan defensas extra o para apuntar a PC individuales y desbaratar sus planes.",
+ "Paired Talons Mk II": "Paired Talons Mk II",
+ "Supernova Recharge +4": "Supernova Recharge +4",
+ "Homogeneizar a 4+": "Homogeneizar a 4+",
+ "Recharge 4+": "Recharge 4+",
+ "The Tempest hovers at the back of the enemy force, where it uses its weather-altering systems to wear down approaching forces. It manipulates area of effect conditions for both allies and hostiles using its Meteorological Graywash system. PCs and NPCs can seek cover from the oppressive weather effects by destroying climate nodes or seeking shelter within their stabilizing area of effect. That said, players should be wary. The Tempest is able to end Meteorological Graywash to deploy Nanite Meteor, which can be redirected to nodes for high damage.": "El Tempest se mantiene en la retaguardia de la fuerza enemiga, donde usa sus sistemas de alteración climática para desgastar a las fuerzas que se acercan. Manipula condiciones de área tanto para aliados como para hostiles usando su sistema Meteorological Graywash. Los PC y los NPC pueden protegerse de los opresivos efectos climáticos destruyendo nodos climáticos o refugiándose dentro de su área de efecto estabilizadora. Dicho esto, los jugadores deberían tener cuidado. El Tempest puede terminar Meteorological Graywash para desplegar Nanite Meteor, que puede redirigirse hacia los nodos para infligir mucho daño.",
+ "Armas y sistemas": "Armas y sistemas",
+ "8 base + 9 opcionales cargados (pp. 86-88); recargas \"+N\" homogeneizadas a N+": "8 base + 9 opcionales cargados (pp. 86-88); recargas \"+N\" homogeneizadas a N+",
+ "power = 200 (provisional, pendiente de playtest)": "power = 200 (provisional, pendiente de playtest)",
+ "Subir a 300 (2026-12-03)": "Subir a 300 (2026-12-03)",
+ "power = 300": "power = 300"
+}

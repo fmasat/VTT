@@ -15,6 +15,7 @@ import { registerTokenArt } from './token-art'
 import { registerSheets } from './sheets'
 import { registerLan } from './lan'
 import { registerTable } from './table'
+import { registerSettings } from './settings'
 import { validateEncounterExport, validatePilotExport } from '@vtt/schemas'
 import { RULE_REFS, DEFAULT_CONFIG, LancerCatalog, PcCatalog, THRESHOLDS, availableItems, exportUnit, importCompconEncounter, importCompconNpcs, createLancerRuleset, evaluateEncounter, exportPilot, importPilot, loadDataset, mergeConfig, normalizePilot, progression, validatePilot, type EncounterData, type PilotData, type Tier, type UnitInstance, levelUp } from '@vtt/lancer'
 
@@ -118,11 +119,12 @@ export async function buildApp(opts: AppOptions) {
 
   const { campaignScope } = registerAuthAndCampaigns(app, { storage, auth, httpError, secureCookies: opts.secureCookies })
   registerLan(app, { port: opts.port })
+  const settings = registerSettings(app, { storage, httpError, datasetDir: opts.datasetDir ?? DEFAULT_DATASET_DIR })
   registerTable(app, { storage, httpError, rng: opts.rng })
   registerMaps(app, { storage, httpError })
-  registerCombat(app, { storage, ruleset, catalog, pc, httpError, rng: opts.rng })
+  registerCombat(app, { storage, ruleset, catalog, pc, httpError, rng: opts.rng, translate: settings.forUser })
   registerTokenArt(app, { storage, httpError })
-  registerSheets(app, { storage, catalog, pc, httpError })
+  registerSheets(app, { storage, catalog, pc, httpError, translate: settings.forUser })
   registerTransfer(app, { storage, httpError, checks: {
     pilot: (rid, data) => { if (rid !== 'lancer') return []; try { const v = validatePilot(normalizePilot(data), pc); return v.issues.filter((i: any) => i.level === 'error').map((i: any) => i.message) } catch (e: any) { return [e.message] } },
     normalizePilot: (rid, data) => (rid === 'lancer' ? normalizePilot(data) : data),
@@ -133,7 +135,7 @@ export async function buildApp(opts: AppOptions) {
   } })
 
   app.get('/api/health', async () => ({ ok: true, content: storage.content.count('lancer') }))
-  app.post('/api/admin/reimport', async () => { const n = importDataset(storage, opts.datasetDir ?? DEFAULT_DATASET_DIR); catalog.reload(); pc.reload(); return { imported: n } })
+  app.post('/api/admin/reimport', async () => { const n = importDataset(storage, opts.datasetDir ?? DEFAULT_DATASET_DIR); catalog.reload(); pc.reload(); settings.reload(); return { imported: n } })
 
   // ---- catálogo Lancer
   app.get('/api/lancer/meta', async () => ({ ...catalog.meta(), defaults: DEFAULT_CONFIG, thresholds: THRESHOLDS }))
