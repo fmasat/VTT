@@ -72,7 +72,7 @@ export function buildPcCombatant(pilotId: string, p: PilotData, cat: PcCatalog, 
   sysIds.forEach((s, i) => {
     const sd = cat.system(s.id); if (!sd) return
     const tags = tagsOf(sd), lim = tagOf(tags, 'tg_limited'), maxUses = lim ? num(lim.val) + st.limited_bonus : null
-    systems.push({ key: `s${i}`, id: sd.id, name: sd.name, kind: 'system', effect: String(sd.effect ?? ''), tags, uses: maxUses, maxUses, recharge: null, charged: true, destroyed: false, integrated: s.integrated })
+    systems.push({ key: `s${i}`, id: sd.id, name: sd.name, kind: 'system', effect: [sd.effect, ...(sd.actions ?? []).map((x: any) => `${x.name ? x.name + ': ' : ''}${x.detail ?? ''}`), ...(sd.deployables ?? []).map((x: any) => `${x.name ? x.name + ': ' : ''}${x.detail ?? ''}`)].filter(Boolean).join('\n'), tags, uses: maxUses, maxUses, recharge: null, charged: true, destroyed: false, integrated: s.integrated })
   })
   const core = d.frame?.core_system
   if (core) systems.push({ key: 'core', id: `${d.frame!.id}_core`, name: core.active_name ? `${core.name}: ${core.active_name}` : core.name, kind: 'core', effect: String(core.active_effect ?? core.passive_effect ?? core.description ?? ''), tags: [], uses: null, maxUses: null, recharge: null, charged: true, destroyed: false })

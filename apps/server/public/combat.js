@@ -158,6 +158,7 @@ async function act(action, { quiet = false } = {}) {
     apply(r); setStatus('')
     const last = (r.events ?? []).filter(e => ['attack', 'destroyed', 'structure', 'stress', 'pending'].includes(e.kind)).slice(-1)[0]
     if (last && !quiet) toast(last.text)
+    if (!quiet && action.type !== 'apply_effects') offerEffects(r.events ?? [])
     return r
   } catch (e) {
     setStatus('')
@@ -166,6 +167,66 @@ async function act(action, { quiet = false } = {}) {
   } finally { busy = false }
 }
 const query = (q2) => api(`/api/combats/${combatId}/query`, { method: 'POST', body: { query: q2 } })
+
+// ---------- efectos propuestos desde el texto oficial: se revisan, se editan y se confirman (nunca se aplican solos)
+const EFFECT_KINDS = { damage: 'Daño', heat: 'Calor', condition: 'Condición', status: 'Estado', overshield: 'Overshield', heal: 'Recuperar HP', clear_heat: 'Limpiar calor', knockback: 'Empuje (KNOCKBACK)', save: 'Salvación' }
+const CONDS = ['immobilized', 'impaired', 'jammed', 'lock_on', 'shredded', 'slowed', 'stunned'], STATS = ['prone', 'invisible', 'hidden', 'exposed']
+const SAVE_SK = [['hull', 'HULL'], ['agi', 'AGILITY'], ['sys', 'SYSTEMS'], ['eng', 'ENGINEERING']]
+/** Junta los efectos que dejó una acción (on hit de un ataque, sistema o core activado) y abre la revisión. */
+function offerEffects(events) {
+  const groups = new Map()
+  for (const e of events) {
+    const x = e.ref?.effects; if (!x) continue
+    const c = cs().find(y => y.id === x.actorId); if (!c || !(gm() || c.mine)) continue
+    const k = `${x.actorId}|${x.key}|${x.part}`
+    const g = groups.get(k) ?? { ...x, targetIds: [] }; for (const t of x.targetIds) if (!g.targetIds.includes(t)) g.targetIds.push(t); groups.set(k, g)
+  }
+  ;(async () => { for (const g of groups.values()) await effectsDialog(g.actorId, g.key, g.part, g.targetIds, false) })()
+}
+/** Diálogo de revisión. `force`: abrirlo aunque el texto no proponga nada (para agregar efectos a mano). */
+async function effectsDialog(actorId, key, part, targetIds = [], force = true) {
+  let info; try { info = await query({ type: 'effects', id: actorId, key, part }) } catch (e) { toast(e.message, true); return }
+  if (!info.proposals.length && !force) return
+  const actor = cs().find(c => c.id === actorId)
+  const others = cs().filter(c => c.deployed !== false && !(c.statuses ?? []).includes('destroyed'))
+  const tgtOpts = (cur) => [h('option', { value: '*', selected: cur === '*' }, `Todos los impactados (${targetIds.length})`), ...others.map(c => h('option', { value: c.id, selected: cur === c.id }, c.id === actorId ? `${c.name} (quien lo usa)` : c.name))]
+  const rows = []
+  const defTarget = (t) => t === 'self' ? actorId : targetIds.length > 1 ? '*' : targetIds[0] ?? ''
+  const row = (e) => {
+    const st = { ...e, targetId: defTarget(e.target), saveTarget: info.saveTarget }
+    const on = h('input', { type: 'checkbox', checked: e.checked, 'aria-label': 'Aplicar' })
+    const tsel = h('select', { 'aria-label': 'Objetivo', onchange: (ev) => { st.targetId = ev.target.value } }, h('option', { value: '' }, '— objetivo —'), ...(targetIds.length > 1 ? tgtOpts(st.targetId) : others.map(c => h('option', { value: c.id, selected: st.targetId === c.id }, c.id === actorId ? `${c.name} (quien lo usa)` : c.name))))
+    const amt = ['damage', 'heat', 'overshield', 'heal', 'clear_heat', 'knockback'].includes(e.kind) ? h('input', { value: st.amount ?? '', style: 'width:5.5em', 'aria-label': 'Valor', onchange: (ev) => { const v = ev.target.value.trim(); st.amount = /^\d+$/.test(v) ? Number(v) : v } }) : null
+    const dtype = e.kind === 'damage' ? h('select', { 'aria-label': 'Tipo de daño', onchange: (ev) => { st.damageType = ev.target.value } }, ...['Kinetic', 'Explosive', 'Energy', 'Burn'].map(t => h('option', { value: t, selected: st.damageType === t }, t))) : null
+    const ap = e.kind === 'damage' ? h('label', { class: 'small' }, h('input', { type: 'checkbox', checked: !!st.ap, onchange: (ev) => { st.ap = ev.target.checked } }), ' AP') : null
+    const cond = e.kind === 'condition' ? h('select', { onchange: (ev) => { st.condition = ev.target.value } }, ...CONDS.map(x => h('option', { value: x, selected: st.condition === x }, x.toUpperCase().replace('_', ' ')))) : null
+    const stat = e.kind === 'status' ? h('select', { onchange: (ev) => { st.status = ev.target.value } }, ...STATS.map(x => h('option', { value: x, selected: st.status === x }, x.toUpperCase()))) : null
+    const until = e.kind === 'condition' ? h('select', { onchange: (ev) => { st.until = ev.target.value } }, h('option', { value: 'next', selected: st.until !== 'manual' }, 'hasta el fin de su próximo turno'), h('option', { value: 'manual', selected: st.until === 'manual' }, 'hasta que se quite')) : null
+    const save = e.kind === 'save' ? h('span', {}, h('select', { onchange: (ev) => { st.save.skill = ev.target.value } }, ...SAVE_SK.map(([k, l]) => h('option', { value: k, selected: st.save?.skill === k }, l))), ' vs ',
+      h('input', { type: 'number', value: st.saveTarget, style: 'width:4em', 'aria-label': 'Save target', onchange: (ev) => { st.saveTarget = Number(ev.target.value) } }),
+      h('div', { class: 'small muted' }, 'Si falla: ', (st.save?.effects ?? []).map(x => `${EFFECT_KINDS[x.kind]} ${x.amount ?? ''} ${x.damageType ?? x.condition ?? x.status ?? ''}`.trim()).join(', ') || '— (resolver a mano)', st.save?.halfOnSuccess ? ' · si salva, mitad del daño' : '')) : null
+    rows.push({ on, st })
+    return h('div', { class: 'fx-row' }, h('label', { class: 'fx-k' }, on, ' ', EFFECT_KINDS[e.kind] ?? e.kind), amt, dtype, ap, cond, stat, until, save, tsel, e.text ? h('div', { class: 'small muted fx-src' }, '“', e.text, '”') : null)
+  }
+  const list = h('div', { class: 'fx-list' }, ...info.proposals.map(row))
+  const addSel = h('select', { 'aria-label': 'Agregar efecto' }, h('option', { value: '' }, '+ agregar efecto…'), ...Object.entries(EFFECT_KINDS).filter(([k]) => k !== 'save').map(([k, l]) => h('option', { value: k }, l)))
+  addSel.onchange = () => { const k = addSel.value; if (!k) return; list.append(row({ kind: k, target: 'target', amount: ['damage', 'heat', 'overshield', 'heal', 'clear_heat', 'knockback'].includes(k) ? 1 : undefined, damageType: 'Kinetic', condition: 'impaired', status: 'prone', until: 'next', text: '', checked: true })); addSel.value = '' }
+  const d = h('dialog', { class: 'tac-dlg fx-dlg' })
+  const ok = h('button', { class: 'primary', onclick: async () => {
+    const effects = []
+    for (const { on, st } of rows) {
+      if (!on.checked) continue
+      if (!st.targetId) { toast('Falta elegir el objetivo de un efecto', true); return }
+      for (const t of st.targetId === '*' ? targetIds : [st.targetId]) effects.push({ ...st, targetId: t, text: undefined })
+    }
+    if (!effects.length) { d.close(); return }
+    d.close(); await act({ type: 'apply_effects', id: actorId, source: info.source, effects })
+  } }, 'Aplicar los marcados')
+  d.append(h('div', { class: 'dlg-head' }, h('h2', {}, `EFECTOS · ${info.source}`), h('button', { onclick: () => d.close() }, 'Cerrar')),
+    h('div', { class: 'dlg-body' }, h('p', { class: 'small muted' }, `${actor?.name ?? ''}: propuestas leídas del texto oficial. Revisalas, cambiá valores u objetivos, y confirmá. Nada se aplica sin tu confirmación.`),
+      info.text ? h('details', {}, h('summary', {}, 'Texto completo'), h('p', { class: 'small' }, info.text)) : null, list, h('div', { class: 'line' }, addSel, h('span', { class: 'grow' }), ok)))
+  d.addEventListener('close', () => d.remove()); document.body.append(d); d.showModal()
+}
 async function loadReach() {
   const c = sel(); if (!c || !map || !c.cell) return
   try { reach = await query({ type: 'reach', id: c.id }); draw() } catch (e) { toast(e.message, true) }
@@ -773,7 +834,8 @@ function logPanel() {
   const F = LOG_FILTERS.find(f => f[0] === logFilter) ?? LOG_FILTERS[0]
   const entries = [...view.log].reverse().filter(e => !F[2] || F[2].includes(e.kind))
   const list = h('div', { class: 'log', role: 'log', 'aria-label': 'Registro del combate' }, ...entries.map(e => h('div', { class: 'lg lg-' + e.kind + (e.gmOnly ? ' gmonly' : '') }, h('span', { class: 'muted small' }, `R${e.round}`), ' ', e.text,
-    e.rolls ? h('details', { class: 'lg-rolls' }, h('summary', {}, 'dados'), h('code', {}, rollsText(e.rolls))) : null)))
+    e.rolls ? h('details', { class: 'lg-rolls' }, h('summary', {}, 'dados'), h('code', {}, rollsText(e.rolls))) : null,
+    e.ref?.effects && (gm() || cs().find(c => c.id === e.ref.effects.actorId)?.mine) ? h('button', { class: 'mini', title: 'Revisar y aplicar los efectos de este texto', onclick: () => { const x = e.ref.effects; effectsDialog(x.actorId, x.key, x.part, x.targetIds) } }, 'Efectos…') : null)))
   const filter = h('select', { 'aria-label': 'Filtrar el registro', onchange: (ev) => { logFilter = ev.target.value; renderSide() } }, ...LOG_FILTERS.map(([k, l]) => h('option', { value: k, selected: k === logFilter }, l)))
   const download = h('button', { class: 'mini', title: 'Descarga el registro como texto', onclick: () => {
     const txt = view.log.map(e => `[R${e.round} ${new Date(e.at).toLocaleTimeString()}] ${e.text}${e.rolls ? '  {' + rollsText(e.rolls) + '}' : ''}`).join('\n')

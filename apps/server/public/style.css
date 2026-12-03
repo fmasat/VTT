@@ -570,3 +570,6 @@ body.phone .dock button, body.phone .tracker button { min-height:40px }
 @media (max-width:700px) { body.phone .tac-top .bar button { padding:4px 8px; font-size:12px } }
 .clock-segs { display:inline-flex; gap:2px; flex-wrap:wrap }
 .bond-q input { width:100% }
+.fx-dlg { width:min(820px, 96vw); height:fit-content; max-height:86vh; inset:0; margin:auto }
+.fx-row { display:flex; flex-wrap:wrap; gap:6px; align-items:center; padding:6px 0; border-bottom:1px solid var(--line) }
+.fx-row .fx-k { min-width:9em; font-weight:600 } .fx-row .fx-src { flex-basis:100% }

@@ -22,10 +22,10 @@ export class Run {
   constructor(readonly s: CombatState, readonly ctx: CombatContext) { this.t = new Tactical(ctx.map, s) }
   get rng(): Rng { return this.ctx.rng }
   get gm() { return this.ctx.viewer.role === 'gm' }
-  log(kind: string, text: string, extra: { actorId?: string; gmOnly?: boolean; rolls?: any } = {}) {
+  log(kind: string, text: string, extra: { actorId?: string; gmOnly?: boolean; rolls?: any; ref?: any } = {}) {
     const actor = extra.actorId ? this.s.combatants.find(c => c.id === extra.actorId) : undefined
     const gmOnly = extra.gmOnly ?? (actor ? actor.kind === 'npc' && !actor.revealed : false)
-    const e = { seq: ++this.s.logSeq, at: this.ctx.now, round: this.s.round, kind, text, ...(extra.actorId ? { actorId: extra.actorId } : {}), ...(gmOnly ? { gmOnly } : {}), ...(extra.rolls ? { rolls: extra.rolls } : {}) }
+    const e = { seq: ++this.s.logSeq, at: this.ctx.now, round: this.s.round, kind, text, ...(extra.actorId ? { actorId: extra.actorId } : {}), ...(gmOnly ? { gmOnly } : {}), ...(extra.rolls ? { rolls: extra.rolls } : {}), ...(extra.ref ? { ref: extra.ref } : {}) }
     this.s.log.push(e); if (this.s.log.length > 3000) this.s.log.splice(0, this.s.log.length - 3000)
     this.events.push(e)
   }

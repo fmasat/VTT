@@ -140,7 +140,7 @@ export function resolveWeaponAttack(r: Run, a: Combatant, w: WeaponState, spec: 
       if (!kb && tagOf(w.tags, 'tg_knockback')) r.log('info', `${x.name} es inmune a KNOCKBACK.`, { actorId: x.id })
       if (kb && r.s.turn?.actorId === a.id) r.s.turn.knockback[x.id] = (r.s.turn.knockback[x.id] ?? 0) + kb
       if (kb) r.log('info', `KNOCKBACK ${kb}: ${a.name} puede empujar a ${x.name} (p. 105).`, { actorId: a.id })
-      if (w.onHit) r.log('info', `On hit (${w.name}): ${w.onHit}`, { actorId: a.id })
+      if (w.onHit) r.log('info', `On hit (${w.name}): ${w.onHit}`, { actorId: a.id, ref: { effects: { actorId: a.id, key: w.key, part: 'onHit', targetIds: [x.id] } } })
     } else if (reliable) {
       hits.push({ target: x, crit: false, packet: { parts: [{ type: dmgEntries[0]?.type ?? 'Kinetic', amount: reliable, ap }], source: `${w.name} de ${a.name} (RELIABLE ${reliable})`, attackerId: a.id, area: !!pattern } })
     }

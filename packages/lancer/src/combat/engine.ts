@@ -8,6 +8,7 @@ import type { CombatContext, CombatViewer } from '@vtt/core'
 import { d3, die, parseDice, rollAccuracy, rollCheck, rollDamage, type Rng } from './dice'
 import { buildDeployed, buildSection, tagOf } from './build'
 import { automationFor } from './automations'
+import { proposeEffects } from './effects'
 import { Tactical, alive, cellOf, parse, type Cover } from './geo'
 import { CONDITIONS, STATUSES, type Combatant, type CombatState, type ConditionId, type DamagePacket, type DamagePart, type DamageType, type Pending, type Side, type StatusId, type TurnState, type WeaponState } from './types'
 import { Handler, Run, dangerZone, fail, remainingIn } from './rules/core'
@@ -50,6 +51,14 @@ export function applyAction(state: CombatState, action: any, ctx: CombatContext)
 /** Consultas sin cambios: alcance de movimiento, línea de visión, objetivos de un arma. */
 export function queryCombat(state: CombatState, q: any, ctx: CombatContext) {
   const t = new Tactical(ctx.map, state)
+  if (q.type === 'effects') {
+    // propuestas a partir del texto oficial; las revisa y confirma quien lo usa (acción apply_effects)
+    const c = state.combatants.find(x => x.id === q.id); if (!c) fail('Combatiente no encontrado')
+    const item: any = c!.systems.find(x => x.key === q.key) ?? c!.weapons.find(x => x.key === q.key); if (!item) fail('Sistema o arma no encontrado')
+    const text = q.part === 'onHit' ? item.onHit : item.effect
+    const tier = c!.kind === 'npc' ? c!.stats.tierBonus : 1
+    return { source: item.name, text: text ?? '', saveTarget: c!.stats.save, proposals: proposeEffects(text, { tier, defaultTarget: 'target' }) }
+  }
   if (q.type === 'template') {
     const src = q.pattern === 'Burst' ? state.combatants.find(c => c.deployed && c.cell && t.cells(c).includes(String(q.origin))) ?? null : null
     return { cells: [...templateCells(t, String(q.pattern), Math.max(1, Number(q.val) || 1), src?.cell ?? String(q.origin), q.aim ? String(q.aim) : null, src)] }

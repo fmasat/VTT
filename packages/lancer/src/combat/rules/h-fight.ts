@@ -177,7 +177,7 @@ export const H_FIGHT: Record<string, Handler> = {
     spend(r, a, 'CORE', cost, act.force)
     a.cp = false
     const core = a.systems.find(s => s.kind === 'core')
-    r.log('action', `${a.name} usa su CORE SYSTEM${core ? `: ${core.name}` : ''}.${core?.effect ? ` ${core.effect}` : ''}`, { actorId: a.id })
+    r.log('action', `${a.name} usa su CORE SYSTEM${core ? `: ${core.name}` : ''}.${core?.effect ? ` ${core.effect}` : ''}`, { actorId: a.id, ...(core?.effect ? { ref: { effects: { actorId: a.id, key: core.key, part: 'effect', targetIds: [] } } } : {}) })
   },
   /** Rasgo que mueve y ataca en una sola acción (p. ej. AVALANCHE CHARGE del Berserker). */
 }

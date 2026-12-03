@@ -209,6 +209,8 @@ export interface LogEntry {
   /** Solo lo ve el GM (p. ej. tiradas contra NPC ocultos). */
   gmOnly?: boolean
   rolls?: any
+  /** Referencia para la interfaz (p. ej. efectos on hit que se pueden aplicar revisándolos). */
+  ref?: any
 }
 
 export interface CombatSettings {
