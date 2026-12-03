@@ -55,11 +55,11 @@ describe('login con usuario y contraseña', () => {
     await app.close(); storage.close()
   })
 
-  it('las sesiones vencen y se guarda solo el hash del token', () => {
+  it('las sesiones vencen y se guarda solo el hash del token', async () => {
     const storage = createSqliteStorage(':memory:')
     let now = new Date('2026-01-01T00:00:00Z')
     const auth = new PasswordAuth(storage.users, storage.sessions, () => now)
-    const s = auth.register({ username: 'gm1', password: 'password123' })
+    const s = await auth.register({ username: 'gm1', password: 'password123' })
     expect(storage.sessions.find(s.token)).toBeUndefined()
     expect(storage.sessions.find(hashToken(s.token))).toBeDefined()
     expect(auth.authenticate(s.token)?.username).toBe('gm1')

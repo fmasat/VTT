@@ -144,3 +144,27 @@ describe('Combat Manager: API', () => {
     await done()
   })
 })
+
+describe('Combat Manager: marcas de objetivo compartidas', () => {
+  it('se comparten por turno, se filtran por visibilidad y solo valen ids del combate', async () => {
+    const { gm, player, outsider, c, enc, map, done } = await setup()
+    const id = (await gm.inject({ method: 'POST', url: `/api/campaigns/${c.id}/combats`, payload: { encounterId: enc.id, mapId: map.id } })).json().id
+    const cb = (await gm.inject(`/api/combats/${id}`)).json()
+    const visible = (await player.inject(`/api/combats/${id}`)).json().view.combatants
+    const assault = visible.find((x: any) => x.kind === 'pc')   // algo que el jugador ve
+    const refuerzo = cb.view.combatants.find((x: any) => x.kind === 'npc' && !x.deployed)
+    const r = await player.inject({ method: 'POST', url: `/api/combats/${id}/marks`, payload: { ids: [assault.id, 'no-existe'], seq: 3 } })
+    expect(r.statusCode).toBe(200)
+    expect(r.json().marks).toEqual([expect.objectContaining({ seq: 3, ids: [assault.id] })])
+    expect((await gm.inject(`/api/combats/${id}`)).json().marks[0].ids).toEqual([assault.id])
+    // el GM marca un refuerzo oculto: el jugador no lo ve
+    await gm.inject({ method: 'POST', url: `/api/combats/${id}/marks`, payload: { ids: [refuerzo.id], seq: 3 } })
+    const pv = (await player.inject(`/api/combats/${id}`)).json().marks
+    expect(pv.flatMap((m: any) => m.ids)).not.toContain(refuerzo.id)
+    // vaciar borra la marca propia; alguien de afuera no entra
+    await player.inject({ method: 'POST', url: `/api/combats/${id}/marks`, payload: { ids: [] } })
+    expect((await gm.inject(`/api/combats/${id}`)).json().marks.map((m: any) => m.ids)).toEqual([[refuerzo.id]])
+    expect((await outsider.inject({ method: 'POST', url: `/api/combats/${id}/marks`, payload: { ids: [] } })).statusCode).toBe(404)
+    await done()
+  })
+})

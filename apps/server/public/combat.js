@@ -1,6 +1,7 @@
 // Combat Manager · interfaz. Las reglas se aplican en el servidor; acá solo se arman acciones y se muestran resultados.
 import { $, h, api, mountUserBadge, requireUser } from './session.js'
 import * as G from '/lib/map-geometry.js'
+import { attachPinch } from './gestures.js'
 import { openSheet } from './sheet.js'
 
 const q = new URLSearchParams(location.search), combatId = q.get('id')
@@ -13,6 +14,9 @@ let ab = null  // constructor de ataque
 let areaPreview = null, areaKey = ''
 let tb = null  // constructor de tech
 let marked = [] // objetivos marcados con clic derecho para el próximo ataque o tech del que tiene el turno (se borran al cambiar de turno)
+let sharedMarks = [] // marcas de los demás (servidor, efímeras): [{ userId, name, seq, ids }]
+let shareMarks = (() => { try { return localStorage.getItem('vtt.shareMarks') !== '0' } catch { return true } })()
+let campaignVoice = null
 let dockTab = 'move', tool = 'select', ruler = null, tpl = { pattern: 'Blast', val: 1, origin: null, preview: null, key: '' }
 let tokDrag = null, chargeInfo = null
 const panels = { tracker: true, side: true }
@@ -89,6 +93,7 @@ async function load() {
 }
 function apply(r) {
   rec = r.combat; view = r.view; role = r.role; profile = r.profile; members = r.members; tokenArt = r.tokenArt ?? {}
+  sharedMarks = r.marks ?? sharedMarks; campaignVoice = r.campaign?.voiceUrl ?? null
   map = r.map?.data ?? null
   const key = map?.background ? `${rec.mapId}:${map.background.updatedAt}` : ''
   if (key !== bgKey) { bgKey = key; bgImg = null; if (key) { const img = new Image(); img.onload = () => { bgImg = img; draw() }; img.src = `/api/combats/${combatId}/background?v=${encodeURIComponent(map.background.updatedAt)}` } }
@@ -158,6 +163,7 @@ async function loadTargets(weaponKey) {
 
 function connect() {
   const es = new EventSource(`/api/combats/${combatId}/stream`)
+  es.addEventListener('marks', (ev) => { try { sharedMarks = JSON.parse(ev.data); draw() } catch { /* */ } })
   es.addEventListener('update', (ev) => { const v = JSON.parse(ev.data).version; if (v === -1) { toast('El GM borró este combate', true); return } if (!busy && v > (rec?.version ?? 0)) load().catch(() => {}) })
   es.onerror = () => setStatus('Reconectando…')
   es.addEventListener('hello', () => setStatus(''))
@@ -535,6 +541,13 @@ function toggleWeapon(key, list) {
   renderSide(); draw()
 }
 /** Objetivos marcados que sirven para este atacante (vivos y que no sea él mismo). */
+/** Comparte mis marcas con la mesa (si está activado). */
+function publishMarks() {
+  if (!combatId) return
+  api(`/api/combats/${combatId}/marks`, { method: 'POST', body: { ids: shareMarks ? marked : [], seq: view?.turn?.seq ?? 0 } }).then(r => { sharedMarks = r.marks ?? sharedMarks; draw() }).catch(() => {})
+}
+/** Marcado por otro integrante de la mesa en este turno. */
+const markedByOthers = (c) => sharedMarks.filter(m => m.userId !== user?.id && m.seq === (view?.turn?.seq ?? 0) && m.ids.includes(c.id))
 function markedFor(c) { return c && myTurn(c) ? marked.filter(id => { const x = byId(id); return id !== c.id && !!x && alive(x) }) : [] }
 /** Clic derecho → marcar: se carga en el ataque o tech que se esté armando, o en el próximo. */
 function toggleMark(c) {
@@ -547,6 +560,7 @@ function toggleMark(c) {
     if (tb) { const o = tb.active !== null && tb.active !== undefined ? tb.options[tb.active] : tb.options.find(x => !x.target); if (o) { o.target = c.id; tb.active = null; if (mode?.kind === 'pick') mode = null } }
   }
   renderAll()
+  publishMarks()
 }
 function attackBuilder(c) {
   const opts = ab.opts
@@ -726,6 +740,8 @@ function renderTools() {
     h('span', { class: 'rail-sep' }),
     h('button', { class: 'tool', title: 'Encuadrar el mapa (0)', 'aria-label': 'Encuadrar', onclick: fit }, h('span', {}, '⛶'), h('kbd', {}, '0')),
     h('button', { class: 'tool', title: 'Borrar regla y mis plantillas (Supr)', 'aria-label': 'Borrar marcas', onclick: clearMarks }, h('span', {}, '⌫')),
+    h('button', { class: 'tool' + (shareMarks ? ' on' : ''), title: `Compartir mis marcas de objetivo con la mesa (S): ${shareMarks ? 'sí' : 'no'}`, 'aria-label': 'Compartir marcas de objetivo', 'aria-pressed': String(shareMarks), onclick: toggleShare }, h('span', {}, '⇄'), h('kbd', {}, 'S')),
+    h('button', { class: 'tool', title: 'Atajos de teclado (?)', 'aria-label': 'Atajos de teclado', onclick: showShortcuts }, h('span', {}, '?')),
     h('span', { class: 'grow' }),
     h('button', { class: 'tool' + (panels.tracker ? ' on' : ''), title: 'Orden de turnos', 'aria-label': 'Mostrar u ocultar el orden de turnos', onclick: () => togglePanel('tracker') }, h('span', {}, '☰')),
     h('button', { class: 'tool' + (panels.side ? ' on' : ''), title: 'Ficha, registro y GM', 'aria-label': 'Mostrar u ocultar el panel derecho', onclick: () => togglePanel('side') }, h('span', {}, '▤')))
@@ -739,6 +755,24 @@ function renderTools() {
       h('p', { class: 'muted small' }, tpl.pattern === 'Blast' ? 'Clic en el centro.' : tpl.pattern === 'Burst' ? 'Clic en la casilla (o el token) de origen.' : tpl.origin ? 'Clic hacia dónde apunta.' : 'Clic en el origen, después hacia dónde apunta.'),
       mine.length ? h('div', { class: 'tp-list' }, ...mine.map(t => h('div', { class: 'line' }, h('span', { class: 'mono grow' }, `${t.pattern.toUpperCase()} ${t.val} @ ${t.origin}`), h('button', { class: 'mini', onclick: () => act({ type: 'template_remove', templateId: t.id }, { quiet: true }) }, '✕')))) : null)
   } else pop.hidden = true
+}
+function toggleShare() { shareMarks = !shareMarks; try { localStorage.setItem('vtt.shareMarks', shareMarks ? '1' : '0') } catch { /* */ } publishMarks(); renderTools(); toast(shareMarks ? 'Tus marcas de objetivo se ven en la mesa' : 'Tus marcas de objetivo quedan solo para vos') }
+const SHORTCUTS = [
+  ['V', 'Seleccionar y mover'], ['M', 'Regla (clic agrega tramos, clic derecho termina)'], ['T', 'Plantillas de área'],
+  ['S', 'Compartir o no mis marcas de objetivo'], ['0', 'Encuadrar el mapa'], ['+ / −', 'Acercar / alejar'], ['Flechas', 'Desplazar el mapa'],
+  ['[ / ]', 'Mostrar u ocultar turnos / panel derecho'], ['Supr', 'Borrar regla y mis plantillas'], ['Esc', 'Cancelar la acción o cerrar el menú'],
+  ['Clic derecho', 'Menú del token: marcar objetivo, ver ficha'], ['Shift + arrastrar', 'Desplazar el mapa'], ['Rueda / pinza', 'Zoom'], ['?', 'Esta ayuda']]
+function showShortcuts() {
+  if (document.querySelector('.kbd-dlg')) return
+  const dlg = h('dialog', { class: 'kbd-dlg', 'aria-label': 'Atajos de teclado' },
+    h('h2', {}, 'Atajos de teclado'),
+    h('table', { class: 'kbd-table' }, h('tbody', {}, ...SHORTCUTS.map(([k, d]) => h('tr', {}, h('th', { scope: 'row' }, h('kbd', {}, k)), h('td', {}, d))))),
+    h('div', { class: 'actions' }, h('button', { class: 'primary', onclick: () => dlg.close() }, 'Cerrar')))
+  dlg.addEventListener('close', () => dlg.remove()); document.body.append(dlg); dlg.showModal()
+}
+function zoomBy(f, cx = canvas.clientWidth / 2, cy = canvas.clientHeight / 2) {
+  const z = Math.min(6, Math.max(0.05, viewState.zoom * f))
+  viewState.x = cx - (cx - viewState.x) * (z / viewState.zoom); viewState.y = cy - (cy - viewState.y) * (z / viewState.zoom); viewState.zoom = z; draw()
 }
 function setTool(k) { tool = k; ruler = null; tpl.origin = null; tpl.preview = null; canvas.dataset.tool = k; renderTools(); draw() }
 function clearMarks() { ruler = null; tpl.origin = null; tpl.preview = null; if ((view.templates ?? []).some(t => gm() || t.ownerId === user.id)) act({ type: 'template_clear' }, { quiet: true }); draw() }
@@ -849,6 +883,14 @@ function paint() {
     ctx.lineWidth = 1.5 * px; ctx.strokeStyle = hexA(col, 0.9)
     if (c.statuses.includes('hidden')) ctx.setLineDash([5 * px, 4 * px])
     ctx.stroke(); ctx.setLineDash([])
+    // bando con forma además de color (daltonismo): ▲ hostil, ◆ aliado NPC; los PJ no llevan marca
+    if (!dead && g.cellSize * viewState.zoom > 22 && (c.side === 'hostile' || (c.side === 'player' && c.kind === 'npc'))) {
+      const bx = ctr.x - rad * 0.78, by = ctr.y + rad * 0.62, r2 = Math.max(3.5 * px, rad * 0.16)
+      ctx.beginPath()
+      if (c.side === 'hostile') { ctx.moveTo(bx, by - r2); ctx.lineTo(bx + r2, by + r2 * 0.8); ctx.lineTo(bx - r2, by + r2 * 0.8) }
+      else { ctx.moveTo(bx, by - r2); ctx.lineTo(bx + r2, by); ctx.lineTo(bx, by + r2); ctx.lineTo(bx - r2, by) }
+      ctx.closePath(); ctx.fillStyle = col; ctx.fill(); ctx.lineWidth = 1 * px; ctx.strokeStyle = '#0a0c0f'; ctx.stroke()
+    }
     if (c.id === selectedId) brackets(ctr, rad + 4 * px, '#2ec4d6', px)
     if (turn()?.actorId === c.id) brackets(ctr, rad + 9 * px, '#f0f2f5', px, true)
     // NPC: nombre de la clase; PJ sin arte: nombre del frame; resto: iniciales
@@ -857,9 +899,9 @@ function paint() {
       ctx.fillStyle = '#0a0c0fdd'; ctx.fillRect(ctr.x - w / 2, y - 6 * px, w, 12 * px); ctx.fillStyle = col; ctx.fillRect(ctr.x - w / 2, y - 6 * px, 2 * px, 12 * px); ctx.fillStyle = '#e8ecf0'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(nm, ctr.x, y + px)
     }
     const label = c.kind === 'npc' ? (img ? '' : c.name || '?') : c.kind === 'pc' && !img ? (c.label?.split(' · ').pop() || initials(c.name)) : img ? '' : c.kind === 'pilot' ? 'P' : initials(c.name)
-    if (label) { ctx.fillStyle = dead ? '#9097a0' : '#fff'; let fs = Math.max(8, rad * 0.42); ctx.font = `700 ${fs}px Bahnschrift, sans-serif`; while (fs > 7 && ctx.measureText(label).width > rad * 1.7) { fs -= 1; ctx.font = `700 ${fs}px Bahnschrift, sans-serif` } ctx.fillText(label, ctr.x, ctr.y + px) }
-    if (c.flying || c.altitude) { ctx.fillStyle = '#111d'; ctx.fillRect(ctr.x - rad * 0.95, ctr.y - rad * 0.95, 26 * px, 14 * px); ctx.fillStyle = '#7fd4ff'; ctx.font = `700 ${10 * px}px Bahnschrift, sans-serif`; ctx.fillText(`↑${c.altitude ?? 0}`, ctr.x - rad * 0.95 + 13 * px, ctr.y - rad * 0.95 + 7 * px) }
-    if (c.jockeyOn) { ctx.fillStyle = '#f2a516'; ctx.font = `700 ${11 * px}px Bahnschrift, sans-serif`; ctx.fillText('J', ctr.x + rad * 0.75, ctr.y + rad * 0.6) }
+    if (label) { ctx.fillStyle = dead ? '#9097a0' : '#fff'; let fs = Math.max(8, rad * 0.42); ctx.font = `700 ${fs}px "Barlow Condensed", Bahnschrift, sans-serif`; while (fs > 7 && ctx.measureText(label).width > rad * 1.7) { fs -= 1; ctx.font = `700 ${fs}px "Barlow Condensed", Bahnschrift, sans-serif` } ctx.fillText(label, ctr.x, ctr.y + px) }
+    if (c.flying || c.altitude) { ctx.fillStyle = '#111d'; ctx.fillRect(ctr.x - rad * 0.95, ctr.y - rad * 0.95, 26 * px, 14 * px); ctx.fillStyle = '#7fd4ff'; ctx.font = `700 ${10 * px}px "Barlow Condensed", Bahnschrift, sans-serif`; ctx.fillText(`↑${c.altitude ?? 0}`, ctr.x - rad * 0.95 + 13 * px, ctr.y - rad * 0.95 + 7 * px) }
+    if (c.jockeyOn) { ctx.fillStyle = '#f2a516'; ctx.font = `700 ${11 * px}px "Barlow Condensed", Bahnschrift, sans-serif`; ctx.fillText('J', ctr.x + rad * 0.75, ctr.y + rad * 0.6) }
     if (dead) { ctx.strokeStyle = '#e0524a'; ctx.lineWidth = 3 * px; ctx.beginPath(); ctx.moveTo(ctr.x - rad * 0.6, ctr.y - rad * 0.6); ctx.lineTo(ctr.x + rad * 0.6, ctr.y + rad * 0.6); ctx.moveTo(ctr.x + rad * 0.6, ctr.y - rad * 0.6); ctx.lineTo(ctr.x - rad * 0.6, ctr.y + rad * 0.6); ctx.stroke() }
     if (!dead) tokenBars(c, ctr, rad, px)
     if (c.conditions.length || c.statuses.some(s => s !== 'destroyed')) { const n = c.conditions.length + c.statuses.filter(s => s !== 'destroyed').length; ctx.fillStyle = '#f08a24'; ctx.beginPath(); ctx.moveTo(ctr.x + rad * 0.72, ctr.y - rad * 0.95); ctx.lineTo(ctr.x + rad * 0.72 + 14 * px, ctr.y - rad * 0.95); ctx.lineTo(ctr.x + rad * 0.72 + 14 * px, ctr.y - rad * 0.95 + 10 * px); ctx.lineTo(ctr.x + rad * 0.72 + 4 * px, ctr.y - rad * 0.95 + 10 * px); ctx.closePath(); ctx.fill(); ctx.fillStyle = '#111'; ctx.font = `700 ${8 * px}px ${MONO}`; ctx.fillText(String(n), ctr.x + rad * 0.72 + 8 * px, ctr.y - rad * 0.95 + 5.5 * px) }
@@ -868,6 +910,7 @@ function paint() {
     if (mode?.kind === 'target' && ti) { ctx.beginPath(); ctx.arc(ctr.x, ctr.y, rad + 8 * px, 0, Math.PI * 2); ctx.strokeStyle = !ti.los ? '#e5484d' : !ti.inRange ? '#6b7380' : ti.cover === 'hard' ? '#f08a24' : ti.cover === 'soft' ? '#e8c547' : '#46c17a'; ctx.lineWidth = 1.5 * px; ctx.setLineDash([4 * px, 3 * px]); ctx.stroke(); ctx.setLineDash([]) }
     const targeted = Object.values(ab?.targets ?? {}).some(L => L.includes(c.id)) || (tb?.options ?? []).some(o => o.target === c.id) || marked.includes(c.id)
     if (targeted) { brackets(ctr, rad + 12 * px, '#e5484d', px); reticle(ctr, rad, px) }
+    else if (markedByOthers(c).length) { ctx.setLineDash([5 * px, 4 * px]); brackets(ctr, rad + 12 * px, '#2ec4d6', px); ctx.setLineDash([]) }
   }
   if (ruler) drawRuler(px)
   hud()
@@ -937,7 +980,7 @@ function regionLabel(R, px) {
   const big = R.cells.length >= 4 && g.cellSize * viewState.zoom > 34
   const text = (big ? R.name : R.short ?? R.name ?? '').toUpperCase(); if (!text) return
   const fs = R.kind === 'zone' ? Math.max(11 * px, g.cellSize * 0.3) : Math.max(9 * px, g.cellSize * 0.22)
-  ctx.font = `700 ${fs}px Bahnschrift, "Roboto Condensed", sans-serif`
+  ctx.font = `700 ${fs}px "Barlow Condensed", Bahnschrift, "Roboto Condensed", sans-serif`
   const w = ctx.measureText(text).width + fs * 0.8, hh = fs * 1.4
   ctx.fillStyle = '#0a0c0fcc'; ctx.fillRect(a.x - w / 2, a.y - hh / 2, w, hh); ctx.strokeStyle = hexA(R.color, 0.9); ctx.lineWidth = px; ctx.strokeRect(a.x - w / 2, a.y - hh / 2, w, hh)
   ctx.fillStyle = R.kind === 'zone' ? hexA(R.color, 1) : '#e8ecf0'; ctx.fillText(text, a.x, a.y + px)
@@ -1016,6 +1059,7 @@ function hud() {
     if (t?.elevation) parts.push(`H${t.elevation}`); if (t?.structure) parts.push(`■${t.structure}`)
     for (const m of t?.marks ?? []) parts.push(profile.marks.find(x => x.id === m)?.name ?? m)
     if (here) parts.push(here.name)
+    const om = here && markedByOthers(here); if (om?.length) parts.push(`marcado por ${om.map(m => m.name).join(', ')}`)
     const s = sel(); if (s?.cell && G.parseKey(s.cell)) parts.push(`${G.distance(map.grid, G.parseKey(s.cell), hover)} hex desde ${s.name}`)
     const ti = here && targetInfo?.get(here.id); if (ti) parts.push(`${ti.los ? 'con línea de visión' : 'SIN línea de visión'}${ti.cover !== 'none' ? ` · cobertura ${ti.cover === 'hard' ? 'dura' : 'blanda'}` : ''}${ti.inRange ? '' : ' · fuera de alcance'}`)
     const rc = mode?.kind === 'move' && reach?.cells.find(x => x.cell === k); if (rc) parts.push(`costo ${rc.cost}${rc.stop ? ' · queda ENGAGED' : ''}`)
@@ -1026,6 +1070,7 @@ function hud() {
 // interacción con el mapa
 let drag = null
 const canDrag = (c) => !!c && !c.section && controls(c) && c.deployed && !!map && (view.phase === 'setup' || (gm() && !myTurn(c)) || (myTurn(c) && view.phase === 'active' && (!mode || mode.kind === 'move')))
+attachPinch(canvas, viewState, { onStart: () => { drag = null; tokDrag = null; canvas.classList.remove('grabbing') }, onChange: draw })
 canvas.addEventListener('pointerdown', (ev) => {
   if (ev.button === 2 && tool === 'ruler' && ruler && !ruler.done) { ruler.done = true; draw(); return }
   if (ev.button === 1 || ev.button === 2 || ev.shiftKey) { drag = { x: ev.clientX, y: ev.clientY, vx: viewState.x, vy: viewState.y, moved: false }; canvas.setPointerCapture(ev.pointerId); return }
@@ -1152,6 +1197,12 @@ window.addEventListener('keydown', (e) => {
   if (e.ctrlKey || e.metaKey || e.altKey) return
   const k = e.key.toLowerCase()
   if (k === 'v') setTool('select'); if (k === 'm') setTool('ruler'); if (k === 't') setTool('template')
+  if (k === 's') toggleShare()
+  if (e.key === '?') showShortcuts()
+  if (e.key === '+' || e.key === '=') zoomBy(1.2); if (e.key === '-' || e.key === '_') zoomBy(1 / 1.2)
+  if (e.key === '[') togglePanel('tracker'); if (e.key === ']') togglePanel('side')
+  const pan = { ArrowLeft: [60, 0], ArrowRight: [-60, 0], ArrowUp: [0, 60], ArrowDown: [0, -60] }[e.key]
+  if (pan && (e.target === document.body || e.target === canvas)) { e.preventDefault(); viewState.x += pan[0]; viewState.y += pan[1]; draw() }
   if (e.key === 'Delete') clearMarks()
 })
 new ResizeObserver(resize).observe(stage)
@@ -1167,8 +1218,10 @@ try {
   await load()
   const nav = document.querySelector('.nav')
   nav.prepend(h('a', { href: `/play.html?campaign=${encodeURIComponent(rec.campaignId)}`, class: 'back' }, '← Jugar'))
+  if (campaignVoice) nav.append(h('a', { href: campaignVoice, target: '_blank', rel: 'noopener noreferrer', class: 'voice-link', title: 'Canal de voz de la mesa' }, '🎧 Voz'))
   mountUserBadge(user)
   resize(); fit(); connect()
+  document.fonts?.ready.then(() => draw())  // el canvas redibuja cuando llega la tipografía propia
 } catch (e) {
   document.querySelector('.combat-layout').replaceChildren(h('main', { class: 'narrow' }, h('p', { class: 'form-err' }, e.message), h('a', { href: '/home.html' }, 'Volver al inicio')))
 }

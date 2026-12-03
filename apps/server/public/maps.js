@@ -1,6 +1,7 @@
 // Map Engine — editor (GM) y visor (jugador). Sin reglas de sistema: marcas y zonas vienen del perfil del ruleset.
 import { $, h, api, requireUser, mountUserBadge } from './session.js'
 import * as G from '/lib/map-geometry.js'
+import { attachPinch } from './gestures.js'
 
 const q = new URLSearchParams(location.search)
 const mapId = q.get('id')
@@ -177,7 +178,7 @@ function paint() {
       const ctr = G.cellCenter(g, p.c, p.r)
       if (cellPx >= 26 && lines.length) {
         const fs = Math.min(18, g.cellSize * (lines.length > 2 ? 0.24 : 0.3))
-        ctx.font = `600 ${fs}px Bahnschrift, "Arial Narrow", sans-serif`; ctx.lineWidth = 3 * px; ctx.strokeStyle = '#000a'
+        ctx.font = `600 ${fs}px "Barlow Condensed", Bahnschrift, "Arial Narrow", sans-serif`; ctx.lineWidth = 3 * px; ctx.strokeStyle = '#000a'
         lines.forEach(([txt, col], i) => { const y = ctr.y + (i - (lines.length - 1) / 2) * fs * 1.1; ctx.fillStyle = col; ctx.strokeText(txt, ctr.x, y); ctx.fillText(txt, ctr.x, y) })
       } else if (t.elevation) { ctx.fillStyle = t.elevation > 0 ? '#ffd27a' : '#9cc7ff'; ctx.fillRect(ctr.x - 2 * px, ctr.y - 2 * px, 4 * px, 4 * px) }
     }
@@ -195,7 +196,7 @@ function paint() {
       const first = z.cells.map(G.parseKey).filter(Boolean).sort((a, b) => a.r - b.r || a.c - b.c)[0]
       if (first) {
         const ctr = G.cellCenter(g, first.c, first.r), fs = Math.max(11 * px, Math.min(16, g.cellSize * 0.3))
-        ctx.font = `700 ${fs}px Bahnschrift, "Arial Narrow", sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
+        ctx.font = `700 ${fs}px "Barlow Condensed", Bahnschrift, "Arial Narrow", sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
         ctx.lineWidth = 4 * px; ctx.strokeStyle = '#000c'; ctx.fillStyle = '#fff'; ctx.strokeText(z.label, ctr.x, ctr.y); ctx.fillText(z.label, ctr.x, ctr.y)
       }
     }
@@ -218,7 +219,7 @@ function paint() {
       const ctr = G.cellCenter(g, p.c, p.r), rad = Math.max(6 * px, g.cellSize * 0.14), x = ctr.x + g.cellSize * 0.28, y = ctr.y - g.cellSize * 0.28
       ctx.beginPath(); ctx.arc(x, y, rad, 0, Math.PI * 2); ctx.fillStyle = n.gmOnly ? '#2a2112' : '#f2a516'; ctx.fill()
       ctx.lineWidth = 1.5 * px; ctx.strokeStyle = '#f2a516'; ctx.setLineDash(n.gmOnly ? [3 * px, 2 * px] : []); ctx.stroke(); ctx.setLineDash([])
-      ctx.fillStyle = n.gmOnly ? '#f2a516' : '#17130a'; ctx.font = `700 ${rad * 1.3}px Bahnschrift, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('i', x, y + px)
+      ctx.fillStyle = n.gmOnly ? '#f2a516' : '#17130a'; ctx.font = `700 ${rad * 1.3}px "Barlow Condensed", Bahnschrift, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('i', x, y + px)
     }
   }
 
@@ -233,12 +234,12 @@ function paint() {
     ctx.strokeStyle = '#f2a516'; ctx.lineWidth = 3 * px; ctx.setLineDash([8 * px, 5 * px])
     ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)); ctx.stroke(); ctx.setLineDash([])
     for (const p of measure.pts) { poly(p.c, p.r); ctx.stroke() }
-    ctx.font = `600 ${13 * px}px Bahnschrift, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom'; ctx.lineWidth = 4 * px; ctx.strokeStyle = '#000d'
+    ctx.font = `600 ${13 * px}px "Barlow Condensed", Bahnschrift, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom'; ctx.lineWidth = 4 * px; ctx.strokeStyle = '#000d'
     if (measure.pts.length > 2) for (let i = 1; i < measure.pts.length - 1; i++) { // parciales en los puntos intermedios
       const d = G.distance(g, measure.pts[i - 1], measure.pts[i]); ctx.fillStyle = '#ffd27a'; ctx.strokeText(String(d), pts[i].x, pts[i].y - 10 * px); ctx.fillText(String(d), pts[i].x, pts[i].y - 10 * px)
     }
     const end = pts[pts.length - 1], label = (measure.pts.length > 2 ? 'Total ' : '') + distLabel(measureTotal())
-    ctx.font = `600 ${15 * px}px Bahnschrift, sans-serif`; ctx.fillStyle = '#fff'; ctx.strokeText(label, end.x, end.y - 12 * px); ctx.fillText(label, end.x, end.y - 12 * px)
+    ctx.font = `600 ${15 * px}px "Barlow Condensed", Bahnschrift, sans-serif`; ctx.fillStyle = '#fff'; ctx.strokeText(label, end.x, end.y - 12 * px); ctx.fillText(label, end.x, end.y - 12 * px)
   }
   hud()
 }
@@ -329,6 +330,7 @@ function applyBrush(cell, remove) {
 
 // ---------------- puntero y teclado
 let drag = null, spaceDown = false
+attachPinch(canvas, view, { onStart: () => endDrag(), onChange: () => draw() })  // el trazo empezado con el primer dedo queda guardado (con deshacer)
 canvas.addEventListener('pointerdown', (ev) => {
   document.activeElement?.blur?.() // confirma lo que se estaba escribiendo en el panel (p. ej. la altura)
   ev.preventDefault()
@@ -684,5 +686,5 @@ async function delMap() {
   catch (e) { setStatus(e.message, true) }
 }
 
-try { await load(); resize(); fit() }
+try { await load(); resize(); fit(); document.fonts?.ready.then(() => draw()) }
 catch (e) { $('.map-layout').replaceChildren(h('main', {}, h('p', { class: 'form-err' }, e.message), h('a', { href: 'home.html' }, 'Volver al inicio'))) }

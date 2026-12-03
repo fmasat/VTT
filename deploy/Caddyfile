@@ -1,0 +1,9 @@
+# Reemplazá vtt.example.com por tu dominio (con el DNS apuntando a este servidor).
+# Caddy saca y renueva solo el certificado HTTPS.
+vtt.example.com {
+	encode zstd gzip
+	reverse_proxy vtt:3000 {
+		# SSE (tiempo real del combate): sin búfer
+		flush_interval -1
+	}
+}

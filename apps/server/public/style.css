@@ -1,3 +1,7 @@
+/* Tipografía propia (Barlow Condensed, OFL: fonts/OFL-BarlowCondensed.txt): igual en Windows, Mac, Linux y móviles */
+@font-face { font-family:"Barlow Condensed"; font-style:normal; font-weight:400; font-display:swap; src:url(fonts/barlow-condensed-latin-400-normal.woff2) format("woff2") }
+@font-face { font-family:"Barlow Condensed"; font-style:normal; font-weight:600; font-display:swap; src:url(fonts/barlow-condensed-latin-600-normal.woff2) format("woff2") }
+@font-face { font-family:"Barlow Condensed"; font-style:normal; font-weight:700; font-display:swap; src:url(fonts/barlow-condensed-latin-700-normal.woff2) format("woff2") }
 /* Encounter Builder · Lancer
    Tipografía: Bahnschrift (DIN industrial, viene con Windows 10+) para títulos y cifras; Segoe UI para lectura.
    Una sola pieza protagonista: el indicador de dificultad con sus franjas rotuladas. El resto es sobrio. */
@@ -7,7 +11,7 @@
   --trivial:#7b828c; --easy:#4f8fe0; --balanced:#3fb26b; --hard:#e8782a; --lethal:#e0524a;
   --z-trivial-soft:color-mix(in srgb, var(--trivial) 20%, transparent); --z-easy-soft:color-mix(in srgb, var(--easy) 20%, transparent);
   --z-balanced-soft:color-mix(in srgb, var(--balanced) 24%, transparent); --z-hard-soft:color-mix(in srgb, var(--hard) 20%, transparent); --z-lethal-soft:color-mix(in srgb, var(--lethal) 22%, transparent);
-  --display:Bahnschrift, "DIN Alternate", "Roboto Condensed", "Arial Narrow", system-ui, sans-serif;
+  --display:"Barlow Condensed", Bahnschrift, "DIN Alternate", "Roboto Condensed", "Arial Narrow", system-ui, sans-serif;
   --body:"Segoe UI", system-ui, -apple-system, sans-serif; --r:3px;
 }
 * { box-sizing:border-box }
@@ -294,7 +298,7 @@ label.field { display:flex; flex-direction:column; gap:4px; margin:8px 0 } label
 :root {
   --bg:#0a0c0f; --panel:#12161b; --raise:#181d23; --line:#262d36; --line2:#344050; --txt:#d9dee4; --muted:#7f8996;
   --acc:#f08a24; --cy:#2ec4d6; --ok:#46c17a; --warn:#e8b23a; --bad:#e5484d;
-  --display:Bahnschrift, "DIN Condensed", "Roboto Condensed", "Arial Narrow", system-ui, sans-serif;
+  --display:"Barlow Condensed", Bahnschrift, "DIN Condensed", "Roboto Condensed", "Arial Narrow", system-ui, sans-serif;
   --body:Bahnschrift, "Segoe UI", system-ui, sans-serif;
   --mono:"Cascadia Mono", Consolas, "JetBrains Mono", "SFMono-Regular", monospace;
   --r:0; --cut:8px;
@@ -466,3 +470,20 @@ dialog.sheet-dlg { width:min(860px, 96vw); height:min(92vh, 1100px) }
 .ctx-menu .ctx-t { font:700 10px var(--mono); color:var(--cy); letter-spacing:.12em; text-transform:uppercase; padding:3px 8px 4px; border-bottom:1px solid var(--line); margin-bottom:2px }
 .ctx-menu button { clip-path:none; border:0; background:none; text-align:left; padding:6px 10px; font-size:11px } .ctx-menu button:hover:not(:disabled) { background:#18202a; color:#fff }
 .ctx-menu button:disabled { color:var(--muted); cursor:not-allowed } .ctx-menu small { display:block; font:500 10px var(--mono); color:var(--muted); text-transform:none; letter-spacing:0 }
+
+/* ---- Estados con forma además de color (daltonismo): ● jugadores · ◆ aliados · ▲ hostiles */
+.dot.a { border-radius:0; clip-path:polygon(50% 0, 100% 50%, 50% 100%, 0 50%) }
+.dot.h { border-radius:0; clip-path:polygon(50% 4%, 100% 96%, 0 96%) }
+.side-p::before { content:"● " } .side-h::before { content:"▲ " }
+.tag.ally::before { content:"◆ " } .tag.rf::before { content:"⧗ " }
+.chip.dz::before { content:"⚠ " } .cbar.heat.dz { outline:1px dashed var(--bad); outline-offset:1px }
+
+/* ---- Enlace de voz, QR de la red local, atajos */
+.voicebox { display:flex; gap:10px; align-items:center; margin-bottom:6px } .voicebox > .muted { margin-right:auto }
+.voice-link { margin-left:8px; font:600 12px var(--mono); color:var(--cy, #2ec4d6); text-decoration:none; border:1px solid currentColor; padding:2px 8px }
+dialog.lan-dlg, dialog.kbd-dlg { width:min(640px,96vw); height:fit-content; inset:0; margin:auto; max-height:88vh; padding:16px 18px; overflow:auto }
+dialog.lan-dlg[open], dialog.kbd-dlg[open] { display:block }
+.lan-list { display:flex; flex-wrap:wrap; gap:16px; margin:10px 0 } .lan-list figure { margin:0; text-align:center } .lan-list img { background:#fff; padding:6px; display:block }
+.lan-list figcaption { margin-top:6px; font-size:12px; word-break:break-all }
+.kbd-table { border-collapse:collapse; width:100%; margin:8px 0 12px } .kbd-table th { text-align:left; padding:4px 12px 4px 0; white-space:nowrap; font-weight:400 } .kbd-table td { padding:4px 0; color:var(--muted) }
+.kbd-table kbd { border:1px solid var(--line); padding:1px 6px; font-size:12px }

@@ -2,7 +2,7 @@
 
 Bitácora para retomar el proyecto sin contexto previo: otra instancia de IA, otra IA o un colaborador humano.
 **Mantenerla al día**: cada entrega agrega una entrada en *Bitácora de sesiones* y actualiza *Estado actual*, *Decisiones* y *Pendientes*.
-Última actualización: 2026-12-01 (rama `feat/tactical-ui`, sobre `feat/play-mode`).
+Última actualización: 2026-12-02 (rama `feat/base-seguridad`).
 
 ---
 
@@ -56,7 +56,7 @@ Principio de diseño del combate (lo pidió el usuario): **la app es una ayuda, 
 Comandos: `npm install` · `npm run dev` (0.0.0.0:3000) · `npm test` (vitest) · `npm run typecheck`. Windows: `iniciar-vtt.cmd` (detecta Node global o fnm con Node 22). Variables: `PORT`, `HOST`, `VTT_DB`.
 Smoke de UI usado por Claude: Playwright (Python) con `/usr/bin/google-chrome`, servidor con `VTT_DB=/tmp/... PORT=3123 npx tsx apps/server/src/main.ts`, helper `window.__cellToScreen(c,r)` en `combat.js` para clickear celdas.
 
-## 4. Estado actual (2026-12-01)
+## 4. Estado actual (2026-12-02)
 | Fase | Estado | Dónde |
 |---|---|---|
 | 1. Encounter Builder | Hecha (usuario: "suficiente por ahora") | PR inicial v0.1 |
@@ -64,11 +64,12 @@ Smoke de UI usado por Claude: Playwright (Python) con `/usr/bin/google-chrome`, 
 | Login + campañas | Hecha | PR #1 |
 | 3. Map Engine (+ Campaign Manager) | Hecha "en líneas generales"; quedan cosas por pulir que el usuario verá | PR #2 |
 | 4. Combat Manager + Rules Engine | Hecha (dos entregas, decisiones contestadas) | PR #3 (mergeado) |
-| Modo de juego + exportar/importar campañas + campaña de prueba + GM edita fichas + este log | En PR | rama `feat/play-mode` |
-| Interfaz táctica de combate (arrastre, regla, plantillas, dock, rasgos de carga) | En PR | rama `feat/tactical-ui` |
+| Modo de juego, exportar/importar, interfaz táctica, fichas, tokens, brechas | Mergeado | PR #4–#10 |
+| Mejoras tanda 1: base y seguridad (CI, backups, Docker, helmet, límites, import validado, QR LAN, voz, marcas compartidas, atajos, pinza, tipografía) | En PR | rama `feat/base-seguridad` |
+| Mejoras tandas 2–4 (mesa completa; calidad y escala; jugadores y alcance) | Pendiente | ver *Plan de mejoras* |
 | 5. Integración | No empezada | — |
 
-Tests: 158 (vitest). Typecheck limpio.
+Tests: 174 (vitest). Typecheck limpio. CI en GitHub Actions (`.github/workflows/ci.yml`).
 
 ## 5. Decisiones (por fase)
 Marcas: **[U]** decidido por el usuario · **[FAQ]** errata oficial · **[Mesa]** regla casera · **[Inf]** inferencia de Claude, a confirmar.
@@ -155,6 +156,15 @@ Marcas: **[U]** decidido por el usuario · **[FAQ]** errata oficial · **[Mesa]*
 - [Inf] La ficha de PJ en combate muestra los valores actuales (HP, HEAT, STRUCTURE, STRESS, REPAIRS, CORE POWER, overcharge); fuera de combate, el estado que dejó el último combate o vacío para anotar a mano. Overcharge +1/+1d3/+1d6/+1d6+4 (p. 73).
 - [Inf] En la ficha de NPC, GRAPPLE y RAM muestran el bonus por tier (p. 280); el bonus de ataque va en cada arma. Los drones y desplegables usan la ficha de NPC.
 
+### Plan de mejoras (2026-12-02)
+Salió de un benchmark contra Roll20 y Foundry (doc en claude.ai: "VTT — Benchmark Roll20/Foundry, revisión del proyecto y recomendaciones"). El usuario pidió ejecutar todas las de esfuerzo bajo y medio, **sin**: audio ambiente, login con Google, revisión de la licencia de Massif y preparación para otro sistema (contrato de Ruleset). Por ahora queda **en red local**, pero preparado para publicar (`DEPLOY.md`).
+- Tanda 1 (`feat/base-seguridad`): CI · helmet/CSP (scripts en línea movidos a archivos) · límites por IP · import validado con esquema + normalización · backups automáticos · Docker + Caddy · errores 500 sin detalle · `trustProxy`/cookie Secure · README · tipografía Barlow Condensed · bando con forma (▲ ◆) · marcas de objetivo compartidas · panel de atajos (?) y zoom/desplazamiento con teclado · pinza táctil · scrypt asíncrono · enlace de voz por campaña · QR de la red local con `?join=`.
+- Tanda 2: registro de tiradas compartido · chat de mesa con susurros · niebla de guerra por visión · journal y handouts.
+- Tanda 3: sincronización incremental · Playwright en el repo y en CI · `checkJs` y división de `combat.js` · partir `engine.ts` · caché del canvas.
+- Tanda 4: vista "mi mecha" para teléfono · compendio con página del manual · tour guiado · alternativa accesible del tablero · macros simples · 2FA opcional.
+- [Inf] Marcas compartidas: efímeras en memoria del servidor (no son estado del combate, no entran al deshacer); valen para el `seq` del turno; a los jugadores solo les llegan ids que pueden ver.
+- [Inf] Límites: 1500 solicitudes/min por IP en general, 10 registros/hora, 10 importaciones/10 min. Desactivados en los tests (`VITEST`).
+
 ## 6. Pendientes y preguntas abiertas
 - Arte de 10 frames faltantes (ver Fase 4).
 - Inferencias marcadas [Inf] esperando confirmación.
@@ -171,6 +181,7 @@ Marcas: **[U]** decidido por el usuario · **[FAQ]** errata oficial · **[Mesa]*
 5. Nueva tarea → rama nueva → PR → el usuario mergea. Al terminar, **agregar entrada abajo**.
 
 ## 8. Bitácora de sesiones
+- **2026-12-02** · Rama `feat/base-seguridad` (tanda 1 de mejoras): ver *Plan de mejoras*. Archivos nuevos: `apps/server/src/{backup,backup-cli,config,lan}.ts`, `apps/server/public/{gestures,home,login,campaign,play}.js` (los scripts en línea de las páginas pasaron a archivos por la CSP), `packages/schemas/schemas/campaign-bundle.schema.json`, `Dockerfile`, `docker-compose.yml`, `deploy/Caddyfile`, `DEPLOY.md`, `.github/workflows/ci.yml`, `public/fonts/`. Columna `campaigns.voice_url` (migración en el adaptador). `AuthProvider.register/login` ahora son asíncronos.
 - **2026-12-02** · Rama `feat/fichas`: fichas de piloto, mecha y NPC (clic derecho → Ver ficha), permisos por escaneo (`scan_mark` del GM), piloto opcional de los NPC, exportación de PJ a PDF (`pdfkit`).
 - **2026-11-25 → 27** · Relevamiento de Drive, arquitectura y plan. Extracción del dataset NPC desde PDF/LCP (pendientes listados por PDF). Fase 1 (Encounter Builder) y Fase 2 (Character Manager, compatibilidad COMP/CON 3). v0.1 en GitHub. Login y campañas (PR #1).
 - **2026-11-27 → 28** · Fase 3 Map Engine (PR #2): grilla, capas, terreno, zonas, notas, medición, estructura sólida con altura.

@@ -26,6 +26,17 @@ function readCookie(header: string | undefined, name: string) {
   return undefined
 }
 
+/** Acepta solo http(s) (nada de javascript: ni data:). Vacío → null. */
+export function normalizeVoiceUrl(raw: unknown): string | null {
+  const v = String(raw ?? '').trim()
+  if (!v) return null
+  let u: URL
+  try { u = new URL(v) } catch { throw new AuthError(400, 'El enlace de voz no es una dirección válida') }
+  if (u.protocol !== 'https:' && u.protocol !== 'http:') throw new AuthError(400, 'El enlace de voz tiene que empezar con https://')
+  if (v.length > 500) throw new AuthError(400, 'El enlace de voz es demasiado largo')
+  return u.toString()
+}
+
 /** Límite simple de intentos fallidos de login (en memoria): 10 cada 15 minutos por IP+usuario. */
 const MAX_FAILS = 10, WINDOW_MS = 15 * 60_000
 function loginLimiter() {
@@ -41,12 +52,12 @@ function loginLimiter() {
   }
 }
 
-export function registerAuthAndCampaigns(app: FastifyInstance, deps: { storage: Storage; auth: AuthProvider; httpError: (code: number, msg: string) => Error }) {
+export function registerAuthAndCampaigns(app: FastifyInstance, deps: { storage: Storage; auth: AuthProvider; httpError: (code: number, msg: string) => Error; secureCookies?: boolean }) {
   const { storage, auth, httpError } = deps
   const limiter = loginLimiter()
 
   const setSession = (req: FastifyRequest, reply: any, s: AuthSession) => {
-    const secure = req.protocol === 'https' ? '; Secure' : ''
+    const secure = deps.secureCookies || req.protocol === 'https' ? '; Secure' : ''
     reply.header('Set-Cookie', `${COOKIE}=${encodeURIComponent(s.token)}; Path=/; HttpOnly; SameSite=Lax; Expires=${new Date(s.expiresAt).toUTCString()}${secure}`)
   }
   const clearSession = (reply: any) => reply.header('Set-Cookie', `${COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0`)
@@ -62,10 +73,11 @@ export function registerAuthAndCampaigns(app: FastifyInstance, deps: { storage: 
   })
 
   // ---- auth
-  app.post('/api/auth/register', async (req, reply) => {
+  // Límite propio (además del general): crear cuentas en masa es el abuso típico de un servidor expuesto.
+  app.post('/api/auth/register', { config: { rateLimit: { max: 10, timeWindow: '1 hour' } } }, async (req, reply) => {
     const b: any = req.body ?? {}
     const firstUser = storage.users.count() === 0
-    const s = auth.register({ username: b.username, password: b.password, displayName: b.displayName })
+    const s = await auth.register({ username: b.username, password: b.password, displayName: b.displayName })
     // El primer usuario hereda lo guardado antes del login (dueño 'local')
     if (firstUser) { storage.encounters.reassignOwner('local', s.user.id); storage.pilots.reassignOwner('local', s.user.id) }
     setSession(req, reply, s); reply.status(201); return { user: s.user }
@@ -74,7 +86,7 @@ export function registerAuthAndCampaigns(app: FastifyInstance, deps: { storage: 
     const b: any = req.body ?? {}
     const key = `${req.ip}|${String(b.username ?? '').toLowerCase()}`
     limiter.check(key)
-    try { const s = auth.login(b.username, b.password); limiter.ok(key); setSession(req, reply, s); return { user: s.user } }
+    try { const s = await auth.login(b.username, b.password); limiter.ok(key); setSession(req, reply, s); return { user: s.user } }
     catch (e) { if (e instanceof AuthError && e.statusCode === 401) limiter.fail(key); throw e }
   })
   app.post('/api/auth/logout', async (req, reply) => { auth.logout(readCookie(req.headers.cookie, COOKIE)); clearSession(reply); reply.status(204).send() })
@@ -89,6 +101,7 @@ export function registerAuthAndCampaigns(app: FastifyInstance, deps: { storage: 
 
   const view = (c: any, role: CampaignRole) => ({
     id: c.id, name: c.name, rulesetId: c.rulesetId, ruleset: rulesetInfo(c.rulesetId) ?? null, role, createdAt: c.createdAt,
+    voiceUrl: c.voiceUrl ?? null,
     ...(role === 'gm' ? { joinCode: c.joinCode } : {})
   })
   const uniqueCode = () => { for (let i = 0; i < 20; i++) { const c = generateJoinCode(); if (!storage.campaigns.findByCode(c)) return c } throw httpError(500, 'No se pudo generar un código único') }
@@ -116,6 +129,16 @@ export function registerAuthAndCampaigns(app: FastifyInstance, deps: { storage: 
       if (idx) { try { for (const slot of Object.keys(JSON.parse(Buffer.from(idx).toString()))) storage.blobs.delete(`pilot-art-${p}-${slot}`) } catch { /* índice ilegible */ } storage.blobs.delete(`pilot-art-index-${p}`) }
     }
     reply.status(204).send()
+  })
+  // Enlace de voz de la mesa (Discord, Jitsi…): solo el GM lo cambia; vacío lo borra.
+  app.put('/api/campaigns/:id/voice', async (req) => {
+    const c = storage.campaigns.get((req.params as any).id)
+    const role = c && storage.campaigns.role(c.id, req.user.id)
+    if (!c || !role) throw httpError(404, 'Campaña no encontrada')
+    if (role !== 'gm') throw httpError(403, 'Solo el GM cambia el enlace de voz')
+    const url = normalizeVoiceUrl((req.body as any)?.url)
+    storage.campaigns.setVoiceUrl(c.id, url)
+    return { voiceUrl: url }
   })
   app.post('/api/campaigns/join', async (req) => {
     const code = normalizeJoinCode((req.body as any)?.code)
