@@ -1,4 +1,5 @@
 // Utilidades compartidas: sesión, API y contexto de campaña.
+/** @returns {any} */
 export const $ = (s) => document.querySelector(s)
 export const h = (tag, attrs = {}, ...kids) => {
   const e = document.createElement(tag)
@@ -19,7 +20,7 @@ export async function api(path, opts) {
   if (r.status === 401 && !path.startsWith('/api/auth/')) { toLogin(); throw new Error('Sesión vencida') }
   if (r.status === 204) return null
   const j = await r.json().catch(() => ({}))
-  if (!r.ok) { const e = new Error(j.error || `Error ${r.status}`); e.status = r.status; e.body = j; throw e }
+  if (!r.ok) throw Object.assign(new Error(j.error || `Error ${r.status}`), { status: r.status, body: j })
   return j
 }
 
@@ -52,7 +53,7 @@ export async function mountModuleHeader() {
   if (id) {
     campaign = await api('/api/campaigns/' + encodeURIComponent(id))
     nav.prepend(h('a', { href: '/campaign.html?id=' + encodeURIComponent(id), class: 'back' }, '← ' + campaign.name))
-    for (const a of nav.querySelectorAll('a[href$=".html"]:not(.back)')) a.href = withCampaign(a.getAttribute('href'), id)
+    for (const a of /** @type {NodeListOf<HTMLAnchorElement>} */ (nav.querySelectorAll('a[href$=".html"]:not(.back)'))) a.href = withCampaign(a.getAttribute('href'), id)
     if (campaign.role !== 'gm') nav.querySelector('a[href^="index.html"]')?.remove()
   } else nav.prepend(h('a', { href: '/home.html', class: 'back' }, '← Inicio'))
   mountUserBadge(user)

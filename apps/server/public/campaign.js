@@ -3,7 +3,7 @@ import { connectCampaign, mountChat, mountJournal, showEntry } from './table.js'
 const user = await requireUser()
 mountUserBadge(user)
 const q = new URLSearchParams(location.search), main = $('#main')
-const toast = (m) => { const t = $('#toast'); t.textContent = m; t.showPopover?.(); setTimeout(() => t.hidePopover?.(), 1800) }
+const toast = (m, bad = false) => { const t = $('#toast'); t.textContent = m; t.style.background = bad ? 'var(--bad)' : ''; t.showPopover?.(); setTimeout(() => t.hidePopover?.(), 1800) }
 const fail = (e) => main.replaceChildren(h('p', { class: 'form-err' }, e.message), h('a', { href: 'home.html' }, 'Volver al inicio'))
 
 // ---------- Crear: 1) ruleset, 2) nombre
@@ -59,7 +59,8 @@ async function viewFlow(id) {
 
   // tiempo real de la mesa: chat, cambios del journal y handouts que muestra el GM
   let chatCtl = null, journalCtl = null
-  if (!window.__tableStream) window.__tableStream = connectCampaign(c.id, {
+  const W = /** @type {any} */ (window)
+  if (!W.__tableStream) W.__tableStream = connectCampaign(c.id, {
     chat: (m) => { if (chatCtl) chatCtl.push(m); else if (m.userId !== user.id) toast(`${m.displayName}: ${m.kind === 'roll' ? 'tiró ' + m.data.total : m.text}`.slice(0, 90)) },
     journal: () => journalCtl?.refresh(),
     handout: (x) => showEntry(x.id, { by: x.by })

@@ -15,6 +15,7 @@ export const mapProfile = (rulesetId: string) => MAP_PROFILES[rulesetId] ?? GENE
 const MAX_IMAGE_BYTES = 20 * 1024 * 1024
 const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp', 'image/gif']
 const GEOMETRY_JS = new URL('../../../packages/core/src/map/geometry.js', import.meta.url)
+const PATCH_JS = new URL('../../../packages/core/src/sync/patch.js', import.meta.url)
 
 /** Tipo y dimensiones reales leídos de la cabecera (no se confía en el content-type del cliente). */
 export function sniffImage(b: Uint8Array): { mime: string; width: number; height: number } | null {
@@ -46,6 +47,7 @@ export function registerMaps(app: FastifyInstance, deps: { storage: Storage; htt
   const { storage, httpError } = deps
 
   app.addContentTypeParser(IMAGE_TYPES, { parseAs: 'buffer', bodyLimit: MAX_IMAGE_BYTES }, (_req, body, done) => done(null, body))
+  app.get('/lib/patch.js', async (_req, reply) => reply.type('text/javascript; charset=utf-8').header('Cache-Control', 'no-cache').send(readFileSync(PATCH_JS, 'utf8')))
   app.get('/lib/map-geometry.js', async (_req, reply) => reply.type('text/javascript; charset=utf-8').header('Cache-Control', 'no-cache').send(readFileSync(GEOMETRY_JS, 'utf8')))
   app.get('/api/rulesets/:id/map-profile', async (req) => mapProfile((req.params as any).id))
 

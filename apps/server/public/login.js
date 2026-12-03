@@ -7,7 +7,7 @@ let mode = 'login'
 const setMode = (m) => {
   mode = m
   $('#tab-login').setAttribute('aria-selected', m === 'login'); $('#tab-register').setAttribute('aria-selected', m === 'register')
-  document.querySelectorAll('.reg').forEach(e => e.hidden = m !== 'register')
+  document.querySelectorAll('.reg').forEach((/** @type {HTMLElement} */ e) => e.hidden = m !== 'register')
   $('#password').autocomplete = m === 'login' ? 'current-password' : 'new-password'
   $('#submit').textContent = m === 'login' ? 'Ingresar' : 'Crear cuenta'
   $('#err').textContent = ''

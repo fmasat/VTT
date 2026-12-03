@@ -127,3 +127,23 @@ describe('Tiradas genéricas del chat', () => {
     for (const bad of ['', 'hola', '2d', '2d6 3', '101d6', '1d1', 'd20;drop']) expect(() => rollExpression(bad, Math.random), bad).toThrow()
   })
 })
+
+import { jsonPatch } from '../src/index'
+describe('Parches de la vista (tiempo real incremental)', () => {
+  const { diff, applyPatch, equal } = jsonPatch
+  it('diff + applyPatch reconstruyen el documento nuevo', () => {
+    const a = { round: 1, combatants: [{ id: 'a', hp: 10, cell: '1,1' }, { id: 'b', hp: 8 }], log: [{ seq: 1 }], turn: null, x: 1 }
+    const b = { round: 2, combatants: [{ id: 'a', hp: 7, cell: '1,2' }, { id: 'b', hp: 8 }], log: [{ seq: 1 }, { seq: 2 }, { seq: 3 }], turn: { actorId: 'a' } }
+    const ops = diff(a, b)
+    expect(equal(applyPatch(a, ops), b)).toBe(true)
+    expect(ops).toContainEqual({ p: ['log'], a: [{ seq: 2 }, { seq: 3 }] })   // el registro solo agrega
+    expect(ops).toContainEqual({ p: ['x'], d: 1 })
+    expect(ops.find(o => o.p.join('.') === 'combatants.1')).toBeUndefined()   // lo que no cambió no viaja
+    expect(applyPatch(a, []).combatants).not.toBe(a.combatants)               // no muta el original
+  })
+  it('arreglos que se acortan o cambian el principio se reemplazan', () => {
+    const a = { l: [1, 2, 3] }, b = { l: [2, 3, 4] }, c = { l: [1] }
+    expect(applyPatch(a, diff(a, b))).toEqual(b); expect(applyPatch(a, diff(a, c))).toEqual(c)
+    expect(diff(a, a)).toEqual([])
+  })
+})

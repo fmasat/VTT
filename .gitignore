@@ -1,3 +1,5 @@
 node_modules
 storage
 *.sqlite*
+test-results
+playwright-report

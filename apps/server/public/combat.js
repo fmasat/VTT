@@ -2,12 +2,18 @@
 import { $, h, api, mountUserBadge, requireUser } from './session.js'
 import * as G from '/lib/map-geometry.js'
 import { attachPinch } from './gestures.js'
+import { LOG_FILTERS, rollsText } from './combat-log.js'
+import { showShortcuts } from './combat-help.js'
+import { applyPatch } from '/lib/patch.js'
 import { connectCampaign, mountChat, showEntry } from './table.js'
 import { openSheet } from './sheet.js'
 
 const q = new URLSearchParams(location.search), combatId = q.get('id')
 const canvas = $('#canvas'), ctx = canvas.getContext('2d'), stage = $('#stage')
-let user, rec, view, role, map = null, profile, members = [], bgImg = null, bgKey = ''
+/** @type {any} */ let user
+/** @type {any} */ let rec
+/** @type {any} */ let view
+let role, map = null, profile, members = [], bgImg = null, bgKey = ''
 let selectedId = null, sideTab = 'sheet', mode = null, reach = null, targetInfo = null, hover = null
 let busy = false, lastTurnSeq = 0
 const viewState = { x: 0, y: 0, zoom: 1 }
@@ -30,7 +36,8 @@ const turn = () => view?.turn
 const myTurn = (c) => !!c && turn()?.actorId === c.id
 const controls = (c) => !!c && (gm() || c.mine)
 const alive = (c) => c.deployed && !c.statuses.includes('destroyed')
-const toast = (m, bad) => { const t = $('#toast'); t.textContent = m; t.style.background = bad ? 'var(--bad)' : ''; t.showPopover?.(); clearTimeout(toast.t); toast.t = setTimeout(() => t.hidePopover?.(), bad ? 4200 : 2200) }
+let toastTimer = 0
+const toast = (m, bad = false) => { const t = $('#toast'); t.textContent = m; t.style.background = bad ? 'var(--bad)' : ''; t.showPopover?.(); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.hidePopover?.(), bad ? 4200 : 2200) }
 const setStatus = (m, bad) => { const s = $('#status'); s.textContent = m || ''; s.className = bad ? 'err' : '' }
 const COND = { immobilized: 'IMMOBILIZED', impaired: 'IMPAIRED', jammed: 'JAMMED', lock_on: 'LOCK ON', shredded: 'SHREDDED', slowed: 'SLOWED', stunned: 'STUNNED' }
 const STAT = { exposed: 'EXPOSED', hidden: 'HIDDEN', invisible: 'INVISIBLE', prone: 'PRONE', shut_down: 'SHUT DOWN', destroyed: 'DESTRUIDO', braced: 'BRACE' }
@@ -49,7 +56,7 @@ const customImgs = new Map()
 function customArt(pilotId, slot) {
   const meta = tokenArt[pilotId]?.[slot]; if (!meta) return null
   const url = `/api/pilots/${encodeURIComponent(pilotId)}/art/${encodeURIComponent(slot)}?v=${encodeURIComponent(meta.updatedAt)}`
-  if (!customImgs.has(url)) { const img = new Image(); img._custom = true; img.onload = () => draw(); img.onerror = () => customImgs.set(url, null); img.src = url; customImgs.set(url, img) }
+  if (!customImgs.has(url)) { const img = /** @type {any} */ (new Image()); img._custom = true; img.onload = () => draw(); img.onerror = () => customImgs.set(url, null); img.src = url; customImgs.set(url, img) }
   const img = customImgs.get(url); return img?.complete && img.naturalWidth ? img : null
 }
 fetch('/tokens/deployables/rules.json').then(r => r.ok ? r.json() : null).then(j => { depRules = j; if (view) { renderSide(); draw() } }).catch(() => {})
@@ -92,7 +99,9 @@ async function load() {
   const r = await api('/api/combats/' + encodeURIComponent(combatId))
   apply(r)
 }
+let lastFull = null // última respuesta completa: base para aplicar los parches del tiempo real
 function apply(r) {
+  lastFull = r
   rec = r.combat; view = r.view; role = r.role; profile = r.profile; members = r.members; tokenArt = r.tokenArt ?? {}
   sharedMarks = r.marks ?? sharedMarks; campaignVoice = r.campaign?.voiceUrl ?? null
   feedNew()
@@ -133,7 +142,8 @@ function askDice(need, prev) {
     document.body.append(dlg); dlg.showModal(); (diceMode() === 'manual' ? inputs[0] : dlg.querySelector('button.primary'))?.focus()
   })
 }
-async function act(action, { quiet } = {}) {
+/** @param {any} action @param {{ quiet?: boolean }} [opts] */
+async function act(action, { quiet = false } = {}) {
   if (busy) return
   busy = true; setStatus('…')
   try {
@@ -165,6 +175,14 @@ async function loadTargets(weaponKey) {
 
 function connect() {
   const es = new EventSource(`/api/combats/${combatId}/stream`)
+  // tiempo real incremental: el servidor manda solo lo que cambió de mi vista; si me falta la base, pido todo
+  es.addEventListener('patch', (ev) => {
+    let p; try { p = JSON.parse(ev.data) } catch { return }
+    if (busy || !lastFull || p.version <= (rec?.version ?? 0)) return
+    if (p.base !== rec.version || (p.mapVersion ?? null) !== (lastFull.map?.version ?? null)) { load().catch(() => {}); return }
+    try { apply({ ...lastFull, events: [], marks: sharedMarks, view: applyPatch(lastFull.view, p.ops), combat: { ...lastFull.combat, version: p.version } }); setStatus('') }
+    catch { load().catch(() => {}) }
+  })
   es.addEventListener('marks', (ev) => { try { sharedMarks = JSON.parse(ev.data); draw() } catch { /* */ } })
   es.addEventListener('update', (ev) => { const v = JSON.parse(ev.data).version; if (v === -1) { toast('El GM borró este combate', true); return } if (!busy && v > (rec?.version ?? 0)) load().catch(() => {}) })
   es.onerror = () => setStatus('Reconectando…')
@@ -743,17 +761,7 @@ function logPanel() {
     h('div', { class: 'line' }, expr, h('button', { class: 'mini', onclick: roll }, 'Tirar')),
     h('div', { class: 'line' }, filter, h('label', { class: 'chk small', title: 'Muestra en el mapa, por unos segundos, lo que hacen los demás' }, h('input', { type: 'checkbox', checked: feedOn, onchange: (ev) => { feedOn = ev.target.checked; try { localStorage.setItem('vtt.feed', feedOn ? '1' : '0') } catch { /* */ } } }), 'Avisos en el mapa'), download), list]
 }
-const LOG_FILTERS = [['all', 'Todo', null], ['rolls', 'Tiradas', ['attack', 'check', 'save', 'roll', 'structure', 'stress', 'damage', 'heat']],
-  ['fight', 'Ataques y daño', ['attack', 'damage', 'destroyed', 'structure', 'stress', 'heat', 'reaction']], ['move', 'Movimiento', ['move', 'place', 'flight']],
-  ['notes', 'Notas y GM', ['gm', 'info', 'round', 'turn']]]
 let logFilter = 'all', feedOn = (() => { try { return localStorage.getItem('vtt.feed') !== '0' } catch { return true } })(), lastLogSeq = null
-/** Detalle de dados de una entrada del registro, en una línea. */
-function rollsText(r) {
-  if (Array.isArray(r)) return r.map(rollsText).join(' · ')
-  if (!r || typeof r !== 'object') return String(r)
-  return Object.entries(r).filter(([, v]) => v !== null && v !== undefined && v !== '' && !(Array.isArray(v) && !v.length))
-    .map(([k, v]) => `${k} ${typeof v === 'object' ? (Array.isArray(v) ? v.map(x => typeof x === 'object' ? rollsText(x) : x).join(',') : rollsText(v)) : v}`).join(' ')
-}
 /** Avisos en el mapa: lo que hicieron los demás desde la última actualización (ataques, daño, estructura…). */
 function feedNew() {
   const max = view.log.length ? view.log[view.log.length - 1].seq : 0
@@ -801,19 +809,6 @@ function renderTools() {
   } else pop.hidden = true
 }
 function toggleShare() { shareMarks = !shareMarks; try { localStorage.setItem('vtt.shareMarks', shareMarks ? '1' : '0') } catch { /* */ } publishMarks(); renderTools(); toast(shareMarks ? 'Tus marcas de objetivo se ven en la mesa' : 'Tus marcas de objetivo quedan solo para vos') }
-const SHORTCUTS = [
-  ['V', 'Seleccionar y mover'], ['M', 'Regla (clic agrega tramos, clic derecho termina)'], ['T', 'Plantillas de área'],
-  ['S', 'Compartir o no mis marcas de objetivo'], ['0', 'Encuadrar el mapa'], ['+ / −', 'Acercar / alejar'], ['Flechas', 'Desplazar el mapa'],
-  ['[ / ]', 'Mostrar u ocultar turnos / panel derecho'], ['Supr', 'Borrar regla y mis plantillas'], ['Esc', 'Cancelar la acción o cerrar el menú'],
-  ['Clic derecho', 'Menú del token: marcar objetivo, ver ficha'], ['Shift + arrastrar', 'Desplazar el mapa'], ['Rueda / pinza', 'Zoom'], ['?', 'Esta ayuda']]
-function showShortcuts() {
-  if (document.querySelector('.kbd-dlg')) return
-  const dlg = h('dialog', { class: 'kbd-dlg', 'aria-label': 'Atajos de teclado' },
-    h('h2', {}, 'Atajos de teclado'),
-    h('table', { class: 'kbd-table' }, h('tbody', {}, ...SHORTCUTS.map(([k, d]) => h('tr', {}, h('th', { scope: 'row' }, h('kbd', {}, k)), h('td', {}, d))))),
-    h('div', { class: 'actions' }, h('button', { class: 'primary', onclick: () => dlg.close() }, 'Cerrar')))
-  dlg.addEventListener('close', () => dlg.remove()); document.body.append(dlg); dlg.showModal()
-}
 function zoomBy(f, cx = canvas.clientWidth / 2, cy = canvas.clientHeight / 2) {
   const z = Math.min(6, Math.max(0.05, viewState.zoom * f))
   viewState.x = cx - (cx - viewState.x) * (z / viewState.zoom); viewState.y = cy - (cy - viewState.y) * (z / viewState.zoom); viewState.zoom = z; draw()
@@ -860,6 +855,44 @@ async function refreshArea() {
 function poly(c, r) { const pts = G.cellPolygon(map.grid, c, r); ctx.beginPath(); ctx.moveTo(pts[0].x, pts[0].y); for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y); ctx.closePath() }
 const hexA = (color, a) => { const n = parseInt(color.slice(1), 16); return `rgba(${n >> 16 & 255},${n >> 8 & 255},${n & 255},${a})` }
 
+let staticCache = null
+/** Dibuja en un canvas aparte lo que no cambia al mover el puntero; se reutiliza mientras no cambie el mapa, la niebla o la escala. */
+function staticLayer(dpr) {
+  const g = map.grid, s = G.gridPixelSize(g), L = map.layers ?? {}
+  const x0 = Math.min(0, g.offsetX), y0 = Math.min(0, g.offsetY)
+  const W = Math.max(g.offsetX + s.width, map.background?.width ?? 0) - x0, H = Math.max(g.offsetY + s.height, map.background?.height ?? 0) - y0
+  let sc = Math.pow(2, Math.round(Math.log2(Math.max(0.25, Math.min(2, dpr * viewState.zoom)))))
+  while ((W * sc > 8192 || H * sc > 8192) && sc > 0.125) sc /= 2
+  const key = [map, regionCache, bgImg, L.background?.visible, view.fog, gm(), sc]
+  if (staticCache && staticCache.key.every((v, i) => v === key[i])) return staticCache
+  const cv = document.createElement('canvas'); cv.width = Math.ceil(W * sc); cv.height = Math.ceil(H * sc)
+  const K = cv.getContext('2d'); K.setTransform(sc, 0, 0, sc, -x0 * sc, -y0 * sc)
+  const pxs = dpr / sc // grosor de línea ≈ constante en pantalla dentro de cada escalón de zoom
+  K.fillStyle = bgImg ? '#1a1c20' : '#3b4048'; K.fillRect(g.offsetX, g.offsetY, s.width, s.height)
+  if (bgImg && L.background?.visible !== false) K.drawImage(bgImg, 0, 0, map.background.width, map.background.height)
+  // terreno y zonas: cada bloque contiguo se dibuja como UNA pieza (contorno exterior) con UNA etiqueta
+  for (const R of regionCache.list) {
+    K.beginPath(); for (const k of R.cells) { const p = G.parseKey(k), pts = G.cellPolygon(g, p.c, p.r); K.moveTo(pts[0].x, pts[0].y); for (let i = 1; i < pts.length; i++) K.lineTo(pts[i].x, pts[i].y); K.closePath() }
+    K.fillStyle = hexA(R.color, R.fill); K.fill()
+    K.beginPath(); for (const [a, b] of R.edges) { K.moveTo(a.x, a.y); K.lineTo(b.x, b.y) }
+    K.strokeStyle = hexA(R.color, R.kind === 'zone' ? 0.95 : 0.9); K.lineWidth = (R.kind === 'structure' ? 3 : 2) * pxs; if (R.dash) K.setLineDash([6 * pxs, 4 * pxs]); K.stroke(); K.setLineDash([])
+  }
+  // grilla
+  if (g.opacity > 0) { K.strokeStyle = hexA(g.color, g.opacity); K.lineWidth = pxs; K.beginPath(); for (let r = 0; r < g.rows; r++) for (let c = 0; c < g.cols; c++) { const pts = G.cellPolygon(g, c, r); K.moveTo(pts[0].x, pts[0].y); for (let i = 1; i < pts.length; i++) K.lineTo(pts[i].x, pts[i].y); K.closePath() } K.stroke() }
+  // niebla de guerra: los jugadores no ven lo que su bando no ve (lo explorado queda en penumbra); el GM ve una sombra suave
+  if (view.fog) {
+    const F = fogSets(), dim = new Path2D(), dark = new Path2D()
+    for (let r = 0; r < g.rows; r++) for (let c = 0; c < g.cols; c++) {
+      const k = G.cellKey(c, r); if (F.visible.has(k)) continue
+      const P = gm() || F.explored.has(k) ? dim : dark, pts = G.cellPolygon(g, c, r)
+      P.moveTo(pts[0].x, pts[0].y); for (let i = 1; i < pts.length; i++) P.lineTo(pts[i].x, pts[i].y); P.closePath()
+    }
+    K.fillStyle = gm() ? '#00000045' : '#000000a8'; K.fill(dim)
+    K.fillStyle = '#05070af5'; K.fill(dark)
+  }
+  staticCache = { key, cv, x0, y0, w: W, h: H }
+  return staticCache
+}
 let fogCache = null
 function fogSets() { if (fogCache?.src !== view.fog) fogCache = { src: view.fog, visible: new Set(view.fog.visible), explored: new Set(view.fog.explored) }; return fogCache }
 function paint() {
@@ -869,33 +902,13 @@ function paint() {
   const g = map.grid, L = map.layers ?? {}
   ctx.setTransform(dpr * viewState.zoom, 0, 0, dpr * viewState.zoom, dpr * viewState.x, dpr * viewState.y)
   const px = 1 / viewState.zoom, s = G.gridPixelSize(g)
-  ctx.fillStyle = bgImg ? '#1a1c20' : '#3b4048'; ctx.fillRect(g.offsetX, g.offsetY, s.width, s.height)
-  if (bgImg && L.background?.visible !== false) ctx.drawImage(bgImg, 0, 0, map.background.width, map.background.height)
-  // terreno y zonas: cada bloque contiguo se dibuja como UNA pieza (contorno exterior) con UNA etiqueta
   const bkey = JSON.stringify(view.breaches ?? [])
   if (!regionCache || regionCache.map !== map || regionCache.bkey !== bkey) regionCache = { map, bkey, list: buildRegions() }
+  // capa estática (fondo, terreno, zonas, grilla, niebla) en caché: se redibuja solo si cambia algo o el zoom salta de escala
+  const sl = staticLayer(dpr); ctx.drawImage(sl.cv, sl.x0, sl.y0, sl.w, sl.h)
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
   const showText = g.cellSize * viewState.zoom > 18
-  for (const R of regionCache.list) {
-    ctx.beginPath(); for (const k of R.cells) { const p = G.parseKey(k), pts = G.cellPolygon(g, p.c, p.r); ctx.moveTo(pts[0].x, pts[0].y); for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y); ctx.closePath() }
-    ctx.fillStyle = hexA(R.color, R.fill); ctx.fill()
-    ctx.beginPath(); for (const [a, b] of R.edges) { ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y) }
-    ctx.strokeStyle = hexA(R.color, R.kind === 'zone' ? 0.95 : 0.9); ctx.lineWidth = (R.kind === 'structure' ? 3 : 2) * px; if (R.dash) ctx.setLineDash([6 * px, 4 * px]); ctx.stroke(); ctx.setLineDash([])
-  }
   if (showText) for (const R of regionCache.list) if (R.label) regionLabel(R, px)
-  // grilla
-  if (g.opacity > 0) { ctx.strokeStyle = hexA(g.color, g.opacity); ctx.lineWidth = px; ctx.beginPath(); for (let r = 0; r < g.rows; r++) for (let c = 0; c < g.cols; c++) { const pts = G.cellPolygon(g, c, r); ctx.moveTo(pts[0].x, pts[0].y); for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y); ctx.closePath() } ctx.stroke() }
-  // niebla de guerra: los jugadores no ven lo que su bando no ve (lo explorado queda en penumbra); el GM ve una sombra suave
-  if (view.fog) {
-    const F = fogSets(), dim = new Path2D(), dark = new Path2D()
-    for (let r = 0; r < g.rows; r++) for (let c = 0; c < g.cols; c++) {
-      const k = G.cellKey(c, r); if (F.visible.has(k)) continue
-      const P = gm() || F.explored.has(k) ? dim : dark, pts = G.cellPolygon(g, c, r)
-      P.moveTo(pts[0].x, pts[0].y); for (let i = 1; i < pts.length; i++) P.lineTo(pts[i].x, pts[i].y); P.closePath()
-    }
-    ctx.fillStyle = gm() ? '#00000045' : '#000000a8'; ctx.fill(dim)
-    ctx.fillStyle = '#05070af5'; ctx.fill(dark)
-  }
   // alcance de movimiento
   if (mode?.kind === 'move' && reach) {
     for (const x of reach.cells) { const p = G.parseKey(x.cell); poly(p.c, p.r); ctx.fillStyle = x.stop ? '#f08a2440' : '#2ec4d62e'; ctx.fill() }
@@ -1191,7 +1204,7 @@ function tokenMenu(c, x, y) {
   m.style.left = Math.min(x, innerWidth - r.width - 6) + 'px'; m.style.top = Math.min(y, innerHeight - r.height - 6) + 'px'
   m.querySelector('button:not(:disabled)')?.focus()
 }
-window.addEventListener('pointerdown', (e) => { if (!e.target.closest?.('.ctx-menu')) closeMenu() }, true)
+window.addEventListener('pointerdown', (e) => { if (!/** @type {any} */ (e.target).closest?.('.ctx-menu')) closeMenu() }, true)
 window.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeMenu() })
 window.addEventListener('blur', closeMenu)
 canvas.addEventListener('wheel', (ev) => {
@@ -1248,7 +1261,7 @@ async function onCell(cell) {
 }
 
 window.addEventListener('keydown', (e) => {
-  if (e.target.closest?.('input, textarea, select')) return
+  if (/** @type {any} */ (e.target).closest?.('input, textarea, select')) return
   if (e.key === 'Escape') { if (ruler || tpl.origin) { ruler = null; tpl.origin = null; tpl.preview = null; draw() } else cancelMode() }
   if (e.key === '0') fit()
   if (e.ctrlKey || e.metaKey || e.altKey) return
@@ -1274,11 +1287,11 @@ try {
   if (!combatId) throw new Error('Falta el combate')
   await load()
   const nav = document.querySelector('.nav')
-  nav.prepend(h('a', { href: `/play.html?campaign=${encodeURIComponent(rec.campaignId)}`, class: 'back' }, '← Jugar'))
+  nav.prepend(h('a', { href: `/play.html?campaign=${encodeURIComponent(rec?.campaignId ?? '')}`, class: 'back' }, '← Jugar'))
   if (campaignVoice) nav.append(h('a', { href: campaignVoice, target: '_blank', rel: 'noopener noreferrer', class: 'voice-link', title: 'Canal de voz de la mesa' }, '🎧 Voz'))
   mountUserBadge(user)
   resize(); fit(); connect()
-  connectCampaign(rec.campaignId, {
+  if (rec) connectCampaign(rec.campaignId, {
     chat: (m) => { if (chatCtl) chatCtl.push(m); if (sideTab !== 'chat' && m.userId !== user.id) { chatUnread++; renderSide() } },
     handout: (x) => showEntry(x.id, { by: x.by })
   })
@@ -1287,4 +1300,5 @@ try {
   document.querySelector('.combat-layout').replaceChildren(h('main', { class: 'narrow' }, h('p', { class: 'form-err' }, e.message), h('a', { href: '/home.html' }, 'Volver al inicio')))
 }
 // Ayuda para pruebas automatizadas: centro de una celda en coordenadas de pantalla.
-window.__cellToScreen = (c, r) => { const p = G.cellCenter(map.grid, c, r), b = canvas.getBoundingClientRect(); return { x: b.left + viewState.x + p.x * viewState.zoom, y: b.top + viewState.y + p.y * viewState.zoom } }
+;/** @type {any} */ (window).__combatVersion = () => rec?.version ?? 0
+;/** @type {any} */ (window).__cellToScreen = (c, r) => { const p = G.cellCenter(map.grid, c, r), b = canvas.getBoundingClientRect(); return { x: b.left + viewState.x + p.x * viewState.zoom, y: b.top + viewState.y + p.y * viewState.zoom } }

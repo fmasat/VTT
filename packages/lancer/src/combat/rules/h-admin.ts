@@ -1,0 +1,164 @@
+/** Motor de combate de Lancer — parte `h-admin` (separado de engine.ts; ver engine.ts para la API). */
+import type { CombatContext, CombatViewer } from '@vtt/core'
+import { d3, die, parseDice, rollAccuracy, rollCheck, rollDamage, type Rng } from '../dice'
+import { buildDeployed, buildSection, tagOf } from '../build'
+import { automationFor } from '../automations'
+import { Tactical, alive, cellOf, parse, type Cover } from '../geo'
+import { CONDITIONS, STATUSES, type Combatant, type CombatState, type ConditionId, type DamagePacket, type DamagePart, type DamageType, type Pending, type Side, type StatusId, type TurnState, type WeaponState } from '../types'
+import { CONDITION_NAMES, Handler, STATUS_NAMES, addCond, addStatus, delCond, delStatus, fail, forbid, hasStatus } from './core'
+import { applyPacket } from './damage'
+import { templateCells } from './attacks'
+import { resumeMoves } from './tech'
+
+/** Acciones: GM: preparación, control y ajustes. */
+export const H_ADMIN: Record<string, Handler> = {
+  // ---- GM: preparación y control
+  start(r) {
+    if (!r.gm) forbid('Solo el GM inicia el combate')
+    if (r.s.phase !== 'setup') fail('El combate ya empezó')
+    r.s.phase = 'active'; r.s.round = 1; r.s.nextSide = 'player'
+    r.log('round', 'Empieza el combate. Ronda 1: siempre actúan primero los jugadores (p. 60).')
+  },
+  end(r) {
+    if (!r.gm) forbid('Solo el GM termina el combate')
+    if (r.s.phase === 'ended') fail('El combate ya terminó')
+    r.s.phase = 'ended'; r.s.turn = null; r.s.pending = []
+    r.log('round', 'Fin del combate.')
+  },
+  reopen(r) { if (!r.gm) forbid('Solo el GM'); if (r.s.phase !== 'ended') fail('El combate no terminó'); r.s.phase = r.s.round ? 'active' : 'setup'; r.log('round', 'El GM reabre el combate.') },
+  place(r, act) {
+    const c = r.get(act.id)
+    if (!r.gm && (c.controller !== r.ctx.viewer.userId || r.s.phase !== 'setup')) forbid('Solo el GM mueve tokens libremente (los jugadores colocan el suyo antes de empezar)')
+    if (act.cell === null) { c.cell = null; return }
+    const p = parse(String(act.cell)); if (!p || !r.t.inBounds(p)) fail('Celda fuera del mapa')
+    if (!r.t.fits(c, act.cell, { flying: !!c.flying })) fail(`No entra ahí: la huella de SIZE ${c.stats.size} pisa algo ocupado u obstruido (p. 59)`)
+    c.cell = act.cell
+    if (act.deploy) { c.deployed = true }
+    r.log('place', `${c.name} se coloca en el mapa.`, { actorId: c.id, gmOnly: !c.revealed })
+  },
+  deploy(r, act) {
+    if (!r.gm) forbid('Solo el GM despliega refuerzos'); const c = r.get(act.id)
+    c.deployed = true; c.revealed = act.reveal !== false; if (act.cell) c.cell = act.cell
+    r.log('place', `Llegan refuerzos: ${c.name}.`, { actorId: c.id })
+  },
+  /** El GM marca o desmarca un NPC como escaneado (los jugadores ven su ficha y sus números, como tras un SCAN, p. 70). */
+  scan_mark(r, act) { if (!r.gm) forbid('Solo el GM'); const c = r.get(act.id); c.scanned = act.scanned !== false; r.log('action', `${c.name}: ${c.scanned ? 'marcado como escaneado por el GM' : 'ya no figura como escaneado'}.`, { actorId: c.id, gmOnly: !c.revealed }) },
+  /** El GM marca una sección destructible de estructura (p. 67): hexes contiguos con estructura sólida. */
+  section_add(r, act) {
+    if (!r.gm) forbid('Solo el GM')
+    if (!r.t.hasMap) fail('Hace falta un mapa')
+    const cells: string[] = [...new Set<string>((Array.isArray(act.cells) ? act.cells : []).map(String))]
+    if (!cells.length) fail('Elegí los hexes de la sección')
+    if (cells.length > 40) fail('Máximo 40 hexes por sección')
+    const bad = cells.filter(k => r.t.structure(k) <= 0); if (bad.length) fail(`${bad.length} hexes no tienen estructura sólida`)
+    const taken = r.s.combatants.filter(o => o.section && alive(o)).flatMap(o => o.section!.cells)
+    if (cells.some(k => taken.includes(k))) fail('Algún hex ya es parte de otra sección')
+    const height = Math.max(...cells.map(k => r.t.structure(k)))
+    const breach = act.breach === null || act.breach === undefined || act.breach === '' ? null : Math.max(1, Math.min(height, Math.round(Number(act.breach)) || 1))
+    const c = buildSection({ name: String(act.name || `Sección ${r.s.combatants.filter(o => o.section).length + 1}`), cells, height, armor: act.armor, breach })
+    r.s.combatants.push(c)
+    r.log('place', `${c.name}: sección destructible de ${cells.length} hex${cells.length > 1 ? 'es' : ''} (EVASION 5, ${c.stats.hp} HP, ARMOR ${c.stats.armor}${breach ? `; al romperse deja un hueco de H${breach}` : ''}; p. 67).`, { actorId: c.id })
+  },
+  /** El GM cambia el hueco que deja la sección o su ARMOR. */
+  section_set(r, act) {
+    if (!r.gm) forbid('Solo el GM')
+    const c = r.get(act.id), sec = c.section; if (!sec) return fail('No es una sección de estructura')
+    if ('breach' in act) sec.breach = act.breach ? Math.max(1, Math.round(Number(act.breach)) || 1) : null
+    if ('armor' in act) c.stats.armor = Math.max(0, Math.min(4, Math.round(Number(act.armor)) || 0))
+  },
+  /** Deshace una brecha (el GM corrigió un error): vuelve la estructura del mapa. */
+  breach_remove(r, act) { if (!r.gm) forbid('Solo el GM'); r.s.breaches = (r.s.breaches ?? []).filter(b => b.id !== act.id) },
+  reveal(r, act) { if (!r.gm) forbid('Solo el GM'); const c = r.get(act.id); c.revealed = !!act.revealed; if (c.revealed) r.log('place', `${c.name} aparece en el campo.`, { actorId: c.id }) },
+  remove(r, act) { const c = r.get(act.id); if (!r.gm && !((c.kind === 'drone' || c.kind === 'object') && c.controller === r.ctx.viewer.userId)) forbid('Solo el GM'); r.s.combatants = r.s.combatants.filter(x => x.id !== c.id); r.s.pending = r.s.pending.filter(p => (p.kind === 'brace' ? p.targetId : p.moverId) !== c.id); if (r.s.turn?.actorId === c.id) r.s.turn = null; r.log('info', `${c.name} sale del combate.`, { gmOnly: true }) },
+  add_combatant(r, act) {
+    if (!r.gm) forbid('Solo el GM'); const c: Combatant = act.combatant
+    if (!c?.id || r.s.combatants.some(x => x.id === c.id)) fail('Combatiente inválido')
+    r.s.combatants.push(c); r.log('place', `Se suma ${c.name}${c.deployed ? '' : ' (refuerzo, sin desplegar)'}.`, { actorId: c.id })
+  },
+  adjust(r, act) {
+    const c = r.get(act.id); r.control(c)
+    // el jugador anota a mano el estado de lo suyo (efectos que el sistema no aplica solo); el GM ajusta todo
+    const allowed = r.gm ? ['hp', 'heat', 'structure', 'stress', 'repairs', 'burn', 'overshield', 'overchargeCount', 'activations', 'name', 'side', 'controller', 'notes', 'altitude', 'art'] : ['hp', 'heat', 'structure', 'stress', 'repairs', 'burn', 'overshield', 'notes', 'art']
+    const changes: string[] = []
+    for (const [k, v] of Object.entries(act.patch ?? {})) {
+      if (!allowed.includes(k)) fail(`Campo no ajustable: ${k}`)
+      if (k === 'name' || k === 'notes') (c as any)[k] = String(v).slice(0, k === 'name' ? 60 : 2000)
+      else if (k === 'side') c.side = v === 'hostile' ? 'hostile' : 'player'
+      else if (k === 'controller') c.controller = v ? String(v) : null
+      else if (k === 'art') { const a = v ? String(v) : ''; if (a && !/^[a-z0-9_-]{1,40}$/i.test(a)) fail('Arte inválido'); (c as any).art = a || null }
+      else { const n = Math.round(Number(v)); if (!Number.isFinite(n) || n < 0) fail(`${k}: valor inválido`); (c as any)[k] = n }
+      changes.push(`${k} → ${v}`)
+    }
+    if (act.patch?.cp !== undefined) c.cp = !!act.patch.cp
+    if (c.hp > 0 && hasStatus(c, 'destroyed') && act.patch?.structure > 0) delStatus(c, 'destroyed')
+    r.log('gm', `${r.gm ? 'GM' : 'Jugador'} ajusta ${c.name}: ${changes.join(', ') || (act.patch?.cp !== undefined ? `CP ${c.cp ? 'disponible' : 'usado'}` : '—')}.`, { actorId: c.id })
+  },
+  condition(r, act) {
+    const c = r.get(act.id); const id = act.condition as ConditionId
+    if (!CONDITIONS.includes(id)) fail('Condición desconocida')
+    if (!r.gm) forbid('Las condiciones las aplica el GM (o las reglas)')
+    if (act.on) addCond(r, c, id, act.until === 'manual' ? 'manual' : 'next', act.source); else delCond(c, id)
+    r.log('status', `${c.name}: ${act.on ? '+' : '−'}${CONDITION_NAMES[id]}${act.on && act.until !== 'manual' ? ' (hasta el fin de su próximo turno)' : ''}.`, { actorId: c.id })
+  },
+  status(r, act) {
+    const c = r.get(act.id); const id = act.status as StatusId
+    if (!STATUSES.includes(id)) fail('Estado desconocido')
+    if (!r.gm) forbid('Los estados los aplica el GM (o las reglas)')
+    if (act.on) addStatus(c, id); else delStatus(c, id)
+    if (id === 'destroyed' && !act.on && c.structure <= 0) { c.structure = 1; c.hp = c.stats.hp }
+    r.log('status', `${c.name}: ${act.on ? '+' : '−'}${STATUS_NAMES[id]}.`, { actorId: c.id })
+  },
+  damage(r, act) {
+    const c = r.get(act.id); r.control(c)   // GM sobre cualquiera; el jugador anota daño recibido en lo suyo
+    const parts: DamagePart[] = (act.parts ?? []).map((p: any) => ({ type: p.type, amount: Math.max(0, Math.round(Number(p.amount) || 0)), ap: !!p.ap || p.type === 'Burn' }))
+    if (!parts.length) fail('Falta el daño')
+    applyPacket(r, c, { parts, source: act.source || (r.gm ? 'GM' : 'anotado por el jugador') }, { brace: !!act.brace })
+  },
+  heal(r, act) { const c = r.get(act.id); r.control(c); const n = Math.max(0, Math.round(Number(act.amount) || 0)); c.hp = Math.min(c.stats.hp, c.hp + n); r.log('gm', `${c.name} recupera ${n} HP.`, { actorId: c.id }) },
+  settings(r, act) {
+    if (!r.gm) forbid('Solo el GM')
+    const st = r.s.settings
+    if (act.dangerousDamageType) st.dangerousDamageType = act.dangerousDamageType
+    if (act.showNpcNumbers !== undefined) st.showNpcNumbers = !!act.showNpcNumbers
+    if (act.autoMeltdownSaves !== undefined) st.autoMeltdownSaves = !!act.autoMeltdownSaves
+    if (act.fog !== undefined) { st.fog = !!act.fog; r.log('info', st.fog ? 'El GM activó la niebla de guerra.' : 'El GM desactivó la niebla de guerra.') }
+    if (act.name) r.s.name = String(act.name).slice(0, 80)
+  },
+  /** Dados físicos: cada usuario elige si el servidor tira por él o si carga sus resultados a mano. */
+  dice_mode(r, act) {
+    const uid = r.gm && act.userId ? String(act.userId) : r.ctx.viewer.userId
+    const L = new Set(r.s.settings.manualDice ?? [])
+    if (act.manual) L.add(uid); else L.delete(uid)
+    r.s.settings.manualDice = [...L]
+  },
+  set_next_side(r, act) { if (!r.gm) forbid('Solo el GM'); r.s.nextSide = act.side === 'hostile' ? 'hostile' : 'player'; r.log('gm', `El GM pasa la elección del próximo turno al bando ${r.s.nextSide === 'player' ? 'de los jugadores' : 'hostil'}.`) },
+  /** Plantillas de área (LINE, CONE, BLAST, BURST; p. 64) que cualquiera pone en el mapa para medir. Solo marcan. */
+  template_add(r, act) {
+    const pattern = String(act.pattern), val = Math.max(1, Math.min(30, Math.round(Number(act.val) || 1)))
+    if (!['Line', 'Cone', 'Blast', 'Burst'].includes(pattern)) fail('Plantilla desconocida')
+    if (!r.t.hasMap) fail('El combate no tiene mapa')
+    const src = pattern === 'Burst' ? r.s.combatants.find(c => c.deployed && c.cell && r.t.cells(c).includes(String(act.origin))) ?? null : null
+    const origin = src?.cell ?? String(act.origin ?? ''), aim = act.aim ? String(act.aim) : null
+    const cells = [...templateCells(r.t, pattern, val, origin, aim, src)]
+    const list = (r.s.templates ??= [])
+    list.push({ id: `t${r.s.logSeq + 1}_${list.length}`, ownerId: r.ctx.viewer.userId, pattern: pattern as any, val, origin, aim, cells, color: /^#[0-9a-f]{6}$/i.test(act.color ?? '') ? act.color : '#2ec4d6' })
+    if (list.length > 40) list.shift()
+  },
+  template_remove(r, act) {
+    const list = r.s.templates ?? [], t = list.find(x => x.id === act.templateId)
+    if (!t) fail('Plantilla no encontrada')
+    if (!r.gm && t!.ownerId !== r.ctx.viewer.userId) forbid('Solo quien la puso o el GM')
+    r.s.templates = list.filter(x => x !== t)
+  },
+  template_clear(r) { r.s.templates = r.gm ? [] : (r.s.templates ?? []).filter(x => x.ownerId !== r.ctx.viewer.userId) },
+  note(r, act) { if (!r.gm) forbid('Solo el GM'); r.log('gm', String(act.text ?? '').slice(0, 1000), { gmOnly: !!act.gmOnly }) },
+  skip_pending(r) {
+    if (!r.gm) forbid('Solo el GM')
+    const p = r.s.pending[r.s.pending.length - 1]; if (!p) fail('No hay nada pendiente')
+    r.log('gm', 'El GM resuelve lo pendiente sin reacción.')
+    if (p!.kind === 'brace') { r.s.pending.pop(); applyPacket(r, r.get(p!.targetId), p!.packet) } else { p!.opportunities = [] }
+    resumeMoves(r)
+  },
+
+  // ---- turnos
+}
