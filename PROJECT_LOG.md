@@ -195,6 +195,8 @@ Estado al 2026-12-03: Fases 1–4 hechas y las 4 tandas de mejoras del benchmark
 - Páginas de los libros fuera del Core.
 - Revisar la traducción propia del contenido (consistencia de palabras clave en minúscula, términos marcados en el glosario).
 
+- Inclusividad para personas ciegas: lector de pantalla integrado o facilidad para que lo interprete un lector externo (hoy hay accesibilidad básica: turnos con teclado y resumen del tablero en `aria-live`).
+
 **3. Código**
 - Terminar de dividir `combat.js` pasando a un store (mapa, dock, paneles, vista teléfono); hoy solo salieron `combat-log.js` y `combat-help.js`.
 - Distancias de la lista de turnos por huella completa (hoy se miden desde la celda ancla del token).
