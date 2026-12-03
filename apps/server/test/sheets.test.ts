@@ -22,7 +22,7 @@ async function setup() {
   const c = (await gm.inject({ method: 'POST', url: '/api/campaigns', payload: { name: 'Fichas', rulesetId: 'lancer' } })).json()
   for (const p of [player, other]) await p.inject({ method: 'POST', url: '/api/campaigns/join', payload: { code: c.joinCode } })
   const pl = (await player.inject({ method: 'POST', url: `/api/pilots?campaign=${c.id}`, payload: pilot })).json()
-  const enc = (await gm.inject({ method: 'POST', url: `/api/encounters?campaign=${c.id}`, payload: { name: 'Duelo', licenseLevel: 0, playerCount: 1, units: [
+  const enc = (await gm.inject({ method: 'POST', url: `/api/encounters?campaign=${c.id}`, payload: { name: 'Duelo', licenseLevel: 0, playerCount: 1, environmentId: 'env_lowgravity', units: [
     { classId: 'npcc_ace', name: 'Champ1', pilotName: 'Aisling', tier: 1, templateIds: [], optionalFeatureIds: [] },
     { classId: 'npcc_assault', name: 'Escolta', tier: 1, templateIds: [], optionalFeatureIds: [], side: 'ally' }] } })).json()
   const id = (await gm.inject({ method: 'POST', url: `/api/campaigns/${c.id}/combats`, payload: { encounterId: enc.id } })).json().id
@@ -32,6 +32,14 @@ async function setup() {
 }
 
 describe('Fichas', () => {
+  it('el combate copia el entorno del encuentro y lo ven los jugadores', async () => {
+    const t = await setup()
+    const env = (await t.player.inject(`/api/combats/${t.id}`)).json().view.environment
+    expect(env).toMatchObject({ id: 'env_lowgravity', name: 'Low Gravity', source: 'Lancer Core Rulebook, p. 279' })
+    expect(env.text).toContain('Mechs count as flying when they Boost')
+    await t.done()
+  })
+
   it('ficha de PJ: piloto y mecha resueltos como en COMP/CON', async () => {
     const { player, pl, done } = await setup()
     const s = (await player.inject(`/api/pilots/${pl.id}/sheet`)).json()

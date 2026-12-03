@@ -15,7 +15,7 @@ describe('COMP/CON: encuentros y NPC', () => {
     const { encounter, warnings } = importCompconEncounter(fx('encounter.example.json'), cat)
     expect(encounter.name).toBeTruthy()
     expect(encounter.sitrepId).toBe('Lancer_Core_Book_BASIC_COMBAT')
-    expect(encounter.environmentId).toBe('Extreme Cold')
+    expect(encounter.environmentId).toBe('env_extremecold')
     const ace = encounter.units.find(u => u.classId === 'npcc_ace')!
     expect(ace).toMatchObject({ tier: 1, templateIds: ['npct_pirate'] })
     expect(encounter.units.length).toBe(fx('encounter.example.json').combatants.filter((c: any) => c.type === 'unit').length)

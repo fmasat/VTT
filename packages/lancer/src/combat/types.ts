@@ -238,6 +238,8 @@ export interface CombatState {
   encounterId: string | null
   mapId: string | null
   sitrepId?: string
+  /** Efecto ambiental del encuentro (copia del texto oficial; lo ven todos). */
+  environment?: { id: string; name: string; text: string; source?: string }
   gmNotes?: string
   /** Secciones de estructura ya destruidas (modifican el mapa solo dentro de este combate). */
   breaches?: Breach[]

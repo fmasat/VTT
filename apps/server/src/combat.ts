@@ -167,7 +167,9 @@ export function registerCombat(app: FastifyInstance, deps: { storage: Storage; r
     const players = Math.max(1, pilots.length || enc?.data.playerCount || 1)
     for (const u of enc?.data.units ?? []) { try { combatants.push(buildNpcCombatant(u, catalog, players)) } catch (e: any) { warnings.push(e.message) } }
     const name = String(b.name ?? '').trim().slice(0, 80) || enc?.name || 'Combate'
-    const state = newCombatState({ name, combatants, encounterId: enc?.id ?? null, mapId: map?.id ?? null, sitrepId: enc?.data.sitrepId, gmNotes: enc?.data.gmNotes })
+    const envId = catalog.resolveEnvironmentId(enc?.data.environmentId), env: any = envId ? catalog.getEnvironment(envId) : null
+    const environment = env ? { id: envId!, name: env.name, text: typeof env.special_rules === 'string' ? env.special_rules : JSON.stringify(env.special_rules ?? ''), source: [env.source?.book, env.source?.printed_pages && 'p. ' + env.source.printed_pages].filter(Boolean).join(', ') } : undefined
+    const state = newCombatState({ name, combatants, encounterId: enc?.id ?? null, mapId: map?.id ?? null, sitrepId: enc?.data.sitrepId, environment, gmNotes: enc?.data.gmNotes })
     if (b.autoPlace !== false) autoPlace(state, map?.data)
     const rec = storage.combats.create({ campaignId: campaign.id, ownerId: req.user.id, rulesetId: campaign.rulesetId, name, encounterId: enc?.id ?? null, mapId: map?.id ?? null, state })
     reply.status(201); return { ...summary(rec), warnings }

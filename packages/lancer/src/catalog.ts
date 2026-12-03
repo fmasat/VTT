@@ -28,9 +28,16 @@ export class LancerCatalog {
   getTemplateSource(id: string) { return this.templates.get(id)?.source }
   getFeature(id: string) { return this.features.get(id) }
   getSitrep(id?: string) { return id ? this.sitreps.get(id)?.data : undefined }
-  getEnvironment(id?: string) { return id ? this.envs.get(id)?.data : undefined }
+  /** Acepta también el nombre (ids viejos como 'Extreme Cold' guardados antes de cargar los entornos del Core). */
+  resolveEnvironmentId(id?: string) {
+    if (!id) return undefined
+    if (this.envs.has(id)) return id
+    const n = id.toLowerCase()
+    return [...this.envs.values()].find(r => r.name.toLowerCase() === n)?.id
+  }
+  getEnvironment(id?: string) { const k = this.resolveEnvironmentId(id); return k ? this.envs.get(k)?.data : undefined }
   listSitreps() { return [...this.sitreps.values()].map(r => ({ id: r.id, name: r.name, complexity: r.data.complexity, source: r.source, relatedNpcIds: r.data.related_npc_ids ?? [] })) }
-  listEnvironments() { return [...this.envs.values()].map(r => ({ id: r.id, name: r.name, source: r.source })) }
+  listEnvironments() { return [...this.envs.values()].map(r => ({ id: r.id, name: r.name, source: r.source, book: r.data?.source?.book ?? r.source, number: r.data?.number ?? null, page: r.data?.source?.printed_pages ?? null })) }
   listObjectives() { return [...this.objectives.values()].map(r => ({ id: r.id, name: r.name, source: r.source, relatedNpcIds: r.data.related_npc_ids ?? [] })) }
   getObjective(id: string) { return this.objectives.get(id)?.data }
 

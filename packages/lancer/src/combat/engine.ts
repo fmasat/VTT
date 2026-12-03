@@ -19,12 +19,12 @@ import { H_ACTIVATE } from './rules/h-activate'
 export { RuleError, dangerZone } from './rules/core'
 export { applyPacket, addHeat } from './rules/damage'
 
-export function newCombatState(input: { name: string; combatants: Combatant[]; encounterId?: string | null; mapId?: string | null; sitrepId?: string; gmNotes?: string }): CombatState {
+export function newCombatState(input: { name: string; combatants: Combatant[]; encounterId?: string | null; mapId?: string | null; sitrepId?: string; environment?: CombatState['environment']; gmNotes?: string }): CombatState {
   return {
     version: 1, name: input.name, phase: 'setup', round: 0, nextSide: 'player', lastSide: null, turn: null, turnSeq: 0,
     combatants: input.combatants, pending: [], log: [], logSeq: 0,
     settings: { dangerousDamageType: 'Kinetic', showNpcNumbers: false, autoMeltdownSaves: true },
-    encounterId: input.encounterId ?? null, mapId: input.mapId ?? null, sitrepId: input.sitrepId, gmNotes: input.gmNotes
+    encounterId: input.encounterId ?? null, mapId: input.mapId ?? null, sitrepId: input.sitrepId, environment: input.environment, gmNotes: input.gmNotes
   }
 }
 

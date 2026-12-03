@@ -242,7 +242,8 @@ function renderTracker() {
   $('#tracker').replaceChildren(...groups.map(([side, label]) => h('section', {}, h('h3', {}, label), ...inInit.filter(c => c.side === side).map(row))),
     ...(held.length ? [h('section', {}, h('h3', {}, 'En espera (ocultos y refuerzos)'), ...held.map(row))] : []),
     ...(secs.length ? [h('section', {}, h('h3', {}, 'Estructuras destructibles'), ...secs.map(row))] : []),
-    ...[view.sitrepId || (gm() && view.gmNotes) ? h('details', { class: 'small' }, h('summary', {}, 'Encuentro'), view.gmNotes && gm() ? h('p', {}, view.gmNotes) : null, view.sitrepId ? h('p', { class: 'muted' }, 'Sitrep: ' + view.sitrepId) : null) : null].filter(Boolean))
+    ...[view.sitrepId || view.environment || (gm() && view.gmNotes) ? h('details', { class: 'small' }, h('summary', {}, 'Encuentro'), view.gmNotes && gm() ? h('p', {}, view.gmNotes) : null, view.sitrepId ? h('p', { class: 'muted' }, 'Sitrep: ' + view.sitrepId) : null,
+      view.environment ? h('p', {}, h('b', {}, 'Entorno: ' + view.environment.name + '. '), view.environment.text, view.environment.source ? h('span', { class: 'muted' }, ` (${view.environment.source})`) : null) : null) : null].filter(Boolean))
 }
 
 function renderPending() {
