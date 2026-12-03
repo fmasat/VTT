@@ -2,9 +2,9 @@ import Database from 'better-sqlite3'
 import { randomUUID } from 'node:crypto'
 import { readFileSync, mkdirSync, writeFileSync, rmSync, existsSync } from 'node:fs'
 import { dirname, join } from 'node:path'
-import type { BlobStore, CombatRecord, CombatRepository, MapRecord, MapRepository, CampaignRepository, CampaignRole, ContentRecord, ContentRepository, EncounterRecord, EncounterRepository, SessionRepository, Storage, UserRepository } from '@vtt/core'
+import type { ChatRepository, JournalRepository, BlobStore, CombatRecord, CombatRepository, MapRecord, MapRepository, CampaignRepository, CampaignRole, ContentRecord, ContentRepository, EncounterRecord, EncounterRepository, SessionRepository, Storage, UserRepository } from '@vtt/core'
 
-const SQL = ['001_init.sql', '002_pilots.sql', '003_auth_campaigns.sql', '004_maps.sql', '005_combats.sql'].map(f => readFileSync(new URL(`../sql/${f}`, import.meta.url), 'utf8')).join('\n')
+const SQL = ['001_init.sql', '002_pilots.sql', '003_auth_campaigns.sql', '004_maps.sql', '005_combats.sql', '006_table.sql'].map(f => readFileSync(new URL(`../sql/${f}`, import.meta.url), 'utf8')).join('\n')
 
 /** Archivos en disco (una carpeta). Las claves se validan para que no puedan salir de la carpeta. */
 export function createFileBlobStore(dir: string): BlobStore {
@@ -189,8 +189,42 @@ export function createSqliteStorage(path: string, opts: { blobDir?: string } = {
     delete: (id) => db.prepare('DELETE FROM combats WHERE id=?').run(id).changes > 0
   }
 
+  const chat: ChatRepository = {
+    add({ campaignId, userId, toUserId, kind, text, data }) {
+      const id = randomUUID(), now = new Date().toISOString()
+      const r = db.prepare('INSERT INTO chat_messages (id, campaign_id, user_id, to_user_id, kind, text, data, created_at) VALUES (?,?,?,?,?,?,?,?)').run(id, campaignId, userId, toUserId, kind, text, data === undefined ? null : JSON.stringify(data), now)
+      return chat.list(campaignId, userId, { afterSeq: Number(r.lastInsertRowid) - 1, limit: 1 })[0]
+    },
+    list(campaignId, viewerId, opts = {}) {
+      const limit = Math.min(500, Math.max(1, opts.limit ?? 200))
+      const rows = db.prepare(`SELECT m.*, u.display_name AS name, t.display_name AS to_name FROM chat_messages m JOIN users u ON u.id=m.user_id LEFT JOIN users t ON t.id=m.to_user_id
+        WHERE m.campaign_id=? AND m.seq>? AND (m.to_user_id IS NULL OR m.to_user_id=? OR m.user_id=?) ORDER BY m.seq DESC LIMIT ?`).all(campaignId, opts.afterSeq ?? 0, viewerId, viewerId, limit) as any[]
+      return rows.reverse().map(r => ({ id: r.id, seq: r.seq, campaignId: r.campaign_id, userId: r.user_id, displayName: r.name, toUserId: r.to_user_id, toName: r.to_name, kind: r.kind, text: r.text, ...(r.data ? { data: JSON.parse(r.data) } : {}), createdAt: r.created_at }))
+    }
+  }
+
+  const toJournal = (r: any) => ({ id: r.id, campaignId: r.campaign_id, ownerId: r.owner_id, title: r.title, body: r.body, folder: r.folder, visibility: r.visibility, image: r.image ? JSON.parse(r.image) : null, links: JSON.parse(r.links || '{}'), createdAt: r.created_at, updatedAt: r.updated_at })
+  const journal: JournalRepository = {
+    create(e) {
+      const id = randomUUID(), now = new Date().toISOString()
+      db.prepare('INSERT INTO journal_entries (id, campaign_id, owner_id, title, body, folder, visibility, image, links, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)')
+        .run(id, e.campaignId, e.ownerId, e.title, e.body, e.folder ?? '', e.visibility, e.image ? JSON.stringify(e.image) : null, JSON.stringify(e.links ?? {}), now, now)
+      return journal.get(id)!
+    },
+    get: (id) => { const r = db.prepare('SELECT * FROM journal_entries WHERE id=?').get(id); return r ? toJournal(r) : undefined },
+    listByCampaign: (campaignId) => db.prepare('SELECT * FROM journal_entries WHERE campaign_id=? ORDER BY folder, title').all(campaignId).map(toJournal),
+    update(id, p) {
+      const cur = journal.get(id); if (!cur) return undefined
+      const n = { ...cur, ...p }
+      db.prepare('UPDATE journal_entries SET title=?, body=?, folder=?, visibility=?, image=?, links=?, updated_at=? WHERE id=?')
+        .run(n.title, n.body, n.folder, n.visibility, n.image ? JSON.stringify(n.image) : null, JSON.stringify(n.links ?? {}), new Date().toISOString(), id)
+      return journal.get(id)
+    },
+    delete: (id) => db.prepare('DELETE FROM journal_entries WHERE id=?').run(id).changes > 0
+  }
+
   return {
-    content, encounters, pilots, users, sessions, campaigns, maps, blobs, combats,
+    content, encounters, pilots, users, sessions, campaigns, maps, blobs, combats, chat, journal,
     backup: async (dest: string) => { if (path === ':memory:') throw new Error('Una base en memoria no se respalda'); mkdirSync(dirname(dest), { recursive: true }); await db.backup(dest) },
     close: () => db.close()
   }

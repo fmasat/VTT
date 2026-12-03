@@ -210,6 +210,8 @@ export interface CombatSettings {
   autoMeltdownSaves: boolean
   /** Dados: 'auto' los tira el servidor; 'manual' cada uno carga el resultado de sus dados físicos. Por usuario en `manualDice`. */
   manualDice?: string[]
+  /** Niebla de guerra para los jugadores (herramienta del GM; ver fog.ts). */
+  fog?: boolean
 }
 
 export interface MapTemplate { id: string; ownerId: string; pattern: 'Line' | 'Cone' | 'Blast' | 'Burst'; val: number; origin: string; aim: string | null; cells: string[]; color: string }
@@ -239,4 +241,6 @@ export interface CombatState {
   gmNotes?: string
   /** Secciones de estructura ya destruidas (modifican el mapa solo dentro de este combate). */
   breaches?: Breach[]
+  /** Niebla de guerra calculada en cada acción (solo con settings.fog). */
+  fog?: { visible: string[]; explored: string[]; seen: string[] }
 }

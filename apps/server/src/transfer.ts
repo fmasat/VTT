@@ -60,9 +60,14 @@ export function registerTransfer(app: FastifyInstance, deps: { storage: Storage;
       return { id: m.id, name: m.name, visibleToPlayers: m.visibleToPlayers, data: bytes ? m.data : { ...m.data, background: null }, ...(bytes ? { backgroundBase64: Buffer.from(bytes).toString('base64') } : {}) }
     })
     const combats = q.combats === '0' ? [] : storage.combats.listByCampaign(id).map(x => ({ id: x.id, name: x.name, encounterId: x.encounterId, mapId: x.mapId, status: x.status, state: x.state }))
+    // journal: todo menos las notas privadas de los jugadores
+    const journal = storage.journal.listByCampaign(id).filter(e => e.visibility !== 'owner' || e.ownerId === c.ownerId).map(e => {
+      const bytes = e.image ? storage.blobs.get(`journal-${e.id}`) : undefined
+      return { id: e.id, title: e.title, body: e.body, folder: e.folder, visibility: e.visibility, links: e.links, image: bytes && e.image ? { mime: e.image.mime, base64: Buffer.from(bytes).toString('base64') } : null }
+    })
     const users = [...names].map(([uid, name]) => ({ id: uid, name, role: uid === c.ownerId ? 'gm' : 'player' }))
     reply.header('Content-Disposition', `attachment; filename="${c.name.replace(/[^\w.-]+/g, '_')}.vtt-campaign.json"`)
-    return { format: BUNDLE_FORMAT, version: BUNDLE_VERSION, exportedAt: new Date().toISOString(), campaign: { name: c.name, rulesetId: c.rulesetId }, users, pilots, encounters, maps, combats }
+    return { format: BUNDLE_FORMAT, version: BUNDLE_VERSION, exportedAt: new Date().toISOString(), campaign: { name: c.name, rulesetId: c.rulesetId }, users, pilots, encounters, maps, combats, journal }
   })
 
   /** Revisa el archivo sin guardar nada: qué trae y qué problemas tiene en este servidor. */
@@ -90,7 +95,7 @@ export function registerTransfer(app: FastifyInstance, deps: { storage: Storage;
     const count = (k: string) => arr(k).length
     const roles: Record<string, number> = {}
     for (const p of arr('pilots')) roles[p.role ?? 'player'] = (roles[p.role ?? 'player'] ?? 0) + 1
-    return { name: String(b.campaign?.name ?? 'Campaña importada').slice(0, 80), rulesetId, counts: { pilots: count('pilots'), encounters: count('encounters'), maps: count('maps'), combats: count('combats') }, pilotRoles: roles, warnings }
+    return { name: String(b.campaign?.name ?? 'Campaña importada').slice(0, 80), rulesetId, counts: { pilots: count('pilots'), encounters: count('encounters'), maps: count('maps'), combats: count('combats'), journal: count('journal') }, pilotRoles: roles, warnings }
   }
 
   app.post('/api/campaigns/import', { bodyLimit: 80 * 1024 * 1024, config: { rateLimit: { max: 10, timeWindow: '10 minutes' } } }, async (req, reply) => {
@@ -108,7 +113,7 @@ export function registerTransfer(app: FastifyInstance, deps: { storage: Storage;
     // 1) ids nuevos para todo, así las referencias cruzadas se pueden reescribir antes de guardar
     const fresh = (k: string) => { for (const x of b[k] ?? []) ids.set(x.id, `__new_${randomUUID()}`) }
     fresh('pilots'); fresh('encounters'); fresh('maps')
-    const created = { pilots: 0, encounters: 0, maps: 0, combats: 0 }
+    const created = { pilots: 0, encounters: 0, maps: 0, combats: 0, journal: 0 }
     const realId = new Map<string, string>()   // id provisional → id que asignó el repositorio
     for (const e of b.encounters ?? []) {
       const rec = storage.encounters.create({ rulesetId: info.rulesetId, ownerId: me, name: String(e.name ?? 'Encuentro'), data: e.data, campaignId: c.id })
@@ -149,6 +154,14 @@ export function registerTransfer(app: FastifyInstance, deps: { storage: Storage;
     if (includeCombats) for (const x of b.combats ?? []) {
       storage.combats.create({ campaignId: c.id, ownerId: me, rulesetId: info.rulesetId, name: String(x.name ?? 'Combate'), encounterId: x.encounterId ? final.get(x.encounterId) ?? null : null, mapId: x.mapId ? final.get(x.mapId) ?? null : null, state: remapIds(x.state, final), status: x.status })
       created.combats++
+    }
+    for (const j of b.journal ?? []) {
+      const vis = ['gm', 'all', 'owner'].includes(j.visibility) ? j.visibility : 'gm'
+      const links = remapIds(j.links ?? {}, final)
+      const rec = storage.journal.create({ campaignId: c.id, ownerId: me, title: String(j.title ?? 'Entrada').slice(0, 160), body: String(j.body ?? '').slice(0, 100_000), folder: String(j.folder ?? '').slice(0, 80), visibility: vis, image: null,
+        links: { ...(links.mapId && storage.maps.get(links.mapId) ? { mapId: links.mapId } : {}), ...(links.encounterId && storage.encounters.getAny(links.encounterId) ? { encounterId: links.encounterId } : {}) } })
+      if (j.image?.base64 && /^image\/(png|jpeg|webp|gif)$/.test(j.image.mime)) { storage.blobs.put(`journal-${rec.id}`, new Uint8Array(Buffer.from(j.image.base64, 'base64'))); storage.journal.update(rec.id, { image: { mime: j.image.mime, updatedAt: new Date().toISOString() } }) }
+      created.journal++
     }
     reply.status(201)
     return { campaign: { id: c.id, name: c.name, rulesetId: c.rulesetId, joinCode: c.joinCode }, created, warnings: info.warnings }

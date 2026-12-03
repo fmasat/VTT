@@ -1,4 +1,5 @@
 import { $, h, api, requireUser, mountUserBadge } from './session.js'
+import { connectCampaign, mountChat, mountJournal, showEntry } from './table.js'
 const user = await requireUser()
 mountUserBadge(user)
 const q = new URLSearchParams(location.search), main = $('#main')
@@ -56,15 +57,23 @@ async function viewFlow(id) {
       try { const r = await api(`/api/campaigns/${c.id}/voice`, { method: 'PUT', body: { url: v } }); c.voiceUrl = r.voiceUrl; toast(r.voiceUrl ? 'Enlace de voz guardado' : 'Enlace de voz quitado'); viewFlow(id) } catch (e) { toast(e.message, true) }
     } }, c.voiceUrl ? 'Cambiar' : 'Agregar enlace') : null) : null
 
+  // tiempo real de la mesa: chat, cambios del journal y handouts que muestra el GM
+  let chatCtl = null, journalCtl = null
+  if (!window.__tableStream) window.__tableStream = connectCampaign(c.id, {
+    chat: (m) => { if (chatCtl) chatCtl.push(m); else if (m.userId !== user.id) toast(`${m.displayName}: ${m.kind === 'roll' ? 'tiró ' + m.data.total : m.text}`.slice(0, 90)) },
+    journal: () => journalCtl?.refresh(),
+    handout: (x) => showEntry(x.id, { by: x.by })
+  })
   const tabs = gm
-    ? [['enc', 'Encuentros'], ['maps', 'Mapas'], ['combats', 'Combates'], ['party', 'Personajes del grupo'], ['members', 'Miembros']]
-    : [['mine', 'Mis personajes'], ['combats', 'Combates'], ['maps', 'Mapas'], ['members', 'Miembros']]
+    ? [['enc', 'Encuentros'], ['maps', 'Mapas'], ['combats', 'Combates'], ['party', 'Personajes del grupo'], ['journal', 'Journal'], ['chat', 'Chat'], ['members', 'Miembros']]
+    : [['mine', 'Mis personajes'], ['combats', 'Combates'], ['maps', 'Mapas'], ['journal', 'Journal'], ['chat', 'Chat'], ['members', 'Miembros']]
   let tab = q.get('choose') ? 'mine' : q.get('tab') && tabs.some(t => t[0] === q.get('tab')) ? q.get('tab') : tabs[0][0]
   const body = h('section', { id: 'tab-body' })
   const bar = h('div', { class: 'tabs', role: 'tablist' })
   const renderBar = () => bar.replaceChildren(...tabs.map(([k, label]) => h('button', { role: 'tab', 'aria-selected': String(k === tab), onclick: () => { tab = k; renderBar(); renderTab() } }, label)))
 
   async function renderTab() {
+    chatCtl = null; journalCtl = null
     body.replaceChildren(h('p', { class: 'muted' }, 'Cargando…'))
     try {
       if (tab === 'enc') {
@@ -127,6 +136,11 @@ async function viewFlow(id) {
             h('button', { class: 'mini', onclick: () => act(`/api/campaigns/${c.id}/assign-pilot`, p.id) }, 'Usar en esta campaña'))))) : null,
           pregens.length ? h('div', {}, h('h3', {}, 'Pregenerados del GM'), h('div', { class: 'clist' }, ...pregens.map(p => h('div', { class: 'crow' }, h('strong', {}, p.name), info(p),
             h('button', { class: 'mini', onclick: () => act(`/api/campaigns/${c.id}/claim-pregen`, p.id) }, 'Tomar'))))) : null)
+      } else if (tab === 'chat') {
+        chatCtl = mountChat(body, { campaignId: c.id, user, members: c.members })
+      } else if (tab === 'journal') {
+        journalCtl = mountJournal(body, { campaign: c, user, role: c.role, toast })
+        if (q.get('entry')) journalCtl.open(q.get('entry'))
       } else if (tab === 'members') {
         body.replaceChildren(h('div', { class: 'clist' }, ...c.members.map(m => h('div', { class: 'crow' }, h('strong', {}, m.displayName), h('span', { class: 'muted' }, '@' + m.username), h('span', { class: 'tag' + (m.role === 'gm' ? ' gm' : '') }, m.role === 'gm' ? 'GM' : 'Jugador')))))
       }

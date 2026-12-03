@@ -4,31 +4,266 @@
   "title": "Archivo de campaña del VTT (vtt-campaign v1)",
   "description": "Estructura del archivo de exportación/importación de campañas. El contenido de cada documento (data, state) lo revisa el Ruleset.",
   "type": "object",
-  "required": ["format", "version", "campaign"],
+  "required": [
+    "format",
+    "version",
+    "campaign"
+  ],
   "properties": {
-    "format": { "const": "vtt-campaign" },
-    "version": { "type": "integer", "minimum": 1 },
-    "exportedAt": { "type": "string" },
+    "format": {
+      "const": "vtt-campaign"
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "exportedAt": {
+      "type": "string"
+    },
     "campaign": {
       "type": "object",
-      "required": ["rulesetId"],
-      "properties": { "name": { "type": "string", "maxLength": 200 }, "rulesetId": { "type": "string", "pattern": "^[a-z0-9_-]{1,40}$" } }
-    },
-    "users": { "type": "array", "maxItems": 500, "items": { "type": "object", "required": ["id"], "properties": { "id": { "$ref": "#/definitions/id" }, "name": { "type": ["string", "null"], "maxLength": 200 }, "role": { "enum": ["gm", "player"] } } } },
-    "pilots": { "type": "array", "maxItems": 500, "items": {
-      "type": "object", "required": ["id", "data"],
+      "required": [
+        "rulesetId"
+      ],
       "properties": {
-        "id": { "$ref": "#/definitions/id" }, "name": { "type": "string", "maxLength": 200 }, "data": { "type": "object" },
-        "role": { "enum": ["gm", "player", "pregen", "claimed"] }, "player": { "type": ["string", "null"] },
-        "art": { "type": "object", "maxProperties": 100, "additionalProperties": { "type": ["object", "null"], "properties": { "mime": { "type": "string" }, "base64": { "type": "string" } } } }
-      } } },
-    "encounters": { "type": "array", "maxItems": 2000, "items": { "type": "object", "required": ["id", "data"], "properties": { "id": { "$ref": "#/definitions/id" }, "name": { "type": "string", "maxLength": 200 }, "data": { "type": "object" } } } },
-    "maps": { "type": "array", "maxItems": 500, "items": {
-      "type": "object", "required": ["id", "data"],
-      "properties": { "id": { "$ref": "#/definitions/id" }, "name": { "type": "string", "maxLength": 200 }, "visibleToPlayers": { "type": "boolean" }, "data": { "type": "object" }, "backgroundBase64": { "type": "string" } } } },
-    "combats": { "type": "array", "maxItems": 2000, "items": {
-      "type": "object", "required": ["id", "state"],
-      "properties": { "id": { "$ref": "#/definitions/id" }, "name": { "type": "string", "maxLength": 200 }, "encounterId": { "type": ["string", "null"] }, "mapId": { "type": ["string", "null"] }, "status": { "type": "string" }, "state": { "type": "object" } } } }
+        "name": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "rulesetId": {
+          "type": "string",
+          "pattern": "^[a-z0-9_-]{1,40}$"
+        }
+      }
+    },
+    "users": {
+      "type": "array",
+      "maxItems": 500,
+      "items": {
+        "type": "object",
+        "required": [
+          "id"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "#/definitions/id"
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 200
+          },
+          "role": {
+            "enum": [
+              "gm",
+              "player"
+            ]
+          }
+        }
+      }
+    },
+    "pilots": {
+      "type": "array",
+      "maxItems": 500,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "data"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "#/definitions/id"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "data": {
+            "type": "object"
+          },
+          "role": {
+            "enum": [
+              "gm",
+              "player",
+              "pregen",
+              "claimed"
+            ]
+          },
+          "player": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "art": {
+            "type": "object",
+            "maxProperties": 100,
+            "additionalProperties": {
+              "type": [
+                "object",
+                "null"
+              ],
+              "properties": {
+                "mime": {
+                  "type": "string"
+                },
+                "base64": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "encounters": {
+      "type": "array",
+      "maxItems": 2000,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "data"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "#/definitions/id"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "data": {
+            "type": "object"
+          }
+        }
+      }
+    },
+    "maps": {
+      "type": "array",
+      "maxItems": 500,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "data"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "#/definitions/id"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "visibleToPlayers": {
+            "type": "boolean"
+          },
+          "data": {
+            "type": "object"
+          },
+          "backgroundBase64": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "combats": {
+      "type": "array",
+      "maxItems": 2000,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "state"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "#/definitions/id"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "encounterId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "mapId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "type": "string"
+          },
+          "state": {
+            "type": "object"
+          }
+        }
+      }
+    },
+    "journal": {
+      "type": "array",
+      "maxItems": 5000,
+      "items": {
+        "type": "object",
+        "required": [
+          "id"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "#/definitions/id"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "body": {
+            "type": "string"
+          },
+          "folder": {
+            "type": "string"
+          },
+          "visibility": {
+            "enum": [
+              "gm",
+              "all",
+              "owner"
+            ]
+          },
+          "links": {
+            "type": "object"
+          },
+          "image": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "mime": {
+                "type": "string"
+              },
+              "base64": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    }
   },
-  "definitions": { "id": { "type": "string", "minLength": 1, "maxLength": 200 } }
+  "definitions": {
+    "id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    }
+  }
 }
