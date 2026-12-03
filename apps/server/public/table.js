@@ -97,7 +97,8 @@ export function mountChat(el, { campaignId, user, members = [], compact = false 
 
 // ------------------------------------------------------------------ handouts
 /** Ventana con una entrada del journal (la usa el handout que muestra el GM). */
-export async function showEntry(id, { by } = {}) {
+/** @param {string} id @param {{ by?: string }} [opts] */
+export async function showEntry(id, { by = undefined } = {}) {
   document.querySelector(`dialog.handout-dlg[data-id="${id}"]`)?.remove()
   let e
   try { e = await api(`/api/journal/${encodeURIComponent(id)}`) } catch { return }
@@ -113,7 +114,7 @@ export async function showEntry(id, { by } = {}) {
 // ------------------------------------------------------------------ journal
 const VIS_LABEL = { gm: 'Solo GM', all: 'Toda la mesa', owner: 'Solo yo' }
 /** Journal de la campaña: lista por carpetas y editor. */
-export function mountJournal(el, { campaign, user, role, toast = () => {} }) {
+export function mountJournal(el, { campaign, user, role, toast = (_m, _bad = false) => {} }) {
   const gm = role === 'gm'
   let entries = [], openId = null
   const listEl = h('div', { class: 'jr-list' }), editor = h('div', { class: 'jr-editor' })

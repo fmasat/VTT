@@ -1,0 +1,11 @@
+{
+  "compilerOptions": {
+    "target": "ES2022", "module": "ESNext", "moduleResolution": "Bundler",
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "allowJs": true, "checkJs": true, "noEmit": true, "strict": false, "noImplicitAny": false,
+    "skipLibCheck": true, "types": [],
+    "baseUrl": ".",
+    "paths": { "/lib/map-geometry.js": ["packages/core/src/map/geometry.js"], "/lib/patch.js": ["packages/core/src/sync/patch.js"] }
+  },
+  "include": ["apps/server/public/*.js", "apps/server/public/types.d.ts"]
+}

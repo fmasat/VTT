@@ -332,7 +332,7 @@ function applyBrush(cell, remove) {
 let drag = null, spaceDown = false
 attachPinch(canvas, view, { onStart: () => endDrag(), onChange: () => draw() })  // el trazo empezado con el primer dedo queda guardado (con deshacer)
 canvas.addEventListener('pointerdown', (ev) => {
-  document.activeElement?.blur?.() // confirma lo que se estaba escribiendo en el panel (p. ej. la altura)
+  /** @type {any} */ (document.activeElement)?.blur?.() // confirma lo que se estaba escribiendo en el panel (p. ej. la altura)
   ev.preventDefault()
   canvas.setPointerCapture(ev.pointerId)
   const panning = tool === 'pan' || ev.button === 1 || spaceDown
@@ -574,7 +574,7 @@ function sideLegend() {
 
 function sideGrid() {
   const g = data.grid
-  const set = (k, parse = Number) => (e) => change(() => { g[k] = parse(e.target.value); clampGrid() })
+  const set = (k, /** @type {(v: string) => any} */ parse = Number) => (e) => change(() => { g[k] = parse(e.target.value); clampGrid() })
   const num = (k, label, attrs = {}) => field(label, h('input', { type: 'number', value: String(g[k]), onchange: set(k), ...attrs }))
   const recMax = profile.grid.recommendedMaxSide, longest = Math.max(g.cols, g.rows)
   return [

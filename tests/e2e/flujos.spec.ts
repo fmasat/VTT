@@ -1,0 +1,56 @@
+import { expect, test } from '@playwright/test'
+import { collectErrors, firstCombat, importSample, register } from './helpers'
+
+test('login: la API exige sesión y el inicio manda al login', async ({ page }) => {
+  await page.goto('/home.html')
+  await expect(page).toHaveURL(/login\.html/)
+})
+
+test('campaña: código, QR de la red local, chat y journal sin errores', async ({ page }) => {
+  const errs = collectErrors(page)
+  await register(page)
+  const c = await importSample(page)
+  await page.goto(`/campaign.html?id=${c.id}`)
+  await expect(page.locator('#code')).toHaveText(c.joinCode)
+  await page.getByRole('button', { name: 'QR de la red local' }).click()
+  await expect(page.locator('dialog.lan-dlg')).toBeVisible()
+  await page.locator('dialog.lan-dlg').getByRole('button', { name: 'Cerrar' }).click()
+  await page.getByRole('tab', { name: 'Chat' }).click()
+  await page.getByLabel('Mensaje', { exact: true }).fill('/r 2d6+3 prueba')
+  await page.keyboard.press('Enter')
+  await expect(page.locator('.chat-list .roll-total')).toHaveCount(1)
+  await page.getByRole('tab', { name: 'Journal' }).click()
+  await page.getByRole('button', { name: 'Nueva entrada' }).click()
+  await page.getByLabel('Título').fill('Briefing')
+  await page.getByRole('button', { name: 'Guardar' }).click()
+  await expect(page.locator('.jr-view h2')).toHaveText('Briefing')
+  expect(errs).toEqual([])
+})
+
+test('combate: carga, atajos y tiempo real incremental entre dos usuarios', async ({ browser }) => {
+  const gmPage = await (await browser.newContext()).newPage(), errs = collectErrors(gmPage)
+  await register(gmPage, 'gm')
+  const c = await importSample(gmPage)
+  const combatId = await firstCombat(gmPage, c.id)
+  const other = await (await browser.newContext()).newPage()
+  await register(other, 'obs')
+  await other.evaluate(async (code) => fetch('/api/campaigns/join', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code }) }), c.joinCode)
+  await gmPage.goto(`/combat.html?id=${combatId}`)
+  await other.goto(`/combat.html?id=${combatId}`)
+  await expect(gmPage.locator('#canvas')).toBeVisible()
+  await expect(gmPage.locator('.trow').first()).toBeVisible()   // la pantalla terminó de cargar
+  await expect(other.locator('.trow').first()).toBeVisible()
+  await gmPage.keyboard.press('?')
+  await expect(gmPage.locator('.kbd-dlg')).toBeVisible()
+  await gmPage.keyboard.press('Escape')
+  // el GM cambia un ajuste: el otro lo recibe por parche (sin volver a pedir la vista entera)
+  let fullReloads = 0
+  other.on('request', r => { if (new URL(r.url()).pathname === `/api/combats/${combatId}`) fullReloads++ })
+  await other.waitForTimeout(500)
+  const v = await gmPage.evaluate(async (id) => (await (await fetch(`/api/combats/${id}`)).json()).combat.version, combatId)
+  const st = await gmPage.evaluate(async ([id, ver]) => (await fetch(`/api/combats/${id}/actions`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ version: ver, action: { type: 'settings', showNpcNumbers: true } }) })).status, [combatId, v] as const)
+  expect(st).toBe(200)
+  await expect.poll(() => other.evaluate(() => (window as any).__combatVersion())).toBe(v + 1)
+  expect(fullReloads).toBe(0)
+  expect(errs).toEqual([])
+})

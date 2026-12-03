@@ -1,0 +1,128 @@
+/** Motor de combate de Lancer — parte `core` (separado de engine.ts; ver engine.ts para la API). */
+import type { CombatContext, CombatViewer } from '@vtt/core'
+import { d3, die, parseDice, rollAccuracy, rollCheck, rollDamage, type Rng } from '../dice'
+import { buildDeployed, buildSection, tagOf } from '../build'
+import { automationFor } from '../automations'
+import { Tactical, alive, cellOf, parse, type Cover } from '../geo'
+import { CONDITIONS, STATUSES, type Combatant, type CombatState, type ConditionId, type DamagePacket, type DamagePart, type DamageType, type Pending, type Side, type StatusId, type TurnState, type WeaponState } from '../types'
+
+export class RuleError extends Error { statusCode = 400 }
+export const fail = (msg: string): never => { throw new RuleError(msg) }
+export const forbid = (msg: string): never => { throw Object.assign(new RuleError(msg), { statusCode: 403 }) }
+
+export const CONDITION_NAMES: Record<ConditionId, string> = { immobilized: 'IMMOBILIZED', impaired: 'IMPAIRED', jammed: 'JAMMED', lock_on: 'LOCK ON', shredded: 'SHREDDED', slowed: 'SLOWED', stunned: 'STUNNED' }
+export const STATUS_NAMES: Record<StatusId, string> = { exposed: 'EXPOSED', hidden: 'HIDDEN', invisible: 'INVISIBLE', prone: 'PRONE', shut_down: 'SHUT DOWN', destroyed: 'DESTRUIDO', braced: 'BRACE', down_and_out: 'DOWN AND OUT' }
+export const SKILL_NAMES: Record<string, string> = { hull: 'HULL', agi: 'AGILITY', sys: 'SYSTEMS', eng: 'ENGINEERING' }
+
+
+// ============================================================ contexto de una aplicación
+export class Run {
+  readonly t: Tactical
+  readonly events: any[] = []
+  constructor(readonly s: CombatState, readonly ctx: CombatContext) { this.t = new Tactical(ctx.map, s) }
+  get rng(): Rng { return this.ctx.rng }
+  get gm() { return this.ctx.viewer.role === 'gm' }
+  log(kind: string, text: string, extra: { actorId?: string; gmOnly?: boolean; rolls?: any } = {}) {
+    const actor = extra.actorId ? this.s.combatants.find(c => c.id === extra.actorId) : undefined
+    const gmOnly = extra.gmOnly ?? (actor ? actor.kind === 'npc' && !actor.revealed : false)
+    const e = { seq: ++this.s.logSeq, at: this.ctx.now, round: this.s.round, kind, text, ...(extra.actorId ? { actorId: extra.actorId } : {}), ...(gmOnly ? { gmOnly } : {}), ...(extra.rolls ? { rolls: extra.rolls } : {}) }
+    this.s.log.push(e); if (this.s.log.length > 3000) this.s.log.splice(0, this.s.log.length - 3000)
+    this.events.push(e)
+  }
+  get(id: string) { const c = this.s.combatants.find(x => x.id === id); if (!c) fail('Combatiente no encontrado'); return c! }
+  control(c: Combatant) { if (!this.gm && c.controller !== this.ctx.viewer.userId) forbid(`No controlás a ${c.name}`) }
+}
+
+// ============================================================ utilidades de estado
+export const hasCond = (c: Combatant, id: ConditionId) => c.conditions.some(x => x.id === id)
+export const hasStatus = (c: Combatant, id: StatusId) => c.statuses.includes(id)
+export const isMech = (c: Combatant) => c.stats.heatcap > 0
+export function addCond(r: Run, c: Combatant, id: ConditionId, until: 'next' | 'manual' = 'next', source?: string) {
+  if (c.immune.some(x => x.toLowerCase() === id.replace('_', ' ') || x.toLowerCase() === CONDITION_NAMES[id].toLowerCase())) { r.log('info', `${c.name} es inmune a ${CONDITION_NAMES[id]}.`, { actorId: c.id }); return }
+  const until2 = until === 'next' ? c.turnCount + 1 : null
+  const cur = c.conditions.find(x => x.id === id)
+  if (cur) { if (cur.untilEndOfTurn !== null && (until2 === null || until2 > cur.untilEndOfTurn)) cur.untilEndOfTurn = until2 }
+  else c.conditions.push({ id, untilEndOfTurn: until2, ...(source ? { source } : {}) })
+}
+export const delCond = (c: Combatant, id: ConditionId) => { c.conditions = c.conditions.filter(x => x.id !== id) }
+export const addStatus = (c: Combatant, id: StatusId) => { if (!c.statuses.includes(id)) c.statuses.push(id) }
+export const delStatus = (c: Combatant, id: StatusId) => { c.statuses = c.statuses.filter(x => x !== id) }
+/** DANGER ZONE (p. 81): calor ≥ la mitad del HEAT CAP. */
+export const dangerZone = (c: Combatant) => isMech(c) && c.heat >= c.stats.heatcap / 2
+/** STUNNED: EVASION máxima 5 (p. 78). */
+export const evasionOf = (c: Combatant) => (hasCond(c, 'stunned') || hasStatus(c, 'shut_down') ? Math.min(5, c.stats.evasion) : c.stats.evasion)
+/**
+ * ¿Le queda turno esta ronda? El jugador juega su turno con el mecha (el piloto comparte esas acciones, p. 74);
+ * el piloto a pie solo tiene turno propio si su mecha ya no está. Drones y desplegables no tienen turno.
+ */
+export const remainingIn = (s: CombatState) => (c: Combatant) => {
+  if (c.kind === 'drone' || c.kind === 'object') return false
+  // Refuerzos sin desplegar y NPC que el GM todavía no mostró: fuera de la iniciativa hasta que aparezcan
+  if (!c.deployed || (c.kind === 'npc' && !c.revealed)) return false
+  if (c.kind === 'pilot') { const m = s.combatants.find(x => x.id === c.linkId); return alive(c) && !c.mounted && (!m || !alive(m)) && c.turnsThisRound < 1 }
+  return alive(c) && c.turnsThisRound < c.activations
+}
+export const canAct = (c: Combatant) => !hasCond(c, 'stunned') && !hasStatus(c, 'shut_down') && !hasStatus(c, 'destroyed') && !hasStatus(c, 'down_and_out')
+/** Es el turno de este combatiente (o del mecha/piloto vinculado, que comparten acciones). */
+export const onTurn = (r: Run, c: Combatant) => !!r.s.turn && (r.s.turn.actorId === c.id || r.s.turn.actorId === c.linkId)
+export const grappling = (r: Run, c: Combatant) => (r.s.grapples ?? []).filter(g => g.attackerId === c.id || g.defenderId === c.id)
+
+export function canReact(r: Run, c: Combatant, name: string) {
+  if (!alive(c) || !canAct(c) || hasCond(c, 'jammed')) return false            // JAMMED: sin reacciones (p. 78)
+  if (c.braceUntilTurn !== null) return false                                      // BRACE: sin reacciones hasta el fin de su próximo turno (p. 73)
+  if (c.reactionsUsed.includes(name)) return false                                 // cada reacción 1/ronda (p. 73)
+  if (c.lastReactionTurn === r.s.turnSeq) return false                             // una reacción por turno (p. 61)
+  if (grappling(r, c).length) return false                                         // GRAPPLE: sin reacciones (p. 69)
+  if (c.kind === 'object') return false
+  return true
+}
+export function useReaction(r: Run, c: Combatant, name: string) { c.reactionsUsed.push(name); c.lastReactionTurn = r.s.turnSeq; delStatus(c, 'hidden') }
+
+// ============================================================ economía de acciones (p. 61, 68)
+export type Cost = 'quick' | 'full' | 'free' | 'protocol' | 'reaction' | 'none'
+export function spend(r: Run, c: Combatant, name: string, cost: Cost, force = false) {
+  if (cost === 'none' || cost === 'reaction') return
+  const turn = r.s.turn
+  if (force && r.gm) { if (turn && onTurn(r, c)) turn.actions.push(name); return }
+  if (!turn || !onTurn(r, c)) fail(`No es el turno de ${c.name}`)
+  if (c.kind === 'pc' && c.mounted === false) fail(`${c.name} no tiene a su piloto adentro (p. 74)`)
+  if (!canAct(c)) fail(`${c.name} está ${hasStatus(c, 'shut_down') ? 'SHUT DOWN' : 'STUNNED'}: no puede actuar (p. 78)`)
+  const t = turn!
+  if (t.braceRestricted && cost !== 'quick') fail('Después de BRACE solo podés tomar una acción rápida (p. 73)')
+  if (t.braceRestricted && (t.quickUsed >= 1)) fail('Después de BRACE solo podés tomar una acción rápida (p. 73)')
+  if (cost === 'protocol' && (t.moved || t.quickUsed || t.fullUsed)) fail('Los protocolos se activan al inicio del turno (p. 73)')
+  if (cost === 'free' || cost === 'protocol') { t.actions.push(name); return }
+  const dup = t.actions.includes(name)
+  if (cost === 'full') {
+    if (t.fullUsed || t.quickUsed > 0) fail('Ya no te queda una acción completa: dos rápidas o una completa por turno (p. 61)')
+    if (dup) fail(`Ya tomaste ${name} este turno (p. 68)`)
+    t.fullUsed = true
+  } else if (!dup && !t.fullUsed && t.quickUsed < 2) t.quickUsed++
+  else if (t.overchargeFree > 0) t.overchargeFree--
+  else fail(dup ? `Ya tomaste ${name} este turno; con OVERCHARGE podés repetir una acción rápida (p. 68, 73)` : 'No te quedan acciones rápidas (p. 61)')
+  t.actions.push(name)
+}
+
+// ============================================================ tiradas
+export function check(r: Run, c: Combatant, skill: 'hull' | 'agi' | 'sys' | 'eng', target: number, opts: { save?: boolean; acc?: number; label?: string } = {}) {
+  if ((skill === 'hull' || skill === 'agi') && (hasCond(c, 'stunned') || hasStatus(c, 'shut_down'))) {
+    r.log('save', `${c.name}: ${opts.label ?? SKILL_NAMES[skill]} — falla automáticamente (STUNNED, p. 78).`, { actorId: c.id })
+    return { success: false, total: 0, auto: true }
+  }
+  let net = opts.acc ?? 0
+  if (hasCond(c, 'impaired')) net -= 1                                               // IMPAIRED: +1 dificultad (p. 78)
+  if (c.bolsterUntilTurn !== null) { net += 2; c.bolsterUntilTurn = null }           // BOLSTER: +2 accuracy (p. 69)
+  const roll = rollCheck(r.rng, c.stats[skill], net, `${c.name}: ${opts.label ?? SKILL_NAMES[skill]}`)
+  const success = roll.total >= target
+  r.log(opts.save ? 'save' : 'check', `${c.name}: ${opts.label ?? SKILL_NAMES[skill]} ${roll.total} (d20 ${roll.d20} ${fmtSigned(c.stats[skill])}${roll.acc.dice.length ? ` ${fmtAcc(roll.acc)}` : ''}) vs ${target} → ${success ? 'éxito' : 'falla'}`, { actorId: c.id, rolls: roll })
+  return { success, total: roll.total, auto: false }
+}
+export const fmtSigned = (n: number) => (n >= 0 ? `+${n}` : `${n}`)
+export const fmtAcc = (a: { net: number; dice: number[]; bonus: number }) => `${a.net > 0 ? 'acc' : 'dif'} ${a.dice.join('/')}→${fmtSigned(a.bonus)}`
+
+
+// ============================================================ acciones
+export type Handler = (r: Run, act: any) => void
+
+export const actor = (r: Run, act: any) => { const c = r.get(act.id); r.control(c); return c }
+export const inSensors = (r: Run, a: Combatant, x: Combatant) => { const d = r.t.between(a, x); return d === null || d <= a.stats.sensors }

@@ -7,7 +7,7 @@
  */
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
 import { getRandomValues } from 'node:crypto'
-import { playerView, type CombatRecord, type CombatViewer, type Ruleset, type Storage } from '@vtt/core'
+import { jsonPatch, playerView, type CombatRecord, type CombatViewer, type Ruleset, type Storage } from '@vtt/core'
 import { buildNpcCombatant, buildPcCombatant, buildPilotCombatant, manualRng, mechCondition, newCombatState, Tactical, type LancerCatalog, type PcCatalog, type Tier } from '@vtt/lancer'
 import { artIndex } from './token-art'
 import { mapProfile } from './maps'
@@ -37,6 +37,23 @@ export function registerCombat(app: FastifyInstance, deps: { storage: Storage; r
     for (const r of streams.get(combat.id) ?? []) { const v = viewers.get(r); if (!v) continue; try { r.raw.write(`event: marks\ndata: ${JSON.stringify(marksFor(combat, v))}\n\n`) } catch { /* cerrada */ } }
   }
 
+  /**
+   * Sincronización incremental: a cada conexión se le manda solo lo que cambió de SU vista (filtrada por permisos y niebla)
+   * respecto de la última que recibió. Si el cliente no tiene esa base (`base` distinta de su versión), pide la vista entera.
+   */
+  const lastSent = new WeakMap<FastifyReply, { version: number; view: any }>()
+  const pushState = (rec: CombatRecord) => {
+    const mapVersion = mapOf(rec)?.version ?? null
+    for (const r of streams.get(rec.id) ?? []) {
+      const v = viewers.get(r); if (!v) continue
+      const view = rules.view(rec.state, v), last = lastSent.get(r)
+      lastSent.set(r, { version: rec.version, view })
+      try {
+        if (!last) r.raw.write(`event: update\ndata: ${JSON.stringify({ version: rec.version })}\n\n`)
+        else r.raw.write(`event: patch\ndata: ${JSON.stringify({ version: rec.version, base: last.version, mapVersion, ops: jsonPatch.diff(last.view, view) })}\n\n`)
+      } catch { /* conexión cerrada */ }
+    }
+  }
   const notify = (id: string, version: number) => {
     for (const r of streams.get(id) ?? []) { try { r.raw.write(`event: update\ndata: ${JSON.stringify({ version })}\n\n`) } catch { /* conexión cerrada */ } }
   }
@@ -68,7 +85,7 @@ export function registerCombat(app: FastifyInstance, deps: { storage: Storage; r
       role: viewer.role, me: viewer.userId,
       campaign: { id: campaign.id, name: campaign.name, voiceUrl: campaign.voiceUrl ?? null },
       view: rules.view(c.state, viewer),
-      map: m ? { id: m.id, name: m.name, data: gm ? m.data : playerView(m.data) } : null,
+      map: m ? { id: m.id, name: m.name, version: m.version, data: gm ? m.data : playerView(m.data) } : null,
       profile: mapProfile(c.rulesetId),
       members: storage.campaigns.members(c.campaignId).map(x => ({ userId: x.userId, displayName: x.displayName, role: x.role })),
       // arte propio de los jugadores (mechas y desplegables) por personaje
@@ -194,7 +211,7 @@ export function registerCombat(app: FastifyInstance, deps: { storage: Storage; r
     const rec = storage.combats.update(combat.id, combat.version, { state: res.state, status: rules.status(res.state) })
     if (rec === 'conflict' || !rec) throw httpError(409, 'El combate cambió mientras se resolvía la acción. Probá de nuevo.')
     if (combat.state.phase !== 'ended' && res.state.phase === 'ended') saveConditions(rec)
-    notify(rec.id, rec.version)
+    pushState(rec)
     return { ...full(rec, viewer), events: res.events.filter((e: any) => viewer.role === 'gm' || !e.gmOnly) }
   })
 
@@ -221,7 +238,7 @@ export function registerCombat(app: FastifyInstance, deps: { storage: Storage; r
     const snap = storage.combats.popSnapshot(combat.id); if (!snap) throw httpError(400, 'No hay nada para deshacer')
     const rec = storage.combats.update(combat.id, combat.version, { state: snap.state, status: snap.status }, { snapshot: false })
     if (rec === 'conflict' || !rec) throw httpError(409, 'El combate cambió. Probá de nuevo.')
-    notify(rec.id, rec.version)
+    pushState(rec)
     return full(rec, viewer)
   })
 
@@ -237,6 +254,7 @@ export function registerCombat(app: FastifyInstance, deps: { storage: Storage; r
     const { combat, viewer } = load(req)
     reply.hijack()
     viewers.set(reply, viewer)
+    lastSent.set(reply, { version: combat.version, view: rules.view(combat.state, viewer) })
     reply.raw.writeHead(200, { 'Content-Type': 'text/event-stream; charset=utf-8', 'Cache-Control': 'no-cache, no-transform', Connection: 'keep-alive', 'X-Accel-Buffering': 'no' })
     reply.raw.write(`event: hello\ndata: ${JSON.stringify({ version: combat.version })}\n\n`)
     const set = streams.get(combat.id) ?? new Set(); set.add(reply); streams.set(combat.id, set)

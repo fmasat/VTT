@@ -111,7 +111,8 @@ async function download(url, toast) {
 }
 
 /** Abre la ficha en una ventana. `url`: endpoint /sheet del servidor. */
-export async function openSheet(url, { toast } = {}) {
+/** @param {string} url @param {{ toast?: (m: string, bad?: boolean) => void }} [opts] */
+export async function openSheet(url, { toast = undefined } = {}) {
   let data
   try { data = await api(url) } catch (e) { toast?.(e.message, true); return }
   const d = h('dialog', { class: 'sheet-dlg' })

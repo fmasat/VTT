@@ -92,7 +92,7 @@ const optCheck = (id) => h('input', { type: 'checkbox', checked: S.pick.optional
 /** Encabezado de un desplegable de opcionales con contador "(elegidos/total)" que se actualiza al tildar. */
 const optSummary = (label, list) => h('summary', { class: 'optsum', 'data-label': label, 'data-ids': list.map(f => f.id).join(',') }, `${label} (${list.filter(f => S.pick.optional.has(f.id)).length}/${list.length})`)
 function updateOptCounts() {
-  for (const el of document.querySelectorAll('summary.optsum')) { const ids = el.dataset.ids.split(','); el.textContent = `${el.dataset.label} (${ids.filter(i => S.pick.optional.has(i)).length}/${ids.length})` }
+  for (const el of /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('summary.optsum'))) { const ids = el.dataset.ids.split(','); el.textContent = `${el.dataset.label} (${ids.filter(i => S.pick.optional.has(i)).length}/${ids.length})` }
 }
 let toastTimer
 function toast(msg) {

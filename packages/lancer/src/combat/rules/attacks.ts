@@ -1,0 +1,219 @@
+/** Motor de combate de Lancer — parte `attacks` (separado de engine.ts; ver engine.ts para la API). */
+import type { CombatContext, CombatViewer } from '@vtt/core'
+import { d3, die, parseDice, rollAccuracy, rollCheck, rollDamage, type Rng } from '../dice'
+import { buildDeployed, buildSection, tagOf } from '../build'
+import { automationFor } from '../automations'
+import { Tactical, alive, cellOf, parse, type Cover } from '../geo'
+import { CONDITIONS, STATUSES, type Combatant, type CombatState, type ConditionId, type DamagePacket, type DamagePart, type DamageType, type Pending, type Side, type StatusId, type TurnState, type WeaponState } from '../types'
+import { Run, canReact, delCond, delStatus, evasionOf, fail, fmtAcc, fmtSigned, hasCond, hasStatus, spend } from './core'
+import { addHeat, applyPacket, halfUp } from './damage'
+
+// ============================================================ ataques (p. 64–67, 70–71, 104–105)
+export const usable = (w: WeaponState) => !w.destroyed && w.loaded && w.charged && w.uses !== 0
+export const rangeOf = (w: WeaponState, type: string) => w.range.find(x => x.type === type)?.val
+export const isMelee = (w: WeaponState) => /melee/i.test(w.wtype)
+/** THREAT por defecto 1 (p. 64). */
+export const threatOf = (w: WeaponState) => Number(rangeOf(w, 'Threat') ?? 1)
+export const patternOf = (w: WeaponState) => w.range.find(x => ['Blast', 'Burst', 'Cone', 'Line'].includes(x.type))
+
+interface AttackSpec { weapon: string; targets: string[]; center?: string; aim?: string; damageType?: string; aux?: boolean }
+interface AttackOpts { acc?: number; diff?: number; consumeLockOn?: boolean; bonusDamage?: { type: string; val: string | number }[]; ignoreRange?: boolean }
+
+export function attackAccuracy(r: Run, a: Combatant, target: Combatant, w: WeaponState | null, kind: 'melee' | 'ranged' | 'tech', cover: Cover, opts: AttackOpts) {
+  const why: string[] = [], parts: { label: string; v: number; auto: boolean }[] = []
+  let net = 0
+  const add = (v: number, label: string, auto = true) => { if (!v) return; net += v; parts.push({ label, v, auto }); why.push(v > 0 ? (v === 1 ? label : `${fmtSigned(v)} ${label}`) : (v === -1 ? label : `${v} ${label}`)) }
+  if (opts.acc) { net += opts.acc; why.push(`+${opts.acc} acc manual`) }
+  if (opts.diff) { net -= opts.diff; why.push(`+${opts.diff} dif manual`) }
+  if (w) {
+    if (w.accuracy) add(w.accuracy, 'acc del arma')
+    if (tagOf(w.tags, 'tg_accurate')) add(1, 'ACCURATE')
+    if (tagOf(w.tags, 'tg_inaccurate')) add(-1, 'INACCURATE')
+  }
+  if (hasCond(a, 'impaired')) add(-1, 'IMPAIRED')
+  if (kind === 'ranged' && r.t.engagedWith(a).length) add(-1, 'ENGAGED')
+  if (kind === 'ranged' && !(w && tagOf(w.tags, 'tg_seeking'))) {
+    if (cover === 'soft') add(-1, 'cobertura blanda')
+    if (cover === 'hard') add(-2, 'cobertura dura')
+  }
+  if (hasStatus(target, 'prone') && kind !== 'tech') add(1, 'objetivo PRONE')
+  if (target.braceUntilTurn !== null) add(-1, 'objetivo con BRACE')
+  const lock = hasCond(target, 'lock_on') && opts.consumeLockOn !== false
+  if (lock) add(1, 'consume LOCK ON')
+  return { net, why, lock, parts }
+}
+
+/** Valida y resuelve un ataque con un arma contra uno o más objetivos. Devuelve los impactos (el daño se aplica después). */
+export function resolveWeaponAttack(r: Run, a: Combatant, w: WeaponState, spec: AttackSpec, opts: AttackOpts, mode: string) {
+  const targets = spec.targets.map(id => r.get(id))
+  if (!targets.length) fail('Elegí al menos un objetivo')
+  if (!usable(w)) fail(`${w.name} no se puede usar (${w.destroyed ? 'destruida' : !w.loaded ? 'sin recargar (LOADING)' : !w.charged ? 'sin recargar (Recharge)' : 'sin usos (LIMITED)'})`)
+  if (hasCond(a, 'jammed')) fail(`${a.name} está JAMMED: solo IMPROVISED ATTACK, GRAPPLE o RAM (p. 78)`)
+  const melee = isMelee(w), pattern = patternOf(w)
+  const smart = !!tagOf(w.tags, 'tg_smart'), arcing = !!tagOf(w.tags, 'tg_arcing'), seeking = !!tagOf(w.tags, 'tg_seeking')
+  if (tagOf(w.tags, 'tg_ordnance')) {
+    const t = r.s.turn
+    if (mode === 'overwatch') fail('Las armas ORDNANCE no sirven para OVERWATCH (p. 105)')
+    if (t && t.actorId === a.id && (t.moved || t.actions.length > 1)) fail('ORDNANCE: solo antes de moverte o tomar otra acción en el turno (p. 105)')
+    if (targets.some(x => r.t.adjacent(a, x))) fail('ORDNANCE: no se puede usar contra objetivos enganchados con vos (p. 105)')
+  }
+  if (targets.length > 1 && !pattern) fail(`${w.name} ataca a un solo objetivo`)
+  // alcance, área y línea de visión
+  let origin: { cells: string[]; base: number; size: number } | null = null
+  if (r.t.hasMap && !opts.ignoreRange) {
+    if (!a.cell) fail(`${a.name} no está en el mapa`)
+    const range = Number(rangeOf(w, 'Range') ?? 0), threat = threatOf(w)
+    if (pattern) {
+      // Áreas (p. 64): se elige el punto (centro del BLAST o dirección de LINE/CONE); entran todos los que toca el área
+      const aim = spec.center ?? spec.aim ?? null
+      if (pattern.type !== 'Burst' && !aim) fail(`${pattern.type.toUpperCase()}: elegí ${pattern.type === 'Blast' ? 'el centro' : 'la dirección'} del área`)
+      if (pattern.type === 'Blast') {
+        const cc = parse(aim!); if (!cc) fail('Centro inválido')
+        const d = Math.min(...r.t.cells(a).map(k => r.t.dist(parse(k)!, cc!)))
+        if (d > Math.max(range, melee ? threat : 0)) fail(`El centro del BLAST está fuera de alcance (${d} > ${range})`)
+        const s2 = r.t.sight(r.t.profile(a), { cells: [aim!], base: r.t.elev(aim!), size: 1 })
+        if (!s2.los && !arcing && !seeking) fail('No hay línea de visión al centro del BLAST (p. 64)')
+        origin = { cells: [aim!], base: r.t.elev(aim!), size: 0.5 }   // cobertura y visión desde el centro del BLAST (p. 64)
+      }
+      const area = r.t.area(a, pattern.type, pattern.val, aim)
+      for (const x of targets) if (!x.cell || !r.t.inArea(x, area)) fail(`${x.name} no está dentro del ${pattern.type.toUpperCase()} ${pattern.val}`)
+    } else {
+      const x = targets[0], d = r.t.between(a, x)
+      if (d === null) fail(`${x.name} no está en el mapa`)
+      const max = melee ? threat : range
+      if (mode === 'overwatch' && d! > threat) fail(`OVERWATCH: ${x.name} no está dentro de la THREAT ${threat}`)
+      if (mode !== 'overwatch' && d! > max) fail(`${x.name} está a ${d}; ${w.name} llega a ${max} (${melee ? 'THREAT' : 'RANGE'})`)
+    }
+  }
+  const multi = targets.length > 1
+  // Daño: una sola tirada para todos los objetivos de un área (p. 64); bonus a la mitad si hay varios objetivos (p. 67)
+  const hits: { target: Combatant; crit: boolean; packet: DamagePacket }[] = []
+  const rolls: any[] = []
+  const isNpc = a.kind === 'npc'
+  const dmgEntries = w.damage.map(d => ({ ...d, type: (/variable/i.test(String(d.type)) ? spec.damageType ?? w.damageTypeOptions?.[0] ?? 'Kinetic' : spec.damageType && w.damageTypeOptions?.includes(spec.damageType) ? spec.damageType : d.type) as DamageType }))
+  let sharedNormal: { type: DamageType; amount: number; dice: any }[] | null = null
+  let sharedCrit: { type: DamageType; amount: number; dice: any }[] | null = null
+  let overkillHeat = 0
+  const roll = (crit: boolean) => {
+    const out = dmgEntries.map(d => {
+      if (isNpc) return { type: d.type, amount: Number(d.val) || 0, dice: null }
+      const x = rollDamage(r.rng, d.val, { crit, overkill: !!tagOf(w.tags, 'tg_overkill') }); overkillHeat += x.overkillHeat
+      return { type: d.type, amount: x.total, dice: x }
+    })
+    if (!spec.aux && opts.bonusDamage?.length) for (const b of opts.bonusDamage) {
+      const x = isNpc ? { total: Number(b.val) || 0 } : rollDamage(r.rng, b.val, { crit })
+      const type = (['Kinetic', 'Explosive', 'Energy'].includes(String(b.type)) ? b.type : 'Kinetic') as DamageType  // bonus: solo cinético/explosivo/energía (p. 67)
+      out.push({ type, amount: multi ? halfUp(x.total) : x.total, dice: null })
+    }
+    return out
+  }
+  const ap = !!tagOf(w.tags, 'tg_ap')
+  const reliable = Number(tagOf(w.tags, 'tg_reliable')?.val ?? 0)
+  for (const x of targets) {
+    if (!alive(x)) fail(`${x.name} ya está destruido`)
+    if (x.id === a.id) fail('No podés atacarte a vos mismo (p. 65)')
+    if (hasStatus(x, 'hidden') && !pattern) fail(`${x.name} está HIDDEN: no se lo puede atacar directamente, solo con áreas (p. 69)`)
+    const sight = origin && r.t.hasMap
+      ? (() => { const s3 = r.t.sight(origin!, r.t.profile(x)); return { los: s3.los, cover: s3.cover } })()
+      : r.t.sightBetween(a, x)
+    if (!sight.los && !arcing && !seeking && r.t.hasMap && !opts.ignoreRange) fail(`Sin línea de visión a ${x.name} (p. 65)`)
+    const cover: Cover = x.section || (melee && !tagOf(w.tags, 'tg_thrown')) ? 'none' : seeking ? 'none' : sight.cover // la estructura no se cubre con sí misma
+    const acc = attackAccuracy(r, a, x, w, melee ? 'melee' : 'ranged', cover, opts)
+    // INVISIBLE: 50 % de fallar antes de tirar (p. 65)
+    if (hasStatus(x, 'invisible') && die(r.rng, 2, `INVISIBLE: 1 = falla (${x.name})`) === 1) { r.log('attack', `${a.name} → ${x.name} con ${w.name}: falla por INVISIBLE (50 %).`, { actorId: a.id }); continue }
+    const bonus = isNpc ? (w.attackBonus ?? 0) : a.stats.attackBonus
+    const ck = rollCheck(r.rng, bonus, acc.net, `${a.name} → ${x.name} (${w.name})`)
+    const def = smart ? (x.stats.edef || 8) : evasionOf(x)
+    const hit = ck.total >= def
+    const crit = hit && !isNpc && ck.total >= 20 && !x.immune.some(i => /critical/i.test(i))   // críticos: 20+ (p. 64); los NPC no hacen críticos (p. 281)
+    if (acc.lock) delCond(x, 'lock_on')
+    const accTxt = acc.why.length ? ` [${acc.why.join(', ')}]` : ''
+    r.log('attack', `${a.name} → ${x.name} con ${w.name}: ${ck.total} (d20 ${ck.d20} ${fmtSigned(bonus)}${ck.acc.dice.length ? ` ${fmtAcc(ck.acc)}` : ''}) vs ${smart ? 'E-DEF' : 'EVASION'} ${def} → ${hit ? (crit ? '¡CRÍTICO!' : 'impacta') : 'falla'}${accTxt}`, { actorId: a.id, rolls: ck })
+    if (hit) {
+      if (crit) sharedCrit ??= roll(true); else sharedNormal ??= roll(false)
+      const parts = (crit ? sharedCrit! : sharedNormal!).map(p => ({ type: p.type, amount: p.amount, ap: ap || p.type === 'Burn' }))
+      if (reliable && parts[0] && parts[0].amount < reliable) parts[0].amount = reliable   // RELIABLE: nunca menos de X (p. 105)
+      hits.push({ target: x, crit, packet: { parts, source: `${w.name} de ${a.name}`, attackerId: a.id, onHit: w.onHit } })
+      const kb = Number(tagOf(w.tags, 'tg_knockback')?.val ?? 0)
+      if (kb && r.s.turn?.actorId === a.id) r.s.turn.knockback[x.id] = (r.s.turn.knockback[x.id] ?? 0) + kb
+      if (kb) r.log('info', `KNOCKBACK ${kb}: ${a.name} puede empujar a ${x.name} (p. 105).`, { actorId: a.id })
+      if (w.onHit) r.log('info', `On hit (${w.name}): ${w.onHit}`, { actorId: a.id })
+    } else if (reliable) {
+      hits.push({ target: x, crit: false, packet: { parts: [{ type: dmgEntries[0]?.type ?? 'Kinetic', amount: reliable, ap }], source: `${w.name} de ${a.name} (RELIABLE ${reliable})`, attackerId: a.id } })
+    }
+  }
+  rolls.push(sharedNormal, sharedCrit)
+  const dmgLog = (lbl: string, xs: typeof sharedNormal) => xs && r.log('roll', `Daño${lbl ? ' ' + lbl : ''}${multi ? ' (una tirada para todos)' : ''}: ${xs.map(p => `${p.amount} ${p.type}${p.dice ? ` (${p.dice.expr}: ${p.dice.dice.join(', ')}${p.dice.dice.length !== p.dice.kept.length ? ` → ${p.dice.kept.join(', ')}` : ''})` : ''}`).join(' + ')}`, { actorId: a.id })
+  dmgLog('', sharedNormal); dmgLog('crítico', sharedCrit)
+  // costo del arma
+  if (tagOf(w.tags, 'tg_loading')) w.loaded = false
+  if (w.uses !== null) w.uses = Math.max(0, w.uses - 1)
+  if (w.recharge !== null) w.charged = false
+  const self = Number(tagOf(w.tags, 'tg_heat_self')?.val ?? 0)
+  if (self) addHeat(r, a, self, `HEAT ${self} (SELF) de ${w.name}`)
+  if (overkillHeat) addHeat(r, a, overkillHeat, `OVERKILL de ${w.name}`)
+  if (w.effect) r.log('info', `${w.name}: ${w.effect}`, { actorId: a.id })
+  delStatus(a, 'hidden')
+  return hits
+}
+
+/** Aplica impactos; los PJ que pueden reaccionar con BRACE quedan pendientes (p. 73). Los NPC no hacen BRACE (p. 280). */
+export function deliver(r: Run, hits: { target: Combatant; packet: DamagePacket }[]) {
+  for (const h of hits) {
+    if (!alive(h.target)) continue
+    if (h.target.kind === 'pc' && canReact(r, h.target, 'brace') && h.packet.parts.some(p => p.amount > 0)) {
+      r.s.pending.push({ id: `p${r.s.logSeq + 1}_${h.target.id.slice(0, 4)}`, kind: 'brace', targetId: h.target.id, attackerId: h.packet.attackerId ?? '', packet: h.packet, label: h.packet.source })
+      r.log('pending', `${h.target.name} puede reaccionar con BRACE antes de recibir el daño.`, { actorId: h.target.id })
+    } else applyPacket(r, h.target, h.packet)
+  }
+}
+
+export function attackAction(r: Run, a: Combatant, act: any) {
+  const mode: string = act.mode ?? 'skirmish'
+  const specs: AttackSpec[] = Array.isArray(act.attacks) ? act.attacks : []
+  if (!specs.length) fail('Falta el arma y el objetivo')
+  const ws = specs.map(sp => { const w = a.weapons.find(x => x.key === sp.weapon); if (!w) fail('Arma no encontrada'); return w! })
+  const primaries = specs.filter(sp => !sp.aux), auxes = specs.filter(sp => sp.aux)
+  const sizeOf = (sp: AttackSpec) => ws[specs.indexOf(sp)].size
+  // SKIRMISH: un arma (+ un auxiliar distinto del mismo montaje, sin bonus). BARRAGE: dos armas o una superpesada (+ auxiliares). (p. 70–71)
+  if (mode === 'skirmish' || mode === 'overwatch' || mode === 'free') {
+    if (primaries.length !== 1) fail('SKIRMISH: un arma')
+    if (sizeOf(primaries[0]) === 'Superheavy') fail('Las armas SUPERHEAVY solo se disparan con BARRAGE (p. 70)')
+  } else if (mode === 'barrage') {
+    if (!primaries.length || primaries.length > 2) fail('BARRAGE: dos armas o una superpesada')
+    if (primaries.some(p => sizeOf(p) === 'Superheavy') && primaries.length > 1) fail('BARRAGE con SUPERHEAVY: solo esa arma')
+  } else fail('Modo de ataque desconocido')
+  if (mode === 'overwatch' && auxes.length) fail('OVERWATCH: un arma')
+  const primaryMounts = primaries.map(p => ws[specs.indexOf(p)].mount)
+  for (const x of auxes) {
+    const w = ws[specs.indexOf(x)]
+    if (w.size !== 'Auxiliary') fail(`${w.name} no es auxiliar`)
+    if (!primaryMounts.includes(w.mount)) fail(`${w.name}: el auxiliar extra tiene que estar en un montaje que disparó (p. 70)`)
+    if (primaries.some(p => p.weapon === x.weapon)) fail('El auxiliar extra tiene que ser otra arma')
+  }
+  if (a.kind === 'pc' && mode === 'barrage' && new Set(primaries.map(p => p.weapon)).size !== primaries.length) fail('BARRAGE: dos armas distintas')
+  if (mode !== 'overwatch') spend(r, a, mode === 'barrage' ? 'BARRAGE' : mode === 'free' ? 'ATAQUE LIBRE' : 'SKIRMISH', mode === 'barrage' ? 'full' : mode === 'free' ? 'free' : 'quick', act.force)
+  const all: { target: Combatant; packet: DamagePacket }[] = []
+  for (const sp of [...primaries, ...auxes]) all.push(...resolveWeaponAttack(r, a, ws[specs.indexOf(sp)], sp, act.options ?? {}, mode))
+  deliver(r, all)
+}
+
+
+// ============================================================ rasgos automatizados (mover + atacar)
+/** Destinos válidos de una carga (línea recta o libre) para un rasgo automatizado. */
+export function chargeReach(r: Run, a: Combatant, auto: NonNullable<ReturnType<typeof automationFor>>) {
+  const dist = auto.distance === 'speed' ? a.stats.speed : auto.distance
+  if (auto.straight) return r.t.straightLines(a, dist, { ignoreEngagement: auto.ignoreReactions })
+  const m = r.t.reachable(a, dist, { disengage: auto.ignoreReactions })
+  return new Map([...m.entries()].map(([k, v]) => [k, { ...v, path: r.t.path(m, k) }]))
+}
+/** Celdas de una plantilla con origen en una celda (SIZE 1). */
+export function templateCells(t: Tactical, pattern: string, val: number, origin: string, aim: string | null, source?: Combatant | null) {
+  if (!parse(origin)) fail('Origen inválido')
+  // BURST desde un token: se mide desde toda su huella, así un SIZE 2 o 3 genera un área más amplia (p. 64)
+  const fake = source?.cell ? { ...source, id: '__tpl', deployed: false } : { id: '__tpl', cell: origin, stats: { size: 1 }, deployed: false } as any
+  const cells = t.area(fake, pattern, val, pattern === 'Blast' ? (aim ?? origin) : aim)
+  if (pattern === 'Burst') for (const k of t.cells(fake)) cells.add(k)
+  return cells
+}
+export const isCharacter = (c: Combatant) => c.kind === 'pc' || c.kind === 'npc' || c.kind === 'pilot'

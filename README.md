@@ -31,6 +31,11 @@ Variables opcionales:
 | `VTT_RATE_LIMIT` | `1` | Límites de solicitudes por IP. |
 | `VTT_TRUST_PROXY` / `VTT_SECURE_COOKIES` | `0` / `0` | Solo para publicar detrás de un proxy con HTTPS (ver `DEPLOY.md`). |
 
+## Tests
+- `npm test`: tests unitarios y de API (vitest).
+- `npm run typecheck`: TypeScript del servidor y paquetes, y además el JavaScript del navegador con `checkJs` (`tsconfig.web.json`).
+- `npm run e2e`: tests de navegador con Playwright (`tests/e2e/`); levantan un servidor propio con base temporal en el puerto 3199. La primera vez: `npx playwright install chromium` (o `PW_CHROME=/ruta/a/chrome npm run e2e` para usar un Chrome instalado). En GitHub Actions corren después de los unitarios.
+
 ## Backups
 - Al arrancar y cada 24 h se crea `backups/vtt-AAAAMMDD-HHMMSS/` con la base (copia consistente aunque haya partidas abiertas) y las imágenes. Se guardan las últimas 14.
 - Copia a mano: `npm run backup` (o `npm run backup -- D:\otra\carpeta`).

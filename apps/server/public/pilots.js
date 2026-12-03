@@ -25,7 +25,7 @@ const uid = () => crypto.randomUUID ? crypto.randomUUID() : 'm' + Math.random().
 const status = (msg, err = false) => { const s = $('#status'); s.textContent = msg; s.className = err ? 'err' : '' }
 let timer; const later = (fn, ms = 250) => { clearTimeout(timer); timer = setTimeout(fn, ms) }
 let toastTimer
-function toast(msg) { const t = $('#toast'); t.textContent = msg; try { t.showPopover() } catch {} clearTimeout(toastTimer); toastTimer = setTimeout(() => { try { t.hidePopover() } catch {} }, 2200) }
+function toast(msg, bad = false) { const t = $('#toast'); t.textContent = msg; t.style.background = bad ? 'var(--bad)' : ''; try { t.showPopover() } catch {} clearTimeout(toastTimer); toastTimer = setTimeout(() => { try { t.hidePopover() } catch {} }, 2200) }
 /** El contenido trae HTML simple (<br>, <ul>…): se convierte a texto plano, sin inyectar marcado. */
 const plain = (html) => { const d = document.createElement('div'); d.innerHTML = String(html ?? '').replace(/<br\s*\/?>/gi, '\n').replace(/<\/(p|li|ul|ol)>/gi, '\n').replace(/<li>/gi, '• ').replace(/<(ul|ol)>/gi, '\n'); return (d.textContent || '').replace(/\n{3,}/g, '\n\n').trim() }
 const SRC = { lancer_core: 'Core', long_rim: 'Long Rim', wallflower: 'Wallflower', ktb: 'KTB', pc_creation_content: 'Enhanced Combat' }
@@ -64,7 +64,7 @@ async function showItem(kind, id) {
 }
 /** Dibuja el detalle completo de un ítem dentro de `b`. Todo va desplegado: es lo que se viene a leer. */
 /** Core stats con el formato del manual: Size/Armor, HULL, AGILITY | Save/Sensors, SYSTEMS, ENGINEERING. */
-function coreStats(st, tip = () => '') {
+function coreStats(st, tip = (/** @type {string} */ _k) => '') {
   const row = (l, k, v, ind) => h('div', { class: 'cs-row' + (ind ? ' ind' : ''), title: tip(k) }, h('strong', {}, l + ': '), String(v ?? '-'))
   const sec = (t) => h('div', { class: 'cs-sec' }, t)
   const ta = st.tech_attack, atk = st.attack_bonus
