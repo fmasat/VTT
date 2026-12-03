@@ -266,6 +266,40 @@ Límites: COMP/CON no guarda LL ni cantidad de jugadores del encuentro (al impor
 - **Equipo exótico (Wallflower):** solo disponible si el GM lo otorga como equipo especial.
 - **Exportación:** ya no hay inferencias: los campos siguen el código de COMP/CON (ver arriba). `stats.max` queda en 0 como en el ejemplo (COMP/CON los recalcula); los stats calculados van en `vtt.derived`.
 
+## Roadmap: lo que falta
+
+Estado al 2026-12-03: Fases 1–4 hechas y las 4 tandas de mejoras del benchmark (PR #11–#14) listas para mergear. Lo pendiente, en orden sugerido:
+
+**1. Cierre de las mejoras (corto plazo)**
+- Mergear #11, #12, #13 y #14 en ese orden y confirmar que la CI (tests + E2E) queda en verde en `main`.
+- Probar en dispositivos reales lo que solo se probó con emulación: pinza y dos dedos, vista teléfono, QR de la red local (y la regla del firewall de Windows).
+- Confirmar las inferencias marcadas [Inf] en el PROJECT_LOG.
+- Pulir el Map Engine (Fase 3): detalles que quedaron anotados para revisar.
+- Fase 5 original (integración): definir alcance.
+
+**2. Contenido y reglas de Lancer**
+- Legionnaires (unidades de 4), reglas de Squad y activación compartida de Spec Ops.
+- Character Manager: varios loadouts por mecha, Bonds (KTB), organizaciones, reparto de reallocations al subir de LL, armas configurables (prototipo del Engineer).
+- Entornos del Core Rulebook en el Encounter Builder.
+- Automatizar los talentos y core systems más usados (hoy los aplica el GM a mano), sin romper el principio de que la app ayuda y no juega por los jugadores.
+- Compendio: cargar la página del manual de cada ítem en el dataset, verificada contra los PDF (hoy solo hay páginas en las reglas que cita el motor).
+
+**3. Código**
+- Terminar de dividir `combat.js` pasando a un store (mapa, dock, paneles, vista teléfono); hoy solo salieron `combat-log.js` y `combat-help.js`.
+- Distancias de la lista de turnos por huella completa (hoy se miden desde la celda ancla del token).
+
+**4. Publicación en internet (cuando se decida salir de la red local)**
+- Revisar la licencia de Massif para el contenido y el arte de tokens (pospuesto por el usuario).
+- Login con Google (pospuesto por el usuario).
+- Migración a Supabase/Postgres con tiempo real multi-instancia (hoy una sola instancia: SSE y límites viven en memoria).
+- Copia de los backups fuera del servidor y verificación en dos pasos en la cuenta del GM (ver `DEPLOY.md`).
+
+**5. Multisistema**
+- Contrato de Ruleset versionado con tests de compatibilidad (pospuesto por el usuario).
+- Ruleset de D&D 5e.
+
+**Descartado por ahora**: audio ambiente (playlists del GM). **Opcional**: animaciones de armas.
+
 ## Limitaciones conocidas
 - Login solo con usuario y contraseña (Google queda para más adelante).
 - Sitreps: 20 de Enhanced Combat (incluye las versiones actualizadas de Control, Escort, Extraction, Gauntlet y Holdout), Recon del Core Rulebook y Basic Combat del ejemplo. Entornos: los 20 de Enhanced Combat y Extreme Cold del ejemplo (texto parcial); faltan los entornos del Core.
