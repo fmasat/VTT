@@ -116,7 +116,7 @@ export function viewCombat(state: CombatState, viewer: CombatViewer) {
     const full = showNumbers(c)
     const hiddenFromMe = !gm && c.side !== 'player' && c.statuses.includes('hidden')
     const base = {
-      ...c, systems: c.systems.map(x => { const au = automationFor(x.id); return au ? { ...x, auto: { kind: au.kind, straight: au.straight, target: au.target, onDestroyed: !!au.onDestroyed, source: au.source } } : x }), mine: mine(c), dangerZone: dangerZone(c), remainingTurns: remainingIn(state)(c) ? Math.max(0, c.activations - c.turnsThisRound) : 0,
+      ...c, systems: c.systems.map(x => { const au = automationFor(x.id); return au ? { ...x, auto: { kind: au.kind, straight: au.straight, target: au.target, onDestroyed: !!au.onDestroyed, source: au.source } } : x }), mine: mine(c), dangerZone: dangerZone(c), remainingTurns: remainingIn(state)(c) ? Math.max(1, c.activations - c.turnsThisRound) : 0,
       cell: hiddenFromMe ? null : c.cell
     }
     if (full) return base

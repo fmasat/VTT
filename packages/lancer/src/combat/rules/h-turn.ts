@@ -6,15 +6,18 @@ import { automationFor } from '../automations'
 import { Tactical, alive, cellOf, parse, type Cover } from '../geo'
 import { CONDITIONS, STATUSES, type Combatant, type CombatState, type ConditionId, type DamagePacket, type DamagePart, type DamageType, type Pending, type Side, type StatusId, type TurnState, type WeaponState } from '../types'
 import { H } from '../engine'
-import { Handler, actor, canAct, delStatus, fail, forbid, grappling, hasCond, hasStatus, onTurn, spend } from './core'
-import { endTurn, startTurn } from './turns'
+import { Handler, remainingIn, actor, canAct, delStatus, fail, forbid, grappling, hasCond, hasStatus, onTurn, spend } from './core'
+import { endTurn, nextSideAfter, startTurn } from './turns'
 import { doMove, overwatchOpportunities } from './movement'
 import { dragGrappled, grappleHeld, pruneGrapples } from './grapple'
 
 /** Acciones: turnos y movimiento. */
 export const H_TURN: Record<string, Handler> = {
   start_turn(r, act) { const c = r.get(act.id); if (!r.gm) r.control(c); startTurn(r, c, !!act.force && r.gm) },
-  end_turn(r, act) { const t = r.s.turn; if (!t) fail('No hay un turno en curso'); const c = r.get(t!.actorId); if (!r.gm) r.control(c); void act; endTurn(r) },
+  end_turn(r, act) { const t = r.s.turn; if (!t) fail('No hay un turno en curso'); const c = r.get(t!.actorId); if (!r.gm) r.control(c); endTurn(r, act.next ? String(act.next) : undefined) },
+  /** El GM descarta el turno extra de SPEC OPS de esta ronda (COORDINATED CARNAGE es opcional). */
+  skip_extra_turn(r) { if (!r.gm) forbid('Solo el GM'); r.s.specOpsExtraRound = r.s.round; r.log('turn', 'El GM descarta el turno extra de SPEC OPS esta ronda.')
+    if (!r.s.turn && !r.s.combatants.some(remainingIn(r.s))) { r.s.round++; for (const x of r.s.combatants) x.turnsThisRound = 0; r.s.nextSide = nextSideAfter(r.s, r.s.lastSide ?? 'hostile'); r.log('round', `Ronda ${r.s.round}.`) } },
 
   // ---- movimiento
   move(r, act) {

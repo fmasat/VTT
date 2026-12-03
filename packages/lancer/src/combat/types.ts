@@ -136,6 +136,14 @@ export interface Combatant {
   /** Ronda en la que ya hizo el chequeo de terreno peligroso (una vez por ronda, p. 62). */
   dangerousCheckedRound: number | null
   notes: string
+  /**
+   * Grupo con reglas de turno propias:
+   * - legion: una Unit de 4 Legionnaires (Enhanced Combat, LEGION/COHESION) que juega el turno junta.
+   * - specops: personajes con el template SPEC OPS (Dustgrave, COORDINATED CARNAGE): un turno extra compartido por ronda.
+   */
+  group?: { kind: 'legion' | 'specops'; id: string; commandos?: boolean }
+  /** SQUAD (Core p. 323): STRENGTH IN NUMBERS, UNDERSIZE y SPREAD OUT; `disciplined` = el opcional DISCIPLINED. */
+  squad?: { disciplined: boolean }
   /** Vuelo (p. 63): altura sobre la superficie y si es estacionario (hover). */
   flying?: boolean
   altitude?: number
@@ -177,6 +185,8 @@ export interface TurnState {
   braceRestricted: boolean
   /** KNOCKBACK disponible para este turno: objetivo → casillas (p. 105). */
   knockback: Record<string, number>
+  /** Turno de una Unit de Legionnaires: los que faltan, en orden (cada uno resuelve todo antes que el siguiente). */
+  unitQueue?: string[]
 }
 
 /** GRAPPLE (p. 69): pares agarrador → agarrado. `larger` = quién cuenta como más grande (empates por HULL). */
@@ -187,7 +197,7 @@ export type Pending =
   | { id: string; kind: 'brace'; targetId: string; attackerId: string; packet: DamagePacket; label: string }
 
 export interface DamagePart { type: DamageType; amount: number; ap: boolean }
-export interface DamagePacket { parts: DamagePart[]; source: string; attackerId?: string; onHit?: string }
+export interface DamagePacket { parts: DamagePart[]; source: string; attackerId?: string; onHit?: string; /** Ataque de área (LINE, CONE, BURST o BLAST); false = ataque a un objetivo. */ area?: boolean }
 
 export interface LogEntry {
   seq: number
@@ -245,4 +255,6 @@ export interface CombatState {
   breaches?: Breach[]
   /** Niebla de guerra calculada en cada acción (solo con settings.fog). */
   fog?: { visible: string[]; explored: string[]; seen: string[] }
+  /** Ronda en que ya se usó el turno extra de SPEC OPS (o el GM lo descartó). */
+  specOpsExtraRound?: number
 }

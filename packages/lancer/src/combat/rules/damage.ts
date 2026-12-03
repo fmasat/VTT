@@ -36,9 +36,12 @@ export function applyPacket(r: Run, c: Combatant, packet: DamagePacket, opts: { 
   if (c.stats.armor && !shred && packet.parts.some(p => KEX.includes(p.type) && !p.ap)) notes.push(`ARMOR ${c.stats.armor}`)
   if (shred) notes.push('SHREDDED')
   // 3) RESISTANCE / BRACE / inmunidad
+  // STRENGTH IN NUMBERS (SQUAD, p. 323): resistencia a todo el daño de ataques que no son LINE, CONE, BURST ni BLAST
+  const squadResist = !!c.squad && packet.area === false
+  if (squadResist) notes.push('STRENGTH IN NUMBERS')
   for (const p of parts) {
     if (immuneTo(c, p.type)) { p.amount = 0; notes.push(`inmune a ${p.type}`); continue }
-    if (!shred && (opts.brace || resists(c, p.type)) && p.amount > 0) { p.amount = halfUp(p.amount); notes.push(opts.brace ? 'BRACE (resistencia)' : `resiste ${p.type}`) }
+    if (!shred && (opts.brace || squadResist || resists(c, p.type)) && p.amount > 0) { p.amount = halfUp(p.amount); notes.push(opts.brace ? 'BRACE (resistencia)' : `resiste ${p.type}`) }
   }
   const hpDmg = parts.filter(p => p.type !== 'Heat').reduce((a, p) => a + p.amount, 0)
   const heat = parts.filter(p => p.type === 'Heat').reduce((a, p) => a + p.amount, 0)

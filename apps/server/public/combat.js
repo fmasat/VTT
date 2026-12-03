@@ -374,7 +374,8 @@ function renderDock() {
         t.overchargeFree ? h('span', { class: 'good mono' }, ` +${t.overchargeFree}`) : null, t.braceRestricted ? h('span', { class: 'warn' }, ' · BRACE') : null)
       : h('span', { class: 'dk-read muted' }, t?.actorId ? 'No es su turno' : view.phase === 'active' ? 'Esperando que empiece su turno' : ''),
     h('span', { class: 'grow' }),
-    mine ? dbtn('Terminar turno', () => act({ type: 'end_turn' }), { primary: true }) : null)
+    mine && t.unitQueue?.length ? unitNext(t) : null,
+    mine ? dbtn('Terminar turno', () => act({ type: 'end_turn', ...(unitPick && t.unitQueue.includes(unitPick) ? { next: unitPick } : {}) }), { primary: true }) : null)
   const tabs = h('div', { class: 'dk-tabs', role: 'tablist' }, ...DOCK_TABS.map(([k, l]) => h('button', { role: 'tab', 'aria-selected': String(dockTab === k), onclick: () => { dockTab = k; renderDock() } }, l)))
   let body
   if (view.phase === 'setup') body = [map ? dbtn(c.cell ? 'Reubicar' : 'Colocar en el mapa', () => setMode({ kind: 'place', id: c.id })) : h('span', { class: 'muted' }, 'Sin mapa')]
@@ -439,6 +440,13 @@ function techTab(c) {
   return [dbtn('Lock On', () => open('lock_on')), dbtn('Scan', () => open('scan')), dbtn('Bolster', () => open('bolster')), dbtn('Invade', () => open('invade'), { sub: 'Fragment Signal' }),
     sys.length ? h('span', { class: 'dk-sep' }) : null, ...sys.map(s => dbtn(s.name, () => open('system', s.key), { sub: s.techType ?? 'tech', title: s.effect })),
     h('span', { class: 'dk-sep' }), dbtn('Full Tech…', () => { const m = markedFor(c); tb = { ownerId: c.id, mode: 'full', options: [{ option: 'lock_on', target: m[0] ?? null }, { option: 'scan', target: m[1] ?? m[0] ?? null }], active: null }; renderSide() })]
+}
+/** LEGION: el turno de la Unit sigue con otro Legionnaire; el que controla elige cuál. */
+let unitPick = ''
+function unitNext(t) {
+  if (!t.unitQueue.includes(unitPick)) unitPick = t.unitQueue[0]
+  return h('label', { class: 'dk-read small', title: 'LEGION: la Unit juega junta; cada Legionnaire resuelve todo antes que el siguiente' }, 'Unit, sigue: ',
+    h('select', { onchange: (e) => { unitPick = e.target.value } }, t.unitQueue.map(id => h('option', { value: id, selected: id === unitPick }, cs().find(x => x.id === id)?.name ?? id))))
 }
 function activationsTab(c) {
   const out = []
@@ -729,7 +737,8 @@ function gmPanel() {
   return [
     h('h3', {}, 'Turnos'),
     h('div', { class: 'actions' }, h('button', { class: 'mini', onclick: () => act({ type: 'set_next_side', side: view.nextSide === 'player' ? 'hostile' : 'player' }) }, `Pasar la elección a ${view.nextSide === 'player' ? 'hostiles' : 'jugadores'}`),
-      turn() ? h('button', { class: 'mini', onclick: () => act({ type: 'end_turn' }) }, 'Terminar el turno en curso') : null),
+      turn() ? h('button', { class: 'mini', onclick: () => act({ type: 'end_turn' }) }, 'Terminar el turno en curso') : null,
+      cs().some(c => c.group?.kind === 'specops') && view.specOpsExtraRound !== view.round ? h('button', { class: 'mini', title: 'COORDINATED CARNAGE es opcional: descarta el turno extra de esta ronda', onclick: () => act({ type: 'skip_extra_turn' }) }, 'Descartar turno extra de SPEC OPS') : null),
     h('h3', {}, 'Sumar NPC'), h('div', { class: 'line' }, q2, tier, side, h('label', { class: 'chk' }, rf, 'Refuerzo')), h('div', { class: 'line' }, pilotIn), results,
     h('h3', {}, 'Sumar PJ de la campaña'), pcs,
     map ? h('h3', {}, 'Estructuras destructibles') : null,

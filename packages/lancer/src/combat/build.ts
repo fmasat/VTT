@@ -149,12 +149,42 @@ export function buildNpcCombatant(u: UnitInstance, cat: LancerCatalog, players: 
   })
   const resist = [...new Set(feats.flatMap((f: any) => f.resistance ?? []).map(String))]
   const immune = [...new Set(feats.flatMap((f: any) => f.immunity ?? []).map(String))]
+  const fset = new Set(fids)
+  // SQUAD (Core p. 323): STRENGTH IN NUMBERS da inmunidad a GRAPPLE, RAM, KNOCKBACK y STUNNED; la resistencia depende del ataque (damage.ts)
+  const squad = fset.has(SQUAD_STRENGTH) ? { disciplined: fset.has(SQUAD_DISCIPLINED) } : undefined
+  if (squad) for (const x of ['Stunned', 'Grapple', 'Ram', 'Knockback']) if (!immune.includes(x)) immune.push(x)
+  const group = fset.has(LEGION_TRAIT) ? { kind: 'legion' as const, id: u.id, commandos: fset.has(LEGION_COMMANDOS) }
+    : u.templateIds.includes(SPEC_OPS_TEMPLATE) ? { kind: 'specops' as const, id: 'specops' } : undefined
   return base({
     kind: 'npc', side: u.side === 'ally' ? 'player' : 'hostile', name: u.name || cls.name, ...(u.pilotName?.trim() ? { pilotName: u.pilotName.trim().slice(0, 60) } : {}), label: `${cls.name} T${t}${templateNames.length ? ' · ' + templateNames.join(', ') : ''}`,
     ref: { unitId: u.id, classId: u.classId, tier: t, templateIds: u.templateIds }, tags: [String(cls.role ?? '')].filter(Boolean),
     stats, weapons, systems, resist, immune, activations: Math.max(1, der.activations), deployed: !u.reinforcement, revealed: u.side === 'ally' && !u.reinforcement, cp: false,
-    notes: der.notes.join('\n')
+    notes: der.notes.join('\n'), ...(squad ? { squad } : {}), ...(group ? { group } : {})
   })
+}
+
+const SQUAD_STRENGTH = 'npcf_strength_in_numbers_squad', SQUAD_DISCIPLINED = 'npcf_disciplined_squad'
+const LEGION_TRAIT = 'encombat_legion_legionnaires', LEGION_COMMANDOS = 'encombat_commandos_legionnaires', LEGION_SUPPORT = 'encombat_support_weapon_legionnaires'
+const SPEC_OPS_TEMPLATE = 'dustgrave_npct_spec_ops'
+/** Legionnaires por Unit (LEGION, Enhanced Combat p. 66). */
+export const LEGION_SIZE = 4
+
+/**
+ * Unidad del encuentro como combatientes. Los Legionnaires siempre despliegan en Units de 4 (LEGION): la unidad del
+ * encuentro es la Unit completa y se arma como 4 personajes. INFERENCIA del proyecto: la potencia de la clase (100) es
+ * la de la Unit entera ("A single Unit of Legionnaires provides the average damage of a single Striker NPC").
+ * SUPPORT WEAPON: solo un personaje de la Unit lleva el arma de apoyo (el primero).
+ */
+export function buildNpcCombatants(u: UnitInstance, cat: LancerCatalog, players: number): Combatant[] {
+  const first = buildNpcCombatant(u, cat, players)
+  if (first.group?.kind !== 'legion') return [first]
+  const out = [first, ...Array.from({ length: LEGION_SIZE - 1 }, () => buildNpcCombatant(u, cat, players))]
+  const base = first.name
+  out.forEach((c, i) => {
+    c.name = `${base} ${i + 1}`
+    if (i > 0) c.weapons = c.weapons.filter(w => w.id !== LEGION_SUPPORT)
+  })
+  return out
 }
 
 /**

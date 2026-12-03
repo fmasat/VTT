@@ -97,7 +97,9 @@ export const H_ADMIN: Record<string, Handler> = {
     const c = r.get(act.id); const id = act.condition as ConditionId
     if (!CONDITIONS.includes(id)) fail('Condición desconocida')
     if (!r.gm) forbid('Las condiciones las aplica el GM (o las reglas)')
-    if (act.on) addCond(r, c, id, act.until === 'manual' ? 'manual' : 'next', act.source); else delCond(c, id)
+    // force: el GM aplica la condición aunque el personaje sea inmune (decisión de mesa)
+    if (act.on && act.force && !c.conditions.some(x => x.id === id)) c.conditions.push({ id, untilEndOfTurn: act.until === 'manual' ? null : c.turnCount + 1, ...(act.source ? { source: act.source } : {}) })
+    else if (act.on) addCond(r, c, id, act.until === 'manual' ? 'manual' : 'next', act.source); else delCond(c, id)
     r.log('status', `${c.name}: ${act.on ? '+' : '−'}${CONDITION_NAMES[id]}${act.on && act.until !== 'manual' ? ' (hasta el fin de su próximo turno)' : ''}.`, { actorId: c.id })
   },
   status(r, act) {
