@@ -5,7 +5,8 @@
  * - Permisos de campaña (GM / jugador) se verifican aquí, en el servidor.
  */
 import type { FastifyInstance, FastifyRequest } from 'fastify'
-import { AuthError, generateJoinCode, normalizeJoinCode, type AuthProvider, type AuthSession, type AuthUser, type CampaignRole, type Storage } from '@vtt/core'
+import QRCode from 'qrcode'
+import { AuthError, generateJoinCode, newRecoveryCodes, newTotpSecret, normalizeJoinCode, otpauthUri, verifyPassword, verifyTotp, type AuthProvider, type AuthSession, type AuthUser, type CampaignRole, type Storage } from '@vtt/core'
 
 declare module 'fastify' { interface FastifyRequest { user: AuthUser } }
 
@@ -86,14 +87,44 @@ export function registerAuthAndCampaigns(app: FastifyInstance, deps: { storage: 
     const b: any = req.body ?? {}
     const key = `${req.ip}|${String(b.username ?? '').toLowerCase()}`
     limiter.check(key)
-    try { const s = await auth.login(b.username, b.password); limiter.ok(key); setSession(req, reply, s); return { user: s.user } }
-    catch (e) { if (e instanceof AuthError && e.statusCode === 401) limiter.fail(key); throw e }
+    try { const s = await auth.login(b.username, b.password, b.code ? String(b.code) : undefined); limiter.ok(key); setSession(req, reply, s); return { user: s.user } }
+    catch (e) { if (e instanceof AuthError && e.statusCode === 401 && !e.need2fa) limiter.fail(key); throw e }
   })
   app.post('/api/auth/logout', async (req, reply) => { auth.logout(readCookie(req.headers.cookie, COOKIE)); clearSession(reply); reply.status(204).send() })
   app.get('/api/auth/me', async (req, reply) => {
     const user = auth.authenticate(readCookie(req.headers.cookie, COOKIE))
     if (!user) { reply.status(401); return { error: 'Sin sesión' } }
     return { user }
+  })
+
+  // ---- segundo factor (TOTP), opcional por usuario
+  app.get('/api/auth/2fa', async (req, reply) => {
+    const user = auth.authenticate(readCookie(req.headers.cookie, COOKIE)); if (!user) { reply.status(401); return { error: 'Sin sesión' } }
+    const tf = storage.users.getTwoFactor(user.id); return { enabled: tf.enabled, recoveryLeft: tf.enabled ? tf.recovery.length : 0 }
+  })
+  const me2 = (req: FastifyRequest) => { const u = auth.authenticate(readCookie(req.headers.cookie, COOKIE)); if (!u) throw new AuthError(401, 'Necesitás iniciar sesión'); return u }
+  app.post('/api/auth/2fa/setup', async (req) => {
+    const u = me2(req), tf = storage.users.getTwoFactor(u.id)
+    if (tf.enabled) throw new AuthError(409, 'El segundo factor ya está activo')
+    const secret = newTotpSecret(), uri = otpauthUri(secret, u.username)
+    storage.users.setTwoFactor(u.id, { secret, enabled: false, recovery: [] })
+    return { secret, uri, qr: await QRCode.toString(uri, { type: 'svg', margin: 1, width: 200 }) }
+  })
+  app.post('/api/auth/2fa/enable', { config: { rateLimit: { max: 10, timeWindow: '15 minutes' } } }, async (req) => {
+    const u = me2(req), tf = storage.users.getTwoFactor(u.id)
+    if (tf.enabled) throw new AuthError(409, 'El segundo factor ya está activo')
+    if (!tf.secret || !verifyTotp(tf.secret, String((req.body as any)?.code ?? ''))) throw new AuthError(400, 'El código no coincide. Revisá la hora del teléfono y probá con el código nuevo.')
+    const { codes, hashes } = newRecoveryCodes()
+    storage.users.setTwoFactor(u.id, { secret: tf.secret, enabled: true, recovery: hashes })
+    return { enabled: true, recoveryCodes: codes }
+  })
+  app.post('/api/auth/2fa/disable', { config: { rateLimit: { max: 10, timeWindow: '15 minutes' } } }, async (req) => {
+    const u = me2(req), b: any = req.body ?? {}
+    const rec = storage.users.findByUsername(u.username)
+    if (!rec || !(await verifyPassword(String(b.password ?? ''), rec.passwordHash))) throw new AuthError(400, 'Contraseña incorrecta')
+    if (!(auth as any).checkSecondFactor?.(u.id, String(b.code ?? ''))) throw new AuthError(400, 'Código de verificación incorrecto')
+    storage.users.setTwoFactor(u.id, { secret: null, enabled: false, recovery: [] })
+    return { enabled: false }
   })
 
   // ---- rulesets y campañas

@@ -521,3 +521,50 @@ dialog.lan-dlg[open], dialog.kbd-dlg[open] { display:block }
 dialog.handout-dlg { width:min(760px, 96vw); height:fit-content; max-height:92vh; inset:0; margin:auto; padding:16px 18px; overflow:auto }
 dialog.handout-dlg[open] { display:block } .ho-h { display:flex; gap:10px; align-items:baseline } .ho-h h2 { margin:0; flex:1 }
 .rich a, .msg-t a { color:var(--cy, #2ec4d6) }
+
+/* ---- Compendio */
+.compendium { max-width:1300px; margin:0 auto; padding:16px }
+.cp-grid { display:grid; grid-template-columns:minmax(260px, 380px) 1fr; gap:16px; align-items:start; margin-top:10px }
+@media (max-width:800px) { .cp-grid { grid-template-columns:1fr } }
+.cp-filters { display:flex; gap:6px } .cp-filters input { flex:1; min-width:0 }
+.cp-results { display:flex; flex-direction:column; gap:2px; max-height:72vh; overflow:auto }
+.cp-r { display:flex; flex-direction:column; align-items:flex-start; text-align:left; width:100% } .cp-r.on { border-color:var(--acc) }
+.cp-detail { padding:14px; max-height:80vh; overflow:auto } .cp-dl { display:grid; grid-template-columns:max-content 1fr; gap:4px 12px; margin:6px 0 }
+.cp-dl dt { color:var(--muted); text-transform:uppercase; font-size:11px; letter-spacing:.05em } .cp-dl dd { margin:0; white-space:pre-line }
+.cp-sub { display:flex; flex-direction:column; gap:6px } .cp-item { border-left:2px solid var(--line); padding-left:8px }
+.cp-rule h3 { margin:14px 0 4px } .cp-rule ul { margin:0; padding-left:18px; color:var(--txt) }
+.user-badge .mini-link { margin-right:10px; font-size:12px; color:var(--muted) }
+.qr { background:#fff; padding:6px; display:block; margin:8px 0 } pre.recovery { font:15px/1.7 var(--mono); background:var(--bg); border:1px solid var(--line); padding:10px; columns:2 }
+
+/* ---- Accesibilidad */
+.sr-only { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; border:0 }
+.trow:focus-visible { outline:2px solid var(--acc); outline-offset:1px }
+.trow .dist { margin-top:2px } .mark-btn { margin-top:4px; width:100% } .mark-btn.on { border-color:#e5484d; color:#ff9a8f }
+
+/* ---- Vista teléfono (combate) */
+.mybar { position:sticky; top:0; z-index:20; background:var(--panel); border-bottom:1px solid var(--line); padding:8px 10px; display:flex; flex-direction:column; gap:6px }
+.mybar .my-h { display:flex; gap:8px; align-items:center; flex-wrap:wrap } .mybar .my-h strong { font:700 16px var(--display); text-transform:uppercase; flex:1 }
+.mybar .phone-off { align-self:flex-end }
+.phone-nav { position:fixed; left:0; right:0; bottom:0; z-index:30; display:grid; grid-template-columns:repeat(5, 1fr); background:var(--panel); border-top:1px solid var(--line) }
+.phone-nav button { border:0; border-radius:0; padding:12px 2px; font-size:12px; min-height:48px } .phone-nav button[aria-current="true"] { color:var(--acc); box-shadow:inset 0 3px 0 var(--acc) }
+body.phone { padding-bottom:56px }
+body.phone .combat-layout { display:block }
+body.phone .combat-layout > * { display:none }
+body.phone[data-pt="actions"] #stage, body.phone[data-pt="map"] #stage { display:block }
+body.phone[data-pt="actions"] #canvas, body.phone[data-pt="actions"] #hud { display:none }
+body.phone[data-pt="actions"] #stage { height:auto; min-height:0 }
+body.phone[data-pt="actions"] .dock, body.phone[data-pt="actions"] .builder-pop, body.phone[data-pt="actions"] .pending-box, body.phone[data-pt="actions"] .mode-bar { position:static; inset:auto; width:auto; max-width:none; transform:none }
+body.phone[data-pt="map"] #stage { height:calc(100vh - 230px); position:relative }
+body.phone[data-pt="map"] .tool-rail { display:flex; flex-direction:row; overflow-x:auto }
+body.phone[data-pt="targets"] .tracker { display:block; max-height:none; border:0 }
+body.phone[data-pt="sheet"] .combat-side, body.phone[data-pt="chat"] .combat-side { display:block; max-height:none; border:0 }
+body.phone[data-pt="sheet"] #side-tabs, body.phone[data-pt="chat"] #side-tabs { display:none }
+body.phone .pending-box:not(:empty) { position:sticky; top:0; z-index:15 }
+body.phone .tac-top .bar { flex-wrap:wrap }
+body.phone .dock button, body.phone .tracker button { min-height:40px }
+.macros { display:flex; flex-wrap:wrap; gap:4px; margin:6px 0 } .macro { border-color:var(--acc) } dialog.macro-dlg { padding:14px 16px; height:fit-content; inset:0; margin:auto } dialog.macro-dlg[open] { display:block }
+/* ---- Tour guiado */
+.tour-ring { position:fixed; z-index:90; border:2px solid var(--acc); box-shadow:0 0 0 9999px #000000a0; pointer-events:none; transition:all .2s }
+.tour-box { position:fixed; z-index:91; background:var(--panel); border:1px solid var(--line); border-top:3px solid var(--acc); padding:10px 12px; box-shadow:0 12px 40px #000c }
+.tour-box h3 { margin:2px 0 6px } .tour-box p { margin:0 0 8px }
+@media (max-width:700px) { body.phone .tac-top .bar button { padding:4px 8px; font-size:12px } }

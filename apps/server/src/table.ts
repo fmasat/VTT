@@ -160,5 +160,26 @@ export function registerTable(app: FastifyInstance, deps: { storage: Storage; ht
     return n
   })
 
+  // ------------------------------------------------------------ macros del usuario (acciones guardadas, sin código)
+  const MACRO_KINDS = ['roll', 'check', 'chat']
+  const SKILLS = ['hull', 'agi', 'sys', 'eng']
+  const macrosKey = (uid: string) => `user-macros-${uid}`
+  app.get('/api/me/macros', async (req) => { const b = storage.blobs.get(macrosKey(req.user.id)); try { return b ? JSON.parse(Buffer.from(b).toString()) : [] } catch { return [] } })
+  app.put('/api/me/macros', async (req) => {
+    const list = (req.body as any)?.macros
+    if (!Array.isArray(list) || list.length > 50) throw httpError(400, 'Hasta 50 macros')
+    const clean = list.map((m: any, i: number) => {
+      const kind = String(m?.kind ?? ''); if (!MACRO_KINDS.includes(kind)) throw httpError(400, `Macro ${i + 1}: tipo inválido`)
+      const name = String(m?.name ?? '').trim().slice(0, 40); if (!name) throw httpError(400, `Macro ${i + 1}: falta el nombre`)
+      const out: any = { id: String(m?.id ?? '').slice(0, 40) || `m${Date.now().toString(36)}${i}`, name, kind }
+      if (kind === 'roll') { try { rollExpression(String(m.expr ?? ''), () => 0.5) } catch (e: any) { throw httpError(400, `Macro ${name}: ${e.message}`) } out.expr = String(m.expr).slice(0, 80) }
+      if (kind === 'check') { if (!SKILLS.includes(m.skill)) throw httpError(400, `Macro ${name}: habilidad inválida`); out.skill = m.skill; out.target = Math.max(1, Math.min(40, Number(m.target) || 10)) }
+      if (kind === 'chat') { out.text = String(m.text ?? '').slice(0, 500); if (!out.text) throw httpError(400, `Macro ${name}: falta el texto`) }
+      return out
+    })
+    storage.blobs.put(macrosKey(req.user.id), new Uint8Array(Buffer.from(JSON.stringify(clean))))
+    return clean
+  })
+
   return { broadcast }
 }

@@ -4,6 +4,8 @@ import * as G from '/lib/map-geometry.js'
 import { attachPinch } from './gestures.js'
 import { LOG_FILTERS, rollsText } from './combat-log.js'
 import { showShortcuts } from './combat-help.js'
+import { macrosBar } from './macros.js'
+import { runTour, tourSeen } from './tour.js'
 import { applyPatch } from '/lib/patch.js'
 import { connectCampaign, mountChat, showEntry } from './table.js'
 import { openSheet } from './sheet.js'
@@ -199,7 +201,7 @@ function renderAll() {
   $('#btn-start').hidden = !(gm() && view.phase === 'setup')
   $('#btn-undo').hidden = !gm()
   $('#btn-end').hidden = !(gm() && view.phase !== 'ended');
-  renderTracker(); renderPending(); renderSide(); renderModeBar(); renderTools(); draw()
+  renderTracker(); renderPending(); renderSide(); renderModeBar(); renderTools(); renderPhone(); mapSummary(); draw()
 }
 
 function bar(cur, max, cls, label) {
@@ -220,7 +222,8 @@ function renderTracker() {
   const t = turn()
   const row = (c) => {
     const can = view.phase === 'active' && !t && alive(c) && c.remainingTurns > 0 && (gm() || (c.mine && c.side === 'player')) && (c.side === view.nextSide || gm())
-    return h('div', { class: 'trow' + (c.id === selectedId ? ' sel' : '') + (t?.actorId === c.id ? ' now' : '') + (!alive(c) ? ' out' : '') + (c.remainingTurns === 0 ? ' done' : ''), onclick: () => select(c.id), oncontextmenu: (e) => { e.preventDefault(); tokenMenu(c, e.clientX, e.clientY) } },
+    const a = t && byId(t.actorId), canMark = a && controls(a) && a.id !== c.id && alive(c) && view.phase === 'active'
+    return h('div', { class: 'trow' + (c.id === selectedId ? ' sel' : '') + (t?.actorId === c.id ? ' now' : '') + (!alive(c) ? ' out' : '') + (c.remainingTurns === 0 ? ' done' : ''), role: 'button', tabindex: '0', 'aria-label': `${c.name}${c.mine ? ' (tuyo)' : ''}${t?.actorId === c.id ? ', tiene el turno' : ''}`, onkeydown: (e) => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); select(c.id) } else if (e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10')) { e.preventDefault(); const r = e.currentTarget.getBoundingClientRect(); tokenMenu(c, r.left + 20, r.top + 10) } }, onclick: () => select(c.id), oncontextmenu: (e) => { e.preventDefault(); tokenMenu(c, e.clientX, e.clientY) } },
       h('div', { class: 'tname' }, h('i', { class: 'dot ' + (c.side === 'player' ? (c.kind === 'pc' ? 'p' : 'a') : 'h') }), h('strong', {}, c.name), c.mine ? h('span', { class: 'tag ok' }, 'vos') : null,
         c.kind === 'pilot' && c.mounted ? h('span', { class: 'tag' }, 'montado') : c.jockeyOn ? h('span', { class: 'tag' }, 'JOCKEY') : !c.deployed ? h('span', { class: 'tag rf' }, 'refuerzo') : null, gm() && c.kind === 'npc' && !c.revealed ? h('span', { class: 'tag' }, 'oculto') : null,
         h('span', { class: 'turns', title: 'Turnos que le quedan esta ronda' }, c.activations > 1 ? `${c.remainingTurns}/${c.activations}` : c.remainingTurns ? '●' : '○')),
@@ -229,7 +232,9 @@ function renderTracker() {
         : h('div', { class: 'tbars' }, bar(c.hp, c.stats.hp, 'hp', 'HP'), c.stats.heatcap ? bar(c.heat, c.stats.heatcap, 'heat' + (c.dangerZone ? ' dz' : ''), 'HEAT') : null,
           h('div', { class: 'pp' }, pips(c.structure, c.stats.structure, 'st'), c.stats.heatcap ? pips(c.stress, c.stats.stress, 'ss') : null)),
       h('div', { class: 'chips' }, ...chips(c)),
-      can ? h('button', { class: 'mini primary', onclick: (e) => { e.stopPropagation(); act({ type: 'start_turn', id: c.id, force: gm() && c.side !== view.nextSide }) } }, c.side !== view.nextSide ? 'Turno (forzar)' : 'Empezar turno') : null)
+      can ? h('button', { class: 'mini primary', onclick: (e) => { e.stopPropagation(); act({ type: 'start_turn', id: c.id, force: gm() && c.side !== view.nextSide }) } }, c.side !== view.nextSide ? 'Turno (forzar)' : 'Empezar turno') : null,
+      canMark ? h('button', { class: 'mini mark-btn' + (marked.includes(c.id) ? ' on' : ''), 'aria-pressed': String(marked.includes(c.id)), title: `Objetivo para el próximo ataque o tech de ${a.name}`, onclick: (e) => { e.stopPropagation(); toggleMark(c); renderTracker() } }, marked.includes(c.id) ? '🎯 Objetivo' : 'Marcar objetivo') : null,
+      c.cell && sel()?.cell && c.id !== selectedId && map ? h('div', { class: 'muted small dist' }, `${G.distance(map.grid, G.parseKey(sel().cell), G.parseKey(c.cell))} hex de ${sel().name}`) : null)
   }
   // Ocultos y refuerzos quedan fuera de la iniciativa hasta que aparecen; las secciones de estructura no tienen turno
   const waiting = (c) => c.kind === 'npc' && (!c.revealed || !c.deployed)
@@ -743,6 +748,15 @@ function gmPanel() {
   ]
 }
 
+/** Macros del usuario: tirada (con el seleccionado si es mío), chequeo de habilidad o mensaje al chat. */
+let macrosEl = null
+function macrosNode() { if (!macrosEl) macrosEl = macrosBar(runMacro); return macrosEl }
+async function runMacro(m) {
+  const me = (sel() && controls(sel()) ? sel() : null) ?? cs().find(c => c.mine && turn()?.actorId === c.id) ?? cs().find(c => c.mine && c.kind !== 'pilot')
+  if (m.kind === 'roll') return act({ type: 'roll', id: me?.id, expr: m.expr })
+  if (m.kind === 'check') { if (!me) return toast('Elegí uno de tus combatientes', true); return act({ type: 'skill_check', id: me.id, skill: m.skill, target: m.target }) }
+  try { const msg = await api(`/api/campaigns/${rec.campaignId}/chat`, { method: 'POST', body: { text: m.text } }); chatCtl?.push(msg); toast('Enviado al chat') } catch (e) { toast(e.message, true) }
+}
 function logPanel() {
   const expr = h('input', { placeholder: '2d6+3', 'aria-label': 'Dados' })
   const roll = () => expr.value.trim() && act({ type: 'roll', id: sel() && controls(sel()) ? sel().id : undefined, expr: expr.value.trim() })
@@ -757,7 +771,7 @@ function logPanel() {
   } }, 'Descargar')
   const dm = h('select', { onchange: (e) => { setDiceMode(e.target.value); if ((view.settings.manualDice ?? []).includes(user.id)) act({ type: 'dice_mode', manual: false }, { quiet: true }) } },
     ...[['ask', 'Preguntar en cada tirada'], ['auto', 'Tirar siempre en la app'], ['manual', 'Cargar siempre mis dados']].map(([k, l]) => h('option', { value: k, selected: diceMode() === k }, l)))
-  return [h('label', { class: 'line small', title: 'Antes de tirar, la app muestra qué dados hacen falta' }, h('span', { class: 'mono' }, 'DADOS'), dm),
+  return [h('label', { class: 'line small', title: 'Antes de tirar, la app muestra qué dados hacen falta' }, h('span', { class: 'mono' }, 'DADOS'), dm), macrosNode(),
     h('div', { class: 'line' }, expr, h('button', { class: 'mini', onclick: roll }, 'Tirar')),
     h('div', { class: 'line' }, filter, h('label', { class: 'chk small', title: 'Muestra en el mapa, por unos segundos, lo que hacen los demás' }, h('input', { type: 'checkbox', checked: feedOn, onchange: (ev) => { feedOn = ev.target.checked; try { localStorage.setItem('vtt.feed', feedOn ? '1' : '0') } catch { /* */ } } }), 'Avisos en el mapa'), download), list]
 }
@@ -1277,6 +1291,57 @@ window.addEventListener('keydown', (e) => {
 })
 new ResizeObserver(resize).observe(stage)
 
+
+// ================================================================ tour guiado
+const COMBAT_TOUR = [
+  { sel: '#tools', title: 'Herramientas', text: 'Seleccionar y mover (V), regla (M), plantillas de área (T). Con ? ves todos los atajos de teclado.' },
+  { sel: '#tracker', title: 'Orden de turnos', text: 'Lista de combatientes con HP, HEAT, STRUCTURE y STRESS. En tu turno, tocá Empezar turno. Clic derecho (o Marcar objetivo) para elegir a quién atacar.' },
+  { sel: '#canvas', title: 'Mapa', text: 'Arrastrá tu token para moverte: se ve el camino, el costo y si no llegás. Rueda o pinza para zoom; Shift + arrastrar para desplazar.' },
+  { sel: '#dock', title: 'Acciones', text: 'Movimiento, ataques, tech, activaciones, skills y estados, con la economía del turno. Las reglas las aplica el servidor; los efectos de texto, el GM.' },
+  { sel: '#side-tabs', title: 'Ficha, registro y chat', text: 'Ficha del seleccionado, registro de todo lo que pasó (con los dados) y el chat de la mesa. El registro tiene macros: tiradas y chequeos guardados.' },
+  { sel: '#mybar', title: 'Vista teléfono', text: 'Arriba, tu mecha; abajo, las secciones. Se activa con 📱.' },
+  { sel: 'a.mini-link[href="/compendium.html"]', title: 'Compendio', text: 'Buscá frames, armas, sistemas, NPC y las reglas que cita el motor con su página del manual.' }]
+const startTour = () => runTour('combat', COMBAT_TOUR)
+
+// ================================================================ vista teléfono y resumen accesible
+let phone = (() => { try { const v = localStorage.getItem('vtt.phone'); return v === null ? matchMedia('(max-width: 700px)').matches : v === '1' } catch { return false } })()
+let phoneTab = 'actions'
+const PHONE_TABS = [['actions', 'Acciones'], ['targets', 'Turnos'], ['map', 'Mapa'], ['sheet', 'Ficha'], ['chat', 'Chat']]
+function setPhone(on) { phone = on; try { localStorage.setItem('vtt.phone', on ? '1' : '0') } catch { /* */ } renderAll(); requestAnimationFrame(resize) }
+function setPhoneTab(k) { phoneTab = k; if (k === 'sheet') sideTab = 'sheet'; if (k === 'chat') sideTab = 'chat'; renderAll(); requestAnimationFrame(() => { resize(); if (k === 'map') fit() }) }
+/** Mi mecha arriba (HP, HEAT, STRUCTURE, STRESS, turno) y navegación por secciones abajo. */
+function renderPhone() {
+  document.body.classList.toggle('phone', phone)
+  document.body.dataset.pt = phone ? phoneTab : ''
+  $('#mybar').hidden = !phone; $('#phone-nav').hidden = !phone
+  if (!phone) return
+  const mine = cs().filter(c => c.mine && c.kind !== 'pilot' && !c.section)
+  const c = (sel()?.mine && sel()) || mine.find(x => turn()?.actorId === x.id) || mine[0]
+  const t = turn(), myTurnNow = c && t?.actorId === c.id
+  const canStart = c && view.phase === 'active' && !t && alive(c) && c.remainingTurns > 0 && c.side === view.nextSide
+  $('#mybar').replaceChildren(...(c ? /** @type {any[]} */ ([
+    h('div', { class: 'my-h' }, h('strong', {}, c.name), h('span', { class: 'muted small' }, myTurnNow ? 'tu turno' : view.phase === 'active' ? (t ? `turno de ${byId(t.actorId)?.name ?? 'hostil'}` : `eligen: ${view.nextSide === 'player' ? 'jugadores' : 'hostiles'}`) : view.phase === 'setup' ? 'preparación' : 'terminado'),
+      canStart ? h('button', { class: 'primary mini', onclick: () => act({ type: 'start_turn', id: c.id }) }, 'Empezar turno') : null,
+      myTurnNow ? h('button', { class: 'mini', onclick: () => act({ type: 'end_turn' }) }, 'Terminar turno') : null),
+    c.hp === null ? null : h('div', { class: 'tbars' }, bar(c.hp, c.stats.hp, 'hp', 'HP'), c.stats.heatcap ? bar(c.heat, c.stats.heatcap, 'heat' + (c.dangerZone ? ' dz' : ''), 'HEAT') : null,
+      h('div', { class: 'pp' }, pips(c.structure, c.stats.structure, 'st'), c.stats.heatcap ? pips(c.stress, c.stats.stress, 'ss') : null)),
+    h('div', { class: 'chips' }, ...chips(c)), macrosNode()]).filter(Boolean) : [h('p', { class: 'muted small' }, gm() ? 'Vista teléfono: elegí un combatiente en Turnos.' : 'No controlás ningún mecha en este combate.')]),
+    ...($('#pending').childElementCount && phoneTab !== 'actions' ? [h('button', { class: 'primary', onclick: () => setPhoneTab('actions') }, '⚠ Hay una reacción pendiente: ver')] : []),
+    h('button', { class: 'mini phone-off', onclick: () => setPhone(false), title: 'Volver a la vista completa' }, 'Vista completa'))
+  $('#phone-nav').replaceChildren(...PHONE_TABS.map(([k, l]) => h('button', { 'aria-current': String(k === phoneTab), onclick: () => setPhoneTab(k) }, l + (k === 'chat' && chatUnread ? ` (${chatUnread})` : ''))))
+}
+/** Resumen en texto del tablero para lectores de pantalla (se anuncia al cambiar). */
+let lastSummary = ''
+function mapSummary() {
+  const t = turn(), actor = t && byId(t.actorId), s = sel()
+  const vis = cs().filter(c => !c.section && c.deployed)
+  const txt = [view.phase === 'active' ? `Ronda ${view.round}.` : view.phase === 'setup' ? 'Preparación.' : 'Combate terminado.',
+    actor ? `Turno de ${actor.name}.` : '', `${vis.filter(c => c.side === 'player').length} del bando de los jugadores y ${vis.filter(c => c.side !== 'player').length} hostiles a la vista.`,
+    s ? `Seleccionado: ${s.name}${s.hp !== null ? `, ${s.hp} de ${s.stats.hp} HP` : ''}.` : ''].filter(Boolean).join(' ')
+  if (txt !== lastSummary) { lastSummary = txt; $('#map-summary').textContent = txt }
+  canvas.setAttribute('aria-label', 'Mapa de combate. ' + txt + ' La lista de turnos tiene la misma información y se maneja con teclado.')
+}
+
 // ================================================================ arranque
 $('#btn-start').onclick = () => act({ type: 'start' })
 $('#btn-end').onclick = () => { if (confirm('¿Terminar el combate?')) act({ type: 'end' }) }
@@ -1288,6 +1353,7 @@ try {
   await load()
   const nav = document.querySelector('.nav')
   nav.prepend(h('a', { href: `/play.html?campaign=${encodeURIComponent(rec?.campaignId ?? '')}`, class: 'back' }, '← Jugar'))
+  nav.append(h('button', { class: 'mini', title: 'Vista para teléfono: mi mecha, acciones y secciones', onclick: () => setPhone(!phone) }, '📱'))
   if (campaignVoice) nav.append(h('a', { href: campaignVoice, target: '_blank', rel: 'noopener noreferrer', class: 'voice-link', title: 'Canal de voz de la mesa' }, '🎧 Voz'))
   mountUserBadge(user)
   resize(); fit(); connect()
@@ -1296,6 +1362,8 @@ try {
     handout: (x) => showEntry(x.id, { by: x.by })
   })
   document.fonts?.ready.then(() => draw())  // el canvas redibuja cuando llega la tipografía propia
+  if (!tourSeen('combat') && !/[?&]notour/.test(location.search)) setTimeout(startTour, 600)
+  ;/** @type {any} */ (window).__startTour = startTour
 } catch (e) {
   document.querySelector('.combat-layout').replaceChildren(h('main', { class: 'narrow' }, h('p', { class: 'form-err' }, e.message), h('a', { href: '/home.html' }, 'Volver al inicio')))
 }

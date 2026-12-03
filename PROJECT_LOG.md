@@ -2,7 +2,7 @@
 
 Bitácora para retomar el proyecto sin contexto previo: otra instancia de IA, otra IA o un colaborador humano.
 **Mantenerla al día**: cada entrega agrega una entrada en *Bitácora de sesiones* y actualiza *Estado actual*, *Decisiones* y *Pendientes*.
-Última actualización: 2026-12-03 (rama `feat/calidad-escala`, sobre `feat/mesa-completa`).
+Última actualización: 2026-12-03 (rama `feat/jugadores-alcance`, sobre `feat/calidad-escala`).
 
 ---
 
@@ -68,7 +68,7 @@ Smoke de UI usado por Claude: Playwright (Python) con `/usr/bin/google-chrome`, 
 | Mejoras tanda 1: base y seguridad (CI, backups, Docker, helmet, límites, import validado, QR LAN, voz, marcas compartidas, atajos, pinza, tipografía) | En PR | rama `feat/base-seguridad` |
 | Mejoras tanda 2: mesa completa (chat con susurros y tiradas, journal y handouts, niebla de guerra, registro con filtros y avisos) | En PR | rama `feat/mesa-completa` |
 | Mejoras tanda 3: calidad y escala (tiempo real incremental, E2E con Playwright, checkJs, motor dividido, caché del canvas) | En PR | rama `feat/calidad-escala` |
-| Mejoras tanda 4 (jugadores y alcance) | Pendiente | ver *Plan de mejoras* |
+| Mejoras tanda 4: jugadores y alcance (vista teléfono, compendio, macros, tour, accesibilidad, 2FA) | En PR | rama `feat/jugadores-alcance` |
 | 5. Integración | No empezada | — |
 
 Tests: 174 (vitest). Typecheck limpio. CI en GitHub Actions (`.github/workflows/ci.yml`).
@@ -186,6 +186,7 @@ Salió de un benchmark contra Roll20 y Foundry (doc en claude.ai: "VTT — Bench
 5. Nueva tarea → rama nueva → PR → el usuario mergea. Al terminar, **agregar entrada abajo**.
 
 ## 8. Bitácora de sesiones
+- **2026-12-03** · Rama `feat/jugadores-alcance` (tanda 4, sin login con Google por pedido del usuario): vista teléfono dentro de `combat.js` (`body.phone`, `#mybar`, `#phone-nav`); compendio (`/api/lancer/compendium`, `compendium.html/js`, `rule-refs.json` generado por `tools/gen-rule-refs.mjs` desde los mensajes del motor); macros por usuario (`/api/me/macros`, blob `user-macros-<id>`, `public/macros.js`); tour (`public/tour.js`, combate y campaña); accesibilidad (turnos con teclado, distancias, resumen del tablero en `aria-live`); 2FA TOTP (`packages/core/src/totp.ts`, columnas `users.totp_*`, `/api/auth/2fa/*`, `account.html/js`, código en el login). [Diseño] El compendio no asigna páginas a ítems de contenido porque el dataset no las tiene; solo muestra las páginas que ya cita el motor.
 - **2026-12-03** · Rama `feat/calidad-escala` (tanda 3): (1) Tiempo real incremental: `packages/core/src/sync/patch.js` (diff/applyPatch, compartido con el navegador en `/lib/patch.js`); `combat.ts` guarda por conexión la última vista enviada y manda `event: patch` con solo lo que cambió (base + versión + versión del mapa); el cliente aplica o, si le falta la base o cambió el mapa, pide la vista entera. (2) `engine.ts` dividido en `combat/rules/` (core, damage, turns, movement, attacks, grapple, tech y cuatro grupos de acciones `h-*.ts`); `engine.ts` quedó con la API (applyAction, queryCombat, viewCombat). Corte mecánico, sin cambios de reglas. (3) `checkJs` del JS del navegador (`tsconfig.web.json`, incluido en `npm run typecheck`); salió un bug real: los toasts de error en Campaña y Character Manager no se distinguían. (4) De `combat.js` salieron `combat-log.js` y `combat-help.js`; el resto sigue junto porque comparte estado global (dividirlo más pide pasar a un store; queda pendiente). (5) Capa estática del mapa en un canvas aparte (fondo, terreno, zonas, grilla, niebla) que se redibuja solo si cambia algo o el zoom cambia de escalón. (6) Playwright: `playwright.config.ts`, `tests/e2e/`, job `e2e` en CI.
 - **2026-12-02** · Rama `feat/mesa-completa` (tanda 2): `packages/core/src/table.ts` (puertos ChatRepository y JournalRepository, `rollExpression`), `sql/006_table.sql`, `apps/server/src/table.ts` (canal SSE por campaña, chat, journal, handouts), `public/table.js` (chat, journal, handouts), `packages/lancer/src/combat/fog.ts` (niebla), pestañas Chat/Journal en la campaña y Chat en el combate, registro con filtros/dados/descarga/avisos. El journal se exporta con la campaña.
 - **2026-12-02** · Rama `feat/base-seguridad` (tanda 1 de mejoras): ver *Plan de mejoras*. Archivos nuevos: `apps/server/src/{backup,backup-cli,config,lan}.ts`, `apps/server/public/{gestures,home,login,campaign,play}.js` (los scripts en línea de las páginas pasaron a archivos por la CSP), `packages/schemas/schemas/campaign-bundle.schema.json`, `Dockerfile`, `docker-compose.yml`, `deploy/Caddyfile`, `DEPLOY.md`, `.github/workflows/ci.yml`, `public/fonts/`. Columna `campaigns.voice_url` (migración en el adaptador). `AuthProvider.register/login` ahora son asíncronos.

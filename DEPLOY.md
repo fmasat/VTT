@@ -35,6 +35,7 @@ En la PC: campaña → Exportar. En el servidor: Inicio → Importar campaña. L
 - Revisar la licencia del contenido de Massif (`data/lancer` es de uso privado) y del arte de tokens.
 - Cambiar los límites si hace falta (`apps/server/src/app.ts`: 1500 solicitudes/min por IP, 10 registros/hora, 10 importaciones/10 min).
 - Tener una copia de los backups fuera del servidor.
+- Activar la verificación en dos pasos al menos en la cuenta del GM (*Tu cuenta*).
 
 ## Limitaciones de esta arquitectura
 Una sola instancia: el tiempo real (SSE) y los límites viven en la memoria del proceso. Para varias instancias está prevista la migración a Supabase/Postgres (fuera de estas tandas).

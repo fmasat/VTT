@@ -11,6 +11,8 @@ export function showShortcuts() {
   const dlg = h('dialog', { class: 'kbd-dlg', 'aria-label': 'Atajos de teclado' },
     h('h2', {}, 'Atajos de teclado'),
     h('table', { class: 'kbd-table' }, h('tbody', {}, ...SHORTCUTS.map(([k, d]) => h('tr', {}, h('th', { scope: 'row' }, h('kbd', {}, k)), h('td', {}, d))))),
-    h('div', { class: 'actions' }, h('button', { class: 'primary', onclick: () => dlg.close() }, 'Cerrar')))
+    h('div', { class: 'actions' }, h('button', { class: 'primary', onclick: () => dlg.close() }, 'Cerrar'),
+      h('button', { onclick: () => { dlg.close(); /** @type {any} */ (window).__startTour?.() } }, 'Ver el tour'),
+      h('a', { class: 'btn', href: '/compendium.html', target: '_blank' }, 'Compendio de reglas')))
   dlg.addEventListener('close', () => dlg.remove()); document.body.append(dlg); dlg.showModal()
 }

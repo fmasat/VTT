@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>VTT · Cuenta</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1 id="title">Tu cuenta</h1>
+    <nav class="nav"><a href="home.html" class="back">← Inicio</a></nav>
+  </header>
+  <main class="narrow" id="main">
+    <section class="panel stack" id="tfa">
+      <h2>Verificación en dos pasos</h2>
+      <p class="muted">Opcional. Además de la contraseña, al ingresar te pide un código de una app de autenticación (Google Authenticator, Aegis, 1Password…). Recomendado si el VTT se publica en internet.</p>
+      <div id="tfa-body"><p class="muted">Cargando…</p></div>
+    </section>
+  </main>
+  <div id="toast" popover="manual" role="status" aria-live="polite"></div>
+  <script type="module" src="account.js"></script>
+</body>
+</html>

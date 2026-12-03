@@ -6,6 +6,7 @@
  */
 import { createHash, randomBytes, scrypt, scryptSync, timingSafeEqual, type ScryptOptions } from 'node:crypto'
 import type { SessionRepository, User, UserRepository } from './index'
+import { hashRecovery, verifyTotp } from './totp'
 
 export interface AuthUser { id: string; username: string; displayName: string }
 export interface AuthSession { user: AuthUser; token: string; expiresAt: string }
@@ -13,13 +14,14 @@ export interface AuthSession { user: AuthUser; token: string; expiresAt: string 
 /** Puerto de autenticación que consume el servidor. */
 export interface AuthProvider {
   register(input: { username: string; password: string; displayName?: string }): Promise<AuthSession>
-  login(username: string, password: string): Promise<AuthSession>
+  /** Con 2FA activo hace falta `code` (TOTP o código de recuperación); sin él responde 401 con `need2fa`. */
+  login(username: string, password: string, code?: string): Promise<AuthSession>
   authenticate(token: string | undefined): AuthUser | undefined
   logout(token: string | undefined): void
 }
 
 export class AuthError extends Error {
-  constructor(public statusCode: number, message: string) { super(message) }
+  constructor(public statusCode: number, message: string, public need2fa = false) { super(message) }
 }
 
 export const USERNAME_RE = /^[a-zA-Z0-9_.-]{3,32}$/
@@ -66,11 +68,24 @@ export class PasswordAuth implements AuthProvider {
     return this.openSession(user)
   }
 
-  async login(username: string, password: string): Promise<AuthSession> {
+  async login(username: string, password: string, code?: string): Promise<AuthSession> {
     const rec = this.users.findByUsername(String(username ?? '').trim())
     const ok = await verifyPassword(String(password ?? ''), rec?.passwordHash ?? DUMMY_HASH)
     if (!rec || !ok) throw new AuthError(401, 'Usuario o contraseña incorrectos')
+    if (!this.checkSecondFactor(rec.id, code)) throw new AuthError(401, code ? 'Código de verificación incorrecto' : 'Ingresá el código de tu app de autenticación', !code)
     return this.openSession(rec)
+  }
+
+  /** true si el usuario no tiene 2FA o si el código es válido (un código de recuperación se consume). */
+  checkSecondFactor(userId: string, code?: string) {
+    const tf = this.users.getTwoFactor(userId)
+    if (!tf.enabled || !tf.secret) return true
+    if (!code) return false
+    if (verifyTotp(tf.secret, code, this.now().getTime())) return true
+    const h = hashRecovery(code), i = tf.recovery.indexOf(h)
+    if (i < 0) return false
+    this.users.setTwoFactor(userId, { ...tf, recovery: tf.recovery.filter((_, j) => j !== i) })
+    return true
   }
 
   authenticate(token: string | undefined): AuthUser | undefined {

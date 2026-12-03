@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>VTT · Compendio</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1 id="title">Compendio <small>Lancer</small></h1>
+    <nav class="nav"><a href="home.html" class="back">← Inicio</a></nav>
+  </header>
+  <main class="compendium" id="main">
+    <div class="tabs" role="tablist">
+      <button role="tab" id="tab-content" aria-selected="true">Contenido</button>
+      <button role="tab" id="tab-rules" aria-selected="false">Reglas citadas por el motor</button>
+    </div>
+    <section id="pane-content" class="cp-grid">
+      <div class="cp-list">
+        <div class="cp-filters">
+          <input id="q" type="search" placeholder="Buscar: Everest, Burn, Assault, Lock On…" aria-label="Buscar en el compendio" autocomplete="off">
+          <select id="kind" aria-label="Tipo"><option value="">Todo</option></select>
+        </div>
+        <p id="count" class="muted small" aria-live="polite"></p>
+        <div id="results" class="cp-results" role="listbox" aria-label="Resultados"></div>
+      </div>
+      <article id="detail" class="cp-detail panel" aria-live="polite"><p class="muted">Elegí un resultado para ver el detalle.</p></article>
+    </section>
+    <section id="pane-rules" hidden>
+      <p class="muted">Cada mensaje del motor de combate que cita una página del Lancer Core Rulebook (numeración impresa). Sirve para ir al manual a confirmar la regla; el texto es el del motor, no el del libro.</p>
+      <input id="qr" type="search" placeholder="Filtrar: BRACE, GRAPPLE, 73…" aria-label="Filtrar reglas" autocomplete="off">
+      <div id="rules"></div>
+    </section>
+  </main>
+  <script type="module" src="compendium.js"></script>
+</body>
+</html>

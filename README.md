@@ -105,6 +105,16 @@ Inspirada en cómo se juega Lancer en Foundry VTT (sin código de Foundry ni del
 - **Handouts**: el GM abre una entrada y toca **Mostrar a la mesa**: se vuelve visible para todos, aparece en la pantalla de cada uno (campaña o combate) y queda anotada en el chat.
 - Todo en tiempo real por campaña (`GET /api/campaigns/:id/stream`). El journal viaja al exportar la campaña (sin las notas privadas de los jugadores); el chat no.
 
+## Jugadores: teléfono, compendio, macros, tour y accesibilidad
+- **Vista teléfono** (combate; automática en pantallas de hasta 700 px, o con 📱): arriba *mi mecha* (HP, HEAT, STRUCTURE, STRESS, estados, Empezar/Terminar turno y macros); abajo, secciones Acciones · Turnos · Mapa · Ficha · Chat. En Turnos, **Marcar objetivo** reemplaza al clic derecho. Si hay una reacción pendiente (BRACE, OVERWATCH) aparece un aviso para ir a resolverla.
+- **Compendio** (`/compendium.html`, enlace arriba a la derecha): busca en frames, armas, sistemas, mods, talentos, core bonuses, tags, skills, backgrounds, equipo, reservas, clases y templates NPC, Sitreps, efectos y objetivos, con el libro de origen. La pestaña *Reglas citadas por el motor* lista cada mensaje del motor que cita página del Core Rulebook (`packages/lancer/src/combat/rule-refs.json`, se regenera con `node tools/gen-rule-refs.mjs`). El dataset no registra la página de cada ítem de contenido: el compendio lo dice en vez de inventarla.
+- **Macros** (Registro del combate y barra de mi mecha): tiradas (`2d6+3`), chequeos de habilidad (usan SKILL CHECK, acción completa) y mensajes al chat. Se guardan en el servidor por usuario; clic derecho sobre una macro para editarla.
+- **Tour guiado**: la primera vez que se abre el combate o una campaña; se repite desde la ayuda (`?` → Ver el tour).
+- **Accesibilidad**: la lista de turnos se maneja con teclado (Tab, Enter selecciona, tecla de menú o Shift+F10 abre el menú del token), muestra la distancia al seleccionado, y un resumen en texto del tablero se anuncia a lectores de pantalla al cambiar (ronda, turno, cuántos de cada bando, seleccionado y su HP).
+
+## Verificación en dos pasos
+Opcional, desde tu nombre arriba a la derecha → *Tu cuenta*: escaneás el QR con una app de autenticación (TOTP, RFC 6238), confirmás con un código y recibís 8 códigos de recuperación de un solo uso. Desde entonces el login pide el código. Recomendada si el VTT se publica en internet.
+
 ## Registro del combate y niebla de guerra
 - **Registro** (panel derecho): filtro (Tiradas, Ataques y daño, Movimiento, Notas y GM), detalle de los dados de cada tirada y **Descargar** como texto. **Avisos en el mapa**: lo que hacen los demás (ataques, daño, STRUCTURE, chequeos) aparece unos segundos arriba a la derecha; se apaga desde el Registro.
 - **Niebla de guerra** (GM → Ajustes): herramienta del GM, *no es regla del manual* (Lancer solo define línea de visión, p. 65–66). Los jugadores ven las casillas a las que su bando tiene una línea sin tapar por estructuras más altas que el que mira; lo explorado queda en penumbra; los hostiles fuera de la vista no les llegan (se filtran en el servidor). El GM ve una sombra suave sobre lo que los jugadores no ven. Criterio de bloqueo: INFERENCIA documentada en `packages/lancer/src/combat/fog.ts`. La imagen de fondo del mapa sí llega entera al navegador del jugador.

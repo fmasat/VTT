@@ -21,8 +21,9 @@ $('#form').onsubmit = async (e) => {
   if (mode === 'register' && password !== $('#password2').value) return ($('#err').textContent = 'Las contraseñas no coinciden')
   $('#submit').disabled = true; $('#err').textContent = ''
   try {
-    const r = await fetch('/api/auth/' + mode, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ username, password, displayName: $('#displayName').value }) })
+    const r = await fetch('/api/auth/' + mode, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ username, password, displayName: $('#displayName').value, ...(mode === 'login' && $('#code2fa').value ? { code: $('#code2fa').value.trim() } : {}) }) })
     const j = await r.json().catch(() => ({}))
+    if (j.need2fa) { $('#code-row').hidden = false; $('#code2fa').focus() }
     if (!r.ok) throw new Error(j.error || `Error ${r.status}`)
     location.replace(next)
   } catch (err) { $('#err').textContent = err.message; $('#submit').disabled = false }
