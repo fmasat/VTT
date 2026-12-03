@@ -16,7 +16,7 @@ import { registerSheets } from './sheets'
 import { registerLan } from './lan'
 import { registerTable } from './table'
 import { validateEncounterExport, validatePilotExport } from '@vtt/schemas'
-import { RULE_REFS, DEFAULT_CONFIG, LancerCatalog, PcCatalog, THRESHOLDS, availableItems, exportUnit, importCompconEncounter, importCompconNpcs, createLancerRuleset, evaluateEncounter, exportPilot, importPilot, loadDataset, mergeConfig, normalizePilot, progression, validatePilot, type EncounterData, type PilotData, type Tier, type UnitInstance } from '@vtt/lancer'
+import { RULE_REFS, DEFAULT_CONFIG, LancerCatalog, PcCatalog, THRESHOLDS, availableItems, exportUnit, importCompconEncounter, importCompconNpcs, createLancerRuleset, evaluateEncounter, exportPilot, importPilot, loadDataset, mergeConfig, normalizePilot, progression, validatePilot, type EncounterData, type PilotData, type Tier, type UnitInstance, levelUp } from '@vtt/lancer'
 
 export interface AppOptions {
   storage: Storage; datasetDir?: string; logger?: boolean; rng?: () => number
@@ -209,7 +209,7 @@ export async function buildApp(opts: AppOptions) {
   // ---- Fase 2: contenido de creación de PJ
   const PC_KINDS: Record<string, any> = {
     frames: 'frame', weapons: 'mech_weapon', systems: 'mech_system', mods: 'weapon_mod', talents: 'talent', 'core-bonuses': 'core_bonus',
-    skills: 'skill', backgrounds: 'background', 'pilot-gear': 'pilot_gear', reserves: 'reserve', tags: 'tag', manufacturers: 'manufacturer'
+    skills: 'skill', backgrounds: 'background', 'pilot-gear': 'pilot_gear', reserves: 'reserve', tags: 'tag', manufacturers: 'manufacturer', bonds: 'bond'
   }
   app.get('/api/lancer/pc/meta', async () => ({
     counts: pc.counts(), rules: pc.rules(), progression: Array.from({ length: 13 }, (_, ll) => ({ ll, ...progression(ll) })),
@@ -227,21 +227,26 @@ export async function buildApp(opts: AppOptions) {
     return { ...d, _dataset: pc.source(kind, id) }
   })
   // ---- Compendio: índice de todo el contenido del Ruleset y las reglas que cita el motor (con su página)
-  const KIND_LABEL: Record<string, string> = { frames: 'Frame', weapons: 'Arma', systems: 'Sistema', mods: 'Mod', talents: 'Talento', 'core-bonuses': 'Core bonus', skills: 'Skill', backgrounds: 'Background', 'pilot-gear': 'Equipo de piloto', reserves: 'Reserva', tags: 'Tag', manufacturers: 'Fabricante' }
+  const KIND_LABEL: Record<string, string> = { frames: 'Frame', weapons: 'Arma', systems: 'Sistema', mods: 'Mod', talents: 'Talento', 'core-bonuses': 'Core bonus', skills: 'Skill', backgrounds: 'Background', 'pilot-gear': 'Equipo de piloto', reserves: 'Reserva', tags: 'Tag', manufacturers: 'Fabricante', bonds: 'Bond (KTB)' }
   let compendiumCache: any = null
   app.get('/api/lancer/compendium', async () => {
     if (compendiumCache) return compendiumCache
     const items: any[] = []
-    for (const [key, kind] of Object.entries(PC_KINDS)) for (const x of pc.listSummaries(kind)) items.push({ group: 'PJ', kind: KIND_LABEL[key], id: x.id, name: x.name, book: x.source, sub: [x.manufacturer, x.license ? `${x.license} ${x.license_level ?? ''}`.trim() : null].filter(Boolean).join(' · '), url: `/api/lancer/pc/${key}/${encodeURIComponent(x.id)}` })
-    for (const x of catalog.searchClasses({ includeRestricted: true }) as any[]) items.push({ group: 'NPC', kind: 'Clase NPC', id: x.id, name: x.name, book: x.source, sub: x.role ?? '', url: `/api/lancer/classes/${encodeURIComponent(x.id)}?tier=1` })
-    for (const x of catalog.listTemplates() as any[]) items.push({ group: 'NPC', kind: 'Template', id: x.id, name: x.name, book: x.source, sub: '', url: `/api/lancer/templates/${encodeURIComponent(x.id)}` })
-    for (const x of catalog.listSitreps()) items.push({ group: 'Encuentros', kind: 'Sitrep', id: x.id, name: x.name, book: x.source, sub: '', url: `/api/lancer/sitreps/${encodeURIComponent(x.id)}` })
-    for (const x of catalog.listEnvironments()) items.push({ group: 'Encuentros', kind: 'Efecto ambiental', id: x.id, name: x.name, book: x.source, sub: '', url: `/api/lancer/environments/${encodeURIComponent(x.id)}` })
-    for (const x of catalog.listObjectives()) items.push({ group: 'Encuentros', kind: 'Objetivo', id: x.id, name: x.name, book: x.source, sub: '', url: `/api/lancer/objectives/${encodeURIComponent(x.id)}` })
+    for (const [key, kind] of Object.entries(PC_KINDS)) for (const x of pc.listSummaries(kind)) items.push({ group: 'PJ', kind: KIND_LABEL[key], id: x.id, name: x.name, book: x.source, page: pc.page(kind, x.id)?.page ?? null, sub: [x.manufacturer, x.license ? `${x.license} ${x.license_level ?? ''}`.trim() : null].filter(Boolean).join(' · '), url: `/api/lancer/pc/${key}/${encodeURIComponent(x.id)}` })
+    for (const x of catalog.searchClasses({ includeRestricted: true }) as any[]) items.push({ group: 'NPC', kind: 'Clase NPC', id: x.id, name: x.name, book: x.source, page: catalog.getClass(x.id)?._source?.printed_page ?? null, sub: x.role ?? '', url: `/api/lancer/classes/${encodeURIComponent(x.id)}?tier=1` })
+    for (const x of catalog.listTemplates() as any[]) items.push({ group: 'NPC', kind: 'Template', id: x.id, name: x.name, book: x.source, page: catalog.getTemplate(x.id)?._source?.printed_page ?? null, sub: '', url: `/api/lancer/templates/${encodeURIComponent(x.id)}` })
+    for (const x of catalog.listSitreps()) items.push({ group: 'Encuentros', kind: 'Sitrep', id: x.id, name: x.name, book: x.source, page: catalog.getSitrep(x.id)?.source?.printed_pages ?? null, sub: '', url: `/api/lancer/sitreps/${encodeURIComponent(x.id)}` })
+    for (const x of catalog.listEnvironments()) items.push({ group: 'Encuentros', kind: 'Efecto ambiental', id: x.id, name: x.name, book: x.source, page: x.page ?? null, sub: '', url: `/api/lancer/environments/${encodeURIComponent(x.id)}` })
+    for (const x of catalog.listObjectives()) items.push({ group: 'Encuentros', kind: 'Objetivo', id: x.id, name: x.name, book: x.source, page: catalog.getObjective(x.id)?.source?.printed_pages ?? null, sub: '', url: `/api/lancer/objectives/${encodeURIComponent(x.id)}` })
     compendiumCache = { items, rules: RULE_REFS }
     return compendiumCache
   })
   app.post('/api/lancer/pc/validate', async (req) => { const p = normalizePilot(req.body); return { ...validatePilot(p, pc), available: availableItems(p, pc) } })
+  app.post('/api/lancer/pc/level-up', async (req) => {
+    const b: any = req.body ?? {}
+    const r = levelUp(normalizePilot(b.pilot), b.plan ?? {}, pc)
+    return { ...r, validation: validatePilot(r.pilot, pc) }
+  })
 
   // ---- pilotos (Character Manager) y Mech Roster
   const pilotSummary = (r: any) => {

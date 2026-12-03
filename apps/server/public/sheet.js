@@ -47,7 +47,18 @@ export function renderPilot(p) {
     p.coreBonuses.length ? [band('Core Bonuses'), p.coreBonuses.map(c => h('article', { class: 'sh-item' }, h('header', {}, h('strong', {}, c.name)), txt(c.text)))] : null,
     p.licenses.length ? [band('Licenses'), h('div', { class: 'sh-skills' }, p.licenses.map(l => h('span', {}, l.name, ' ', h('b', {}, 'I'.repeat(Math.min(3, l.rank))))))] : null,
     p.reserves.length ? [band('Reserves'), p.reserves.map(r => h('article', { class: 'sh-item' }, h('header', {}, h('strong', {}, r.name)), txt(r.text)))] : null,
-    band('Pilot Loadout'), p.loadout.length ? p.loadout.map(item) : txt('—'))
+    band('Pilot Loadout'), p.loadout.length ? p.loadout.map(item) : txt('—'),
+    p.bond ? bondBlock(p.bond) : null)
+}
+const clk = (c) => h('span', {}, c.title || '—', ' ', h('b', {}, `${c.progress}/${c.segments}`))
+function bondBlock(b) {
+  return [band(`Bond: ${b.name}`),
+    h('div', { class: 'sh-skills' }, h('span', {}, 'XP ', h('b', {}, `${b.xp}/8`)), h('span', {}, 'Stress ', h('b', {}, `${b.stress}/${b.maxStress}`)), b.isBroken ? h('span', {}, h('b', {}, 'BROKEN')) : null),
+    txt('Ideales mayores: ' + b.majorIdeals.join(' / ')), b.minorIdeal ? txt('Ideal menor: ' + b.minorIdeal) : null,
+    b.answers.filter(a => a.answer).map(a => txt(`${a.question} ${a.answer}`)),
+    b.powers.map(x => h('article', { class: 'sh-item' }, h('header', {}, h('strong', {}, x.name), x.tag || x.frequency ? h('small', {}, '// ' + [x.tag, x.frequency].filter(Boolean).join(' · ')) : null), txt(x.text))),
+    b.burdens.length ? [h('div', { class: 'sh-act-h' }, 'Burdens'), h('div', { class: 'sh-skills' }, b.burdens.map(clk))] : null,
+    b.clocks.length ? [h('div', { class: 'sh-act-h' }, 'Relojes'), h('div', { class: 'sh-skills' }, b.clocks.map(clk))] : null]
 }
 
 export function renderMech(m, pilot) {

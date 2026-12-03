@@ -5,7 +5,7 @@ import { buildDeployed, buildSection, tagOf } from '../build'
 import { automationFor } from '../automations'
 import { Tactical, alive, cellOf, parse, type Cover } from '../geo'
 import { CONDITIONS, STATUSES, type Combatant, type CombatState, type ConditionId, type DamagePacket, type DamagePart, type DamageType, type Pending, type Side, type StatusId, type TurnState, type WeaponState } from '../types'
-import { CONDITION_NAMES, Cost, Handler, actor, addStatus, canAct, check, delCond, delStatus, evasionOf, fail, grappling, hasCond, hasStatus, inSensors, onTurn, spend } from './core'
+import { CONDITION_NAMES, Cost, Handler, immuneKnockback, squadBlocks, actor, addStatus, canAct, check, delCond, delStatus, evasionOf, fail, grappling, hasCond, hasStatus, inSensors, onTurn, spend } from './core'
 import { addHeat } from './damage'
 import { attackAccuracy, attackAction, deliver } from './attacks'
 import { largerOf } from './grapple'
@@ -31,6 +31,7 @@ export const H_FIGHT: Record<string, Handler> = {
   },
   ram(r, act) {
     const a = actor(r, act), x = r.get(act.target)
+    squadBlocks(r, a, x, 'RAM', act)
     spend(r, a, 'RAM', 'quick', act.force)
     if (r.t.hasMap && !r.t.adjacent(a, x)) fail('RAM: objetivo adyacente (p. 70)')
     if (x.stats.size > a.stats.size) fail('RAM: el objetivo tiene que ser de tu SIZE o menor (p. 70)')
@@ -41,10 +42,11 @@ export const H_FIGHT: Record<string, Handler> = {
     r.log('attack', `${a.name} → ${x.name}: RAM ${ck.total} vs EVASION ${evasionOf(x)} → ${hit ? 'impacta: queda PRONE' : 'falla'}`, { actorId: a.id, rolls: ck })
     delStatus(a, 'hidden')
     if (hit && x.flying) r.log('info', `${x.name} vuela: inmune a PRONE (p. 63).`, { actorId: x.id })
-    if (hit) { if (!x.flying) addStatus(x, 'prone'); if (r.s.turn) r.s.turn.knockback[x.id] = (r.s.turn.knockback[x.id] ?? 0) + 1 }
+    if (hit) { if (!x.flying) addStatus(x, 'prone'); if (r.s.turn && !immuneKnockback(x)) r.s.turn.knockback[x.id] = (r.s.turn.knockback[x.id] ?? 0) + 1 }
   },
   grapple(r, act) {
     const a = actor(r, act), x = r.get(act.target)
+    squadBlocks(r, a, x, 'GRAPPLE', act)
     spend(r, a, 'GRAPPLE', 'quick', act.force)
     if (r.t.hasMap && !r.t.adjacent(a, x)) fail('GRAPPLE: objetivo adyacente (p. 69)')
     const bonus = a.kind === 'npc' ? a.stats.tierBonus : a.stats.attackBonus
@@ -175,7 +177,8 @@ export const H_FIGHT: Record<string, Handler> = {
     spend(r, a, 'CORE', cost, act.force)
     a.cp = false
     const core = a.systems.find(s => s.kind === 'core')
-    r.log('action', `${a.name} usa su CORE SYSTEM${core ? `: ${core.name}` : ''}.${core?.effect ? ` ${core.effect}` : ''}`, { actorId: a.id })
+    r.log('action', `${a.name} usa su CORE SYSTEM${core ? `: ${core.name}` : ''}.${core?.effect ? ` ${core.effect}` : ''}`, { actorId: a.id, ...(core?.effect ? { ref: { effects: { actorId: a.id, key: core.key, part: 'effect', targetIds: [] } } } : {}) })
   },
   /** Rasgo que mueve y ataca en una sola acción (p. ej. AVALANCHE CHARGE del Berserker). */
 }
+

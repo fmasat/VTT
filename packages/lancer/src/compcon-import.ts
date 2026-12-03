@@ -84,7 +84,7 @@ export function importCompconEncounter(json: any, cat: LancerCatalog): { encount
   const sitrepId = (v?.sitrepId && cat.getSitrep(v.sitrepId) ? v.sitrepId : undefined)
     ?? sitreps.find(s => s.id === e.sitrep?.id)?.id ?? sitreps.find(s => s.name.toLowerCase() === String(e.sitrep?.name ?? '').toLowerCase())?.id
   if (e.sitrep?.name && !sitrepId) warnings.push({ code: 'sitrep_missing', message: `Sitrep "${e.sitrep.name}" no está en el dataset; el encuentro queda sin Sitrep.` })
-  const envId = (v?.environmentId && cat.getEnvironment(v.environmentId) ? v.environmentId : undefined)
+  const envId = cat.resolveEnvironmentId(v?.environmentId)
     ?? envs.find(x => x.id === e.environment?.id || x.name.toLowerCase() === String(e.environment?.name ?? '').toLowerCase())?.id
   if (e.environment?.name && !envId) warnings.push({ code: 'env_missing', message: `Entorno "${e.environment.name}" no está en el dataset; se omitió.` })
 

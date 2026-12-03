@@ -6,6 +6,7 @@
  */
 import type { PcCatalog } from './catalog'
 import type { Issue, MechData, PilotData } from './types'
+import { weaponConfigSpec } from './weapon-config'
 
 export const MAX_LL = 12
 export const grit = (ll: number) => Math.ceil(ll / 2) // p. 13 y 18: mitad del LL redondeada hacia arriba
@@ -241,6 +242,15 @@ export function deriveMech(p: PilotData, mech: MechData, cat: PcCatalog) {
     spUsed += Number(d.sp ?? 0)
     const vary = (d.damage ?? d.profiles?.[0]?.damage ?? []).some((x: any) => String(x.type).toLowerCase() === 'variable')
     if (vary && !w.damageType) pend('damage_type', `${d.name}: elige el tipo de daño.`)
+    const spec = weaponConfigSpec(d)
+    if (spec?.weaponTypes && !w.config?.weaponType) pend('weapon_type', `${d.name}: elige el tipo de arma (al instalarla o en cada FULL REPAIR).`)
+    if (spec?.weaponTypes && w.config?.weaponType && !spec.weaponTypes.includes(w.config.weaponType)) err('weapon_type_bad', `${d.name}: tipo de arma inválido (${w.config.weaponType}).`)
+    if (spec?.dice && w.config?.maxUses == null) pend('weapon_uses', `${d.name}: tira ${spec.dice} para sus usos LIMITED.`)
+    if (spec?.tweaks) {
+      const n = (w.config?.tweaks ?? []).filter(x => spec.tweaks!.options.some(o => o.id === x)).length
+      if (n < spec.tweaks.choose) pend('weapon_tweaks', `${d.name}: elige ${spec.tweaks.choose} mejoras.`)
+      if (n > spec.tweaks.choose) err('weapon_tweaks_over', `${d.name}: solo ${spec.tweaks.choose} mejoras.`)
+    }
     if (w.modId) {
       const mod = cat.mod(w.modId)
       if (!mod) err('mod_missing', `Mod desconocido: ${w.modId}`)
@@ -279,7 +289,11 @@ export function deriveMech(p: PilotData, mech: MechData, cat: PcCatalog) {
   if (frame._acquisition && p.mechs.some(m => m.frameId === frame.license_id)) err('variant_exclusive', `${frame.name} es excluyente con ${cat.frame(frame.license_id)?.name ?? frame.license_id}: el piloto no puede usar ambos.`, 'Enhanced Combat p. 76')
 
   const limited = [
-    ...mech.weapons.map(w => cat.weapon(w.id)).filter(d => d && tagVal(d, 'tg_limited') !== undefined).map((d: any) => ({ id: d.id, name: d.name, base: Number(tagVal(d, 'tg_limited')), max: Number(tagVal(d, 'tg_limited')) + stats.limited_bonus })),
+    ...mech.weapons.map(w => ({ w, d: cat.weapon(w.id) })).filter(x => x.d && tagVal(x.d, 'tg_limited') !== undefined).map(({ w, d }: any) => {
+      // usos tirados (Prototype Weapon): los del arma configurada; sin tirar todavía, 0
+      const base = weaponConfigSpec(d)?.dice ? (w.config?.maxUses ?? 0) : Number(tagVal(d, 'tg_limited'))
+      return { id: d.id, name: d.name, base, max: base + stats.limited_bonus }
+    }),
     ...sysItems.map(s => cat.system(s.id)).filter(d => d && tagVal(d, 'tg_limited') !== undefined).map((d: any) => ({ id: d.id, name: d.name, base: Number(tagVal(d, 'tg_limited')), max: Number(tagVal(d, 'tg_limited')) + stats.limited_bonus }))
   ]
   return {
@@ -295,6 +309,65 @@ export function deriveMech(p: PilotData, mech: MechData, cat: PcCatalog) {
 }
 
 // ---------------------------------------------------------------- validación completa
+// ---------------------------------------------------------------- Bonds (KTB)
+/**
+ * Estado del bond. Fuentes: prerrequisitos impresos en cada poder (@massif/ktb-data, texto oficial) y, para la
+ * cantidad de poderes por LL y el avance con XP, el comportamiento de COMP/CON (BondController): no se pudo
+ * verificar con el libro de KTB, que no está en la biblioteca del proyecto. Por eso esas cuentas solo avisan.
+ */
+export function bondStatus(p: PilotData, cat: PcCatalog) {
+  const b = p.bond; if (!b) return null
+  const bond = cat.bond(b.bondId); if (!bond) return { bond: null } as any
+  const find = (name: string, origin: string) => (cat.bond(origin)?.powers ?? []).find((x: any) => x.name === name)
+  const own = b.powers.filter(x => x.origin === b.bondId)
+  const ownCount = own.filter(x => !find(x.name, x.origin)?.master).length
+  const hasVeteran = own.some(x => find(x.name, x.origin)?.veteran)
+  const foreign = b.powers.filter(x => x.origin !== b.bondId)
+  const ll = p.licenseLevel
+  // COMP/CON: MinPowerSelections = 1 (LL<5), 3 (LL<10), 5; más powerSelections ganadas con XP; el poder veteran no cuenta.
+  const byLevel = ll < 5 ? 1 : ll < 10 ? 3 : 5
+  const expected = byLevel + b.powerSelections
+  const counted = b.powers.filter(x => !find(x.name, x.origin)?.veteran).length
+  /** Puede tomar este poder ahora; si no, por qué (texto del prerrequisito oficial). */
+  const eligibility = (name: string, origin: string): { ok: boolean; why?: string } => {
+    const pw = find(name, origin); if (!pw) return { ok: false, why: 'Poder desconocido.' }
+    if (b.powers.some(x => x.name === name && x.origin === origin)) return { ok: false, why: 'Ya lo tiene.' }
+    if (origin !== b.bondId) {
+      if (pw.veteran || pw.master) return { ok: false, why: 'Los poderes veteran y master solo se toman del propio bond.' }
+      if (ownCount < 2) return { ok: false, why: 'Hace falta tener dos o más poderes del propio bond (texto del poder veteran).' }
+      if (foreign.length >= 2) return { ok: false, why: 'Solo se puede hacer dos veces (texto del poder veteran).' }
+    }
+    if (pw.master && !(ownCount >= 4 && hasVeteran)) return { ok: false, why: pw.prerequisite ?? 'Requisito del poder master.' }
+    return { ok: true }
+  }
+  return { bond, ownCount, hasVeteran, foreignCount: foreign.length, expected, counted, eligibility }
+}
+
+function bondIssues(p: PilotData, cat: PcCatalog, add: (level: Issue['level'], code: string, message: string, page?: string, ref?: string) => void) {
+  const b = p.bond; if (!b) return
+  const st = bondStatus(p, cat)
+  if (!st?.bond) { add('error', 'bond_missing', `Bond desconocido: ${b.bondId}.`); return }
+  const name = st.bond.name
+  const seen = new Set<string>()
+  for (const x of b.powers) {
+    const k = x.origin + '|' + x.name
+    if (seen.has(k)) add('error', 'bond_power_dup', `${name}: el poder ${x.name} está repetido.`)
+    seen.add(k)
+    const src = cat.bond(x.origin)
+    const pw = (src?.powers ?? []).find((y: any) => y.name === x.name)
+    if (!pw) { add('error', 'bond_power_missing', `${name}: poder desconocido ${x.name}.`); continue }
+    if (x.origin !== b.bondId && (pw.veteran || pw.master)) add('error', 'bond_power_foreign_special', `${pw.name}: los poderes veteran y master solo se toman del propio bond.`)
+    if (pw.master && !(st.ownCount >= 4 && st.hasVeteran)) add('error', 'bond_master_req', `${pw.name}: ${pw.prerequisite}`, 'KTB (texto del poder)')
+  }
+  if (st.foreignCount > 0 && st.ownCount < 2) add('error', 'bond_foreign_req', 'Para tomar poderes de otro bond hace falta tener dos o más poderes del propio (texto del poder veteran).', 'KTB (texto del poder)')
+  if (st.foreignCount > 2) add('error', 'bond_foreign_max', 'Los poderes de otros bonds se pueden tomar solo dos veces (texto del poder veteran).', 'KTB (texto del poder)')
+  if (st.counted < st.expected) add('warning', 'bond_powers_left', `${name}: tiene ${st.counted} poderes; COMP/CON espera ${st.expected} para este LL y las selecciones ganadas (no verificado con el libro de KTB).`)
+  else if (st.counted > st.expected) add('warning', 'bond_powers_over', `${name}: tiene ${st.counted} poderes; COMP/CON espera ${st.expected} (no verificado con el libro de KTB).`)
+  if (b.answers.filter(x => x.trim()).length < (st.bond.questions ?? []).length) add('pending', 'bond_answers', `${name}: faltan respuestas a las preguntas del bond.`)
+  if (!b.minorIdeal) add('pending', 'bond_minor_ideal', `${name}: elige un ideal menor.`)
+  if (b.burdens.length > 3) add('warning', 'bond_burdens_max', 'COMP/CON admite hasta tres burdens.')
+}
+
 export function validatePilot(p: PilotData, cat: PcCatalog) {
   const issues: Issue[] = []
   const add = (level: Issue['level'], code: string, message: string, page?: string, ref?: string) => issues.push({ level, code, message, page, ref })
@@ -359,12 +432,24 @@ export function validatePilot(p: PilotData, cat: PcCatalog) {
   lim('pilotArmor', 'Armadura de piloto'); lim('pilotWeapons', 'Armas de piloto'); lim('pilotGear', 'Equipo de piloto')
   // reservas
   for (const id of p.reserves) if (!cat.reserve(id)) add('error', 'reserve_missing', `Reserva desconocida: ${id}.`)
+  bondIssues(p, cat, add)
   // mechas
   const mechs = p.mechs.map(m => deriveMech(p, m, cat))
   for (const m of mechs) for (const i of m.issues) issues.push({ ...i, message: `${m.name ?? 'Mecha'}: ${i.message}` })
+  // loadouts guardados: se revisan igual, pero solo avisan (no están en uso hasta activarlos)
+  for (const mech of p.mechs) for (const l of mech.loadouts ?? []) {
+    const d = deriveMech(p, { ...mech, weapons: l.weapons, systems: l.systems, retrofitMount: l.retrofitMount, stabilizedMount: l.stabilizedMount, loadouts: undefined }, cat)
+    for (const i of d.issues) if (i.level === 'error') issues.push({ ...i, level: 'warning', code: `loadout_${i.code}`, message: `${mech.name} · loadout «${l.name}»: ${i.message}` })
+  }
   if (!p.mechs.length) add('pending', 'no_mech', 'El piloto todavía no tiene mechas.')
   const errors = issues.filter(i => i.level === 'error').length
-  return { valid: errors === 0, complete: issues.every(i => i.level === 'warning'), issues, budgets: B, pilot: pilotStats(p, cat), mechs }
+  const bs = bondStatus(p, cat)
+  const bond = bs?.bond ? {
+    expected: bs.expected, counted: bs.counted, ownCount: bs.ownCount, hasVeteran: bs.hasVeteran, foreignCount: bs.foreignCount,
+    /** Por poder ("bondId|nombre"): null si puede tomarlo, o el motivo. */
+    eligibility: Object.fromEntries(cat.list('bond').flatMap(r => (r.data.powers ?? []).map((x: any) => { const e = bs.eligibility(x.name, r.id); return [r.id + '|' + x.name, e.ok ? null : e.why] })))
+  } : null
+  return { valid: errors === 0, complete: issues.every(i => i.level === 'warning'), issues, budgets: B, pilot: pilotStats(p, cat), mechs, bond }
 }
 
 /** Ítems que el piloto puede usar (para filtrar listas en la interfaz). La validación sigue siendo la fuente de verdad. */

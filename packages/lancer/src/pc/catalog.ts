@@ -1,7 +1,8 @@
 import type { ContentRecord, ContentRepository } from '@vtt/core'
 import { brewFromManifest, type BrewInfo } from '../compcon'
+import { weaponConfigSpec } from './weapon-config'
 
-const KINDS = ['frame', 'mech_weapon', 'mech_system', 'weapon_mod', 'talent', 'core_bonus', 'skill', 'background', 'pilot_gear', 'reserve', 'tag', 'manufacturer'] as const
+const KINDS = ['frame', 'mech_weapon', 'mech_system', 'weapon_mod', 'talent', 'core_bonus', 'skill', 'background', 'pilot_gear', 'reserve', 'tag', 'manufacturer', 'bond'] as const
 type Kind = typeof KINDS[number]
 
 export interface LicenseInfo {
@@ -14,6 +15,7 @@ export class PcCatalog {
   private maps = new Map<Kind, Map<string, ContentRecord>>()
   private licenseIndex = new Map<string, LicenseInfo>()
   private rulesData: any = {}
+  private pages: Record<string, { page: string; where: string }> = {}
 
   constructor(private repo: ContentRepository, private rulesetId = 'lancer') { this.reload() }
 
@@ -24,6 +26,7 @@ export class PcCatalog {
       this.maps.set(k, m)
     }
     this.rulesData = this.repo.get(this.rulesetId, 'pc_rules', 'core')?.data ?? {}
+    this.pages = this.repo.get(this.rulesetId, 'page_refs', 'pages')?.data?.pages ?? {}
     this.buildLicenses()
   }
 
@@ -43,6 +46,8 @@ export class PcCatalog {
   }
 
   rules() { return this.rulesData }
+  /** Página impresa del Core Rulebook (solo contenido del Core, verificado con el PDF). */
+  page(kind: Kind, id: string) { return this.pages[`${kind}/${id}`] ?? null }
   /** Información de LCP (formato COMP/CON) del paquete de donde viene un ítem; null si es del Core o no viene de un LCP. */
   brew(kind: Kind, id: string): BrewInfo | null {
     const src = this.source(kind, id); if (!src) return null
@@ -62,6 +67,7 @@ export class PcCatalog {
   pilotGear(id: string) { return this.get('pilot_gear', id) }
   reserve(id: string) { return this.get('reserve', id) }
   tag(id: string) { return this.get('tag', id) }
+  bond(id: string) { return this.get('bond', id) }
   license(id: string) { return this.licenseIndex.get(id) }
   licenses() { return [...this.licenseIndex.values()].sort((a, b) => a.manufacturer.localeCompare(b.manufacturer) || a.name.localeCompare(b.name)) }
   /** Fabricante de una licencia (el del frame base). */
@@ -97,7 +103,7 @@ export class PcCatalog {
     const base = { id: r.id, name: d.name ?? r.name, kind, source: r.source, manufacturer: d.source ?? null, license: d.license ?? null, license_id: d.license_id ?? null, license_level: d.license_level ?? null }
     switch (kind) {
       case 'frame': return { ...base, mechtype: d.mechtype ?? [], mounts: d.mounts ?? [], variant: d.variant ?? null, stats: d.stats }
-      case 'mech_weapon': return { ...base, brief: this.brief(kind, d), mount: d.mount, type: d.type, sp: d.sp ?? 0, tags: d.tags ?? d.profiles?.[0]?.tags ?? [], talent_id: d.talent_id ?? null, talent_rank: d.talent_rank ?? null }
+      case 'mech_weapon': return { ...base, config: weaponConfigSpec(d), brief: this.brief(kind, d), mount: d.mount, type: d.type, sp: d.sp ?? 0, tags: d.tags ?? d.profiles?.[0]?.tags ?? [], talent_id: d.talent_id ?? null, talent_rank: d.talent_rank ?? null }
       case 'mech_system': return { ...base, type: d.type ?? null, sp: d.sp ?? 0, tags: d.tags ?? [], talent_id: d.talent_id ?? null, talent_rank: d.talent_rank ?? null }
       case 'weapon_mod': return { ...base, sp: d.sp ?? 0, allowed_types: d.allowed_types ?? null, restricted_sizes: d.restricted_sizes ?? null, tags: d.tags ?? [] }
       case 'talent': return { ...base, terse: d.terse, ranks: (d.ranks ?? []).map((x: any) => x.name) }
@@ -105,6 +111,7 @@ export class PcCatalog {
       case 'skill': return { ...base, family: d.family, description: d.description }
       case 'background': return { ...base, skills: d.skills ?? [] }
       case 'pilot_gear': return { ...base, brief: this.brief(kind, d), type: d.type, tags: d.tags ?? [] }
+      case 'bond': return { ...base, manufacturer: null, powers: (d.powers ?? []).map((x: any) => ({ name: x.name, veteran: !!x.veteran, master: !!x.master, frequency: x.frequency ?? null })), questions: (d.questions ?? []).length }
       case 'reserve': return { ...base, type: d.type ?? d.action_type ?? null, label: d.label ?? null }
       default: return base
     }

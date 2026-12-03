@@ -8,7 +8,7 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
 import { getRandomValues } from 'node:crypto'
 import { jsonPatch, playerView, type CombatRecord, type CombatViewer, type Ruleset, type Storage } from '@vtt/core'
-import { buildNpcCombatant, buildPcCombatant, buildPilotCombatant, manualRng, mechCondition, newCombatState, Tactical, type LancerCatalog, type PcCatalog, type Tier } from '@vtt/lancer'
+import { buildNpcCombatants, buildPcCombatant, buildPilotCombatant, manualRng, mechCondition, newCombatState, Tactical, type LancerCatalog, type PcCatalog, type Tier } from '@vtt/lancer'
 import { artIndex } from './token-art'
 import { mapProfile } from './maps'
 
@@ -165,9 +165,11 @@ export function registerCombat(app: FastifyInstance, deps: { storage: Storage; r
     const warnings: string[] = []
     for (const p of pilots) { try { combatants.push(...pcPair(p)) } catch (e: any) { warnings.push(e.message) } }
     const players = Math.max(1, pilots.length || enc?.data.playerCount || 1)
-    for (const u of enc?.data.units ?? []) { try { combatants.push(buildNpcCombatant(u, catalog, players)) } catch (e: any) { warnings.push(e.message) } }
+    for (const u of enc?.data.units ?? []) { try { combatants.push(...buildNpcCombatants(u, catalog, players)) } catch (e: any) { warnings.push(e.message) } }
     const name = String(b.name ?? '').trim().slice(0, 80) || enc?.name || 'Combate'
-    const state = newCombatState({ name, combatants, encounterId: enc?.id ?? null, mapId: map?.id ?? null, sitrepId: enc?.data.sitrepId, gmNotes: enc?.data.gmNotes })
+    const envId = catalog.resolveEnvironmentId(enc?.data.environmentId), env: any = envId ? catalog.getEnvironment(envId) : null
+    const environment = env ? { id: envId!, name: env.name, text: typeof env.special_rules === 'string' ? env.special_rules : JSON.stringify(env.special_rules ?? ''), source: [env.source?.book, env.source?.printed_pages && 'p. ' + env.source.printed_pages].filter(Boolean).join(', ') } : undefined
+    const state = newCombatState({ name, combatants, encounterId: enc?.id ?? null, mapId: map?.id ?? null, sitrepId: enc?.data.sitrepId, environment, gmNotes: enc?.data.gmNotes })
     if (b.autoPlace !== false) autoPlace(state, map?.data)
     const rec = storage.combats.create({ campaignId: campaign.id, ownerId: req.user.id, rulesetId: campaign.rulesetId, name, encounterId: enc?.id ?? null, mapId: map?.id ?? null, state })
     reply.status(201); return { ...summary(rec), warnings }
@@ -189,8 +191,11 @@ export function registerCombat(app: FastifyInstance, deps: { storage: Storage; r
     if (action.type === 'add_npc') {
       if (role !== 'gm') throw httpError(403, 'Solo el GM suma NPC')
       const tier = ([1, 2, 3].includes(Number(action.tier)) ? Number(action.tier) : 1) as Tier
-      const c = buildNpcCombatant({ id: `u-${Date.now()}`, classId: String(action.classId), name: String(action.name || catalog.getClass(action.classId)?.name || 'NPC'), pilotName: action.pilotName ? String(action.pilotName) : undefined, tier, templateIds: action.templateIds ?? [], optionalFeatureIds: action.optionalFeatureIds ?? [], reinforcement: !!action.reinforcement, side: action.side === 'ally' ? 'ally' : 'enemy' }, catalog, Math.max(1, combat.state.combatants.filter((x: any) => x.kind === 'pc').length))
-      if (action.reveal !== false && !action.reinforcement) c.revealed = true
+      const built = buildNpcCombatants({ id: `u-${Date.now()}`, classId: String(action.classId), name: String(action.name || catalog.getClass(action.classId)?.name || 'NPC'), pilotName: action.pilotName ? String(action.pilotName) : undefined, tier, templateIds: action.templateIds ?? [], optionalFeatureIds: action.optionalFeatureIds ?? [], reinforcement: !!action.reinforcement, side: action.side === 'ally' ? 'ally' : 'enemy' }, catalog, Math.max(1, combat.state.combatants.filter((x: any) => x.kind === 'pc').length))
+      for (const c of built) if (action.reveal !== false && !action.reinforcement) c.revealed = true
+      // Units de Legionnaires: los primeros entran directo; el último pasa por el motor (registra la acción en el log)
+      const c = built.pop()!
+      if (built.length) combat.state = { ...combat.state, combatants: [...combat.state.combatants, ...built] }
       action = { type: 'add_combatant', combatant: c }
     } else if (action.type === 'add_pc') {
       if (role !== 'gm') throw httpError(403, 'Solo el GM suma personajes')

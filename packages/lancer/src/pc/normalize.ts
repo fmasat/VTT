@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import type { MechData, PilotData, WeaponSlotRef } from './types'
+import type { ClockData, MechData, PilotBond, PilotData, WeaponSlotRef } from './types'
 
 const str = (v: any, max = 20000) => (typeof v === 'string' ? v : v == null ? '' : String(v)).slice(0, max)
 const int = (v: any, lo: number, hi: number, d = lo) => { const n = Math.floor(Number(v)); return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : d }
@@ -19,7 +19,12 @@ function normWeapon(w: any): WeaponSlotRef | null {
   if (!w?.id || !w?.mount) return null
   return {
     mount: str(w.mount, 20), slot: int(w.slot, 0, 1), id: str(w.id, 200),
-    ...(w.modId ? { modId: str(w.modId, 200) } : {}), ...(w.damageType ? { damageType: str(w.damageType, 40) } : {}), ...(w.lockMount ? { lockMount: str(w.lockMount, 20) } : {})
+    ...(w.modId ? { modId: str(w.modId, 200) } : {}), ...(w.damageType ? { damageType: str(w.damageType, 40) } : {}), ...(w.lockMount ? { lockMount: str(w.lockMount, 20) } : {}),
+    ...(w.config && typeof w.config === 'object' ? { config: {
+      ...(w.config.weaponType ? { weaponType: str(w.config.weaponType, 40) } : {}),
+      ...(w.config.maxUses != null && w.config.maxUses !== '' ? { maxUses: int(w.config.maxUses, 0, 99, 0) } : {}),
+      ...(Array.isArray(w.config.tweaks) ? { tweaks: [...new Set(w.config.tweaks.map((x: any) => str(x, 40)))].slice(0, 3) as string[] } : {})
+    } } : {})
   }
 }
 
@@ -30,6 +35,12 @@ export function normalizeMech(m: any): MechData {
     ...(m?.retrofitMount ? { retrofitMount: str(m.retrofitMount, 20) } : {}), ...(m?.stabilizedMount ? { stabilizedMount: str(m.stabilizedMount, 20) } : {}),
     weapons: (Array.isArray(m?.weapons) ? m.weapons : []).map(normWeapon).filter(Boolean) as WeaponSlotRef[],
     systems: ids(m?.systems),
+    ...(m?.loadoutName ? { loadoutName: str(m.loadoutName, 60) } : {}),
+    ...(Array.isArray(m?.loadouts) && m.loadouts.length ? { loadouts: m.loadouts.slice(0, 10).map((l: any) => ({
+      id: typeof l?.id === 'string' && l.id ? l.id.slice(0, 80) : randomUUID(), name: str(l?.name, 60) || 'Loadout',
+      weapons: (Array.isArray(l?.weapons) ? l.weapons : []).map(normWeapon).filter(Boolean) as WeaponSlotRef[], systems: ids(l?.systems),
+      ...(l?.retrofitMount ? { retrofitMount: str(l.retrofitMount, 20) } : {}), ...(l?.stabilizedMount ? { stabilizedMount: str(l.stabilizedMount, 20) } : {})
+    })) } : {}),
     ...(m?.condition && typeof m.condition === 'object' ? { condition: normCondition(m.condition) } : {})
   }
 }
@@ -40,6 +51,22 @@ function normCondition(c: any) {
     cp: !!c.cp, overchargeCount: n(c.overchargeCount), destroyed: !!c.destroyed,
     destroyedItems: ids(c.destroyedItems), uses: Object.fromEntries(Object.entries(c.uses ?? {}).slice(0, 60).map(([k, v]) => [str(k, 40), n(v)])),
     ...(c.combatId ? { combatId: str(c.combatId, 80) } : {}), ...(c.updatedAt ? { updatedAt: str(c.updatedAt, 40) } : {})
+  }
+}
+
+export function normClock(c: any): ClockData {
+  const segments = int(c?.segments, 2, 20, 4)
+  return { id: typeof c?.id === 'string' && c.id ? c.id.slice(0, 80) : randomUUID(), title: str(c?.title, 120), description: str(c?.description, 2000), resolution: str(c?.resolution, 2000),
+    segments, progress: int(c?.progress, 0, segments, 0), linear: !!c?.linear, gmOnly: !!(c?.gmOnly ?? c?.gm_only) }
+}
+export function normBond(b: any): PilotBond | undefined {
+  if (!b || typeof b !== 'object' || !b.bondId) return undefined
+  const maxStress = int(b.maxStress, 1, 20, 8)
+  return {
+    bondId: str(b.bondId, 200), xp: int(b.xp, 0, 8, 0), stress: int(b.stress, 0, maxStress, 0), maxStress, powerSelections: int(b.powerSelections, 0, 20, 0), isBroken: !!b.isBroken,
+    answers: (Array.isArray(b.answers) ? b.answers : []).slice(0, 10).map((x: any) => str(x, 2000)), minorIdeal: str(b.minorIdeal, 500),
+    powers: (Array.isArray(b.powers) ? b.powers : []).filter((x: any) => x?.name).slice(0, 30).map((x: any) => ({ name: str(x.name, 200), origin: str(x.origin, 200) || str(b.bondId, 200) })),
+    burdens: (Array.isArray(b.burdens) ? b.burdens : []).slice(0, 10).map(normClock), clocks: (Array.isArray(b.clocks) ? b.clocks : []).slice(0, 30).map(normClock)
   }
 }
 
@@ -68,6 +95,7 @@ export function normalizePilot(b: any): PilotData {
     mechs: (Array.isArray(b.mechs) ? b.mechs : []).slice(0, 30).map(normalizeMech),
     ...(b.pilotCondition && typeof b.pilotCondition === 'object' ? { pilotCondition: { hp: int(b.pilotCondition.hp, 0, 999, 0), downAndOut: !!b.pilotCondition.downAndOut, ...(b.pilotCondition.updatedAt ? { updatedAt: str(b.pilotCondition.updatedAt, 40) } : {}) } } : {})
   }
+  const bond = normBond(b.bond); if (bond) p.bond = bond
   if (b.activeMechId && p.mechs.some(m => m.id === b.activeMechId)) p.activeMechId = String(b.activeMechId)
   return p
 }

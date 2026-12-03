@@ -1,0 +1,1377 @@
+{
+"_meta": {
+"book": "Lancer Core Rulebook",
+"verification": "Páginas impresas leídas del texto del PDF del Core en el proyecto (partes 86-115, 116-187 y 188-253): número de página de cada ficha de frame, listas de licencia I/II/III, core bonuses, talentos y equipo de piloto.",
+"generated": "2026-12-03"
+},
+"pages": {
+"frame/mf_standard_pattern_i_everest": {
+"page": "122",
+"where": "ficha del frame"
+},
+"frame/mf_blackbeard": {
+"page": "128",
+"where": "ficha del frame"
+},
+"frame/mf_drake": {
+"page": "132",
+"where": "ficha del frame"
+},
+"frame/mf_lancaster": {
+"page": "136",
+"where": "ficha del frame"
+},
+"frame/mf_nelson": {
+"page": "140",
+"where": "ficha del frame"
+},
+"frame/mf_raleigh": {
+"page": "144",
+"where": "ficha del frame"
+},
+"frame/mf_tortuga": {
+"page": "148",
+"where": "ficha del frame"
+},
+"frame/mf_vlad": {
+"page": "152",
+"where": "ficha del frame"
+},
+"frame/mf_black_witch": {
+"page": "160",
+"where": "ficha del frame"
+},
+"frame/mf_deaths_head": {
+"page": "164",
+"where": "ficha del frame"
+},
+"frame/mf_dusk_wing": {
+"page": "168",
+"where": "ficha del frame"
+},
+"frame/mf_metalmark": {
+"page": "172",
+"where": "ficha del frame"
+},
+"frame/mf_monarch": {
+"page": "176",
+"where": "ficha del frame"
+},
+"frame/mf_mourning_cloak": {
+"page": "180",
+"where": "ficha del frame"
+},
+"frame/mf_swallowtail": {
+"page": "184",
+"where": "ficha del frame"
+},
+"frame/mf_balor": {
+"page": "192",
+"where": "ficha del frame"
+},
+"frame/mf_goblin": {
+"page": "196",
+"where": "ficha del frame"
+},
+"frame/mf_gorgon": {
+"page": "202",
+"where": "ficha del frame"
+},
+"frame/mf_hydra": {
+"page": "206",
+"where": "ficha del frame"
+},
+"frame/mf_manticore": {
+"page": "210",
+"where": "ficha del frame"
+},
+"frame/mf_minotaur": {
+"page": "214",
+"where": "ficha del frame"
+},
+"frame/mf_pegasus": {
+"page": "218",
+"where": "ficha del frame"
+},
+"frame/mf_barbarossa": {
+"page": "226",
+"where": "ficha del frame"
+},
+"frame/mf_genghis": {
+"page": "230",
+"where": "ficha del frame"
+},
+"frame/mf_iskander": {
+"page": "234",
+"where": "ficha del frame"
+},
+"frame/mf_napoleon": {
+"page": "238",
+"where": "ficha del frame"
+},
+"frame/mf_saladin": {
+"page": "242",
+"where": "ficha del frame"
+},
+"frame/mf_sherman": {
+"page": "246",
+"where": "ficha del frame"
+},
+"frame/mf_tokugawa": {
+"page": "250",
+"where": "ficha del frame"
+},
+"mech_weapon/mw_anti_materiel_rifle": {
+"page": "119",
+"where": "GMS: tabla de armas"
+},
+"mech_weapon/mw_assault_rifle": {
+"page": "119",
+"where": "GMS: tabla de armas"
+},
+"mech_weapon/mw_charged_blade": {
+"page": "119",
+"where": "GMS: tabla de armas"
+},
+"mech_weapon/mw_cyclone_pulse_rifle": {
+"page": "119",
+"where": "GMS: tabla de armas"
+},
+"mech_weapon/mw_heavy_charged_blade": {
+"page": "119",
+"where": "GMS: tabla de armas"
+},
+"mech_weapon/mw_heavy_machine_gun": {
+"page": "119",
+"where": "GMS: tabla de armas"
+},
+"mech_weapon/mw_heavy_melee_weapon": {
+"page": "119",
+"where": "GMS: tabla de armas"
+},
+"mech_weapon/mw_howitzer": {
+"page": "119",
+"where": "GMS: tabla de armas"
+},
+"mech_weapon/mw_missile_rack": {
+"page": "119",
+"where": "GMS: tabla de armas"
+},
+"mech_weapon/mw_mortar": {
+"page": "119",
+"where": "GMS: tabla de armas"
+},
+"mech_weapon/mw_nexus_hunter_killer": {
+"page": "119",
+"where": "GMS: tabla de armas"
+},
+"mech_weapon/mw_nexus_light": {
+"page": "119",
+"where": "GMS: tabla de armas"
+},
+"mech_weapon/mw_pistol": {
+"page": "119",
+"where": "GMS: tabla de armas"
+},
+"mech_weapon/mw_segment_knife": {
+"page": "119",
+"where": "GMS: tabla de armas"
+},
+"mech_weapon/mw_rocket_propelled_grenade": {
+"page": "119",
+"where": "GMS: tabla de armas"
+},
+"mech_weapon/mw_shotgun": {
+"page": "119",
+"where": "GMS: tabla de armas"
+},
+"mech_weapon/mw_tactical_knife": {
+"page": "119",
+"where": "GMS: tabla de armas"
+},
+"mech_weapon/mw_tactical_melee_weapon": {
+"page": "119",
+"where": "GMS: tabla de armas"
+},
+"mech_weapon/mw_thermal_lance": {
+"page": "119",
+"where": "GMS: tabla de armas"
+},
+"mech_weapon/mw_thermal_pistol": {
+"page": "119",
+"where": "GMS: tabla de armas"
+},
+"mech_weapon/mw_thermal_rifle": {
+"page": "119",
+"where": "GMS: tabla de armas"
+},
+"mech_weapon/mw_chain_axe": {
+"page": "130",
+"where": "licencia I"
+},
+"mech_weapon/mw_bristlecrown_flechette_launcher": {
+"page": "130",
+"where": "licencia II"
+},
+"mech_weapon/mw_nanocarbon_sword": {
+"page": "130",
+"where": "licencia II"
+},
+"mech_weapon/mw_assault_cannon": {
+"page": "134",
+"where": "licencia I"
+},
+"mech_weapon/mw_concussion_missiles": {
+"page": "134",
+"where": "licencia II"
+},
+"mech_weapon/mw_leviathan_heavy_assault_cannon": {
+"page": "135",
+"where": "licencia III"
+},
+"mech_weapon/mw_cutter_mkii_plasma_torch": {
+"page": "139",
+"where": "licencia III"
+},
+"mech_weapon/mw_war_pike": {
+"page": "142",
+"where": "licencia I"
+},
+"mech_weapon/mw_power_knuckles": {
+"page": "143",
+"where": "licencia III"
+},
+"mech_weapon/mw_hand_cannon": {
+"page": "146",
+"where": "licencia I"
+},
+"mech_weapon/mw_bolt_thrower": {
+"page": "146",
+"where": "licencia II"
+},
+"mech_weapon/mw_kinetic_hammer": {
+"page": "147",
+"where": "licencia III"
+},
+"mech_weapon/mw_deck_sweeper_automatic_shotgun": {
+"page": "150",
+"where": "licencia I"
+},
+"mech_weapon/mw_daisy_cutter": {
+"page": "150",
+"where": "licencia II"
+},
+"mech_weapon/mw_catalytic_hammer": {
+"page": "150",
+"where": "licencia II"
+},
+"mech_weapon/mw_impact_lance": {
+"page": "154",
+"where": "licencia I"
+},
+"mech_weapon/mw_impaler_nailgun": {
+"page": "154",
+"where": "licencia II"
+},
+"mech_weapon/mw_combat_drill": {
+"page": "155",
+"where": "licencia III"
+},
+"mech_weapon/mw_magnetic_cannon": {
+"page": "162",
+"where": "licencia I"
+},
+"mech_weapon/mw_vulture_dmr": {
+"page": "166",
+"where": "licencia II"
+},
+"mech_weapon/mw_railgun": {
+"page": "167",
+"where": "licencia III"
+},
+"mech_weapon/mw_veil_rifle": {
+"page": "170",
+"where": "licencia I"
+},
+"mech_weapon/mw_burst_launcher": {
+"page": "170",
+"where": "licencia II"
+},
+"mech_weapon/mw_rail_rifle": {
+"page": "174",
+"where": "licencia II"
+},
+"mech_weapon/mw_shock_knife": {
+"page": "174",
+"where": "licencia II"
+},
+"mech_weapon/mw_sharanga_missiles": {
+"page": "178",
+"where": "licencia I"
+},
+"mech_weapon/mw_gandiva_missiles": {
+"page": "178",
+"where": "licencia II"
+},
+"mech_weapon/mw_pinaka_missiles": {
+"page": "179",
+"where": "licencia III"
+},
+"mech_weapon/mw_fold_knife": {
+"page": "182",
+"where": "licencia I"
+},
+"mech_weapon/mw_vijaya_rockets": {
+"page": "182",
+"where": "licencia I"
+},
+"mech_weapon/mw_variable_sword": {
+"page": "183",
+"where": "licencia III"
+},
+"mech_weapon/mw_oracle_lmg_i": {
+"page": "186",
+"where": "licencia II"
+},
+"mech_weapon/mw_nanobot_whip": {
+"page": "195",
+"where": "licencia III"
+},
+"mech_weapon/mw_swarm_hive_nanites": {
+"page": "195",
+"where": "licencia III"
+},
+"mech_weapon/mw_autopod": {
+"page": "198",
+"where": "licencia I"
+},
+"mech_weapon/mw_vorpal_gun": {
+"page": "205",
+"where": "licencia III"
+},
+"mech_weapon/mw_ghoul_nexus": {
+"page": "208",
+"where": "licencia I"
+},
+"mech_weapon/mw_ghast_nexus": {
+"page": "209",
+"where": "licencia II"
+},
+"mech_weapon/mw_annihilation_nexus": {
+"page": "209",
+"where": "licencia III"
+},
+"mech_weapon/mw_catalyst_pistol": {
+"page": "212",
+"where": "licencia I"
+},
+"mech_weapon/mw_arc_projector": {
+"page": "212",
+"where": "licencia II"
+},
+"mech_weapon/mw_smartgun": {
+"page": "220",
+"where": "licencia I"
+},
+"mech_weapon/mw_mimic_gun": {
+"page": "220",
+"where": "licencia II"
+},
+"mech_weapon/mw_autogun": {
+"page": "221",
+"where": "licencia III"
+},
+"mech_weapon/mw_siege_cannon": {
+"page": "229",
+"where": "licencia III"
+},
+"mech_weapon/mw_krakatoa_thermobaric_flamethrower": {
+"page": "232",
+"where": "licencia I"
+},
+"mech_weapon/mw_plasma_thrower": {
+"page": "233",
+"where": "licencia III"
+},
+"mech_weapon/mw_stub_cannon": {
+"page": "236",
+"where": "licencia I"
+},
+"mech_weapon/mw_gravity_gun": {
+"page": "236",
+"where": "licencia II"
+},
+"mech_weapon/mw_displacer": {
+"page": "241",
+"where": "licencia III"
+},
+"mech_weapon/mw_shatterhead_colony_missiles": {
+"page": "244",
+"where": "licencia I"
+},
+"mech_weapon/mw_sol_pattern_laser_rifle": {
+"page": "248",
+"where": "licencia I"
+},
+"mech_weapon/mw_andromeda_pattern_heavy_laser_rifle": {
+"page": "248",
+"where": "licencia II"
+},
+"mech_weapon/mw_tachyon_lance": {
+"page": "249",
+"where": "licencia III"
+},
+"mech_weapon/mw_annihilator": {
+"page": "252",
+"where": "licencia I"
+},
+"mech_weapon/mw_torch": {
+"page": "252",
+"where": "licencia II"
+},
+"mech_weapon/mw_fuel_rod_gun": {
+"page": "119",
+"where": "GMS: tabla de armas"
+},
+"mech_weapon/mw_prototype_1": {
+"page": "119",
+"where": "GMS: tabla de armas"
+},
+"mech_weapon/mw_prototype_2": {
+"page": "119",
+"where": "GMS: tabla de armas"
+},
+"mech_weapon/mw_prototype_3": {
+"page": "119",
+"where": "GMS: tabla de armas"
+},
+"mech_system/ms_comp_con_class_assistant_unit": {
+"page": "120",
+"where": "GMS: sistemas"
+},
+"mech_system/ms_custom_paint_job": {
+"page": "120",
+"where": "GMS: sistemas"
+},
+"mech_system/ms_expanded_compartment": {
+"page": "120",
+"where": "GMS: sistemas"
+},
+"mech_system/ms_manipulators": {
+"page": "120",
+"where": "GMS: sistemas"
+},
+"mech_system/ms_pattern_a_smoke_charges": {
+"page": "120",
+"where": "GMS: sistemas"
+},
+"mech_system/ms_pattern_a_jericho_deployable_cover": {
+"page": "120",
+"where": "GMS: sistemas"
+},
+"mech_system/ms_pattern_b_hex_charges": {
+"page": "120",
+"where": "GMS: sistemas"
+},
+"mech_system/ms_personalizations": {
+"page": "121",
+"where": "GMS: sistemas"
+},
+"mech_system/ms_stable_structure": {
+"page": "121",
+"where": "GMS: sistemas"
+},
+"mech_system/ms_turret_drones": {
+"page": "121",
+"where": "GMS: sistemas"
+},
+"mech_system/ms_type_3_projected_shield": {
+"page": "121",
+"where": "GMS: sistemas"
+},
+"mech_system/ms_eva_module": {
+"page": "121",
+"where": "GMS: sistemas"
+},
+"mech_system/ms_rapid_burst_jump_jet_system": {
+"page": "121",
+"where": "GMS: sistemas"
+},
+"mech_system/ms_type_i_flight_system": {
+"page": "121",
+"where": "GMS: sistemas"
+},
+"mech_system/ms_synthetic_muscle_netting": {
+"page": "130",
+"where": "licencia I"
+},
+"mech_system/ms_reinforced_cabling": {
+"page": "131",
+"where": "licencia III"
+},
+"mech_system/ms_sekhmet_class_nhp": {
+"page": "131",
+"where": "licencia III"
+},
+"mech_system/ms_argonaut_shield": {
+"page": "134",
+"where": "licencia I"
+},
+"mech_system/ms_aegis_shield_generator": {
+"page": "134",
+"where": "licencia II"
+},
+"mech_system/ms_portable_bunker": {
+"page": "135",
+"where": "licencia III"
+},
+"mech_system/ms_cable_winch_system": {
+"page": "138",
+"where": "licencia I"
+},
+"mech_system/ms_restock_drone": {
+"page": "138",
+"where": "licencia I"
+},
+"mech_system/ms_mule_harness": {
+"page": "138",
+"where": "licencia II"
+},
+"mech_system/ms_whitewash_sealant_spray": {
+"page": "138",
+"where": "licencia II"
+},
+"mech_system/ms_aceso_stabilizer": {
+"page": "139",
+"where": "licencia III"
+},
+"mech_system/ms_bulwark_mods": {
+"page": "142",
+"where": "licencia I"
+},
+"mech_system/ms_armor_lock_plating": {
+"page": "142",
+"where": "licencia II"
+},
+"mech_system/ms_ramjet": {
+"page": "143",
+"where": "licencia III"
+},
+"mech_system/ms_bb_breach_blast_charges": {
+"page": "146",
+"where": "licencia I"
+},
+"mech_system/ms_roland_chamber": {
+"page": "146",
+"where": "licencia II"
+},
+"mech_system/ms_siege_ram": {
+"page": "150",
+"where": "licencia I"
+},
+"mech_system/ms_hyperdense_armor": {
+"page": "151",
+"where": "licencia III"
+},
+"mech_system/ms_webjaw_snare": {
+"page": "154",
+"where": "licencia I"
+},
+"mech_system/ms_caltrop_launcher": {
+"page": "154",
+"where": "licencia II"
+},
+"mech_system/ms_charged_stake": {
+"page": "155",
+"where": "licencia III"
+},
+"mech_system/ms_ferrous_lash": {
+"page": "162",
+"where": "licencia I"
+},
+"mech_system/ms_iceout_drone": {
+"page": "162",
+"where": "licencia II"
+},
+"mech_system/ms_perimeter_command_plate": {
+"page": "162",
+"where": "licencia II"
+},
+"mech_system/ms_black_ice_module": {
+"page": "163",
+"where": "licencia III"
+},
+"mech_system/ms_magnetic_shield": {
+"page": "163",
+"where": "licencia III"
+},
+"mech_system/ms_high_stress_mag_clamps": {
+"page": "166",
+"where": "licencia I"
+},
+"mech_system/ms_tracking_bug": {
+"page": "166",
+"where": "licencia I"
+},
+"mech_system/ms_core_siphon": {
+"page": "166",
+"where": "licencia II"
+},
+"mech_system/ms_kinetic_compensator": {
+"page": "167",
+"where": "licencia III"
+},
+"mech_system/ms_neurospike": {
+"page": "170",
+"where": "licencia I"
+},
+"mech_system/ms_flicker_field_projector": {
+"page": "170",
+"where": "licencia II"
+},
+"mech_system/ms_stuncrown": {
+"page": "171",
+"where": "licencia III"
+},
+"mech_system/ms_oasis_wall": {
+"page": "171",
+"where": "licencia III"
+},
+"mech_system/ms_flash_charges": {
+"page": "174",
+"where": "licencia I"
+},
+"mech_system/ms_reactive_weave": {
+"page": "174",
+"where": "licencia I"
+},
+"mech_system/ms_active_camouflage": {
+"page": "175",
+"where": "licencia III"
+},
+"mech_system/ms_javelin_rockets": {
+"page": "178",
+"where": "licencia I"
+},
+"mech_system/ms_tlaloc_class_nhp": {
+"page": "179",
+"where": "licencia III"
+},
+"mech_system/ms_hunter_logic_suite": {
+"page": "182",
+"where": "licencia II"
+},
+"mech_system/ms_singularity_motivator": {
+"page": "182",
+"where": "licencia II"
+},
+"mech_system/ms_fade_cloak": {
+"page": "183",
+"where": "licencia III"
+},
+"mech_system/ms_lotus_projector": {
+"page": "186",
+"where": "licencia I"
+},
+"mech_system/ms_markerlight": {
+"page": "186",
+"where": "licencia I"
+},
+"mech_system/ms_retractable_profile": {
+"page": "186",
+"where": "licencia II"
+},
+"mech_system/ms_athena_class_nhp": {
+"page": "187",
+"where": "licencia III"
+},
+"mech_system/ms_lb_oc_cloaking_field": {
+"page": "187",
+"where": "licencia III"
+},
+"mech_system/ms_hive_drone": {
+"page": "194",
+"where": "licencia I"
+},
+"mech_system/ms_scanner_swarm": {
+"page": "194",
+"where": "licencia I"
+},
+"mech_system/ms_swarm_body": {
+"page": "194",
+"where": "licencia II"
+},
+"mech_system/ms_h0r_os_system_upgrade_i": {
+"page": "198",
+"where": "licencia I"
+},
+"mech_system/ms_metahook": {
+"page": "199",
+"where": "licencia II"
+},
+"mech_system/ms_h0r_os_system_upgrade_ii": {
+"page": "199",
+"where": "licencia II"
+},
+"mech_system/ms_osiris_class_nhp": {
+"page": "200-201",
+"where": "licencia III"
+},
+"mech_system/ms_h0r_os_system_upgrade_iii": {
+"page": "200-201",
+"where": "licencia III"
+},
+"mech_system/ms_mimic_mesh": {
+"page": "204",
+"where": "licencia I"
+},
+"mech_system/ms_sentinel_drone": {
+"page": "204",
+"where": "licencia I"
+},
+"mech_system/ms___scorpion_v70.1": {
+"page": "204",
+"where": "licencia II"
+},
+"mech_system/ms_monitor_module": {
+"page": "204",
+"where": "licencia II"
+},
+"mech_system/ms_scylla_class_nhp": {
+"page": "205",
+"where": "licencia III"
+},
+"mech_system/ms_puppetmaster": {
+"page": "208",
+"where": "licencia I"
+},
+"mech_system/ms_tempest_drone": {
+"page": "209",
+"where": "licencia II"
+},
+"mech_system/ms_assassin_drone": {
+"page": "209",
+"where": "licencia III"
+},
+"mech_system/ms_beckoner": {
+"page": "212",
+"where": "licencia I"
+},
+"mech_system/ms_smite": {
+"page": "212",
+"where": "licencia II"
+},
+"mech_system/ms_emp_pulse": {
+"page": "213",
+"where": "licencia III"
+},
+"mech_system/ms_lightning_generator": {
+"page": "213",
+"where": "licencia III"
+},
+"mech_system/ms_mesmer_charges": {
+"page": "216",
+"where": "licencia I"
+},
+"mech_system/ms_viral_logic_suite": {
+"page": "216",
+"where": "licencia I"
+},
+"mech_system/ms_aggressive_system_sync": {
+"page": "216",
+"where": "licencia II"
+},
+"mech_system/ms_metafold_carver": {
+"page": "216",
+"where": "licencia II"
+},
+"mech_system/ms_interdiction_field": {
+"page": "217",
+"where": "licencia III"
+},
+"mech_system/ms_law_of_blades": {
+"page": "217",
+"where": "licencia III"
+},
+"mech_system/ms_hunter_lock": {
+"page": "220",
+"where": "licencia I"
+},
+"mech_system/ms_eye_of_horus": {
+"page": "220",
+"where": "licencia II"
+},
+"mech_system/ms_sisyphus_class_nhp": {
+"page": "221",
+"where": "licencia III"
+},
+"mech_system/ms_roller_directed_payload_charges": {
+"page": "228",
+"where": "licencia I"
+},
+"mech_system/ms_siege_stabilizers": {
+"page": "228",
+"where": "licencia I"
+},
+"mech_system/ms_autoloader_drone": {
+"page": "229",
+"where": "licencia II"
+},
+"mech_system/ms_flak_launcher": {
+"page": "229",
+"where": "licencia II"
+},
+"mech_system/ms_external_ammo_feed": {
+"page": "229",
+"where": "licencia III"
+},
+"mech_system/ms_explosive_vents": {
+"page": "232",
+"where": "licencia I"
+},
+"mech_system/ms_havok_charges": {
+"page": "232",
+"where": "licencia II"
+},
+"mech_system/ms_auto_cooler": {
+"page": "232",
+"where": "licencia II"
+},
+"mech_system/ms_agni_class_nhp": {
+"page": "233",
+"where": "licencia III"
+},
+"mech_system/ms_grounding_charges": {
+"page": "236",
+"where": "licencia I"
+},
+"mech_system/ms_repulser_field": {
+"page": "236",
+"where": "licencia II"
+},
+"mech_system/ms_clamp_bombs": {
+"page": "237",
+"where": "licencia III"
+},
+"mech_system/ms_tesseract": {
+"page": "237",
+"where": "licencia III"
+},
+"mech_system/ms_stasis_bolt": {
+"page": "240",
+"where": "licencia I"
+},
+"mech_system/ms_stasis_generator": {
+"page": "240",
+"where": "licencia I"
+},
+"mech_system/ms_stasis_barrier": {
+"page": "240",
+"where": "licencia II"
+},
+"mech_system/ms_blinkshield": {
+"page": "241",
+"where": "licencia III"
+},
+"mech_system/ms_enclave_pattern_support_shield": {
+"page": "244",
+"where": "licencia I"
+},
+"mech_system/ms_flash_anchor": {
+"page": "244",
+"where": "licencia II"
+},
+"mech_system/ms_hardlight_defense_system": {
+"page": "244",
+"where": "licencia II"
+},
+"mech_system/ms_noah_class_nhp": {
+"page": "245",
+"where": "licencia III"
+},
+"mech_system/ms_reactor_stabilizer": {
+"page": "248",
+"where": "licencia I"
+},
+"mech_system/ms_redundant_systems_upgrade": {
+"page": "248",
+"where": "licencia II"
+},
+"mech_system/ms_asura_class_nhp": {
+"page": "249",
+"where": "licencia III"
+},
+"mech_system/ms_external_batteries": {
+"page": "252",
+"where": "licencia I"
+},
+"mech_system/ms_deep_well_heat_sink": {
+"page": "252",
+"where": "licencia II"
+},
+"mech_system/ms_lucifer_class_nhp": {
+"page": "253",
+"where": "licencia III"
+},
+"mech_system/ms_plasma_gauntlet": {
+"page": "253",
+"where": "licencia III"
+},
+"mech_system/ms_technophile_1": {
+"page": "120",
+"where": "GMS: sistemas"
+},
+"mech_system/ms_technophile_2": {
+"page": "120",
+"where": "GMS: sistemas"
+},
+"mech_system/ms_technophile_3": {
+"page": "120",
+"where": "GMS: sistemas"
+},
+"mech_system/ms_walking_armory_1": {
+"page": "120",
+"where": "GMS: sistemas"
+},
+"mech_system/ms_walking_armory_2": {
+"page": "120",
+"where": "GMS: sistemas"
+},
+"mech_system/ms_walking_armory_3": {
+"page": "120",
+"where": "GMS: sistemas"
+},
+"weapon_mod/wm_thermal_charge": {
+"page": "142",
+"where": "licencia II"
+},
+"weapon_mod/wm_uncle_class_comp_con": {
+"page": "147",
+"where": "licencia III"
+},
+"weapon_mod/wm_throughbolt_rounds": {
+"page": "151",
+"where": "licencia III"
+},
+"weapon_mod/wm_shock_wreath": {
+"page": "175",
+"where": "licencia III"
+},
+"weapon_mod/wm_stabilizer_mod": {
+"page": "178",
+"where": "licencia II"
+},
+"weapon_mod/wm_nanocomposite_adaptation": {
+"page": "194",
+"where": "licencia II"
+},
+"weapon_mod/wm_phase_ready_mod": {
+"page": "240",
+"where": "licencia II"
+},
+"weapon_mod/wm_paracausal_mod": {
+"page": "245",
+"where": "licencia III"
+},
+"core_bonus/cb_auto_stabilizing_hardpoints": {
+"page": "118",
+"where": "core bonuses GMS"
+},
+"core_bonus/cb_overpower_caliber": {
+"page": "118",
+"where": "core bonuses GMS"
+},
+"core_bonus/cb_improved_armament": {
+"page": "118",
+"where": "core bonuses GMS"
+},
+"core_bonus/cb_integrated_weapon": {
+"page": "118",
+"where": "core bonuses GMS"
+},
+"core_bonus/cb_mount_retrofitting": {
+"page": "118",
+"where": "core bonuses GMS"
+},
+"core_bonus/cb_universal_compatibility": {
+"page": "118",
+"where": "core bonuses GMS"
+},
+"core_bonus/cb_briareos_frame": {
+"page": "127",
+"where": "core bonuses IPS-N"
+},
+"core_bonus/cb_fomorian_frame": {
+"page": "127",
+"where": "core bonuses IPS-N"
+},
+"core_bonus/cb_gyges_frame": {
+"page": "127",
+"where": "core bonuses IPS-N"
+},
+"core_bonus/cb_reinforced_frame": {
+"page": "127",
+"where": "core bonuses IPS-N"
+},
+"core_bonus/cb_sloped_plating": {
+"page": "127",
+"where": "core bonuses IPS-N"
+},
+"core_bonus/cb_titanomachy_mesh": {
+"page": "127",
+"where": "core bonuses IPS-N"
+},
+"core_bonus/cb_all_theater_movement_suite": {
+"page": "158",
+"where": "core bonuses SSC"
+},
+"core_bonus/cb_full_subjectivity_sync": {
+"page": "158",
+"where": "core bonuses SSC"
+},
+"core_bonus/cb_ghostweave": {
+"page": "158",
+"where": "core bonuses SSC"
+},
+"core_bonus/cb_integrated_nerveweave": {
+"page": "158",
+"where": "core bonuses SSC"
+},
+"core_bonus/cb_kai_bioplating": {
+"page": "158",
+"where": "core bonuses SSC"
+},
+"core_bonus/cb_neurolink_targeting": {
+"page": "158",
+"where": "core bonuses SSC"
+},
+"core_bonus/cb_the_lesson_of_disbelief": {
+"page": "191",
+"where": "core bonuses HORUS"
+},
+"core_bonus/cb_the_lesson_of_the_open_door": {
+"page": "191",
+"where": "core bonuses HORUS"
+},
+"core_bonus/cb_the_lesson_of_the_held_image": {
+"page": "191",
+"where": "core bonuses HORUS"
+},
+"core_bonus/cb_the_lesson_of_thinking_tomorrows_thought": {
+"page": "191",
+"where": "core bonuses HORUS"
+},
+"core_bonus/cb_the_lesson_of_transubstantiation": {
+"page": "191",
+"where": "core bonuses HORUS"
+},
+"core_bonus/cb_the_lesson_of_shaping": {
+"page": "191",
+"where": "core bonuses HORUS"
+},
+"core_bonus/cb_adaptive_reactor": {
+"page": "225",
+"where": "core bonuses HA"
+},
+"core_bonus/cb_armory_sculpted_chassis": {
+"page": "225",
+"where": "core bonuses HA"
+},
+"core_bonus/cb_heatfall_coolant_system": {
+"page": "225",
+"where": "core bonuses HA"
+},
+"core_bonus/cb_integrated_ammo_feeds": {
+"page": "225",
+"where": "core bonuses HA"
+},
+"core_bonus/cb_stasis_shielding": {
+"page": "225",
+"where": "core bonuses HA"
+},
+"core_bonus/cb_superior_by_design": {
+"page": "225",
+"where": "core bonuses HA"
+},
+"talent/t_ace": {
+"page": "90",
+"where": "talentos"
+},
+"talent/t_bonded": {
+"page": "90",
+"where": "talentos"
+},
+"talent/t_brawler": {
+"page": "91",
+"where": "talentos"
+},
+"talent/t_brutal": {
+"page": "91",
+"where": "talentos"
+},
+"talent/t_crack_shot": {
+"page": "91",
+"where": "talentos"
+},
+"talent/t_centimane": {
+"page": "92",
+"where": "talentos"
+},
+"talent/t_combined_arms": {
+"page": "92",
+"where": "talentos"
+},
+"talent/t_duelist": {
+"page": "93",
+"where": "talentos"
+},
+"talent/t_drone_commander": {
+"page": "93",
+"where": "talentos"
+},
+"talent/t_engineer": {
+"page": "94",
+"where": "talentos"
+},
+"talent/t_executioner": {
+"page": "94",
+"where": "talentos"
+},
+"talent/t_exemplar": {
+"page": "95",
+"where": "talentos"
+},
+"talent/t_gunslinger": {
+"page": "95",
+"where": "talentos"
+},
+"talent/t_grease_monkey": {
+"page": "96",
+"where": "talentos"
+},
+"talent/t_hacker": {
+"page": "96",
+"where": "talentos"
+},
+"talent/t_heavy_gunner": {
+"page": "97",
+"where": "talentos"
+},
+"talent/t_hunter": {
+"page": "97",
+"where": "talentos"
+},
+"talent/t_infiltrator": {
+"page": "98",
+"where": "talentos"
+},
+"talent/t_juggernaut": {
+"page": "98",
+"where": "talentos"
+},
+"talent/t_leader": {
+"page": "99",
+"where": "talentos"
+},
+"talent/t_nuclear_cavalier": {
+"page": "99",
+"where": "talentos"
+},
+"talent/t_siege_specialist": {
+"page": "100",
+"where": "talentos"
+},
+"talent/t_skirmisher": {
+"page": "100",
+"where": "talentos"
+},
+"talent/t_spotter": {
+"page": "101",
+"where": "talentos"
+},
+"talent/t_stormbringer": {
+"page": "101",
+"where": "talentos"
+},
+"talent/t_tactician": {
+"page": "102",
+"where": "talentos"
+},
+"talent/t_technophile": {
+"page": "102",
+"where": "talentos"
+},
+"talent/t_vanguard": {
+"page": "103",
+"where": "talentos"
+},
+"talent/t_walking_armory": {
+"page": "103",
+"where": "talentos"
+},
+"pilot_gear/pg_archaic_melee": {
+"page": "108",
+"where": "equipo de piloto"
+},
+"pilot_gear/pg_archaic_ranged": {
+"page": "108",
+"where": "equipo de piloto"
+},
+"pilot_gear/pg_light_a_c": {
+"page": "108",
+"where": "equipo de piloto"
+},
+"pilot_gear/pg_medium_a_c": {
+"page": "108",
+"where": "equipo de piloto"
+},
+"pilot_gear/pg_heavy_a_c": {
+"page": "108",
+"where": "equipo de piloto"
+},
+"pilot_gear/pg_light_signature": {
+"page": "109",
+"where": "equipo de piloto"
+},
+"pilot_gear/pg_medium_signature": {
+"page": "109",
+"where": "equipo de piloto"
+},
+"pilot_gear/pg_heavy_signature": {
+"page": "109",
+"where": "equipo de piloto"
+},
+"pilot_gear/pg_light_hardsuit": {
+"page": "110",
+"where": "equipo de piloto"
+},
+"pilot_gear/pg_assault_hardsuit": {
+"page": "110",
+"where": "equipo de piloto"
+},
+"pilot_gear/pg_heavy_hardsuit": {
+"page": "110",
+"where": "equipo de piloto"
+},
+"pilot_gear/pg_mobility_hardsuit": {
+"page": "110",
+"where": "equipo de piloto"
+},
+"pilot_gear/pg_stealth_hardsuit": {
+"page": "110",
+"where": "equipo de piloto"
+},
+"pilot_gear/pg_corrective": {
+"page": "112",
+"where": "equipo de piloto"
+},
+"pilot_gear/pg_frag_grenades": {
+"page": "112",
+"where": "equipo de piloto"
+},
+"pilot_gear/pg_patch": {
+"page": "112",
+"where": "equipo de piloto"
+},
+"pilot_gear/pg_stims": {
+"page": "112",
+"where": "equipo de piloto"
+},
+"pilot_gear/pg_thermite_charge": {
+"page": "112",
+"where": "equipo de piloto"
+},
+"pilot_gear/pg_antiphoton_visor": {
+"page": "113",
+"where": "equipo de piloto"
+},
+"pilot_gear/pg_camo_cloth": {
+"page": "113",
+"where": "equipo de piloto"
+},
+"pilot_gear/pg_dataplating": {
+"page": "113",
+"where": "equipo de piloto"
+},
+"pilot_gear/pg_extra_rations": {
+"page": "113",
+"where": "equipo de piloto"
+},
+"pilot_gear/pg_flexsuit": {
+"page": "113",
+"where": "equipo de piloto"
+},
+"pilot_gear/pg_handheld_printer": {
+"page": "113",
+"where": "equipo de piloto"
+},
+"pilot_gear/pg_subjectivity_enhancement_suite": {
+"page": "113",
+"where": "equipo de piloto"
+},
+"pilot_gear/pg_infoskin": {
+"page": "113",
+"where": "equipo de piloto"
+},
+"pilot_gear/pg_mag_clamps": {
+"page": "113",
+"where": "equipo de piloto"
+},
+"pilot_gear/pg_nanite_spray": {
+"page": "113",
+"where": "equipo de piloto"
+},
+"pilot_gear/pg_omnihook": {
+"page": "114",
+"where": "equipo de piloto"
+},
+"pilot_gear/pg_personal_drone": {
+"page": "114",
+"where": "equipo de piloto"
+},
+"pilot_gear/pg_prosocollar": {
+"page": "114",
+"where": "equipo de piloto"
+},
+"pilot_gear/pg_smart_scope": {
+"page": "114",
+"where": "equipo de piloto"
+},
+"pilot_gear/pg_sleeping_bag": {
+"page": "114",
+"where": "equipo de piloto"
+},
+"pilot_gear/pg_ssc_sylph_undersuit": {
+"page": "114",
+"where": "equipo de piloto"
+},
+"pilot_gear/pg_sound_system": {
+"page": "114",
+"where": "equipo de piloto"
+},
+"pilot_gear/pg_tertiary_arm": {
+"page": "114",
+"where": "equipo de piloto"
+},
+"pilot_gear/pg_wilderness_survival_kit": {
+"page": "114",
+"where": "equipo de piloto"
+},
+"mech_weapon/mw_lancaster_integrated": {
+"page": "136",
+"where": "arma integrada del frame"
+},
+"mech_weapon/mw_raleigh_integrated": {
+"page": "144",
+"where": "arma integrada del frame"
+},
+"mech_weapon/mw_barbarossa_integrated": {
+"page": "228",
+"where": "Apocalypse Rail (core system)"
+},
+"mech_weapon/mw_sherman_integrated": {
+"page": "246",
+"where": "arma integrada del frame"
+}
+}
+}

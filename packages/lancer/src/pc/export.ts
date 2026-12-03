@@ -49,13 +49,13 @@ export function exportPilot(pilotId: string, p: PilotData, cat: PcCatalog, now =
   const limitedOf = (d: any, mechId: string) => { const t = (d?.tags ?? []).find((x: any) => x.id === 'tg_limited'); return t ? Number(t.val) + limitBonus(mechId) : 0 }
 
   // MechWeapon.Serialize
-  const weaponObj = (w: Pick<WeaponSlotRef, 'id' | 'modId' | 'damageType'>, mech: MechData, k: string) => {
+  const weaponObj = (w: Pick<WeaponSlotRef, 'id' | 'modId' | 'damageType' | 'config'>, mech: MechData, k: string) => {
     const d = cat.weapon(w.id); if (!d) return null
     return {
       id: d.id, instanceId: uid(`${mech.id}:${k}`), data: use('mech_weapon', d.id), note: '',
       mod: w.modId && cat.mod(w.modId) ? { id: w.modId, instanceId: uid(`${mech.id}:${k}:mod`), data: use('weapon_mod', w.modId), note: '' } : undefined,
-      flavorName: '', flavorDescription: '', selectedProfile: 0, customDamageType: w.damageType || undefined, maxUseOverride: 0,
-      maxUses: limitedOf(d, mech.id), currentUses: 0, destroyed: false, isUsed: false
+      flavorName: '', flavorDescription: '', selectedProfile: 0, customDamageType: w.damageType || undefined, maxUseOverride: w.config?.maxUses ?? 0,
+      maxUses: w.config?.maxUses != null ? w.config.maxUses + limitBonus(mech.id) : limitedOf(d, mech.id), currentUses: 0, destroyed: false, isUsed: false
     }
   }
   // EquippableMount.Serialize: Mount Retrofitting conserva mount_type y cambia las ranuras a Main + Auxiliary
@@ -76,27 +76,33 @@ export function exportPilot(pilotId: string, p: PilotData, cat: PcCatalog, now =
   // MechSystem.Serialize
   const systemObj = (id: string, k: string, mech: MechData) => { const d = cat.system(id); return d ? { id, instanceId: uid(`${mech.id}:${k}`), data: use('mech_system', id), note: '', flavorName: '', flavorDescription: '', maxUses: limitedOf(d, mech.id), currentUses: 0, destroyed: false, isUsed: false } : null }
 
-  const mechs = p.mechs.map(mech => {
+  // Loadout.Serialize: el activo y los alternativos (cada uno con sus montajes calculados)
+  const loadoutObj = (mech: MechData, lv: MechData, id: string, name: string) => {
     const frame = cat.frame(mech.frameId)
-    if (frame) use('frame', mech.frameId)
-    const mounts = computeMounts(frame, p, mech, cat)
-    const locked = new Set(mech.weapons.map(w => w.lockMount).filter(Boolean) as string[])
+    const mounts = computeMounts(frame, p, lv, cat)
+    const locked = new Set(lv.weapons.map(w => w.lockMount).filter(Boolean) as string[])
     const regular = mounts.filter(m => m.source === 'Frame' || m.source === 'Mount Retrofitting')
     const ia = mounts.find(m => m.key === 'ia') ?? null, iw = mounts.find(m => m.key === 'iw') ?? null
     const derived: any = v.mechs.find((x: any) => x.mechId === mech.id)
     return {
+      id, name,
+      systems: lv.systems.map((sid, i) => systemObj(sid, `sys:${i}`, lv)).filter(Boolean),
+      integratedSystems: (derived?.integratedSystems ?? []).map((s: any, i: number) => systemObj(s.id, `isys:${i}`, lv)).filter(Boolean),
+      mounts: regular.map(m => mountObj(m, m.type, lv, locked)),
+      // IntegratedMount.Serialize: { weapon }
+      integratedMounts: mounts.filter(m => m.type === 'Integrated').map(m => ({ weapon: weaponObj({ id: m.integratedId! }, lv, m.key) })).filter(x => x.weapon),
+      improved_armament: mountObj(ia, 'Flex', lv, locked),
+      integratedWeapon: mountObj(iw, 'Aux', lv, locked),
+      superheavy_mounting: { mount_type: 'Superheavy', lock: false, slots: [{ size: 'Superheavy', weapon: null }], extra: [], bonus_effects: [] }
+    }
+  }
+
+  const mechs = p.mechs.map(mech => {
+    if (cat.frame(mech.frameId)) use('frame', mech.frameId)
+    const alts = (mech.loadouts ?? []).map(l => loadoutObj(mech, { ...mech, id: `${mech.id}:${l.id}`, weapons: l.weapons, systems: l.systems, retrofitMount: l.retrofitMount, stabilizedMount: l.stabilizedMount }, l.id, l.name))
+    return {
       id: mech.id, name: mech.name, notes: mech.notes, frame: mech.frameId, frameData: itemData(cat, 'frame', mech.frameId), img: { portrait: '', cloud_portrait: '' },
-      loadouts: [{
-        id: uid(`${mech.id}:loadout`), name: 'Primary',
-        systems: mech.systems.map((id, i) => systemObj(id, `sys:${i}`, mech)).filter(Boolean),
-        integratedSystems: (derived?.integratedSystems ?? []).map((s: any, i: number) => systemObj(s.id, `isys:${i}`, mech)).filter(Boolean),
-        mounts: regular.map(m => mountObj(m, m.type, mech, locked)),
-        // IntegratedMount.Serialize: { weapon }
-        integratedMounts: mounts.filter(m => m.type === 'Integrated').map(m => ({ weapon: weaponObj({ id: m.integratedId! }, mech, m.key) })).filter(x => x.weapon),
-        improved_armament: mountObj(ia, 'Flex', mech, locked),
-        integratedWeapon: mountObj(iw, 'Aux', mech, locked),
-        superheavy_mounting: { mount_type: 'Superheavy', lock: false, slots: [{ size: 'Superheavy', weapon: null }], extra: [], bonus_effects: [] }
-      }],
+      loadouts: [loadoutObj(mech, mech, uid(`${mech.id}:loadout`), mech.loadoutName || 'Primary'), ...alts],
       active_loadout_index: 0, stats: ZERO_STATS(), ...COMBAT_STATE()
     }
   })
@@ -143,7 +149,7 @@ export function exportPilot(pilotId: string, p: PilotData, cat: PcCatalog, now =
       licenses: p.licenses.map(l => { const f = cat.frame(l.id); return { id: l.id, rank: l.rank, stub: { id: l.id, name: f?.name ?? l.id, source: f?.source ?? '', frameName: f?.name ?? l.id, brew: cat.brew('frame', l.id) ?? undefined } } }),
       reserves: p.reserves.map(reserveObj).filter(Boolean),
       orgs: [],
-      bond: { xp: 0, stress: 0, isBroken: false, burdens: [], bondPowers: [], powerSelections: 0, maxStress: 8, bondAnswers: ['', ''], minorIdeal: '', clocks: [], force: false },
+      bond: exportBond(p, cat),
       img: { portrait: '', cloud_portrait: '' },
       loadouts: [{
         name: 'Loadout',
@@ -159,6 +165,24 @@ export function exportPilot(pilotId: string, p: PilotData, cat: PcCatalog, now =
       }
     }
   }
+}
+
+const clockOut = (c: any) => ({ id: c.id, title: c.title, description: c.description, resolution: c.resolution, segments: c.segments, progress: c.progress, linear: c.linear, gm_only: c.gmOnly })
+/** BondController.Serialize de COMP/CON. */
+function exportBond(p: PilotData, cat: PcCatalog) {
+  const b = p.bond
+  if (!b) return { xp: 0, stress: 0, isBroken: false, burdens: [], bondPowers: [], powerSelections: 0, maxStress: 8, bondAnswers: ['', ''], minorIdeal: '', clocks: [], force: false }
+  const data = cat.bond(b.bondId)
+  const power = (x: { name: string; origin: string }) => { const pw = (cat.bond(x.origin)?.powers ?? []).find((y: any) => y.name === x.name); return pw ? { ...pw, veteran: !!pw.veteran, master: !!pw.master, origin: x.origin } : { name: x.name, description: '', frequency: '', veteran: false, master: false, origin: x.origin } }
+  return {
+    bondId: b.bondId, ...(data ? { data } : {}), xp: b.xp, stress: b.stress, isBroken: b.isBroken, burdens: b.burdens.map(clockOut), bondPowers: b.powers.map(power),
+    powerSelections: b.powerSelections, maxStress: b.maxStress, bondAnswers: b.answers, minorIdeal: b.minorIdeal, clocks: b.clocks.map(clockOut), force: false
+  }
+}
+function importBond(d: any) {
+  if (!d?.bondId) return undefined
+  return { bondId: d.bondId, xp: d.xp, stress: d.stress, maxStress: d.maxStress, powerSelections: d.powerSelections, isBroken: d.isBroken, answers: d.bondAnswers ?? [], minorIdeal: d.minorIdeal ?? '',
+    powers: (d.bondPowers ?? []).map((x: any) => ({ name: x.name, origin: x.origin ?? d.bondId })), burdens: d.burdens ?? [], clocks: d.clocks ?? [] }
 }
 
 /**
@@ -190,29 +214,37 @@ export function importPilot(json: any, cat: PcCatalog): PilotData {
   }
   p.specialEquipment = Object.values(d.special_equipment ?? {}).flat().map((x: any) => x?.id).filter(Boolean)
   p.mechs = (d.mechs ?? []).map((m: any) => {
-    const mech: MechData = { id: m.id, name: m.name ?? 'Mecha', frameId: m.frame, notes: m.notes ?? '', weapons: [], systems: [] }
-    const l = m.loadouts?.[m.active_loadout_index ?? 0] ?? m.loadouts?.[0] ?? {}
-    mech.systems = (l.systems ?? []).filter(Boolean).map((s: any) => s.id)
-    const lockedKeys: string[] = []
-    const put = (mount: any, key: string) => {
-      if (!mount) return
-      if (mount.lock) lockedKeys.push(key)
-      const ids = (mount.bonus_effects ?? []).map((b: any) => (typeof b === 'string' ? b : b?.id))
-      if (ids.includes('cb_mount_retrofitting')) mech.retrofitMount = key
-      if (ids.includes('cb_auto_stabilizing_hardpoints')) mech.stabilizedMount = key
-      const all = [...(mount.slots ?? []), ...(mount.extra ?? [])]
-      all.forEach((s: any, i: number) => {
-        const w = s?.weapon; if (!w?.id) return
-        mech.weapons.push({ mount: key, slot: i, id: w.id, ...(w.mod?.id ? { modId: w.mod.id } : {}), ...(w.customDamageType ? { damageType: w.customDamageType } : {}) })
-      })
+    /** Loadout de COMP/CON → armas y sistemas en nuestro formato. */
+    const readLoadout = (l: any) => {
+      const out: { weapons: WeaponSlotRef[]; systems: string[]; retrofitMount?: string; stabilizedMount?: string } = { weapons: [], systems: (l.systems ?? []).filter(Boolean).map((s: any) => s.id) }
+      const lockedKeys: string[] = []
+      const put = (mount: any, key: string) => {
+        if (!mount) return
+        if (mount.lock) lockedKeys.push(key)
+        const ids = (mount.bonus_effects ?? []).map((b: any) => (typeof b === 'string' ? b : b?.id))
+        if (ids.includes('cb_mount_retrofitting')) out.retrofitMount = key
+        if (ids.includes('cb_auto_stabilizing_hardpoints')) out.stabilizedMount = key
+        const all = [...(mount.slots ?? []), ...(mount.extra ?? [])]
+        all.forEach((s: any, i: number) => {
+          const w = s?.weapon; if (!w?.id) return
+          out.weapons.push({ mount: key, slot: i, id: w.id, ...(w.mod?.id ? { modId: w.mod.id } : {}), ...(w.customDamageType ? { damageType: w.customDamageType } : {}), ...(w.maxUseOverride ? { config: { maxUses: Number(w.maxUseOverride) } } : {}) })
+        })
+      }
+      ;(l.mounts ?? []).forEach((mt: any, i: number) => put(mt, `m${i}`))
+      put(l.improved_armament, 'ia'); put(l.integratedWeapon, 'iw')
+      // COMP/CON bloquea el montaje extra de una superpesada con `lock: true`
+      const sh = out.weapons.find(w => cat.weapon(w.id)?.mount === 'Superheavy')
+      if (sh && lockedKeys.length) sh.lockMount = lockedKeys.find(k => k !== sh.mount)
+      return out
     }
-    ;(l.mounts ?? []).forEach((mt: any, i: number) => put(mt, `m${i}`))
-    put(l.improved_armament, 'ia'); put(l.integratedWeapon, 'iw')
-    // COMP/CON bloquea el montaje extra de una superpesada con `lock: true`
-    const sh = mech.weapons.find(w => cat.weapon(w.id)?.mount === 'Superheavy')
-    if (sh && lockedKeys.length) sh.lockMount = lockedKeys.find(k => k !== sh.mount)
+    const all: any[] = m.loadouts?.length ? m.loadouts : [{}]
+    const ai = Math.min(Math.max(0, Number(m.active_loadout_index ?? 0)), all.length - 1)
+    const act = readLoadout(all[ai])
+    const mech: MechData = { id: m.id, name: m.name ?? 'Mecha', frameId: m.frame, notes: m.notes ?? '', ...act, ...(all[ai].name ? { loadoutName: all[ai].name } : {}) }
+    const alts = all.filter((_, i) => i !== ai).map((l, i) => ({ id: l.id || `l${i}`, name: l.name || `Loadout ${i + 2}`, ...readLoadout(l) }))
+    if (alts.length) mech.loadouts = alts
     return mech
   })
   p.activeMechId = d.favorite_mech || undefined
-  return normalizePilot(p)
+  return normalizePilot({ ...p, bond: importBond(d.bond) })
 }

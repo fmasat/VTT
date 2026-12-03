@@ -4,8 +4,8 @@ const user = await requireUser()
 mountUserBadge(user)
 
 const data = await api('/api/lancer/compendium')
-const BOOK = { lancer_core: 'Core Rulebook', core: 'Core Rulebook', long_rim: 'The Long Rim', wallflower: 'No Room for a Wallflower', ktb: 'Karrakin Trade Baronies', solstice_rain: 'Solstice Rain' }
-const book = (b) => BOOK[b] ?? b ?? ''
+const BOOK = { lancer_core: 'Core Rulebook', core: 'Core Rulebook', core_rulebook: 'Core Rulebook', encounter_content: 'Enhanced Combat', enhanced_combat: 'Enhanced Combat', pc_creation_content: 'Enhanced Combat', dustgrave_templates: 'Dustgrave', sirens_song: "Siren's Song", no_room_for_a_wallflower: 'No Room for a Wallflower', ingflame: 'InGFlame', ows: 'OWS', long_rim: 'The Long Rim', wallflower: 'No Room for a Wallflower', ktb: 'Karrakin Trade Baronies', solstice_rain: 'Solstice Rain' }
+const book = (b) => { const k = String(b ?? '').replace(/^pc_content\//, ''); return BOOK[k] ?? b ?? '' }
 const norm = (s) => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
 const kinds = [...new Set(data.items.map(x => x.kind))].sort()
 $('#kind').append(...kinds.map(k => h('option', { value: k }, k)))
@@ -34,7 +34,7 @@ async function open(x, btn) {
   try {
     const full = await api(x.url)
     d.replaceChildren(h('h2', {}, x.name), h('p', { class: 'muted' }, [x.kind, x.sub, book(x.book)].filter(Boolean).join(' · ')),
-      h('p', { class: 'muted small' }, 'Página del manual: no está registrada en el dataset de este contenido; buscala por nombre en el libro indicado.'),
+      x.page ? h('p', { class: 'small' }, h('strong', {}, `Página ${x.page}`), ` · ${book(x.book) || 'manual'}`) : h('p', { class: 'muted small' }, 'Página del manual: no está registrada en el dataset de este contenido; buscala por nombre en el libro indicado.'),
       fields(full))
   } catch (e) { d.replaceChildren(h('p', { class: 'form-err' }, e.message)) }
 }
@@ -42,7 +42,7 @@ function search() {
   const q = norm($('#q').value.trim()), k = $('#kind').value
   const hits = data.items.filter(x => (!k || x.kind === k) && (!q || norm(x.name).includes(q) || norm(x.sub).includes(q)))
   $('#count').textContent = `${hits.length} resultados${hits.length > 200 ? ' (se muestran 200)' : ''}`
-  $('#results').replaceChildren(...hits.slice(0, 200).map(x => { const b = h('button', { class: 'cp-r', role: 'option', onclick: () => open(x, b) }, h('strong', {}, x.name), h('span', { class: 'muted small' }, [x.kind, x.sub, book(x.book)].filter(Boolean).join(' · '))); return b }))
+  $('#results').replaceChildren(...hits.slice(0, 200).map(x => { const b = h('button', { class: 'cp-r', role: 'option', onclick: () => open(x, b) }, h('strong', {}, x.name), h('span', { class: 'muted small' }, [x.kind, x.sub, book(x.book), x.page ? `p. ${x.page}` : null].filter(Boolean).join(' · '))); return b }))
 }
 function rules() {
   const q = norm($('#qr').value.trim()), groups = new Map()

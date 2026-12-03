@@ -14,6 +14,16 @@ export interface WeaponSlotRef {
   modId?: string         // mod de arma
   damageType?: string    // daño elegido (si el arma lo pide)
   lockMount?: string     // montaje adicional ocupado por un arma superpesada
+  /** Armas configurables (Prototype Weapon del Engineer y armas con usos variables). */
+  config?: WeaponConfig
+}
+export interface WeaponConfig {
+  /** Tipo de arma elegido (Prototype Weapon: al instalarla o en cada FULL REPAIR). */
+  weaponType?: string
+  /** Usos LIMITED tirados (1d6+2, 2d6…), antes del bonus de ENGINEERING. */
+  maxUses?: number
+  /** Mejoras elegidas (Prototype Weapon II y III: dos de optics, computer, shielding). */
+  tweaks?: string[]
 }
 
 export interface MechData {
@@ -29,7 +39,12 @@ export interface MechData {
   systems: string[]
   /** Estado que dejó el último combate (se guarda al terminarlo; una FULL REPAIR lo borra, p. 82). */
   condition?: MechCondition
+  /** Nombre del loadout activo (los campos de arriba). */
+  loadoutName?: string
+  /** Loadouts alternativos guardados (como en COMP/CON): se activan desde el Mech Roster. */
+  loadouts?: MechLoadout[]
 }
+export interface MechLoadout { id: string; name: string; weapons: WeaponSlotRef[]; systems: string[]; retrofitMount?: string; stabilizedMount?: string }
 
 /** Daño y desgaste persistentes del mecha entre combates de una misión. */
 export interface MechCondition {
@@ -38,6 +53,27 @@ export interface MechCondition {
   /** Claves de armas (montaje:slot) y sistemas (sN) destruidos, y usos restantes de LIMITED. */
   destroyedItems: string[]; uses: Record<string, number>
   combatId?: string; updatedAt?: string
+}
+
+/** Reloj narrativo (formato Clock de COMP/CON). */
+export interface ClockData { id: string; title: string; description: string; resolution: string; segments: number; progress: number; linear: boolean; gmOnly: boolean }
+
+/** Bond de KTB. Mismos campos que BondController de COMP/CON; los poderes se guardan por nombre y bond de origen. */
+export interface PilotBond {
+  bondId: string
+  xp: number
+  stress: number
+  maxStress: number
+  /** Selecciones de poder ganadas además de las que da el License Level (COMP/CON: powerSelections). */
+  powerSelections: number
+  isBroken: boolean
+  /** Respuestas a las preguntas del bond, en orden. */
+  answers: string[]
+  /** Ideal menor elegido (los ideales mayores del bond se aplican todos). */
+  minorIdeal: string
+  powers: { name: string; origin: string }[]
+  burdens: ClockData[]
+  clocks: ClockData[]
 }
 
 export interface PilotData {
@@ -63,6 +99,7 @@ export interface PilotData {
   notes: string
   mechs: MechData[]
   activeMechId?: string
+  bond?: PilotBond
 }
 
 export type IssueLevel = 'error' | 'pending' | 'warning'

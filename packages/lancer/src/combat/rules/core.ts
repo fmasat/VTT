@@ -22,10 +22,10 @@ export class Run {
   constructor(readonly s: CombatState, readonly ctx: CombatContext) { this.t = new Tactical(ctx.map, s) }
   get rng(): Rng { return this.ctx.rng }
   get gm() { return this.ctx.viewer.role === 'gm' }
-  log(kind: string, text: string, extra: { actorId?: string; gmOnly?: boolean; rolls?: any } = {}) {
+  log(kind: string, text: string, extra: { actorId?: string; gmOnly?: boolean; rolls?: any; ref?: any } = {}) {
     const actor = extra.actorId ? this.s.combatants.find(c => c.id === extra.actorId) : undefined
     const gmOnly = extra.gmOnly ?? (actor ? actor.kind === 'npc' && !actor.revealed : false)
-    const e = { seq: ++this.s.logSeq, at: this.ctx.now, round: this.s.round, kind, text, ...(extra.actorId ? { actorId: extra.actorId } : {}), ...(gmOnly ? { gmOnly } : {}), ...(extra.rolls ? { rolls: extra.rolls } : {}) }
+    const e = { seq: ++this.s.logSeq, at: this.ctx.now, round: this.s.round, kind, text, ...(extra.actorId ? { actorId: extra.actorId } : {}), ...(gmOnly ? { gmOnly } : {}), ...(extra.rolls ? { rolls: extra.rolls } : {}), ...(extra.ref ? { ref: extra.ref } : {}) }
     this.s.log.push(e); if (this.s.log.length > 3000) this.s.log.splice(0, this.s.log.length - 3000)
     this.events.push(e)
   }
@@ -60,7 +60,18 @@ export const remainingIn = (s: CombatState) => (c: Combatant) => {
   // Refuerzos sin desplegar y NPC que el GM todavía no mostró: fuera de la iniciativa hasta que aparezcan
   if (!c.deployed || (c.kind === 'npc' && !c.revealed)) return false
   if (c.kind === 'pilot') { const m = s.combatants.find(x => x.id === c.linkId); return alive(c) && !c.mounted && (!m || !alive(m)) && c.turnsThisRound < 1 }
-  return alive(c) && c.turnsThisRound < c.activations
+  if (!alive(c)) return false
+  if (c.turnsThisRound < c.activations) return true
+  return specOpsExtraAvailable(s, c)
+}
+/**
+ * COORDINATED CARNAGE (SPEC OPS, Dustgrave p. 84): cuando todos los Spec Ops tomaron sus turnos, uno solo (el que
+ * elija el GM) puede tomar un turno extra en el orden habitual. El GM también puede descartarlo.
+ */
+export function specOpsExtraAvailable(s: CombatState, c: Combatant) {
+  if (c.group?.kind !== 'specops' || s.specOpsExtraRound === s.round) return false
+  const team = s.combatants.filter(x => x.group?.kind === 'specops' && x.deployed && alive(x) && (x.kind !== 'npc' || x.revealed))
+  return team.every(x => x.turnsThisRound >= x.activations)
 }
 export const canAct = (c: Combatant) => !hasCond(c, 'stunned') && !hasStatus(c, 'shut_down') && !hasStatus(c, 'destroyed') && !hasStatus(c, 'down_and_out')
 /** Es el turno de este combatiente (o del mecha/piloto vinculado, que comparten acciones). */
@@ -88,6 +99,12 @@ export function spend(r: Run, c: Combatant, name: string, cost: Cost, force = fa
   if (c.kind === 'pc' && c.mounted === false) fail(`${c.name} no tiene a su piloto adentro (p. 74)`)
   if (!canAct(c)) fail(`${c.name} está ${hasStatus(c, 'shut_down') ? 'SHUT DOWN' : 'STUNNED'}: no puede actuar (p. 78)`)
   const t = turn!
+  // LEGION (Enhanced Combat p. 66): una sola acción rápida, y solo BOOST, SKIRMISH u OVERWATCH (COMMANDOS suma LOCK ON)
+  if (c.group?.kind === 'legion' && (cost === 'quick' || cost === 'full')) {
+    const ok = ['BOOST', 'SKIRMISH', ...(c.group.commandos ? ['QUICK TECH: lock_on'] : [])]
+    if (cost === 'full' || !ok.includes(name)) fail(`LEGION: cada Legionnaire solo puede BOOST, SKIRMISH u OVERWATCH${c.group.commandos ? ' (y LOCK ON por COMMANDOS)' : ''}. El GM puede forzarlo.`)
+    if (t.quickUsed >= 1) fail('LEGION: cada Legionnaire hace una sola acción rápida por turno. El GM puede forzarlo.')
+  }
   if (t.braceRestricted && cost !== 'quick') fail('Después de BRACE solo podés tomar una acción rápida (p. 73)')
   if (t.braceRestricted && (t.quickUsed >= 1)) fail('Después de BRACE solo podés tomar una acción rápida (p. 73)')
   if (cost === 'protocol' && (t.moved || t.quickUsed || t.fullUsed)) fail('Los protocolos se activan al inicio del turno (p. 73)')
@@ -126,3 +143,11 @@ export type Handler = (r: Run, act: any) => void
 
 export const actor = (r: Run, act: any) => { const c = r.get(act.id); r.control(c); return c }
 export const inSensors = (r: Run, a: Combatant, x: Combatant) => { const d = r.t.between(a, x); return d === null || d <= a.stats.sensors }
+
+/** SQUAD (Core p. 323): no puede hacer GRAPPLE ni RAM (SPREAD OUT) y es inmune a ambos (STRENGTH IN NUMBERS). El GM puede forzarlo. */
+export function squadBlocks(r: Run, a: Combatant, x: Combatant, what: 'RAM' | 'GRAPPLE', act: any) {
+  if (act.force && r.gm) return
+  if (a.squad) fail(`${a.name} es un SQUAD: no puede hacer ${what} (SPREAD OUT, p. 323)`)
+  if (x.immune.some(i => i.toLowerCase() === what.toLowerCase())) fail(`${x.name} es inmune a ${what}${x.squad ? ' (STRENGTH IN NUMBERS, p. 323)' : ''}`)
+}
+export const immuneKnockback = (x: Combatant) => x.immune.some(i => i.toLowerCase() === 'knockback')

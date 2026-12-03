@@ -17,13 +17,15 @@ En `core_rulebook/` y `dustgrave_templates/` el archivo de features incluye las 
 ## Contenido de encuentros
 Ver `encounter_content/README.md`: 21 Sitreps (incluye Recon del Core), 20 objetivos secundarios, 7 NPC específicos, 20 efectos ambientales y 9 líquidos de Enhanced Combat.
 
+Entornos del Core (tabla ENVIRONMENTS, pp. 278-279): `core_rulebook/environmental_effects.json`, 20 entradas con id de COMP/CON (`env_*`). Texto de `@massif/lancer-data` 4.0.12 cotejado con el PDF del proyecto (orden, nombres y reglas); el PDF imprime los tipos de daño como íconos y el dato oficial los trae en texto. Los ids viejos por nombre (p. ej. `Extreme Cold`) se resuelven al nuevo id.
+
 ## Contenido de creación de PJ (Fase 2)
 - `pc_content/README.md`: frames, armas, sistemas, mods, talentos, core bonuses, skills, backgrounds, equipo de piloto, reservas y tags del Core, Long Rim, Wallflower, KTB y Solstice Rain (paquetes oficiales de Massif), con su verificación contra el PDF.
 - `pc_creation_content/README.md`: 100 reservas y 4 frames variantes de Enhanced Combat (secciones 8 y 9).
 
 ## Convenciones
 - **Prioridad de datos:** LCP primero; la tabla de poder del ejemplo no es fiable.
-- **`power`:** en centésimas (100 = 1 NPC estándar). Clases sin dato = 100 (Tempest = 200, provisional); templates sin dato = 20. Potencia de una unidad = (power de la clase + Σ power de templates) / 100.
+- **`power`:** en centésimas (100 = 1 NPC estándar). Clases sin dato = 100 (Tempest = 300, decisión del usuario); templates sin dato = 20. Potencia de una unidad = (power de la clase + Σ power de templates) / 100.
 - **Valores por tier en tags:** string `"{a/b/c}"` (convención del LCP), p. ej. `tg_reliable` = `"{2/3/4}"`.
 - **Recargas:** homogeneizadas a `N+` (1d6).
 - **Daño variable:** `damage_type_choice: "at_creation"` + `damage_type_options`; el tipo se elige al crear el NPC.
@@ -40,4 +42,4 @@ Ver `encounter_content/README.md`: 21 Sitreps (incluye Recon del Core), 20 objet
 - Enhanced Combat: cargado completo (secciones 1 a 9).
 
 ## Pendientes abiertos
-Ninguno abierto. Solo queda provisional el `power` del Tempest (200; podría subir a 250-300 tras playtest).
+Ninguno abierto. El `power` del Tempest quedó en 300 (decisión del usuario, 2026-12-03).

@@ -5,7 +5,7 @@ import { buildDeployed, buildSection, tagOf } from '../build'
 import { automationFor } from '../automations'
 import { Tactical, alive, cellOf, parse, type Cover } from '../geo'
 import { CONDITIONS, STATUSES, type Combatant, type CombatState, type ConditionId, type DamagePacket, type DamagePart, type DamageType, type Pending, type Side, type StatusId, type TurnState, type WeaponState } from '../types'
-import { Run, canReact, delCond, delStatus, evasionOf, fail, fmtAcc, fmtSigned, hasCond, hasStatus, spend } from './core'
+import { immuneKnockback, Run, canReact, delCond, delStatus, evasionOf, fail, fmtAcc, fmtSigned, hasCond, hasStatus, spend } from './core'
 import { addHeat, applyPacket, halfUp } from './damage'
 
 // ============================================================ ataques (p. 64–67, 70–71, 104–105)
@@ -117,7 +117,9 @@ export function resolveWeaponAttack(r: Run, a: Combatant, w: WeaponState, spec: 
       ? (() => { const s3 = r.t.sight(origin!, r.t.profile(x)); return { los: s3.los, cover: s3.cover } })()
       : r.t.sightBetween(a, x)
     if (!sight.los && !arcing && !seeking && r.t.hasMap && !opts.ignoreRange) fail(`Sin línea de visión a ${x.name} (p. 65)`)
-    const cover: Cover = x.section || (melee && !tagOf(w.tags, 'tg_thrown')) ? 'none' : seeking ? 'none' : sight.cover // la estructura no se cubre con sí misma
+    const ignoresCover = !!x.section || (melee && !tagOf(w.tags, 'tg_thrown')) || seeking // la estructura no se cubre con sí misma
+    // UNDERSIZE (SQUAD, p. 323): siempre cobertura blanda, nunca dura; lo que ignora cobertura la sigue ignorando
+    const cover: Cover = ignoresCover ? 'none' : x.squad ? 'soft' : sight.cover
     const acc = attackAccuracy(r, a, x, w, melee ? 'melee' : 'ranged', cover, opts)
     // INVISIBLE: 50 % de fallar antes de tirar (p. 65)
     if (hasStatus(x, 'invisible') && die(r.rng, 2, `INVISIBLE: 1 = falla (${x.name})`) === 1) { r.log('attack', `${a.name} → ${x.name} con ${w.name}: falla por INVISIBLE (50 %).`, { actorId: a.id }); continue }
@@ -133,13 +135,14 @@ export function resolveWeaponAttack(r: Run, a: Combatant, w: WeaponState, spec: 
       if (crit) sharedCrit ??= roll(true); else sharedNormal ??= roll(false)
       const parts = (crit ? sharedCrit! : sharedNormal!).map(p => ({ type: p.type, amount: p.amount, ap: ap || p.type === 'Burn' }))
       if (reliable && parts[0] && parts[0].amount < reliable) parts[0].amount = reliable   // RELIABLE: nunca menos de X (p. 105)
-      hits.push({ target: x, crit, packet: { parts, source: `${w.name} de ${a.name}`, attackerId: a.id, onHit: w.onHit } })
-      const kb = Number(tagOf(w.tags, 'tg_knockback')?.val ?? 0)
+      hits.push({ target: x, crit, packet: { parts, source: `${w.name} de ${a.name}`, attackerId: a.id, onHit: w.onHit, area: !!pattern } })
+      const kb = immuneKnockback(x) ? 0 : Number(tagOf(w.tags, 'tg_knockback')?.val ?? 0)
+      if (!kb && tagOf(w.tags, 'tg_knockback')) r.log('info', `${x.name} es inmune a KNOCKBACK.`, { actorId: x.id })
       if (kb && r.s.turn?.actorId === a.id) r.s.turn.knockback[x.id] = (r.s.turn.knockback[x.id] ?? 0) + kb
       if (kb) r.log('info', `KNOCKBACK ${kb}: ${a.name} puede empujar a ${x.name} (p. 105).`, { actorId: a.id })
-      if (w.onHit) r.log('info', `On hit (${w.name}): ${w.onHit}`, { actorId: a.id })
+      if (w.onHit) r.log('info', `On hit (${w.name}): ${w.onHit}`, { actorId: a.id, ref: { effects: { actorId: a.id, key: w.key, part: 'onHit', targetIds: [x.id] } } })
     } else if (reliable) {
-      hits.push({ target: x, crit: false, packet: { parts: [{ type: dmgEntries[0]?.type ?? 'Kinetic', amount: reliable, ap }], source: `${w.name} de ${a.name} (RELIABLE ${reliable})`, attackerId: a.id } })
+      hits.push({ target: x, crit: false, packet: { parts: [{ type: dmgEntries[0]?.type ?? 'Kinetic', amount: reliable, ap }], source: `${w.name} de ${a.name} (RELIABLE ${reliable})`, attackerId: a.id, area: !!pattern } })
     }
   }
   rolls.push(sharedNormal, sharedCrit)

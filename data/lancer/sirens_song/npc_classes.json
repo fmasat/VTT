@@ -228,7 +228,7 @@
    "sirenssong_redirect_tempest",
    "sirenssong_reflexive_graywall_tempest"
   ],
-  "power": 200,
+  "power": 300,
   "_source": {
    "pdf": "Sirens_Song_A_Mountains_Remorse_NPCs_1.pdf",
    "book": "Siren's Song: A Mountain's Remorse (Section 2 // New NPC Classes)",
@@ -239,7 +239,7 @@
   "_notes": [
    "Clase única de misión: no admite templates; no más de uno por combate",
    "El PDF indica que fuera de la misión debe considerarse algo más amenazante que un NPC Ultra",
-   "power 200 = clase (100) + efecto equivalente al template Ultra no aplicado como template; valor provisional (podría subir a 250-300 tras playtest)"
+   "power 300 (decisión del usuario 2026-12-03, tras evaluar el valor provisional 200); no admite templates"
   ],
   "_resolutions": [
    {
@@ -251,6 +251,11 @@
     "tema": "power",
     "decision": "200, equivalente a un NPC ya modificado por el template Ultra; no admite otros templates",
     "aplicado": "power = 200 (provisional, pendiente de playtest)"
+   },
+   {
+    "tema": "power",
+    "decision": "Subir a 300 (2026-12-03)",
+    "aplicado": "power = 300"
    }
   ]
  }

@@ -28,8 +28,8 @@ describe('unidades derivadas (campos estructurados del LCP)', () => {
   })
   it('Commander (power del LCP, no de la tabla de ejemplo)', () => expect(deriveUnit(unit('npcc_assault', { templateIds: ['npct_commander'] }), cat, 4)).toMatchObject({ structure: 2, stress: 2, power: 1.5 }))
   it('template sin power impreso = 20 (Marine)', () => expect(deriveUnit(unit('npcc_assault', { templateIds: ['ows_npct_marine'] }), cat, 4).power).toBeCloseTo(1.2))
-  it('Tempest: 2/2/3 activaciones y power 2', () => {
-    expect(deriveUnit(unit('sirenssong_npcc_tempest', { tier: 3 }), cat, 4)).toMatchObject({ activations: 3, power: 2 })
+  it('Tempest: 2/2/3 activaciones y power 3', () => {
+    expect(deriveUnit(unit('sirenssong_npcc_tempest', { tier: 3 }), cat, 4)).toMatchObject({ activations: 3, power: 3 })
   })
   it('Behemoth: ajuste documentado de Structure y activaciones', () => {
     const d = deriveUnit(unit('encombat_special_npcc_behemoth'), cat, 4)

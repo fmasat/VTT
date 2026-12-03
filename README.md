@@ -278,11 +278,11 @@ Estado al 2026-12-03: Fases 1–4 hechas y las 4 tandas de mejoras del benchmark
 - Fase 5 original (integración): definir alcance.
 
 **2. Contenido y reglas de Lancer**
-- Legionnaires (unidades de 4), reglas de Squad y activación compartida de Spec Ops.
-- Character Manager: varios loadouts por mecha, Bonds (KTB), organizaciones, reparto de reallocations al subir de LL, armas configurables (prototipo del Engineer).
-- Entornos del Core Rulebook en el Encounter Builder.
-- Automatizar los talentos y core systems más usados (hoy los aplica el GM a mano), sin romper el principio de que la app ayuda y no juega por los jugadores.
-- Compendio: cargar la página del manual de cada ítem en el dataset, verificada contra los PDF (hoy solo hay páginas en las reglas que cita el motor).
+- Hecho en `feat/contenido-lancer`: entornos del Core (pp. 278-279), Bonds (KTB), Legionnaires/Squad/Spec Ops, asistente de subida de LL con reallocations, varios loadouts por mecha, armas configurables, efectos propuestos desde el texto oficial (revisables) y páginas del Core en el compendio.
+- Verificar las reglas de Bonds contra el libro de KTB (hoy solo hay datos oficiales y comportamiento de COMP/CON).
+- Organizaciones del Character Manager.
+- Ampliar el reconocimiento de efectos de texto (frases que hoy no se proponen y el GM carga a mano en el diálogo).
+- Páginas de los libros fuera del Core (Long Rim, Wallflower, KTB, etc.).
 
 **3. Código**
 - Terminar de dividir `combat.js` pasando a un store (mapa, dock, paneles, vista teléfono); hoy solo salieron `combat-log.js` y `combat-help.js`.
@@ -302,8 +302,9 @@ Estado al 2026-12-03: Fases 1–4 hechas y las 4 tandas de mejoras del benchmark
 
 ## Limitaciones conocidas
 - Login solo con usuario y contraseña (Google queda para más adelante).
-- Sitreps: 20 de Enhanced Combat (incluye las versiones actualizadas de Control, Escort, Extraction, Gauntlet y Holdout), Recon del Core Rulebook y Basic Combat del ejemplo. Entornos: los 20 de Enhanced Combat y Extreme Cold del ejemplo (texto parcial); faltan los entornos del Core.
-- No modela unidades de 4 (Legionnaires), reglas de grupo (Squad) ni la activación compartida de Spec Ops.
+- Sitreps: 20 de Enhanced Combat (incluye las versiones actualizadas de Control, Escort, Extraction, Gauntlet y Holdout), Recon del Core Rulebook y Basic Combat del ejemplo. Entornos: los 20 de Enhanced Combat y los 20 del Core Rulebook (pp. 278-279), con tirada d20 propuesta.
+- Legionnaires: la power de una unidad de 4 es inferencia del proyecto. COHESION solo se aplica con mapa.
 - La interfaz es mínima (sin framework).
-- Fase 4: no se automatizan talentos, core systems ni efectos de texto de armas y sistemas (se registran y el GM ajusta); la caída al volar la resuelve el GM.
-- Fase 2: un solo loadout por mecha; no se modelan Bonds (KTB), organizaciones ni el reparto de reallocations al subir de LL (se edita directamente); el prototipo de Engineer y otras armas configurables se muestran con su perfil base.
+- Fase 4: los efectos de texto (on hit, sistemas, talentos, core) se **proponen** con heurísticas sobre el texto oficial y el jugador o GM los revisa antes de aplicarlos; lo condicional o diferido se propone sin marcar. La caída al volar la resuelve el GM.
+- Fase 2: no se modelan organizaciones. Bonds: prerrequisitos de powers según los datos oficiales; las cantidades por LL siguen a COMP/CON y solo avisan (libro de KTB no verificado).
+- Compendio: páginas impresas solo para el Core Rulebook.

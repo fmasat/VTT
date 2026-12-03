@@ -162,11 +162,12 @@ function renderEnc() {
     field('Sitrep', sel(S.sitreps, e.sitrepId, v => { e.sitrepId = v; delete e.sitrepMultiplierOverride }, '— ninguno —')),
     field('Multiplicador del Sitrep (0,5 a 2)', h('div', { class: 'opts' }, h('input', { type: 'number', id: 'sit-mult', min: 0.5, max: 2, step: 0.25, value: e.sitrepMultiplierOverride ?? S.metrics?.sitrep?.defaultMultiplier ?? 1, onchange: (ev) => { const n = Number(ev.target.value); if (Number.isFinite(n)) { e.sitrepMultiplierOverride = Math.min(2, Math.max(0.5, n)); ev.target.value = e.sitrepMultiplierOverride; refresh() } } }), h('span', { id: 'sit-mult-hint', class: 'muted' }), h('button', { id: 'sit-mult-reset', onclick: () => { delete e.sitrepMultiplierOverride; refresh() } }, 'Restablecer'))),
     h('div', { id: 'sitrep-info' }),
-    field('Efecto ambiental', sel(S.envs, e.environmentId, v => (e.environmentId = v), '— ninguno —')),
+    field('Efecto ambiental', envField(e)),
+    h('div', { id: 'env-info' }),
     field('Objetivos secundarios (Ctrl para varios)', h('select', { multiple: true, size: 4, onchange: (ev) => { e.objectiveIds = [...ev.target.selectedOptions].map(o => o.value); syncRequired(); refresh() } }, S.objectives.map(o => h('option', { value: o.id, selected: e.objectiveIds.includes(o.id) }, o.name)))),
     field('Notas privadas del GM', h('textarea', { oninput: (ev) => { e.gmNotes = ev.target.value } }, e.gmNotes)))
   box.append(configBlock(c))
-  loadSitrepInfo(); renderSummary(); renderMetrics()
+  loadSitrepInfo(); loadEnvInfo(); renderSummary(); renderMetrics()
 }
 
 /** NPC exclusivos: se agregan solos cuando el Sitrep u objetivo secundario los exige y se quitan al cambiar (solo los automáticos). */
@@ -245,6 +246,39 @@ async function fillUnitDetails(d, u) {
   const opts = [...sh.optionalFeatures, ...sh.auxiliaryNodeFeatures]
   if (opts.length) d.append(h('h3', {}, 'Opcionales de la clase'), ...opts.map(f => h('label', { class: 'chk' }, h('input', { type: 'checkbox', checked: u.optionalFeatureIds.includes(f.id), onchange: tog(f.id) }), f.name)))
   for (const tid of u.templateIds) { const ts = await tmplSheet(tid); if (ts.optionalFeatures.length) d.append(h('h3', {}, 'Opcionales de ' + ts.name), ...ts.optionalFeatures.map(f => h('label', { class: 'chk' }, h('input', { type: 'checkbox', checked: u.optionalFeatureIds.includes(f.id), onchange: tog(f.id) }), f.name))) }
+}
+
+/** Selector de efecto ambiental agrupado por libro, con tirada d20 sobre la tabla elegida: la tirada propone, el GM confirma o cambia. */
+function envField(e) {
+  // Ids viejos guardados por nombre (p. ej. 'Extreme Cold') se resuelven al entorno equivalente.
+  if (e.environmentId && !S.envs.some(x => x.id === e.environmentId)) {
+    const m = S.envs.find(x => x.name.toLowerCase() === String(e.environmentId).toLowerCase()); if (m) e.environmentId = m.id
+  }
+  const books = [...new Set(S.envs.map(x => x.book))]
+  const select = h('select', { id: 'env-sel', onchange: (ev) => { e.environmentId = ev.target.value; refresh(); loadEnvInfo() } },
+    h('option', { value: '' }, '— ninguno —'),
+    books.map(b => h('optgroup', { label: b }, S.envs.filter(x => x.book === b).sort((a, c) => (a.number ?? 99) - (c.number ?? 99))
+      .map(i => h('option', { value: i.id, selected: i.id === e.environmentId }, (i.number ? i.number + '. ' : '') + i.name)))))
+  const table = h('select', { 'aria-label': 'Tabla para tirar' }, books.map(b => h('option', { value: b }, b)))
+  const roll = h('button', { type: 'button', class: 'secondary', onclick: () => {
+    const opts = S.envs.filter(x => x.book === table.value && x.number); if (!opts.length) return
+    const r = 1 + Math.floor(Math.random() * 20), pick = opts.find(x => x.number === r) ?? opts[(r - 1) % opts.length]
+    const box = $('#env-info'); box.replaceChildren(h('div', { class: 'note' }, `d20 = ${r}: ${pick.name}. `,
+      h('button', { type: 'button', onclick: () => { e.environmentId = pick.id; select.value = pick.id; refresh(); loadEnvInfo() } }, 'Usar este'),
+      ' ', h('button', { type: 'button', class: 'secondary', onclick: () => loadEnvInfo() }, 'Descartar')))
+  } }, 'Tirar d20')
+  return h('div', { class: 'opts' }, select, table, roll)
+}
+async function loadEnvInfo() {
+  const box = $('#env-info'); if (!box) return
+  box.replaceChildren()
+  const id = S.encounter.environmentId; if (!id) return
+  const x = await api('/api/lancer/environments/' + encodeURIComponent(id)).catch(() => null); if (!x) return
+  const page = x.source?.printed_pages ? `, p. ${x.source.printed_pages}` : ''
+  box.append(h('details', {}, h('summary', {}, `Reglas del entorno: ${x.name}`),
+    x.narrative_integration ? h('p', { class: 'muted' }, x.narrative_integration) : null,
+    h('p', {}, typeof x.special_rules === 'string' ? x.special_rules : JSON.stringify(x.special_rules)),
+    h('p', { class: 'muted' }, `${x.source?.book ?? ''}${page}`)))
 }
 
 async function loadSitrepInfo() {

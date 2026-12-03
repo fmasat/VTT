@@ -9,6 +9,7 @@ import { deriveUnit } from '../difficulty'
 import type { PcCatalog } from '../pc/catalog'
 import { deriveMech, grit } from '../pc/rules'
 import type { PilotData } from '../pc/types'
+import { prototypeRange, weaponConfigSpec } from '../pc/weapon-config'
 import type { UnitInstance } from '../types'
 import { tierValue } from './dice'
 import type { Combatant, CombatStats, SystemState, Tag, WeaponState } from './types'
@@ -49,12 +50,17 @@ export function buildPcCombatant(pilotId: string, p: PilotData, cat: PcCatalog, 
     const refs = m.type === 'Integrated' ? (m.integratedId ? [{ id: m.integratedId, slot: 0, damageType: undefined as string | undefined }] : []) : m.weapons
     for (const w of refs) {
       const wd = cat.weapon(w.id); if (!wd) continue
-      const tags = tagsOf(wd), lim = tagOf(tags, 'tg_limited')
+      let tags = tagsOf(wd); const lim = tagOf(tags, 'tg_limited')
       const dmg = (wd.damage ?? wd.profiles?.[0]?.damage ?? []).map((x: any) => ({ type: normType(x.type === 'Variable' && w.damageType ? w.damageType : x.type), val: x.val }))
-      const maxUses = lim ? num(lim.val) + st.limited_bonus : null
+      // armas configurables (Prototype Weapon): tipo, alcance, usos tirados y mejoras elegidas en el Character Manager
+      const spec = weaponConfigSpec(wd), cfg = (w as any).config ?? {}
+      const tw: string[] = spec?.tweaks ? cfg.tweaks ?? [] : []
+      if (tw.includes('computer') && !tagOf(tags, 'tg_smart')) tags = [...tags, { id: 'tg_smart' }]
+      const maxUses = lim ? (spec?.dice ? num(cfg.maxUses) : num(lim.val)) + st.limited_bonus : null
+      const wtype = spec?.weaponTypes && cfg.weaponType ? cfg.weaponType : wd.type
       weapons.push({
-        key: `${m.key}:${w.slot}`, id: wd.id, name: wd.name, size: wd.mount, wtype: wd.type, mount: m.key, tags,
-        range: wd.range ?? wd.profiles?.[0]?.range ?? [], damage: dmg, attackBonus: null, accuracy: m.accuracy ?? 0,
+        key: `${m.key}:${w.slot}`, id: wd.id, name: wd.name, size: wd.mount, wtype, mount: m.key, tags,
+        range: spec?.weaponTypes && cfg.weaponType ? prototypeRange(cfg.weaponType) : wd.range ?? wd.profiles?.[0]?.range ?? [], damage: dmg, attackBonus: null, accuracy: (m.accuracy ?? 0) + (tw.includes('optics') ? 1 : 0),
         loaded: true, uses: maxUses, maxUses, recharge: null, charged: true, destroyed: false,
         effect: String(wd.effect ?? wd.profiles?.[0]?.effect ?? ''), onHit: String(wd.on_hit ?? wd.profiles?.[0]?.on_hit ?? ''),
         integrated: m.type === 'Integrated'
@@ -66,7 +72,7 @@ export function buildPcCombatant(pilotId: string, p: PilotData, cat: PcCatalog, 
   sysIds.forEach((s, i) => {
     const sd = cat.system(s.id); if (!sd) return
     const tags = tagsOf(sd), lim = tagOf(tags, 'tg_limited'), maxUses = lim ? num(lim.val) + st.limited_bonus : null
-    systems.push({ key: `s${i}`, id: sd.id, name: sd.name, kind: 'system', effect: String(sd.effect ?? ''), tags, uses: maxUses, maxUses, recharge: null, charged: true, destroyed: false, integrated: s.integrated })
+    systems.push({ key: `s${i}`, id: sd.id, name: sd.name, kind: 'system', effect: [sd.effect, ...(sd.actions ?? []).map((x: any) => `${x.name ? x.name + ': ' : ''}${x.detail ?? ''}`), ...(sd.deployables ?? []).map((x: any) => `${x.name ? x.name + ': ' : ''}${x.detail ?? ''}`)].filter(Boolean).join('\n'), tags, uses: maxUses, maxUses, recharge: null, charged: true, destroyed: false, integrated: s.integrated })
   })
   const core = d.frame?.core_system
   if (core) systems.push({ key: 'core', id: `${d.frame!.id}_core`, name: core.active_name ? `${core.name}: ${core.active_name}` : core.name, kind: 'core', effect: String(core.active_effect ?? core.passive_effect ?? core.description ?? ''), tags: [], uses: null, maxUses: null, recharge: null, charged: true, destroyed: false })
@@ -149,12 +155,42 @@ export function buildNpcCombatant(u: UnitInstance, cat: LancerCatalog, players: 
   })
   const resist = [...new Set(feats.flatMap((f: any) => f.resistance ?? []).map(String))]
   const immune = [...new Set(feats.flatMap((f: any) => f.immunity ?? []).map(String))]
+  const fset = new Set(fids)
+  // SQUAD (Core p. 323): STRENGTH IN NUMBERS da inmunidad a GRAPPLE, RAM, KNOCKBACK y STUNNED; la resistencia depende del ataque (damage.ts)
+  const squad = fset.has(SQUAD_STRENGTH) ? { disciplined: fset.has(SQUAD_DISCIPLINED) } : undefined
+  if (squad) for (const x of ['Stunned', 'Grapple', 'Ram', 'Knockback']) if (!immune.includes(x)) immune.push(x)
+  const group = fset.has(LEGION_TRAIT) ? { kind: 'legion' as const, id: u.id, commandos: fset.has(LEGION_COMMANDOS) }
+    : u.templateIds.includes(SPEC_OPS_TEMPLATE) ? { kind: 'specops' as const, id: 'specops' } : undefined
   return base({
     kind: 'npc', side: u.side === 'ally' ? 'player' : 'hostile', name: u.name || cls.name, ...(u.pilotName?.trim() ? { pilotName: u.pilotName.trim().slice(0, 60) } : {}), label: `${cls.name} T${t}${templateNames.length ? ' · ' + templateNames.join(', ') : ''}`,
     ref: { unitId: u.id, classId: u.classId, tier: t, templateIds: u.templateIds }, tags: [String(cls.role ?? '')].filter(Boolean),
     stats, weapons, systems, resist, immune, activations: Math.max(1, der.activations), deployed: !u.reinforcement, revealed: u.side === 'ally' && !u.reinforcement, cp: false,
-    notes: der.notes.join('\n')
+    notes: der.notes.join('\n'), ...(squad ? { squad } : {}), ...(group ? { group } : {})
   })
+}
+
+const SQUAD_STRENGTH = 'npcf_strength_in_numbers_squad', SQUAD_DISCIPLINED = 'npcf_disciplined_squad'
+const LEGION_TRAIT = 'encombat_legion_legionnaires', LEGION_COMMANDOS = 'encombat_commandos_legionnaires', LEGION_SUPPORT = 'encombat_support_weapon_legionnaires'
+const SPEC_OPS_TEMPLATE = 'dustgrave_npct_spec_ops'
+/** Legionnaires por Unit (LEGION, Enhanced Combat p. 66). */
+export const LEGION_SIZE = 4
+
+/**
+ * Unidad del encuentro como combatientes. Los Legionnaires siempre despliegan en Units de 4 (LEGION): la unidad del
+ * encuentro es la Unit completa y se arma como 4 personajes. INFERENCIA del proyecto: la potencia de la clase (100) es
+ * la de la Unit entera ("A single Unit of Legionnaires provides the average damage of a single Striker NPC").
+ * SUPPORT WEAPON: solo un personaje de la Unit lleva el arma de apoyo (el primero).
+ */
+export function buildNpcCombatants(u: UnitInstance, cat: LancerCatalog, players: number): Combatant[] {
+  const first = buildNpcCombatant(u, cat, players)
+  if (first.group?.kind !== 'legion') return [first]
+  const out = [first, ...Array.from({ length: LEGION_SIZE - 1 }, () => buildNpcCombatant(u, cat, players))]
+  const base = first.name
+  out.forEach((c, i) => {
+    c.name = `${base} ${i + 1}`
+    if (i > 0) c.weapons = c.weapons.filter(w => w.id !== LEGION_SUPPORT)
+  })
+  return out
 }
 
 /**

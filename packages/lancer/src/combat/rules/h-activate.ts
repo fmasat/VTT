@@ -11,6 +11,8 @@ import { dangerousCheck } from './turns'
 import { chargeReach, deliver, isCharacter, resolveWeaponAttack, usable } from './attacks'
 import { dragGrappled, freeAdjacent } from './grapple'
 import { resumeMoves } from './tech'
+import { CONDITION_NAMES, Run } from './core'
+import type { ProposedEffect } from '../effects'
 
 /** Acciones: rasgos, pilotos a pie, desplegables y reacciones. */
 export const H_ACTIVATE: Record<string, Handler> = {
@@ -71,7 +73,21 @@ export const H_ACTIVATE: Record<string, Handler> = {
     if (s!.recharge !== null) s!.charged = false
     // p. ej. Initiative del Everest: "1/scene, puede tomar una acción rápida como acción libre"
     if (act.grantQuick && r.s.turn && onTurn(r, a)) r.s.turn.overchargeFree++
-    r.log('action', `${a.name} activa ${s!.name}${act.grantQuick ? ' (+1 acción rápida como acción libre)' : ''}${s!.uses !== null ? ` (quedan ${s!.uses})` : ''}.${s!.effect ? ` ${s!.effect}` : ''}`, { actorId: a.id })
+    r.log('action', `${a.name} activa ${s!.name}${act.grantQuick ? ' (+1 acción rápida como acción libre)' : ''}${s!.uses !== null ? ` (quedan ${s!.uses})` : ''}.${s!.effect ? ` ${s!.effect}` : ''}`, { actorId: a.id, ...(s!.effect ? { ref: { effects: { actorId: a.id, key: s!.key, part: 'effect', targetIds: [] } } } : {}) })
+  },
+  /**
+   * Aplica efectos revisados y confirmados por el jugador o el GM (propuestos con la consulta `effects` a partir del texto
+   * oficial). Cada efecto trae su objetivo. Usa las primitivas del motor: daño y calor (ARMOR, RESISTANCE, etc.),
+   * condiciones (respetan inmunidades), estados, OVERSHIELD, HP, calor que se limpia, KNOCKBACK y salvaciones.
+   */
+  apply_effects(r, act) {
+    const a = r.get(act.id)
+    if (!r.gm) r.control(a)
+    const list: any[] = Array.isArray(act.effects) ? act.effects.slice(0, 30) : []
+    if (!list.length) fail('No hay efectos para aplicar')
+    const source = String(act.source ?? 'efecto').slice(0, 80)
+    r.log('action', `${a.name} aplica efectos de ${source} (revisados por ${r.gm ? 'el GM' : 'el jugador'}).`, { actorId: a.id })
+    for (const e of list) applyEffect(r, a, e, source)
   },
   skill_check(r, act) {
     const a = actor(r, act)
@@ -262,5 +278,58 @@ export const H_ACTIVATE: Record<string, Handler> = {
       deliver(r, hits)
     } else r.log('reaction', `${o.name} no hace OVERWATCH.`, { actorId: o.id, gmOnly: o.kind === 'npc' })
     resumeMoves(r)
+  }
+}
+
+const amountOf = (r: Run, v: any, label: string) => {
+  if (typeof v === 'number') return Math.max(0, Math.round(v))
+  const t = String(v ?? '').trim()
+  if (/^\d+$/.test(t)) return Number(t)
+  if (/d/i.test(t)) { const x = rollDamage(r.rng, t, {}); r.log('roll', `${label}: ${t} → ${x.total}`); return x.total }
+  return 0
+}
+const SKILLS = ['hull', 'agi', 'sys', 'eng']
+function applyEffect(r: Run, a: Combatant, e: ProposedEffect & { targetId?: string; saveTarget?: number }, source: string) {
+  const x = r.get(String(e.targetId ?? a.id))
+  if (!alive(x) && e.kind !== 'heal') { r.log('info', `${x.name} ya no está en juego: se omite.`, { actorId: x.id }); return }
+  switch (e.kind) {
+    case 'damage': {
+      const type = (['Kinetic', 'Explosive', 'Energy', 'Burn'].includes(String(e.damageType)) ? e.damageType : 'Kinetic') as DamageType
+      const n = amountOf(r, e.amount, `${source}: daño`); if (n > 0) applyPacket(r, x, { parts: [{ type, amount: n, ap: !!e.ap || type === 'Burn' }], source, attackerId: a.id })
+      return
+    }
+    case 'heat': { const n = amountOf(r, e.amount, `${source}: calor`); if (n > 0) applyPacket(r, x, { parts: [{ type: 'Heat', amount: n, ap: true }], source }); return }
+    case 'condition': {
+      if (!e.condition || !CONDITIONS.includes(e.condition)) fail('Condición desconocida')
+      addCond(r, x, e.condition!, e.until === 'manual' ? 'manual' : 'next', source)
+      if (x.conditions.some(c => c.id === e.condition)) r.log('status', `${x.name}: +${CONDITION_NAMES[e.condition!]}${e.until !== 'manual' ? ' (hasta el fin de su próximo turno)' : ''} — ${source}.`, { actorId: x.id })
+      return
+    }
+    case 'status': {
+      if (!e.status || !STATUSES.includes(e.status)) fail('Estado desconocido')
+      if (e.status === 'prone' && x.flying) { r.log('info', `${x.name} vuela: no queda PRONE (p. 63).`, { actorId: x.id }); return }
+      if (x.immune.some(i => i.toLowerCase() === e.status)) { r.log('info', `${x.name} es inmune a ${e.status!.toUpperCase()}.`, { actorId: x.id }); return }
+      addStatus(x, e.status!); r.log('status', `${x.name}: +${e.status!.toUpperCase()} — ${source}.`, { actorId: x.id }); return
+    }
+    case 'overshield': { const n = amountOf(r, e.amount, `${source}: OVERSHIELD`); x.overshield = Math.max(x.overshield, n); r.log('status', `${x.name}: OVERSHIELD ${x.overshield} (no se acumula: queda el mayor, p. 105) — ${source}.`, { actorId: x.id }); return }
+    case 'heal': { const n = amountOf(r, e.amount, `${source}: HP`); const before = x.hp; x.hp = Math.min(x.stats.hp, x.hp + n); r.log('status', `${x.name} recupera ${x.hp - before} HP — ${source}.`, { actorId: x.id }); return }
+    case 'clear_heat': { const n = e.amount === 'all' ? x.heat : amountOf(r, e.amount, `${source}: calor`); const before = x.heat; x.heat = Math.max(0, x.heat - n); if (e.amount === 'all') delStatus(x, 'exposed'); r.log('status', `${x.name} limpia ${before - x.heat} de calor — ${source}.`, { actorId: x.id }); return }
+    case 'knockback': {
+      if (x.immune.some(i => i.toLowerCase() === 'knockback')) { r.log('info', `${x.name} es inmune a KNOCKBACK.`, { actorId: x.id }); return }
+      const n = Math.max(0, Number(e.amount) || 0)
+      if (r.s.turn && r.s.turn.actorId === a.id) { r.s.turn.knockback[x.id] = (r.s.turn.knockback[x.id] ?? 0) + n; r.log('info', `KNOCKBACK ${n}: ${a.name} puede empujar a ${x.name} (arrastrá su token) — ${source}.`, { actorId: a.id }) }
+      else r.log('info', `Empuje de ${n} casillas sobre ${x.name}: lo mueve el GM (no es el turno de ${a.name}) — ${source}.`, { actorId: x.id })
+      return
+    }
+    case 'save': {
+      const sv = e.save; if (!sv || !SKILLS.includes(sv.skill)) fail('Salvación inválida')
+      const target = Number(e.saveTarget) || a.stats.save || 10
+      const ok = check(r, x, sv!.skill, target, { save: true, label: `Salvación de ${source}` }).success
+      const inner = (sv!.effects ?? []).filter((y: any) => y.checked !== false)
+      if (!ok) { for (const y of inner) applyEffect(r, a, { ...y, targetId: x.id }, source); return }
+      if (sv!.halfOnSuccess) for (const y of inner.filter((y: any) => y.kind === 'damage')) { const n = amountOf(r, y.amount, `${source}: daño`); applyEffect(r, a, { ...y, amount: Math.ceil(n / 2), targetId: x.id }, `${source} (mitad: salvó)`) }
+      return
+    }
+    default: fail(`Efecto desconocido: ${(e as any).kind}`)
   }
 }

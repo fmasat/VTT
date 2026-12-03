@@ -34,8 +34,8 @@ export function techOption(r: Run, a: Combatant, o: any) {
     if (s!.uses !== null) s!.uses--; if (s!.recharge !== null) s!.charged = false
     if (o.target && (s!.attackBonus !== null && s!.attackBonus !== undefined || a.kind === 'pc') && o.attack !== false) {
       const x = r.get(o.target); const hit = techAttack(r, a, x, s!.name, a.kind === 'npc' ? Number(s!.attackBonus ?? a.stats.sys) : a.stats.techAttack, s!.accuracy ?? 0, o)
-      r.log('info', `${s!.name}${hit ? ' (impacta)' : ' (falla)'}: ${s!.effect}`, { actorId: a.id })
-    } else r.log('action', `${a.name}: ${s!.name}. ${s!.effect}`, { actorId: a.id })
+      r.log('info', `${s!.name}${hit ? ' (impacta)' : ' (falla)'}: ${s!.effect}`, { actorId: a.id, ...(hit && s!.effect ? { ref: { effects: { actorId: a.id, key: s!.key, part: 'effect', targetIds: [x.id] } } } : {}) })
+    } else r.log('action', `${a.name}: ${s!.name}. ${s!.effect}`, { actorId: a.id, ...(s!.effect ? { ref: { effects: { actorId: a.id, key: s!.key, part: 'effect', targetIds: o.target ? [String(o.target)] : [] } } } : {}) })
     return
   }
   const x = o.target ? r.get(o.target) : null

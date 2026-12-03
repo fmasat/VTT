@@ -78,9 +78,17 @@ export class Tactical {
   /** ¿Cabe la huella acá? Para terminar un movimiento o colocar un token. */
   fits(c: Combatant, k: string, opts: { flying?: boolean } = {}) {
     if (!this.grid) return true
-    for (const x of this.footprintAt(k, c.stats.size)) {
+    const fp = this.footprintAt(k, c.stats.size)
+    // SPREAD OUT (SQUAD, p. 323): otros pueden terminar en sus casillas; el SQUAD puede superponerse a obstrucciones,
+    // cobertura u otros personajes mientras ocupe al menos 2 casillas libres
+    if (c.squad) {
+      if (!fp.every(x => this.inBounds(G.parseKey(x)!))) return false
+      const free = fp.filter(x => !this.occupants(x, c.id).length && !this.structFor(x, c.stats.size) && !this.marks(x).includes('obstruction'))
+      return free.length >= Math.min(2, fp.length)
+    }
+    for (const x of fp) {
       const p = G.parseKey(x)!; if (!this.inBounds(p)) return false
-      if (this.occupants(x, c.id).length) return false
+      if (this.occupants(x, c.id).some(o => !o.squad)) return false
       if (!opts.flying && (this.structFor(x, c.stats.size) > 0 || this.marks(x).includes('obstruction'))) return false
     }
     return true
@@ -226,7 +234,7 @@ export class Tactical {
           if (mover.flying) continue // vuelo estacionario: pasa por encima de todo
           const marks = this.marks(x), st = this.structFor(x, size)
           if (marks.includes('obstruction') || (st > 0 && st >= size)) { blocked = true; break }
-          const occ = this.occupants(x, mover.id)
+          const occ = this.occupants(x, mover.id).filter(o => !o.squad || mover.squad) // SPREAD OUT: se atraviesa un SQUAD
           // obstruyen: hostiles y objetos de SIZE ≥ al propio; los mechas atraviesan pilotos a pie (p. 62, 74)
           if (occ.some(o => o.stats.size >= size && ((alive(o) && o.kind === 'object') || (alive(o) && this.hostileTo(mover, o) && !(o.kind === 'pilot' && mover.kind !== 'pilot'))))) { blocked = true; break }
           if (marks.includes('difficult') || occ.some(wreck)) step = 2

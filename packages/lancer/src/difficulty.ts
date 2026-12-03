@@ -48,6 +48,8 @@ export function deriveUnit(u: UnitInstance, cat: LancerCatalog, players: number)
     }
     if (tid === ULTRA_TEMPLATE_ID && players >= 5) { activations += 1; notes.push('Ultra: tercer turno si enfrenta 5 o más personajes hostiles (se toma la cantidad de jugadores)') }
   }
+  if ((cls.base_features ?? []).includes('encombat_legion_legionnaires')) notes.push('LEGION: la unidad es una Unit de 4 Legionnaires que juega su turno junta; en combate se arman 4 personajes (potencia de la Unit completa: inferencia del proyecto)')
+  if (u.templateIds.includes('dustgrave_npct_spec_ops')) notes.push('SPEC OPS: COORDINATED CARNAGE da un turno extra compartido entre todos los Spec Ops por ronda (no se suma a las activaciones de cada uno)')
   for (const o of overrides) { if (o.structure !== undefined) structure = Math.min(structure, o.structure); if (o.stress !== undefined) stress = Math.min(stress, o.stress) }
   return { unitId: u.id, name: u.name, activations, structure, stress, power: power / 100, notes }
 }

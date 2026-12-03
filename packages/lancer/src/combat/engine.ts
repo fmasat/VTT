@@ -8,6 +8,7 @@ import type { CombatContext, CombatViewer } from '@vtt/core'
 import { d3, die, parseDice, rollAccuracy, rollCheck, rollDamage, type Rng } from './dice'
 import { buildDeployed, buildSection, tagOf } from './build'
 import { automationFor } from './automations'
+import { proposeEffects } from './effects'
 import { Tactical, alive, cellOf, parse, type Cover } from './geo'
 import { CONDITIONS, STATUSES, type Combatant, type CombatState, type ConditionId, type DamagePacket, type DamagePart, type DamageType, type Pending, type Side, type StatusId, type TurnState, type WeaponState } from './types'
 import { Handler, Run, dangerZone, fail, remainingIn } from './rules/core'
@@ -19,12 +20,12 @@ import { H_ACTIVATE } from './rules/h-activate'
 export { RuleError, dangerZone } from './rules/core'
 export { applyPacket, addHeat } from './rules/damage'
 
-export function newCombatState(input: { name: string; combatants: Combatant[]; encounterId?: string | null; mapId?: string | null; sitrepId?: string; gmNotes?: string }): CombatState {
+export function newCombatState(input: { name: string; combatants: Combatant[]; encounterId?: string | null; mapId?: string | null; sitrepId?: string; environment?: CombatState['environment']; gmNotes?: string }): CombatState {
   return {
     version: 1, name: input.name, phase: 'setup', round: 0, nextSide: 'player', lastSide: null, turn: null, turnSeq: 0,
     combatants: input.combatants, pending: [], log: [], logSeq: 0,
     settings: { dangerousDamageType: 'Kinetic', showNpcNumbers: false, autoMeltdownSaves: true },
-    encounterId: input.encounterId ?? null, mapId: input.mapId ?? null, sitrepId: input.sitrepId, gmNotes: input.gmNotes
+    encounterId: input.encounterId ?? null, mapId: input.mapId ?? null, sitrepId: input.sitrepId, environment: input.environment, gmNotes: input.gmNotes
   }
 }
 
@@ -50,6 +51,14 @@ export function applyAction(state: CombatState, action: any, ctx: CombatContext)
 /** Consultas sin cambios: alcance de movimiento, línea de visión, objetivos de un arma. */
 export function queryCombat(state: CombatState, q: any, ctx: CombatContext) {
   const t = new Tactical(ctx.map, state)
+  if (q.type === 'effects') {
+    // propuestas a partir del texto oficial; las revisa y confirma quien lo usa (acción apply_effects)
+    const c = state.combatants.find(x => x.id === q.id); if (!c) fail('Combatiente no encontrado')
+    const item: any = c!.systems.find(x => x.key === q.key) ?? c!.weapons.find(x => x.key === q.key); if (!item) fail('Sistema o arma no encontrado')
+    const text = q.part === 'onHit' ? item.onHit : item.effect
+    const tier = c!.kind === 'npc' ? c!.stats.tierBonus : 1
+    return { source: item.name, text: text ?? '', saveTarget: c!.stats.save, proposals: proposeEffects(text, { tier, defaultTarget: 'target' }) }
+  }
   if (q.type === 'template') {
     const src = q.pattern === 'Burst' ? state.combatants.find(c => c.deployed && c.cell && t.cells(c).includes(String(q.origin))) ?? null : null
     return { cells: [...templateCells(t, String(q.pattern), Math.max(1, Number(q.val) || 1), src?.cell ?? String(q.origin), q.aim ? String(q.aim) : null, src)] }
@@ -116,7 +125,7 @@ export function viewCombat(state: CombatState, viewer: CombatViewer) {
     const full = showNumbers(c)
     const hiddenFromMe = !gm && c.side !== 'player' && c.statuses.includes('hidden')
     const base = {
-      ...c, systems: c.systems.map(x => { const au = automationFor(x.id); return au ? { ...x, auto: { kind: au.kind, straight: au.straight, target: au.target, onDestroyed: !!au.onDestroyed, source: au.source } } : x }), mine: mine(c), dangerZone: dangerZone(c), remainingTurns: remainingIn(state)(c) ? Math.max(0, c.activations - c.turnsThisRound) : 0,
+      ...c, systems: c.systems.map(x => { const au = automationFor(x.id); return au ? { ...x, auto: { kind: au.kind, straight: au.straight, target: au.target, onDestroyed: !!au.onDestroyed, source: au.source } } : x }), mine: mine(c), dangerZone: dangerZone(c), remainingTurns: remainingIn(state)(c) ? Math.max(1, c.activations - c.turnsThisRound) : 0,
       cell: hiddenFromMe ? null : c.cell
     }
     if (full) return base
