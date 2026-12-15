@@ -364,7 +364,7 @@ function renderSidePanel() {
 function statGrid(c) {
   const s = c.stats
   const cell = (k, v) => h('div', {}, h('span', { class: 'muted' }, k), ' ', h('strong', {}, String(v)))
-  return h('div', { class: 'sgrid cstats' }, cell('ARMOR', s.armor), cell('EVASION', s.evasion), cell('E-DEF', s.edef), cell('SPEED', s.speed), cell('SENSORS', s.sensors), cell('SAVE', s.save), cell('SIZE', s.size),
+  return h('div', { class: 'sgrid cstats' }, cell('ARMOR', s.armor), cell('EVASION', c.effectiveEvasion !== undefined && c.effectiveEvasion !== s.evasion ? `${c.effectiveEvasion} (base ${s.evasion})` : s.evasion), cell('E-DEF', s.edef), cell('SPEED', s.speed), cell('SENSORS', s.sensors), cell('SAVE', s.save), cell('SIZE', s.size),
     c.kind === 'pc' ? cell('ATAQUE', '+' + s.attackBonus) : cell('TIER', '+' + s.tierBonus), cell('TECH ATK', (s.techAttack >= 0 ? '+' : '') + s.techAttack),
     cell('HULL', s.hull), cell('AGILITY', s.agi), cell('SYSTEMS', s.sys), cell('ENGINEERING', s.eng), c.kind === 'pc' ? cell('REPAIRS', `${c.repairs}/${s.repcap}`) : null, c.kind === 'pc' ? cell('CORE POWER', c.cp ? 'sí' : 'usado') : null)
 }

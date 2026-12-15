@@ -11,7 +11,7 @@ import { automationFor } from './automations'
 import { proposeEffects } from './effects'
 import { Tactical, alive, cellOf, parse, type Cover } from './geo'
 import { CONDITIONS, STATUSES, type Combatant, type CombatState, type ConditionId, type DamagePacket, type DamagePart, type DamageType, type Pending, type Side, type StatusId, type TurnState, type WeaponState } from './types'
-import { Handler, Run, dangerZone, fail, remainingIn } from './rules/core'
+import { Handler, Run, dangerZone, evasionOf, fail, remainingIn } from './rules/core'
 import { attackAccuracy, chargeReach, isMelee, patternOf, rangeOf, templateCells, threatOf } from './rules/attacks'
 import { H_ADMIN } from './rules/h-admin'
 import { H_TURN } from './rules/h-turn'
@@ -128,7 +128,8 @@ export function viewCombat(state: CombatState, viewer: CombatViewer) {
       ...c, systems: c.systems.map(x => { const au = automationFor(x.id); return au ? { ...x, auto: { kind: au.kind, straight: au.straight, target: au.target, onDestroyed: !!au.onDestroyed, source: au.source } } : x }), mine: mine(c), dangerZone: dangerZone(c), remainingTurns: remainingIn(state)(c) ? Math.max(1, c.activations - c.turnsThisRound) : 0,
       cell: hiddenFromMe ? null : c.cell
     }
-    if (full) return base
+    // EVASION que usa el motor (STUNNED o SHUT DOWN: máximo 5, p. 78), para mostrarla en la mesa
+    if (full) return { ...base, effectiveEvasion: evasionOf(c) }
     // Sin SCAN los jugadores ven el estado general, no los números (DECISIÓN del proyecto)
     const pct = c.stats.hp ? c.hp / c.stats.hp : 0
     return {

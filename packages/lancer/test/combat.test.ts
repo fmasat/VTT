@@ -420,3 +420,15 @@ describe('RELIABLE (p. 105)', () => {
     expect(by(s2, t.id).hp).toBe(17)
   })
 })
+
+describe('STUNNED (p. 78)', () => {
+  it('EVASION máxima 5 al atacar y en la vista de la mesa', () => {
+    const t = mk({ kind: 'npc', side: 'hostile', controller: null, stats: { hp: 20, evasion: 12 } }), a = mk({ weapons: [weapon({ attackBonus: 0, damage: [{ type: 'Kinetic', val: 4 }] })] })
+    let s = active([a, t]); s.turn = null; s.nextSide = 'player'
+    s = act(s, { type: 'condition', id: t.id, condition: 'stunned', on: true })
+    expect((viewCombat(s, gm).combatants.find(c => c.id === t.id) as any).effectiveEvasion).toBe(5)
+    s = act(s, { type: 'start_turn', id: a.id, force: true })
+    s = act(s, { type: 'attack', id: a.id, mode: 'skirmish', attacks: [{ weapon: 'w1', targets: [t.id] }] }, { rng: fixed(0.25) }) // d20 = 6 ≥ 5
+    expect(by(s, t.id).hp).toBe(16)
+  })
+})
