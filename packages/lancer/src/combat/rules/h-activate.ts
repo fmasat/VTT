@@ -8,7 +8,7 @@ import { CONDITIONS, STATUSES, type Combatant, type CombatState, type ConditionI
 import { Cost, Handler, SKILL_NAMES, actor, addCond, addStatus, canReact, check, delStatus, fail, forbid, hasCond, hasStatus, onTurn, spend, useReaction } from './core'
 import { addHeat, applyPacket } from './damage'
 import { dangerousCheck } from './turns'
-import { chargeReach, deliver, isCharacter, resolveWeaponAttack, usable } from './attacks'
+import { chargeDistance, chargeReach, deliver, isCharacter, resolveWeaponAttack, usable } from './attacks'
 import { dragGrappled, freeAdjacent } from './grapple'
 import { resumeMoves } from './tech'
 import { CONDITION_NAMES, Run } from './core'
@@ -25,28 +25,42 @@ export const H_ACTIVATE: Record<string, Handler> = {
     const destroyed = a.statuses.includes('destroyed')
     if (destroyed && !auto!.onDestroyed) fail(`${a.name} está destruido`)
     if (!destroyed && !auto!.onDestroyed && hasCond(a, 'immobilized')) fail(`${a.name} está IMMOBILIZED`)
+    if (!destroyed && !auto!.onDestroyed && hasCond(a, 'stunned')) fail(`${a.name} está STUNNED: no puede moverse (p. 78)`)
+    if (auto!.boost && hasCond(a, 'slowed')) fail('SLOWED: no puede hacer BOOST (p. 78)')
     if (r.s.pending.length) fail('Hay reacciones pendientes')
-    const cost = auto!.cost ?? (tagOf(s!.tags, 'tg_full_action') ? 'full' : tagOf(s!.tags, 'tg_free_action') ? 'free' : 'quick')
+    if ((s as any).uses === 0) fail(`${s!.name}: sin usos (LIMITED)`)
+    const cost = auto!.cost ?? (tagOf(s!.tags, 'tg_full_action') ? 'full' : tagOf(s!.tags, 'tg_free_action') ? 'free' : tagOf(s!.tags, 'tg_protocol') ? 'protocol' : tagOf(s!.tags, 'tg_reaction') ? 'reaction' : 'quick')
     if (auto!.onDestroyed) { if (!r.gm) fail('Este rasgo lo dispara el GM cuando el NPC es destruido') }
+    else if (cost === 'reaction') { if (!canReact(r, a, s!.name) && !(act.force && r.gm)) fail(`${a.name} no puede reaccionar ahora`); useReaction(r, a, s!.name) }
+    else if (cost === 'none') { if (!r.gm) r.control(a) }
     else spend(r, a, s!.name, cost, act.force)
     // 1) movimiento
     if (r.t.hasMap && a.cell) {
       const to = String(act.to ?? a.cell)
       if (to !== a.cell) {
         const reach = chargeReach(r, a, auto!), node = reach.get(to)
-        if (!node) fail(auto!.straight ? 'Tiene que ser en línea recta, sin atravesar obstáculos ni enemigos, y hasta su SPEED' : 'No llega a esa casilla')
+        if (!node) fail(auto!.teleport ? `Fuera de alcance${auto!.los ? ' o sin línea de visión' : ''} (${chargeDistance(a, auto!)})` : auto!.straight ? `Tiene que ser en línea recta, sin atravesar obstáculos ni enemigos, y hasta ${chargeDistance(a, auto!)} casillas` : 'No llega a esa casilla')
         if (!node!.end) fail('No puede terminar en una casilla ocupada (p. 62)')
         const prev = a.cell
         a.cell = to
-        r.log('move', `${a.name} usa ${s!.name}: se mueve ${node!.cost}${auto!.straight ? ' en línea recta' : ''}${auto!.ignoreReactions ? ', sin provocar reacciones ni quedar frenado por el enfrentamiento' : ''}.`, { actorId: a.id })
-        if (!a.flying) for (const k of node!.path.slice(1)) if (r.t.marks(k).includes('dangerous')) { dangerousCheck(r, a); break }
-        dragGrappled(r, a, prev)
-      } else r.log('move', `${a.name} usa ${s!.name} sin moverse.`, { actorId: a.id })
+        const how = auto!.teleport ? 'se teletransporta' : auto!.fly ? 'vuela' : 'se mueve'
+        r.log('move', `${a.name} usa ${s!.name}: ${how} ${node!.cost}${auto!.straight ? ' en línea recta' : ''}${auto!.ignoreReactions ? ', sin provocar reacciones ni quedar frenado por el enfrentamiento' : ''} (no gasta su movimiento estándar).`, { actorId: a.id })
+        if (!a.flying && !auto!.fly && !auto!.teleport) for (const k of node!.path.slice(1)) if (r.t.marks(k).includes('dangerous')) { dangerousCheck(r, a); break }
+        if (!auto!.teleport) dragGrappled(r, a, prev)
+      } else r.log('move', `${a.name} usa ${s!.name} sin moverse${auto!.optional || auto!.kind === 'move' ? ' (omite el movimiento)' : ''}.`, { actorId: a.id })
     }
+    if (auto!.boost) delStatus(a, 'hidden')              // BOOST hace perder HIDDEN (p. 69)
+    if (auto!.after?.status) { addStatus(a, auto!.after.status); r.log('action', `${a.name} queda ${auto!.after.status.toUpperCase()} (${s!.name}).`, { actorId: a.id }) }
     if (s!.recharge !== null) s!.charged = false
     if (s!.uses !== null) s!.uses = Math.max(0, s!.uses - 1)
-    // 2) ataque
-    const w = a.weapons.find(x => auto!.weapon.test(x.name))
+    // 2) movimiento otorgado: sigue el resto del efecto (lo revisa y aplica quien juega con "Efectos…")
+    if (auto!.kind === 'move') {
+      const rest = [auto!.note, s!.effect].filter(Boolean).join(' · ')
+      if (rest) r.log('action', `${s!.name}: ${rest}`, { actorId: a.id, ...(s!.effect ? { ref: { effects: { actorId: a.id, key: s!.key, part: 'effect', targetIds: [] } } } : {}) })
+      return
+    }
+    // 3) ataque
+    const w = auto!.weapon ? a.weapons.find(x => auto!.weapon!.test(x.name)) : undefined
     if (!w) { r.log('action', `${a.name} no tiene el arma del rasgo: el ataque lo resuelve el GM.`, { actorId: a.id }); return }
     let targetId: string | null = act.target ?? null
     if (auto!.target === 'random_adjacent') {

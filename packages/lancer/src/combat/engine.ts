@@ -12,7 +12,7 @@ import { proposeEffects } from './effects'
 import { Tactical, alive, cellOf, parse, type Cover } from './geo'
 import { CONDITIONS, STATUSES, type Combatant, type CombatState, type ConditionId, type DamagePacket, type DamagePart, type DamageType, type Pending, type Side, type StatusId, type TurnState, type WeaponState } from './types'
 import { Handler, Run, dangerZone, evasionOf, fail, remainingIn } from './rules/core'
-import { attackAccuracy, chargeReach, isMelee, patternOf, rangeOf, templateCells, threatOf } from './rules/attacks'
+import { attackAccuracy, chargeDistance, chargeReach, isMelee, patternOf, rangeOf, templateCells, threatOf } from './rules/attacks'
 import { H_ADMIN } from './rules/h-admin'
 import { H_TURN } from './rules/h-turn'
 import { H_FIGHT } from './rules/h-fight'
@@ -68,8 +68,11 @@ export function queryCombat(state: CombatState, q: any, ctx: CombatContext) {
     const s = c!.systems.find(x => x.key === q.system), auto = s && automationFor(s.id); if (!auto) fail('Rasgo sin automatización')
     const run = { t, s: state } as any
     const reach = chargeReach(run, c!, auto!)
-    const w = c!.weapons.find(x => auto!.weapon.test(x.name))
-    return { straight: auto!.straight, target: auto!.target, weapon: w?.key ?? null, source: auto!.source, cells: [...reach.entries()].filter(([, v]) => v.end).map(([k, v]) => ({ cell: k, cost: v.cost, path: v.path })) }
+    const w = auto!.weapon ? c!.weapons.find(x => auto!.weapon!.test(x.name)) : undefined
+    return {
+      kind: auto!.kind, straight: auto!.straight, teleport: !!auto!.teleport, fly: !!auto!.fly, optional: !!auto!.optional, distance: chargeDistance(c!, auto!), note: auto!.note ?? null,
+      target: auto!.target ?? null, weapon: w?.key ?? null, source: auto!.source, cells: [...reach.entries()].filter(([, v]) => v.end).map(([k, v]) => ({ cell: k, cost: v.cost, path: v.path }))
+    }
   }
   if (q.type === 'reach') {
     const c = state.combatants.find(x => x.id === q.id); if (!c) fail('Combatiente no encontrado')
@@ -125,7 +128,7 @@ export function viewCombat(state: CombatState, viewer: CombatViewer) {
     const full = showNumbers(c)
     const hiddenFromMe = !gm && c.side !== 'player' && c.statuses.includes('hidden')
     const base = {
-      ...c, systems: c.systems.map(x => { const au = automationFor(x.id); return au ? { ...x, auto: { kind: au.kind, straight: au.straight, target: au.target, onDestroyed: !!au.onDestroyed, source: au.source } } : x }), mine: mine(c), dangerZone: dangerZone(c), remainingTurns: remainingIn(state)(c) ? Math.max(1, c.activations - c.turnsThisRound) : 0,
+      ...c, systems: c.systems.map(x => { const au = automationFor(x.id); return au ? { ...x, auto: { kind: au.kind, straight: au.straight, target: au.target ?? null, onDestroyed: !!au.onDestroyed, source: au.source, teleport: !!au.teleport, fly: !!au.fly, optional: !!au.optional, cost: au.cost ?? null, note: au.note ?? null, distance: au.distance } } : x }), mine: mine(c), dangerZone: dangerZone(c), remainingTurns: remainingIn(state)(c) ? Math.max(1, c.activations - c.turnsThisRound) : 0,
       cell: hiddenFromMe ? null : c.cell
     }
     // EVASION que usa el motor (STUNNED o SHUT DOWN: máximo 5, p. 78), para mostrarla en la mesa

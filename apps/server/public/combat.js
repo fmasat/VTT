@@ -341,6 +341,14 @@ function renderModeBar() {
     bar2.replaceChildren(h('span', {}, 'Clic en los hexes de estructura que forman la sección'), nm, ar, h('label', { class: 'small' }, 'Hueco H', br), go, h('button', { class: 'mini', onclick: cancelMode }, 'Cancelar (Esc)'))
     bar2.hidden = false; return
   }
+  if (mode.kind === 'charge' && chargeInfo) {
+    const ci = chargeInfo, d = ci.distance
+    const txt = ci.kind === 'charge' ? `${ci.name}: elegí hasta dónde carga (casillas resaltadas)` : `${ci.name}: elegí a dónde ${ci.teleport ? 'se teletransporta' : ci.fly ? 'vuela' : 'se mueve'} (hasta ${d}; no gasta el movimiento estándar)`
+    bar2.replaceChildren(h('span', {}, txt), ci.note ? h('span', { class: 'muted small' }, ci.note) : null,
+      ci.optional ? h('button', { class: 'mini', onclick: skipChargeMove }, 'Omitir movimiento') : null,
+      h('button', { class: 'mini', onclick: cancelMode }, 'Cancelar (Esc)'))
+    bar2.hidden = false; return
+  }
   const text = { charge: 'Elegí hasta dónde carga (casillas resaltadas)', move: 'Elegí la casilla de destino (o arrastrá el token)', place: 'Elegí la celda donde colocarlo', target: 'Clic en los objetivos (o en el centro del BLAST)', pick: mode.label ?? 'Elegí un objetivo', push: 'Elegí la casilla a la que lo empujás' }[mode.kind]
   bar2.replaceChildren(h('span', {}, text), h('button', { class: 'mini', onclick: cancelMode }, 'Cancelar (Esc)'))
   bar2.hidden = false
@@ -516,7 +524,7 @@ function activationsTab(c) {
     const state = !s.charged ? `R${s.recharge}+` : s.uses === 0 ? 'SIN USOS' : s.uses !== null ? `${s.uses}/${s.maxUses}` : ''
     const cost = s.tags.some(t => t.id === 'tg_full_action') ? 'full' : s.tags.some(t => t.id === 'tg_protocol') ? 'protocol' : s.tags.some(t => t.id === 'tg_reaction') ? 'reaction' : (s.kind === 'trait' && /free action/i.test(s.effect ?? '')) || s.tags.some(t => t.id === 'tg_free_action') ? 'free' : s.tags.some(t => t.id === 'tg_quick_action') ? 'quick' : (s.kind === 'trait' ? 'none' : 'quick')
     const label = { quick: 'rápida', full: 'completa', free: 'libre', protocol: 'protocolo', reaction: 'reacción', none: 'pasivo' }[cost]
-    if (s.auto?.kind === 'charge' && !s.auto.onDestroyed) { out.push(dbtn(s.name, () => startCharge(c, s), { primary: s.charged, disabled: !s.charged, sub: `${label} · mover y atacar`, title: s.effect })); continue }
+    if (s.auto && !s.auto.onDestroyed) { out.push(dbtn(s.name, () => startCharge(c, s), { primary: s.charged, disabled: !s.charged || s.uses === 0, sub: `${s.auto.cost ? ({ quick: 'rápida', full: 'completa', free: 'libre', protocol: 'protocolo', reaction: 'reacción', none: 'al dispararse' })[s.auto.cost] : label} · ${autoLabel(s.auto)}`, title: s.effect })); continue }
     const b = dbtn(s.name, () => act({ type: 'activate', id: c.id, system: s.key, cost: cost === 'none' ? 'free' : cost, grantQuick: /quick action as a free action/i.test(s.effect ?? '') }), { disabled: !s.charged || s.uses === 0, sub: [label, state].filter(Boolean).join(' · '), title: (cost === 'none' ? 'Rasgo pasivo: activarlo solo lo anota en el registro.\n\n' : '') + (s.effect ?? '') })
     if (cost === 'none') b.classList.add('passive')
     out.push(b)
@@ -551,15 +559,32 @@ function statusTab(c) {
   if (c.mine && !gm()) out.push(selfPanel(c))
   return out
 }
+/** Resumen corto de un rasgo automatizado (movimiento otorgado o carga). */
+function autoLabel(au) {
+  const d = au.distance === 'speed' ? 'SPEED' : au.distance
+  const how = au.teleport ? `teletransporte ${d}` : au.fly ? `vuela ${d}` : `mueve ${d}`
+  return au.kind === 'charge' ? `${how} y ataca` : how + (au.optional ? ' (opcional)' : '')
+}
+/** Rasgo que otorga movimiento: entra en modo mover con su distancia (no gasta el movimiento estándar) y después sigue el efecto. */
 async function startCharge(c, s) {
   try { chargeInfo = { ...(await query({ type: 'charge', id: c.id, system: s.key })), ownerId: c.id, system: s.key, name: s.name } } catch (e) { return toast(e.message, true) }
+  if (!map || !c.cell) { // sin mapa no hay a dónde moverse: se usa el rasgo y el movimiento lo resuelve la mesa
+    if (chargeInfo.target === 'choose') { mode = { kind: 'pick', label: `${s.name}: elegí a quién ataca`, then: (id) => act({ type: 'charge', id: c.id, system: s.key, target: id }).then(r => { if (r) cancelMode() }) }; renderModeBar(); return }
+    const r = await act({ type: 'charge', id: c.id, system: s.key }); if (r) cancelMode(); return
+  }
   mode = { kind: 'charge', id: c.id }; renderModeBar(); draw()
+}
+/** Omitir el movimiento de un rasgo que lo permite: se usa sin moverse y sigue el resto del efecto. */
+function skipChargeMove() {
+  const ci = chargeInfo; if (!ci) return
+  const c = byId(ci.ownerId)
+  act({ type: 'charge', id: ci.ownerId, system: ci.system, to: c?.cell ?? undefined }).then(r => { if (r) cancelMode() })
 }
 async function finishCharge(k) {
   const ci = chargeInfo; if (!ci) return
   if (!ci.cells.some(x => x.cell === k)) return toast(ci.straight ? 'Tiene que ser en línea recta (casillas resaltadas)' : 'No llega ahí', true)
   const go = (target) => act({ type: 'charge', id: ci.ownerId, system: ci.system, to: k, ...(target ? { target } : {}) }).then(r => { if (r) cancelMode() })
-  if (ci.target === 'choose') { mode = { kind: 'pick', label: `${ci.name}: elegí a quién ataca`, then: (id) => go(id) }; chargeInfo = { ...ci, dest: k }; renderModeBar(); draw() } else await go()
+  if (ci.kind === 'charge' && ci.target === 'choose') { mode = { kind: 'pick', label: `${ci.name}: elegí a quién ataca`, then: (id) => go(id) }; chargeInfo = { ...ci, dest: k }; renderModeBar(); draw() } else await go()
 }
 const cellBtn = (label, prompt, then) => h('button', { class: 'mini', onclick: () => map ? setMode({ kind: 'cell', label: prompt, then }) : then(null) }, label)
 /** Vuelo, pilotos (p. 71–75), GRAPPLE (p. 69), drones y desplegables (p. 105), fusión. */
@@ -749,7 +774,9 @@ function systemCard(c, s) {
     s.effect ? h('p', {}, s.effect) : null,
     can && s.kind !== 'core' ? h('div', { class: 'line' }, costSel, h('label', { class: 'chk', title: 'Si el efecto da una acción rápida gratis (p. ej. la Initiative del Everest)' }, grant, 'da una rápida gratis'), h('button', { class: 'mini', onclick: () => act({ type: 'activate', id: c.id, system: s.key, cost: costSel.value, grantQuick: grant.checked }) }, 'Activar')) : null,
     can && s.tags.some(t => t.id === 'tg_deployable' || t.id === 'tg_drone') ? deployForm(c, s) : null,
-    s.auto ? h('p', { class: 'muted small' }, `Automatizado: ${s.auto.straight ? 'mueve en línea recta' : 'mueve'} y ataca (${s.auto.target === 'random_adjacent' ? 'objetivo adyacente al azar' : 'elegís el objetivo'}). Fuente: ${s.auto.source}.`) : null,
+    s.auto ? h('p', { class: 'muted small' }, s.auto.kind === 'charge'
+      ? `Automatizado: ${s.auto.straight ? 'mueve en línea recta' : 'mueve'} y ataca (${s.auto.target === 'random_adjacent' ? 'objetivo adyacente al azar' : 'elegís el objetivo'}). Fuente: ${s.auto.source}.`
+      : `Automatizado: ${autoLabel(s.auto)}${s.auto.straight ? ' en línea recta' : ''} al usarlo, sin gastar el movimiento estándar; después seguís con el resto del efecto.${s.auto.note ? ' ' + s.auto.note : ''} Fuente: ${s.auto.source}.`) : null,
     s.auto?.onDestroyed && gm() ? h('button', { class: 'mini', onclick: () => startCharge(c, s) }, 'GM: disparar (al ser destruido)') : null)
 }
 

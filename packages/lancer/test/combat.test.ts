@@ -432,3 +432,41 @@ describe('STUNNED (p. 78)', () => {
     expect(by(s, t.id).hp).toBe(16)
   })
 })
+
+describe('Movimiento otorgado por rasgos (PROWL, STEP, BOOST libre)', () => {
+  const sys = (id: string, tags: any[] = [{ id: 'tg_quick_action' }], o: any = {}) => ({ key: 's1', id, name: id, kind: 'system', effect: 'texto', tags, uses: null, maxUses: null, recharge: null, charged: true, destroyed: false, ...o })
+  const setup = (system: any, o: any = {}) => {
+    const sp = mk({ kind: 'npc', side: 'hostile', controller: null, cell: '2,5', stats: { speed: 4 }, systems: [system], ...o })
+    const p = mk({ cell: '15,15' })
+    const m = map(); let s = active([sp, p], { map: m })
+    s = act(s, { type: 'start_turn', id: sp.id, force: true }, { map: m })
+    return { s, sp, m }
+  }
+  it('PROWL: mueve hasta SPEED sin gastar el movimiento estándar y queda HIDDEN', () => {
+    const { s, sp, m } = setup(sys('npcf_prowl_specter'))
+    const q = (queryCombat as any)(s, { type: 'charge', id: sp.id, system: 's1' }, ctx({ map: m }))
+    expect(q.kind).toBe('move'); expect(q.distance).toBe(4)
+    expect(q.cells.map((x: any) => x.cell)).toContain('5,5')
+    const s2 = act(s, { type: 'charge', id: sp.id, system: 's1', to: '5,5' }, { map: m })
+    expect(by(s2, sp.id).cell).toBe('5,5')
+    expect(by(s2, sp.id).statuses).toContain('hidden')
+    expect(s2.turn!.standardLeft).toBe(s.turn!.standardLeft)   // el movimiento normal sigue disponible
+    expect(s2.turn!.quickUsed).toBe(1)
+    const s3 = act(s2, { type: 'move', id: sp.id, to: '7,5' }, { map: m })
+    expect(by(s3, sp.id).cell).toBe('7,5')
+  })
+  it('STEP: teletransporte con línea de visión hasta 50; fuera de alcance no', () => {
+    const { s, sp, m } = setup(sys('npcf_step_specter'))
+    const s2 = act(s, { type: 'charge', id: sp.id, system: 's1', to: '18,18' }, { map: m })
+    expect(by(s2, sp.id).cell).toBe('18,18')
+    expect(s2.log.some(e => /se teletransporta/.test(e.text))).toBe(true)
+  })
+  it('BOOST otorgado: SLOWED no puede; un rasgo opcional se puede usar sin moverse', () => {
+    const { s, sp, m } = setup(sys('npcf_swift_monstrosity', [{ id: 'tg_free_action' }]), { conditions: [{ id: 'slowed', until: 'manual' }] })
+    expect(() => act(s, { type: 'charge', id: sp.id, system: 's1', to: '4,5' }, { map: m })).toThrow(/SLOWED/)
+    const o = setup(sys('ows_battering_ram_marine'))
+    const s3 = act(o.s, { type: 'charge', id: o.sp.id, system: 's1', to: '2,5' }, { map: o.m })
+    expect(by(s3, o.sp.id).cell).toBe('2,5')
+    expect(s3.log.some(e => /omite el movimiento/.test(e.text))).toBe(true)
+  })
+})

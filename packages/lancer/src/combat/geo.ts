@@ -292,6 +292,23 @@ export class Tactical {
     return out
   }
 
+  /**
+   * Teletransporte (p. 63–64, "teleport"): cualquier casilla dentro de `budget` donde entre, sin camino ni terreno de por medio.
+   * Con `los`, solo casillas en línea de visión desde el personaje.
+   */
+  teleportTargets(mover: Combatant, budget: number, opts: { los?: boolean } = {}) {
+    const out = new Map<string, { cost: number; prev: string | null; end: boolean; stop: boolean; path: string[] }>()
+    if (!this.grid || !mover.cell) return out
+    const s = G.parseKey(mover.cell)!
+    out.set(mover.cell, { cost: 0, prev: null, end: true, stop: false, path: [mover.cell] })
+    for (const k of this.cellsInRadius(s, budget)) {
+      if (k === mover.cell || !this.fits(mover, k, { flying: !!mover.flying })) continue
+      if (opts.los && !this.sight(this.profile(mover), { cells: [k], base: this.elev(k), size: Math.max(0.5, mover.stats.size) }).los) continue
+      out.set(k, { cost: this.dist(s, G.parseKey(k)!), prev: mover.cell, end: true, stop: false, path: [mover.cell, k] })
+    }
+    return out
+  }
+
   path(reach: Map<string, { prev: string | null }>, to: string) {
     const path: string[] = []
     for (let k: string | null = to; k; k = reach.get(k)?.prev ?? null) path.unshift(k)

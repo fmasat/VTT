@@ -216,10 +216,17 @@ export function attackAction(r: Run, a: Combatant, act: any) {
 // ============================================================ rasgos automatizados (mover + atacar)
 /** Destinos válidos de una carga (línea recta o libre) para un rasgo automatizado. */
 export function chargeReach(r: Run, a: Combatant, auto: NonNullable<ReturnType<typeof automationFor>>) {
-  const dist = auto.distance === 'speed' ? a.stats.speed : auto.distance
-  if (auto.straight) return r.t.straightLines(a, dist, { ignoreEngagement: auto.ignoreReactions })
-  const m = r.t.reachable(a, dist, { disengage: auto.ignoreReactions })
+  const dist = chargeDistance(a, auto)
+  if (auto.teleport) return r.t.teleportTargets(a, dist, { los: auto.los })
+  const mover = auto.fly && !a.flying ? { ...a, flying: true, hover: false } : a   // vuelo solo para este movimiento
+  if (auto.straight) return r.t.straightLines(mover, dist, { ignoreEngagement: auto.ignoreReactions })
+  const m = r.t.reachable(mover, dist, { disengage: auto.ignoreReactions })
   return new Map([...m.entries()].map(([k, v]) => [k, { ...v, path: r.t.path(m, k) }]))
+}
+/** Distancia del movimiento otorgado: SPEED o fija, más el extra de otro rasgo (p. ej. SUPERIOR RAM). */
+export function chargeDistance(a: Combatant, auto: NonNullable<ReturnType<typeof automationFor>>) {
+  const base = auto.distance === 'speed' ? a.stats.speed : auto.distance
+  return base + (auto.bonus && a.systems.some(s => s.id === auto.bonus!.feature) ? auto.bonus.add : 0)
 }
 /** Celdas de una plantilla con origen en una celda (SIZE 1). */
 export function templateCells(t: Tactical, pattern: string, val: number, origin: string, aim: string | null, source?: Combatant | null) {
