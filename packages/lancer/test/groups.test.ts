@@ -131,4 +131,9 @@ describe('armado desde el encuentro', async () => {
     const [so] = buildNpcCombatants(u('npcc_assault', { templateIds: ['dustgrave_npct_spec_ops'] }), cat, 4)
     expect(so.group).toEqual({ kind: 'specops', id: 'specops' })
   })
+  it('Tags con valor por tier (RELIABLE {3/4/5} del Archer) se resuelven al tier de la unidad', () => {
+    const lmg = (tier: 1 | 2 | 3) => buildNpcCombatants(u('npcc_archer', { tier }), cat, 4)[0].weapons.find(w => w.id === 'npcf_light_machine_gun_archer')!
+    expect(lmg(1).tags.find(t => t.id === 'tg_reliable')?.val).toBe(3)
+    expect(lmg(3).tags.find(t => t.id === 'tg_reliable')?.val).toBe(5)
+  })
 })

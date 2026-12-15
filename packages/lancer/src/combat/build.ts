@@ -134,7 +134,9 @@ export function buildNpcCombatant(u: UnitInstance, cat: LancerCatalog, players: 
   }
   const weapons: WeaponState[] = [], systems: SystemState[] = []
   feats.forEach((f: any, n: number) => {
-    const tags = tagsOf(f), rech = tagOf(tags, 'tg_recharge'), lim = tagOf(tags, 'tg_limited')
+    // valores por tier en tags ("{3/4/5}", p. ej. RELIABLE o KNOCKBACK de NPC): se resuelven al tier de la unidad
+    const tags = tagsOf(f).map(g => typeof g.val === 'string' && g.val.includes('/') ? { ...g, val: tierValue(g.val, t) ?? g.val } : g)
+    const rech = tagOf(tags, 'tg_recharge'), lim = tagOf(tags, 'tg_limited')
     const common = { recharge: rech ? num(rech.val, 6) : null, charged: true, destroyed: false, uses: lim ? num(lim.val) : null, maxUses: lim ? num(lim.val) : null }
     if (f.type === 'Weapon') {
       const [size, ...rest] = String(f.weapon_type ?? 'Main Rifle').split(' ')

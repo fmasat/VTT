@@ -108,7 +108,7 @@ export function resolveWeaponAttack(r: Run, a: Combatant, w: WeaponState, spec: 
     return out
   }
   const ap = !!tagOf(w.tags, 'tg_ap')
-  const reliable = Number(tagOf(w.tags, 'tg_reliable')?.val ?? 0)
+  const reliable = Number(tagOf(w.tags, 'tg_reliable')?.val ?? 0) || 0
   for (const x of targets) {
     if (!alive(x)) fail(`${x.name} ya está destruido`)
     if (x.id === a.id) fail('No podés atacarte a vos mismo (p. 65)')
@@ -122,7 +122,12 @@ export function resolveWeaponAttack(r: Run, a: Combatant, w: WeaponState, spec: 
     const cover: Cover = ignoresCover ? 'none' : x.squad ? 'soft' : sight.cover
     const acc = attackAccuracy(r, a, x, w, melee ? 'melee' : 'ranged', cover, opts)
     // INVISIBLE: 50 % de fallar antes de tirar (p. 65)
-    if (hasStatus(x, 'invisible') && die(r.rng, 2, `INVISIBLE: 1 = falla (${x.name})`) === 1) { r.log('attack', `${a.name} → ${x.name} con ${w.name}: falla por INVISIBLE (50 %).`, { actorId: a.id }); continue }
+    const reliableHit = () => hits.push({ target: x, crit: false, packet: { parts: [{ type: dmgEntries[0]?.type ?? 'Kinetic', amount: reliable, ap }], source: `${w.name} de ${a.name} (RELIABLE ${reliable})`, attackerId: a.id, area: !!pattern } })
+    if (hasStatus(x, 'invisible') && die(r.rng, 2, `INVISIBLE: 1 = falla (${x.name})`) === 1) {
+      r.log('attack', `${a.name} → ${x.name} con ${w.name}: falla por INVISIBLE (50 %).${reliable ? ` RELIABLE: igual hace ${reliable} de daño (p. 105).` : ''}`, { actorId: a.id })
+      if (reliable) reliableHit()   // RELIABLE: "always does X damage, even if it misses" (p. 105)
+      continue
+    }
     const bonus = isNpc ? (w.attackBonus ?? 0) : a.stats.attackBonus
     const ck = rollCheck(r.rng, bonus, acc.net, `${a.name} → ${x.name} (${w.name})`)
     const def = smart ? (x.stats.edef || 8) : evasionOf(x)
@@ -142,7 +147,8 @@ export function resolveWeaponAttack(r: Run, a: Combatant, w: WeaponState, spec: 
       if (kb) r.log('info', `KNOCKBACK ${kb}: ${a.name} puede empujar a ${x.name} (p. 105).`, { actorId: a.id })
       if (w.onHit) r.log('info', `On hit (${w.name}): ${w.onHit}`, { actorId: a.id, ref: { effects: { actorId: a.id, key: w.key, part: 'onHit', targetIds: [x.id] } } })
     } else if (reliable) {
-      hits.push({ target: x, crit: false, packet: { parts: [{ type: dmgEntries[0]?.type ?? 'Kinetic', amount: reliable, ap }], source: `${w.name} de ${a.name} (RELIABLE ${reliable})`, attackerId: a.id, area: !!pattern } })
+      r.log('info', `RELIABLE ${reliable}: ${w.name} falla pero igual hace ${reliable} de daño a ${x.name} (p. 105).`, { actorId: a.id })
+      reliableHit()
     }
   }
   rolls.push(sharedNormal, sharedCrit)

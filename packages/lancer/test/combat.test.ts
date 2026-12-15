@@ -401,3 +401,22 @@ describe('SKIRMISH y BARRAGE por montajes (p. 70–71)', () => {
     expect(by(atk(s, a, t, 'barrage', ['sh']), t.id).hp).toBe(98)
   })
 })
+
+describe('RELIABLE (p. 105)', () => {
+  const setup = (o: any = {}) => {
+    const t = mk({ kind: 'npc', side: 'hostile', controller: null, stats: { hp: 20, evasion: 30 }, ...o }), a = mk({ weapons: [weapon({ attackBonus: 0, tags: [{ id: 'tg_reliable', val: 3 }] })] })
+    let s = active([a, t]); s.turn = null; s.nextSide = 'player'
+    s = act(s, { type: 'start_turn', id: a.id, force: true })
+    return { s, a, t }
+  }
+  it('si el ataque falla, igual hace el daño RELIABLE', () => {
+    const { s, a, t } = setup()
+    const s2 = act(s, { type: 'attack', id: a.id, mode: 'skirmish', attacks: [{ weapon: 'w1', targets: [t.id] }] }, { rng: fixed(0.5) })
+    expect(by(s2, t.id).hp).toBe(17)
+  })
+  it('también cuando falla por INVISIBLE', () => {
+    const { s, a, t } = setup({ statuses: ['invisible'], stats: { hp: 20, evasion: 1 } })
+    const s2 = act(s, { type: 'attack', id: a.id, mode: 'skirmish', attacks: [{ weapon: 'w1', targets: [t.id] }] }, { rng: fixed(0) }) // d2 = 1: falla por INVISIBLE
+    expect(by(s2, t.id).hp).toBe(17)
+  })
+})
