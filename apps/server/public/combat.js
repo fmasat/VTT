@@ -1027,6 +1027,8 @@ function paint() {
     // huella por SIZE (p. 59): 1 hex, triángulo de 3, 7, 12, 19…; SIZE ½ y pilotos, más chicos dentro de su hex
     const fp = G.footprint(g, p.c, p.r, size), cens = fp.map(x => G.cellCenter(g, x.c, x.r))
     const ctr = { x: cens.reduce((a, b) => a + b.x, 0) / cens.length, y: cens.reduce((a, b) => a + b.y, 0) / cens.length }
+    // INVISIBLE: el token se sigue viendo (todos lo ven), a media opacidad; la regla (50 % de fallar, p. 77) la aplica el motor
+    ctx.globalAlpha = c.statuses.includes('invisible') ? 0.5 : 1
     const small = c.kind === 'pilot' ? 0.55 : size < 1 ? 0.7 : 1
     const rad = (Math.max(0, ...cens.map(q => Math.hypot(q.x - ctr.x, q.y - ctr.y))) + g.cellSize * 0.48) * small
     const col = c.side === 'player' ? (c.kind === 'pc' ? '#4f8fe0' : '#3fb26b') : '#e0524a'
@@ -1069,6 +1071,7 @@ function paint() {
     if (dead) { ctx.strokeStyle = '#e0524a'; ctx.lineWidth = 3 * px; ctx.beginPath(); ctx.moveTo(ctr.x - rad * 0.6, ctr.y - rad * 0.6); ctx.lineTo(ctr.x + rad * 0.6, ctr.y + rad * 0.6); ctx.moveTo(ctr.x + rad * 0.6, ctr.y - rad * 0.6); ctx.lineTo(ctr.x - rad * 0.6, ctr.y + rad * 0.6); ctx.stroke() }
     if (!dead) tokenBars(c, ctr, rad, px)
     if (c.conditions.length || c.statuses.some(s => s !== 'destroyed')) { const n = c.conditions.length + c.statuses.filter(s => s !== 'destroyed').length; ctx.fillStyle = '#f08a24'; ctx.beginPath(); ctx.moveTo(ctr.x + rad * 0.72, ctr.y - rad * 0.95); ctx.lineTo(ctr.x + rad * 0.72 + 14 * px, ctr.y - rad * 0.95); ctx.lineTo(ctr.x + rad * 0.72 + 14 * px, ctr.y - rad * 0.95 + 10 * px); ctx.lineTo(ctr.x + rad * 0.72 + 4 * px, ctr.y - rad * 0.95 + 10 * px); ctx.closePath(); ctx.fill(); ctx.fillStyle = '#111'; ctx.font = `700 ${8 * px}px ${MONO}`; ctx.fillText(String(n), ctr.x + rad * 0.72 + 8 * px, ctr.y - rad * 0.95 + 5.5 * px) }
+    ctx.globalAlpha = 1
     // marcadores de objetivo
     const ti = targetInfo?.get(c.id)
     if (mode?.kind === 'target' && ti) { ctx.beginPath(); ctx.arc(ctr.x, ctr.y, rad + 8 * px, 0, Math.PI * 2); ctx.strokeStyle = !ti.los ? '#e5484d' : !ti.inRange ? '#6b7380' : ti.cover === 'hard' ? '#f08a24' : ti.cover === 'soft' ? '#e8c547' : '#46c17a'; ctx.lineWidth = 1.5 * px; ctx.setLineDash([4 * px, 3 * px]); ctx.stroke(); ctx.setLineDash([]) }
