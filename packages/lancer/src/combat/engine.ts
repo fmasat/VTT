@@ -17,7 +17,8 @@ import { H_ADMIN } from './rules/h-admin'
 import { H_OBJECTIVE } from './rules/objective'
 import { H_TURN } from './rules/h-turn'
 import { H_FIGHT } from './rules/h-fight'
-import { H_ACTIVATE, bonusAuto } from './rules/h-activate'
+import { H_ACTIVATE } from './rules/h-activate'
+import { H_TALENTS, bonusReach, talentsAfterAction } from './rules/talents'
 export { RuleError, dangerZone } from './rules/core'
 export { applyPacket, addHeat } from './rules/damage'
 
@@ -32,7 +33,7 @@ export function newCombatState(input: { name: string; combatants: Combatant[]; e
 }
 
 
-export const H: Record<string, Handler> = { ...H_ADMIN, ...H_TURN, ...H_FIGHT, ...H_ACTIVATE, ...H_OBJECTIVE }
+export const H: Record<string, Handler> = { ...H_ADMIN, ...H_TURN, ...H_FIGHT, ...H_ACTIVATE, ...H_OBJECTIVE, ...H_TALENTS }
 
 // ============================================================ API del motor
 export function applyAction(state: CombatState, action: any, ctx: CombatContext) {
@@ -44,7 +45,9 @@ export function applyAction(state: CombatState, action: any, ctx: CombatContext)
   if (s.phase === 'setup' && !['start', 'place', 'deploy', 'reveal', 'scan_mark', 'remove', 'add_combatant', 'adjust', 'condition', 'status', 'settings', 'note', 'roll', 'end', 'fly', 'dice_mode'].includes(type)) fail('El combate todavía no empezó')
   const reactionTypes = ['respond', 'skip_pending', 'note', 'roll', 'adjust', 'condition', 'status', 'end', 'save', 'damage', 'heal', 'dice_mode']
   if (s.pending.length && !reactionTypes.includes(type)) fail('Primero hay que resolver las reacciones pendientes')
+  const hiddenBefore = new Set(s.combatants.filter(c => c.statuses.includes('hidden')).map(c => c.id))
   h(r, action)
+  talentsAfterAction(r, hiddenBefore, type)
   if (s.settings.fog && ctx.map) s.fog = computeFog(s, ctx.map, s.fog)
   else delete s.fog
   return { state: s, events: r.events }
@@ -81,8 +84,8 @@ export function queryCombat(state: CombatState, q: any, ctx: CombatContext) {
   if (q.type === 'bonus_reach') {
     const c = state.combatants.find(x => x.id === q.id); if (!c) fail('Combatiente no encontrado')
     const o = moveOptionsFor(c!).find(x => x.key === q.key); if (!o) fail('Ese movimiento no le corresponde')
-    const reach = chargeReach({ t, s: state } as any, c!, bonusAuto(o!))
-    return { name: o!.name, distance: o!.distance, teleport: !!o!.teleport, fly: !!o!.fly, note: o!.note ?? null, cells: [...reach.entries()].filter(([, v]) => v.end).map(([k, v]) => ({ cell: k, cost: v.cost, path: v.path })) }
+    const reach = bonusReach(new Run(state, ctx), c!, o!)
+    return { name: o!.name, distance: o!.action === 'blinkspace' ? state.turn?.blink ?? null : o!.distance, anyCell: o!.action === 'blinkspace', teleport: !!o!.teleport, fly: !!o!.fly, note: o!.note ?? null, cells: [...reach.entries()].filter(([, v]) => v.end).map(([k, v]) => ({ cell: k, cost: v.cost, path: v.path })) }
   }
   if (q.type === 'reach') {
     const c = state.combatants.find(x => x.id === q.id); if (!c) fail('Combatiente no encontrado')
@@ -111,7 +114,10 @@ export function queryCombat(state: CombatState, q: any, ctx: CombatContext) {
   if (q.type === 'targets') {
     const a = state.combatants.find(x => x.id === q.id); if (!a) fail('Combatiente no encontrado')
     const w = a!.weapons.find(x => x.key === q.weapon)
-    const melee = w ? isMelee(w) : false, max = w ? (melee ? threatOf(w) : Number(rangeOf(w, 'Range') ?? 0) + (patternOf(w)?.type !== 'Blast' ? patternOf(w)?.val ?? 0 : 0)) : a!.stats.sensors
+    const melee = w ? isMelee(w) : false
+    // Lunge (p. 96): con un arma AUXILIARY melee, entran los objetivos a 3 más (vuela antes del ataque)
+    const lunge = !!q.lunge && !!w && melee && w.size === 'Auxiliary' && moveOptionsFor(a!).some(o => o.key === 'lunge') ? 3 : 0
+    const max = (w ? (melee ? threatOf(w) : Number(rangeOf(w, 'Range') ?? 0) + (patternOf(w)?.type !== 'Blast' ? patternOf(w)?.val ?? 0 : 0)) : a!.stats.sensors) + lunge
     const run = new Run(state, ctx)
     return state.combatants.filter(x => x.id !== a!.id && alive(x) && x.cell).map(x => {
       const sgt = t.sightBetween(a!, x), cover = melee || x.section ? 'none' : sgt.cover

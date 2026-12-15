@@ -40,6 +40,8 @@ export interface ChargeAutomation {
   /** Reposicionar: destino especial o distancia por dados; se gasta la acción y se elige cualquier casilla libre. */
   reposition?: boolean
   source: string
+  /** Atravesar personajes de igual SIZE o menor (Unstoppable Force). */
+  passThrough?: boolean
 }
 
 export const AUTOMATIONS: Record<string, ChargeAutomation> = {
@@ -171,34 +173,50 @@ export interface MoveOption {
   /** Distancia; null = reposicionar libre (dados o destino especial). */
   distance: 'speed' | number | null
   teleport?: boolean; fly?: boolean; straight?: boolean; ignoreReactions?: boolean
-  /** Cuándo se ofrece solo: después de un ataque propio, de un SKIRMISH, de un BOOST, o solo desde el dock. */
-  trigger: 'attack' | 'skirmish' | 'aux_melee' | 'boost' | 'manual'
+  /** Atravesar personajes de igual SIZE o menor e ignorar terreno difícil (Unstoppable Force). */
+  passThrough?: boolean
+  /**
+   * Cuándo se ofrece solo: después de un ataque propio (attack), de un crítico (crit), de un SKIRMISH, antes de un arma
+   * aux melee (aux_melee), al hacer BOOST, cuando te falla un ataque (miss), al perder HIDDEN, al pararte de PRONE,
+   * o solo desde el dock (manual).
+   */
+  trigger: 'attack' | 'crit' | 'skirmish' | 'aux_melee' | 'boost' | 'miss' | 'hidden_lost' | 'stand' | 'manual'
   cost: 'free' | 'quick' | 'full' | 'reaction'
+  /** Calor al usarlo: 'size+1' o una expresión de dados (se tira con la misma ventana que el daño). */
+  heat?: string
+  perRound?: boolean
+  /** Se usa con su propia acción en vez de elegir casilla directamente (tirada previa). */
+  action?: 'afterburners' | 'blinkspace'
+  /** Destino: casillas adyacentes al personaje nominado. */
+  adjacentTo?: 'supersonic'
+  /** Arma que lo habilita (para ofrecerlo solo después de atacar con esa arma). */
+  weapon?: string
+  /** Hace falta tener nominado a alguien (Supersonic, Mimic Mesh, Kraul Rifle). */
+  needsMark?: 'supersonic' | 'mimic' | 'kraul'
   note?: string
   source: string
 }
 type Src = { talent: string; rank: number } | { weapon: string } | { frame: string } | { system: string }
 const MOVE_OPTIONS: (MoveOption & { from: Src })[] = [
-  // Talentos (Core Rulebook)
-  { from: { talent: 't_skirmisher', rank: 2 }, key: 'lockbreaker', name: 'Lockbreaker', distance: 2, ignoreReactions: true, trigger: 'skirmish', cost: 'free', note: 'Antes o después de SKIRMISH (también como reacción).', source: 'Skirmisher II · Lockbreaker' },
-  { from: { talent: 't_hunter', rank: 1 }, key: 'lunge', name: 'Lunge', distance: 3, fly: true, ignoreReactions: true, trigger: 'aux_melee', cost: 'free', note: '1/round, ANTES de atacar con un arma AUXILIARY melee: directo hacia el objetivo.', source: 'Hunter I · Lunge' },
-  { from: { talent: 't_ace', rank: 1 }, key: 'acrobatics', name: 'Acrobatics', distance: 2, fly: true, trigger: 'manual', cost: 'reaction', note: 'Volando, cuando un ataque te falla.', source: 'Ace I · Acrobatics' },
-  { from: { talent: 't_ace', rank: 2 }, key: 'afterburners', name: 'Afterburners', distance: null, fly: true, trigger: 'boost', cost: 'free', note: 'Al hacer BOOST volando: +1d6 espacios y calor igual a la mitad (tirá y aplicá el calor).', source: 'Ace II · Afterburners' },
-  { from: { talent: 't_ace', rank: 3 }, key: 'supersonic', name: 'Supersonic', distance: null, fly: true, trigger: 'manual', cost: 'free', note: 'Al terminar el turno volando: a una casilla libre adyacente al personaje nominado.', source: 'Ace III · Supersonic' },
-  { from: { talent: 't_juggernaut', rank: 3 }, key: 'unstoppable', name: 'Unstoppable Force', distance: 'speed', straight: true, trigger: 'boost', cost: 'free', note: '1/round al hacer BOOST: tu SPEED en línea recta y 1d3+3 de calor (aplicalo con "Efectos…").', source: 'Juggernaut III · Unstoppable Force' },
-  { from: { talent: 't_infiltrator', rank: 3 }, key: 'mastermind', name: 'Mastermind', distance: 'speed', ignoreReactions: true, trigger: 'manual', cost: 'free', note: 'Al perder HIDDEN, después de la flash bomb.', source: 'Infiltrator III · Mastermind' },
-  { from: { talent: 't_spaceborn', rank: 1 }, key: 'home_void', name: 'Home in the Void', distance: 3, fly: true, trigger: 'manual', cost: 'quick', note: 'Calor igual a SIZE + 1.', source: 'Spaceborn I · Home in the Void (Long Rim)' },
-  { from: { talent: 't_spaceborn', rank: 2 }, key: 'sea_legs', name: 'Sea Legs', distance: 2, trigger: 'manual', cost: 'free', note: 'Al quitarte PRONE.', source: 'Spaceborn II · Sea Legs (Long Rim)' },
-  // Armas: después de atacar
-  { from: { weapon: 'mw_fold_knife' }, key: 'fold_knife', name: 'Fold Knife', distance: 2, teleport: true, trigger: 'attack', cost: 'free', note: 'Después de que se resuelve el ataque con la Fold Knife.', source: 'Fold Knife (Core Rulebook)' },
-  { from: { weapon: 'mw_terashima_blade' }, key: 'wind_stance', name: 'Wind Stance', distance: 2, ignoreReactions: true, trigger: 'attack', cost: 'free', note: 'Después de atacar con la Terashima Blade (impacte o no).', source: 'Terashima Blade (Long Rim)' },
-  { from: { weapon: 'mw_kraul_rifle' }, key: 'kraul', name: 'Kraul Rifle', distance: 'speed', trigger: 'manual', cost: 'reaction', note: 'Reel in: BOOST hacia el objetivo enganchado por el camino más directo.', source: 'Kraul Rifle (Long Rim)' },
-  { from: { system: 'ms_mimic_mesh' }, key: 'mimic_mesh', name: 'Battlefield Awareness', distance: 3, trigger: 'manual', cost: 'reaction', note: 'Directo hacia tu objetivo.', source: 'Mimic Mesh (Long Rim)' },
+  // Talentos (Core Rulebook, pp. 89–99)
+  { from: { talent: 't_skirmisher', rank: 2 }, key: 'lockbreaker', name: 'Lockbreaker', distance: 2, ignoreReactions: true, trigger: 'skirmish', cost: 'free', note: 'Antes o después de SKIRMISH (también como reacción, p. ej. OVERWATCH).', source: 'Skirmisher II · Lockbreaker (p. 99)' },
+  { from: { talent: 't_hunter', rank: 1 }, key: 'lunge', name: 'Lunge', distance: 3, fly: true, ignoreReactions: true, trigger: 'aux_melee', cost: 'free', perRound: true, note: '1/round, al atacar con un arma AUXILIARY melee: vuela hasta 3 directo hacia el objetivo antes del ataque (se marca en la ventana de ataque).', source: 'Hunter I · Lunge (p. 96)' },
+  { from: { talent: 't_ace', rank: 1 }, key: 'acrobatics', name: 'Acrobatics', distance: 2, fly: true, trigger: 'miss', cost: 'reaction', note: 'Volando, cuando un ataque te falla.', source: 'Ace I · Acrobatics (p. 89)' },
+  { from: { talent: 't_ace', rank: 2 }, key: 'afterburners', name: 'Afterburners', distance: null, fly: true, trigger: 'boost', cost: 'free', action: 'afterburners', note: 'Al hacer BOOST volando: +1d6 de movimiento y calor igual a la mitad (redondeando hacia arriba).', source: 'Ace II · Afterburners (p. 89)' },
+  { from: { talent: 't_ace', rank: 3 }, key: 'supersonic', name: 'Supersonic', distance: null, fly: true, ignoreReactions: true, trigger: 'manual', cost: 'reaction', adjacentTo: 'supersonic', needsMark: 'supersonic', note: 'Al terminar el turno del nominado: volás a una casilla libre adyacente a él.', source: 'Ace III · Supersonic (p. 89)' },
+  { from: { talent: 't_juggernaut', rank: 3 }, key: 'unstoppable', name: 'Unstoppable Force', distance: 'speed', straight: true, ignoreReactions: true, passThrough: true, trigger: 'boost', cost: 'free', perRound: true, heat: '1d3+3', note: '1/round al hacer BOOST: tu SPEED en línea recta, 1d3+3 de calor; atravesás personajes de tu SIZE o menor (HULL save o PRONE) e ignorás terreno difícil. Paredes: 20 AP (el GM).', source: 'Juggernaut III · Unstoppable Force (p. 97)' },
+  { from: { talent: 't_infiltrator', rank: 3 }, key: 'mastermind', name: 'Mastermind', distance: 'speed', ignoreReactions: true, trigger: 'hidden_lost', cost: 'free', note: 'Al perder HIDDEN: primero la flash bomb a un adyacente (SYSTEMS save o solo ve casillas adyacentes hasta el fin de su próximo turno), después te movés.', source: 'Infiltrator III · Mastermind (p. 97)' },
+  { from: { talent: 't_spaceborn', rank: 1 }, key: 'home_void', name: 'Home in the Void', distance: 3, fly: true, trigger: 'manual', cost: 'quick', heat: 'size+1', note: 'Calor igual a SIZE + 1 (se aplica solo).', source: 'Spaceborn I · Home in the Void (Long Rim, según los datos cargados)' },
+  { from: { talent: 't_spaceborn', rank: 2 }, key: 'sea_legs', name: 'Sea Legs', distance: 2, trigger: 'stand', cost: 'free', note: 'Al quitarte PRONE.', source: 'Spaceborn II · Sea Legs (Long Rim, según los datos cargados)' },
+  // Armas
+  { from: { weapon: 'mw_fold_knife' }, key: 'fold_knife', name: 'Fold Knife', distance: 2, teleport: true, trigger: 'crit', weapon: 'mw_fold_knife', cost: 'free', note: 'On Critical Hit: después de que se resuelve el ataque.', source: 'Fold Knife (p. 182)' },
+  { from: { weapon: 'mw_terashima_blade' }, key: 'wind_stance', name: 'Wind Stance', distance: 2, ignoreReactions: true, trigger: 'attack', weapon: 'mw_terashima_blade', cost: 'free', note: 'Después de atacar con la Terashima Blade (impacte o no).', source: 'Terashima Blade (Long Rim, según los datos cargados)' },
+  { from: { weapon: 'mw_kraul_rifle' }, key: 'kraul', name: 'Kraul Rifle: recoger', distance: 'speed', trigger: 'manual', cost: 'reaction', needsMark: 'kraul', note: 'Reel in: BOOST hacia el arponeado por el camino más directo; después HULL save o PRONE y el efecto termina.', source: 'Kraul Rifle (Long Rim, según los datos cargados)' },
+  { from: { system: 'ms_mimic_mesh' }, key: 'mimic_mesh', name: 'Battlefield Awareness', distance: 3, ignoreReactions: true, trigger: 'manual', cost: 'reaction', needsMark: 'mimic', note: 'Cuando un hostil actúa contra el aliado elegido: 3 hacia él por el camino más directo, antes de que se resuelva.', source: 'Mimic Mesh (p. 204)' },
   // Acciones de core sin botón propio
-  { from: { frame: 'mf_dusk_wing' }, key: 'hologram_teleport', name: 'Hologram Teleport', distance: null, teleport: true, trigger: 'manual', cost: 'quick', note: 'Con Hall of Mirrors activo: a un holograma a RANGE 50.', source: 'Dusk Wing · Hall of Mirrors (Core Rulebook)' },
-  { from: { frame: 'mf_mourning_cloak' }, key: 'blinkspace_jump', name: 'Blinkspace Jump', distance: null, teleport: true, trigger: 'manual', cost: 'full', note: 'A RANGE 3d6 (tirá y contá), sin línea de visión.', source: 'Mourning Cloak · Stabilize Singularity (Core Rulebook)' }
+  { from: { frame: 'mf_dusk_wing' }, key: 'hologram_teleport', name: 'Hologram Teleport', distance: 50, teleport: true, trigger: 'manual', cost: 'quick', note: 'Con Hall of Mirrors activo: elegí la casilla de un holograma (los hologramas se marcan a mano). Las explosiones (BURST 1, AGILITY save, 1d6 explosive) se aplican con "Efectos…".', source: 'Dusk Wing · Hall of Mirrors (p. 168)' },
+  { from: { frame: 'mf_mourning_cloak' }, key: 'blinkspace_jump', name: 'Blinkspace Jump', distance: null, teleport: true, trigger: 'manual', cost: 'full', action: 'blinkspace', note: 'Acción completa: tirás 3d6 y te teletransportás dentro de ese alcance, sin línea de visión. Casilla ocupada: te quedás y perdés la acción. Triple: desaparecés hasta el descanso.', source: 'Mourning Cloak · Blinkspace Jump (p. 180)' }
 ]
-/** Movimientos que le corresponden a este combatiente por talentos, armas, sistemas o frame. */
 export function moveOptionsFor(c: { talents?: { id: string; rank: number }[]; weapons: { id: string; destroyed?: boolean }[]; systems: { id: string }[]; ref?: any }): MoveOption[] {
   return MOVE_OPTIONS.filter(o => {
     const f: any = o.from

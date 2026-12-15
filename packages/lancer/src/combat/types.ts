@@ -146,6 +146,10 @@ export interface Combatant {
   squad?: { disciplined: boolean }
   /** Talentos del piloto (PJ), para ofrecer los movimientos que dan (ver moveOptionsFor). */
   talents?: { id: string; rank: number }[]
+  /** Usos 1/round de talentos: clave → ronda en que se usó. */
+  usedRound?: Record<string, number>
+  /** Personajes nominados: Supersonic, Mimic Mesh (Battlefield Awareness) y Kraul Rifle (arponeado hasta el fin de su próximo turno). */
+  marks?: { supersonic?: string; mimic?: string; mimicUntil?: number; kraul?: string; kraulUntil?: number; kraulOffered?: number }
   /** Vuelo (p. 63): altura sobre la superficie y si es estacionario (hover). */
   flying?: boolean
   altitude?: number
@@ -189,6 +193,10 @@ export interface TurnState {
   knockback: Record<string, number>
   /** Turno de una Unit de Legionnaires: los que faltan, en orden (cada uno resuelve todo antes que el siguiente). */
   unitQueue?: string[]
+  /** Afterburners: se habilita al hacer BOOST volando y se consume al tirar. */
+  afterburner?: boolean
+  /** Blinkspace Jump: alcance tirado (3d6), a la espera de elegir la casilla. */
+  blink?: number
 }
 
 /** GRAPPLE (p. 69): pares agarrador → agarrado. `larger` = quién cuenta como más grande (empates por HULL). */
@@ -197,6 +205,8 @@ export interface Grapple { id: string; attackerId: string; defenderId: string; l
 export type Pending =
   | { id: string; kind: 'overwatch'; moverId: string; action: any; opportunities: { combatantId: string; weaponKeys: string[] }[] }
   | { id: string; kind: 'brace'; targetId: string; attackerId: string; packet: DamagePacket; label: string }
+  /** Battlefield Awareness (Mimic Mesh): quien protege puede moverse antes de que se resuelva el ataque. */
+  | { id: string; kind: 'interrupt'; protectorId: string; targetId: string; attackerId: string; action: any }
 
 export interface DamagePart { type: DamageType; amount: number; ap: boolean }
 export interface DamagePacket { parts: DamagePart[]; source: string; attackerId?: string; onHit?: string; /** Ataque de área (LINE, CONE, BURST o BLAST); false = ataque a un objetivo. */ area?: boolean }

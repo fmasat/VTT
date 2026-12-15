@@ -47,7 +47,9 @@ export const H_TURN: Record<string, Handler> = {
     r.s.turn!.boostLeft += c.stats.speed
     delStatus(c, 'hidden')                 // BOOST hace perder HIDDEN (p. 69)
     r.log('action', `${c.name}: BOOST (+${c.stats.speed} de movimiento).`, { actorId: c.id })
-    offerMoves(r, c, moveOptionsFor(c).filter(o => o.trigger === 'boost' && (o.key !== 'afterburners' || !!c.flying)))
+    // Afterburners solo volando (p. 89); Unstoppable Force 1/round (p. 97)
+    r.s.turn!.afterburner = !!c.flying && moveOptionsFor(c).some(o => o.key === 'afterburners')
+    offerMoves(r, c, moveOptionsFor(c).filter(o => o.trigger === 'boost' && (o.key !== 'afterburners' || !!c.flying) && !(o.perRound && c.usedRound?.[o.key] === r.s.round)))
     if (act.to) H.move(r, act)
   },
   stand(r, act) {
@@ -57,6 +59,7 @@ export const H_TURN: Record<string, Handler> = {
     if (hasCond(c, 'immobilized')) fail('IMMOBILIZED: no puede pararse (p. 77)')
     if (t!.moved || t!.standardLeft < c.stats.speed) fail('Pararse reemplaza el movimiento estándar (p. 77)')
     t!.standardLeft = 0; delStatus(c, 'prone'); r.log('action', `${c.name} se pone de pie.`, { actorId: c.id })
+    offerMoves(r, c, moveOptionsFor(c).filter(o => o.trigger === 'stand'))
   },
   forced_move(r, act) {
     const c = r.get(act.id), by = act.by ? r.get(act.by) : null

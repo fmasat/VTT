@@ -259,7 +259,7 @@ export class Tactical {
    * Se detiene antes de obstrucciones, estructuras de altura ≥ SIZE, objetos y hostiles; el terreno difícil cuesta 2.
    * Con `ignoreEngagement` no se frena al quedar ENGAGED.
    */
-  straightLines(mover: Combatant, budget: number, opts: { ignoreEngagement?: boolean } = {}) {
+  straightLines(mover: Combatant, budget: number, opts: { ignoreEngagement?: boolean; passThrough?: boolean } = {}) {
     const out = new Map<string, { cost: number; prev: string | null; end: boolean; stop: boolean; path: string[] }>()
     if (!this.grid || !mover.cell) return out
     const g = this.grid, size = mover.stats.size, start = mover.cell, s = G.parseKey(start)!
@@ -278,8 +278,9 @@ export class Tactical {
           const marks = this.marks(x), st = this.structFor(x, size)
           if (marks.includes('obstruction') || (st > 0 && st >= size)) { blocked = true; break }
           const occ = this.occupants(x, mover.id)
-          if (occ.some(o => alive(o) && o.stats.size >= size && (o.kind === 'object' || this.hostileTo(mover, o)))) { blocked = true; break }
-          if (marks.includes('difficult') || occ.some(wreck)) step = 2
+          // passThrough (Unstoppable Force, p. 97): atraviesa personajes de su SIZE o menor e ignora el terreno difícil
+          if (occ.some(o => alive(o) && o.stats.size >= size && (o.kind === 'object' || this.hostileTo(mover, o)) && !(opts.passThrough && o.kind !== 'object' && o.stats.size <= size))) { blocked = true; break }
+          if (!opts.passThrough && (marks.includes('difficult') || occ.some(wreck))) step = 2
         }
         if (blocked || cost + step > budget) break
         cost += step; path.push(k)

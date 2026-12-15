@@ -7,6 +7,7 @@ import { Tactical, alive, cellOf, parse, type Cover } from '../geo'
 import { CONDITIONS, STATUSES, type Combatant, type CombatState, type ConditionId, type DamagePacket, type DamagePart, type DamageType, type Pending, type Side, type StatusId, type TurnState, type WeaponState } from '../types'
 import { immuneKnockback, Run, canReact, delCond, delStatus, evasionOf, fail, fmtAcc, fmtSigned, hasCond, hasStatus, spend } from './core'
 import { addHeat, applyPacket, halfUp } from './damage'
+import { bonusAuto, interruptForMimic, lungeDest, moveBy } from './talents'
 
 // ============================================================ ataques (p. 64–67, 70–71, 104–105)
 export const usable = (w: WeaponState) => !w.destroyed && w.loaded && w.charged && w.uses !== 0
@@ -126,6 +127,7 @@ export function resolveWeaponAttack(r: Run, a: Combatant, w: WeaponState, spec: 
     if (hasStatus(x, 'invisible') && die(r.rng, 2, `INVISIBLE: 1 = falla (${x.name})`) === 1) {
       r.log('attack', `${a.name} → ${x.name} con ${w.name}: falla por INVISIBLE (50 %).${reliable ? ` RELIABLE: igual hace ${reliable} de daño (p. 105).` : ''}`, { actorId: a.id })
       if (reliable) reliableHit()   // RELIABLE: "always does X damage, even if it misses" (p. 105)
+      missed(r, x)
       continue
     }
     const bonus = isNpc ? (w.attackBonus ?? 0) : a.stats.attackBonus
@@ -146,10 +148,15 @@ export function resolveWeaponAttack(r: Run, a: Combatant, w: WeaponState, spec: 
       if (kb && r.s.turn?.actorId === a.id) r.s.turn.knockback[x.id] = (r.s.turn.knockback[x.id] ?? 0) + kb
       if (kb) r.log('info', `KNOCKBACK ${kb}: ${a.name} puede empujar a ${x.name} (p. 105).`, { actorId: a.id })
       if (w.onHit) r.log('info', `On hit (${w.name}): ${w.onHit}`, { actorId: a.id, ref: { effects: { actorId: a.id, key: w.key, part: 'onHit', targetIds: [x.id] } } })
-    } else if (reliable) {
-      r.log('info', `RELIABLE ${reliable}: ${w.name} falla pero igual hace ${reliable} de daño a ${x.name} (p. 105).`, { actorId: a.id })
-      reliableHit()
+    } else {
+      if (reliable) {
+        r.log('info', `RELIABLE ${reliable}: ${w.name} falla pero igual hace ${reliable} de daño a ${x.name} (p. 105).`, { actorId: a.id })
+        reliableHit()
+      }
+      missed(r, x)
     }
+    // Kraul Rifle: el objetivo queda arponeado hasta el fin de su próximo turno
+    if (hit && w.id === 'mw_kraul_rifle') a.marks = { ...(a.marks ?? {}), kraul: x.id, kraulUntil: x.turnCount + 1 }
   }
   rolls.push(sharedNormal, sharedCrit)
   const dmgLog = (lbl: string, xs: typeof sharedNormal) => xs && r.log('roll', `Daño${lbl ? ' ' + lbl : ''}${multi ? ' (una tirada para todos)' : ''}: ${xs.map(p => `${p.amount} ${p.type}${p.dice ? ` (${p.dice.expr}: ${p.dice.dice.join(', ')}${p.dice.dice.length !== p.dice.kept.length ? ` → ${p.dice.kept.join(', ')}` : ''})` : ''}`).join(' + ')}`, { actorId: a.id })
@@ -206,13 +213,47 @@ export function attackAction(r: Run, a: Combatant, act: any) {
   if (mode !== 'barrage' && primaries.some(p => p.w.size === 'Superheavy')) fail('Las armas SUPERHEAVY solo se disparan con BARRAGE (p. 70)')
   if (mode === 'barrage' && primaries.some(p => p.w.size === 'Superheavy') && primaries.length > 1) fail('BARRAGE con SUPERHEAVY: solo esa arma (+ auxiliar extra de su montaje) (p. 71)')
   if (mode === 'overwatch' && specs.length > 1) fail('OVERWATCH: un arma')
+  const opts = moveOptionsFor(a)
+  // Lunge (p. 96), criterio del usuario: primero las armas de rango, después vuela hasta 3 hacia el objetivo y resuelve el melee
+  const lungeWs = act.lunge ? tagged.filter(x => x.w.size === 'Auxiliary' && isMelee(x.w)) : []
+  if (act.lunge) {
+    if (!opts.some(o => o.key === 'lunge')) fail('No tiene Lunge')
+    if (!lungeWs.length) fail('Lunge: hace falta un arma AUXILIARY melee en el ataque')
+    if (a.usedRound?.lunge === r.s.round) fail('Lunge: 1/round')
+    if (hasCond(a, 'immobilized') || hasCond(a, 'stunned')) fail(`${a.name} no puede moverse`)
+  }
+  const lb = act.lockbreaker as { when: 'before' | 'after' | 'none'; to?: string } | undefined
+  if (lb?.when === 'before' && !opts.some(o => o.key === 'lockbreaker')) fail('No tiene Lockbreaker')
+  if (lb?.when === 'before' && mode !== 'skirmish' && mode !== 'overwatch') fail('Lockbreaker: con SKIRMISH (p. 99)')
+  // Battlefield Awareness (Mimic Mesh): quien protege al objetivo puede moverse antes de que se resuelva
+  if (interruptForMimic(r, a, [...new Set(specs.flatMap(sp => sp.targets ?? []))], { ...act, type: 'attack', id: a.id })) return
   if (mode !== 'overwatch') spend(r, a, mode === 'barrage' ? 'BARRAGE' : mode === 'free' ? 'ATAQUE LIBRE' : 'SKIRMISH', mode === 'barrage' ? 'full' : mode === 'free' ? 'free' : 'quick', act.force)
+  if (lb?.when === 'before') moveBy(r, a, bonusAuto(opts.find(o => o.key === 'lockbreaker')!), 'Lockbreaker', lb.to)
   const all: { target: Combatant; packet: DamagePacket }[] = []
-  for (const x of [...primaries, ...auxes]) all.push(...resolveWeaponAttack(r, a, x.w, x.sp, act.options ?? {}, mode))
+  const crits = new Set<string>()
+  const fire = (x: typeof tagged[number]) => { const hs = resolveWeaponAttack(r, a, x.w, x.sp, act.options ?? {}, mode); if (hs.some(h => h.crit)) crits.add(x.w.id); all.push(...hs) }
+  const order = [...primaries, ...auxes]
+  for (const x of order) if (!lungeWs.includes(x)) fire(x)
+  if (lungeWs.length) {
+    const tgt = r.get(lungeWs[0].sp.targets[0])
+    ;(a.usedRound ??= {}).lunge = r.s.round
+    const to = lungeDest(r, a, tgt)
+    if (to) moveBy(r, a, bonusAuto(opts.find(o => o.key === 'lunge')!), 'Lunge', to)
+    else r.log('info', `Lunge: ${a.name} no necesita (o no puede) acercarse más a ${tgt.name}.`, { actorId: a.id })
+    for (const x of lungeWs) fire(x)
+  }
   deliver(r, all)
-  // recordatorio: talentos y armas que dan movimiento después de atacar (Lockbreaker, Fold Knife, Wind Stance…)
+  // recordatorio: talentos y armas que dan movimiento después de atacar (Lockbreaker, Fold Knife en crítico, Wind Stance…)
   const used = new Set(tagged.map(x => x.w.id))
-  offerMoves(r, a, moveOptionsFor(a).filter(o => o.trigger === 'attack' ? ['mw_fold_knife', 'mw_terashima_blade'].some(id => used.has(id) && o.key === (id === 'mw_fold_knife' ? 'fold_knife' : 'wind_stance')) : o.trigger === 'skirmish' && (mode === 'skirmish' || mode === 'overwatch')))
+  offerMoves(r, a, opts.filter(o =>
+    o.trigger === 'attack' ? !!o.weapon && used.has(o.weapon)
+      : o.trigger === 'crit' ? !!o.weapon && crits.has(o.weapon)
+        : o.trigger === 'skirmish' && (mode === 'skirmish' || mode === 'overwatch') && (!lb || lb.when === 'after')))
+}
+/** Acrobatics (p. 89): cuando un ataque le falla a alguien que vuela, puede volar 2 como reacción. */
+function missed(r: Run, x: Combatant) {
+  if (!x.flying || !alive(x)) return
+  offerMoves(r, x, moveOptionsFor(x).filter(o => o.trigger === 'miss'))
 }
 /** Deja en el registro la oferta de moverse (la app la muestra a quien controla al personaje; nunca mueve sola). */
 export function offerMoves(r: Run, a: Combatant, opts: ReturnType<typeof moveOptionsFor>) {
@@ -227,7 +268,7 @@ export function chargeReach(r: Run, a: Combatant, auto: NonNullable<ReturnType<t
   const dist = chargeDistance(a, auto)
   if (auto.teleport || auto.reposition) return r.t.teleportTargets(a, dist, { los: auto.los })
   const mover = auto.fly && !a.flying ? { ...a, flying: true, hover: false } : a   // vuelo solo para este movimiento
-  if (auto.straight) return r.t.straightLines(mover, dist, { ignoreEngagement: auto.ignoreReactions })
+  if (auto.straight) return r.t.straightLines(mover, dist, { ignoreEngagement: auto.ignoreReactions, passThrough: !!(auto as any).passThrough })
   const m = r.t.reachable(mover, dist, { disengage: auto.ignoreReactions })
   return new Map([...m.entries()].map(([k, v]) => [k, { ...v, path: r.t.path(m, k) }]))
 }
