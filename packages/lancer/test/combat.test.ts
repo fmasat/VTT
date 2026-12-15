@@ -470,3 +470,28 @@ describe('Movimiento otorgado por rasgos (PROWL, STEP, BOOST libre)', () => {
     expect(s3.log.some(e => /omite el movimiento/.test(e.text))).toBe(true)
   })
 })
+
+describe('Objetivo del sitrep: Victory Points y límite de rondas', async () => {
+  const { newObjective, sitrepRoundLimit } = await import('../src/combat')
+  it('límite de rondas sale del texto del sitrep', () => {
+    expect(sitrepRoundLimit('● PC Victory: At the end of round 6 the PCs have a higher Victory Point total')).toBe(6)
+    expect(sitrepRoundLimit('PC Victory: At the end of the sixth round, the PCs control the True CZ.')).toBe(6)
+    expect(sitrepRoundLimit('The enemy Titan is destroyed.')).toBeNull()
+  })
+  it('Control: al final de la ronda puntúa quien está solo en cada CZ; al límite propone el resultado y el GM confirma', () => {
+    const p = mk({ cell: '2,2' }), h = mk({ kind: 'npc', side: 'hostile', controller: null, cell: '8,8' })
+    const m: any = { ...map(), zones: [{ id: 'z1', type: 'cz', label: 'A', color: '#fff', gmOnly: false, cells: ['2,2', '2,3'] }, { id: 'z2', type: 'cz', label: 'B', color: '#fff', gmOnly: false, cells: ['8,8'] }, { id: 'z3', type: 'cz', label: 'C', color: '#fff', gmOnly: false, cells: ['12,12'] }] }
+    let s = newCombatState({ name: 'T', combatants: [p, h] })
+    s.objective = newObjective({ id: 'encombat_sitrep_05_control', name: 'Control', victory_conditions: 'At the end of round 1 …' })
+    s = act(s, { type: 'start' }, { map: m })
+    s = act(s, { type: 'start_turn', id: p.id }, { map: m }); s = act(s, { type: 'end_turn' }, { map: m })
+    s = act(s, { type: 'start_turn', id: h.id }, { map: m }); s = act(s, { type: 'end_turn' }, { map: m })
+    expect(s.objective!.vp).toEqual({ player: 1, hostile: 1 })
+    expect(s.objective!.endPrompt?.proposal).toBe('defeat')     // empate → los PJ no tienen más puntos (p. 10)
+    s = act(s, { type: 'objective_set', vp: { player: 3 } }, { map: m })
+    expect(s.objective!.vp.player).toBe(3)
+    s = act(s, { type: 'objective_resolve', result: 'victory' }, { map: m })
+    expect(s.phase).toBe('ended'); expect(s.objective!.result).toBe('victory')
+    expect(() => applyAction(s, { type: 'objective_resolve', result: 'victory' }, ctx({ viewer: { userId: 'u1', role: 'player' } }))).toThrow()
+  })
+})

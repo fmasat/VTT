@@ -8,7 +8,7 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
 import { getRandomValues } from 'node:crypto'
 import { jsonPatch, playerView, type CombatRecord, type CombatViewer, type Ruleset, type Storage } from '@vtt/core'
-import { buildNpcCombatants, buildPcCombatant, buildPilotCombatant, manualRng, mechCondition, newCombatState, Tactical, type LancerCatalog, type PcCatalog, type Tier } from '@vtt/lancer'
+import { buildNpcCombatants, buildPcCombatant, buildPilotCombatant, manualRng, mechCondition, newCombatState, newObjective, Tactical, type LancerCatalog, type PcCatalog, type Tier } from '@vtt/lancer'
 import { artIndex } from './token-art'
 import { mapProfile } from './maps'
 
@@ -170,7 +170,10 @@ export function registerCombat(app: FastifyInstance, deps: { storage: Storage; r
     const name = String(b.name ?? '').trim().slice(0, 80) || enc?.name || 'Combate'
     const envId = catalog.resolveEnvironmentId(enc?.data.environmentId), env: any = envId ? catalog.getEnvironment(envId) : null
     const environment = env ? { id: envId!, name: env.name, text: typeof env.special_rules === 'string' ? env.special_rules : JSON.stringify(env.special_rules ?? ''), source: [env.source?.book, env.source?.printed_pages && 'p. ' + env.source.printed_pages].filter(Boolean).join(', ') } : undefined
-    const state = newCombatState({ name, combatants, encounterId: enc?.id ?? null, mapId: map?.id ?? null, sitrepId: enc?.data.sitrepId, environment, gmNotes: enc?.data.gmNotes })
+    // objetivo del sitrep: límite de rondas y Victory Points (el GM puede cambiarlo en el combate)
+    const sitrep: any = enc?.data.sitrepId ? catalog.getSitrep(enc.data.sitrepId) : null
+    const objective = newObjective(sitrep ? { id: sitrep.id, name: sitrep.name, victory_conditions: sitrep.victory_conditions, source: sitrep.source } : null)
+    const state = newCombatState({ name, combatants, encounterId: enc?.id ?? null, mapId: map?.id ?? null, sitrepId: enc?.data.sitrepId, environment, gmNotes: enc?.data.gmNotes, objective })
     if (b.autoPlace !== false) autoPlace(state, map?.data)
     const rec = storage.combats.create({ campaignId: campaign.id, ownerId: req.user.id, rulesetId: campaign.rulesetId, name, encounterId: enc?.id ?? null, mapId: map?.id ?? null, state })
     reply.status(201); return { ...summary(rec), warnings }

@@ -14,23 +14,25 @@ import { CONDITIONS, STATUSES, type Combatant, type CombatState, type ConditionI
 import { Handler, Run, dangerZone, evasionOf, fail, remainingIn } from './rules/core'
 import { attackAccuracy, chargeDistance, chargeReach, isMelee, patternOf, rangeOf, templateCells, threatOf } from './rules/attacks'
 import { H_ADMIN } from './rules/h-admin'
+import { H_OBJECTIVE } from './rules/objective'
 import { H_TURN } from './rules/h-turn'
 import { H_FIGHT } from './rules/h-fight'
 import { H_ACTIVATE } from './rules/h-activate'
 export { RuleError, dangerZone } from './rules/core'
 export { applyPacket, addHeat } from './rules/damage'
 
-export function newCombatState(input: { name: string; combatants: Combatant[]; encounterId?: string | null; mapId?: string | null; sitrepId?: string; environment?: CombatState['environment']; gmNotes?: string }): CombatState {
+export function newCombatState(input: { name: string; combatants: Combatant[]; encounterId?: string | null; mapId?: string | null; sitrepId?: string; environment?: CombatState['environment']; gmNotes?: string; objective?: CombatState['objective'] }): CombatState {
   return {
     version: 1, name: input.name, phase: 'setup', round: 0, nextSide: 'player', lastSide: null, turn: null, turnSeq: 0,
     combatants: input.combatants, pending: [], log: [], logSeq: 0,
     settings: { dangerousDamageType: 'Kinetic', showNpcNumbers: false, autoMeltdownSaves: true },
-    encounterId: input.encounterId ?? null, mapId: input.mapId ?? null, sitrepId: input.sitrepId, environment: input.environment, gmNotes: input.gmNotes
+    encounterId: input.encounterId ?? null, mapId: input.mapId ?? null, sitrepId: input.sitrepId, environment: input.environment, gmNotes: input.gmNotes,
+    ...(input.objective ? { objective: input.objective } : {})
   }
 }
 
 
-export const H: Record<string, Handler> = { ...H_ADMIN, ...H_TURN, ...H_FIGHT, ...H_ACTIVATE }
+export const H: Record<string, Handler> = { ...H_ADMIN, ...H_TURN, ...H_FIGHT, ...H_ACTIVATE, ...H_OBJECTIVE }
 
 // ============================================================ API del motor
 export function applyAction(state: CombatState, action: any, ctx: CombatContext) {

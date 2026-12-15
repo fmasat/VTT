@@ -589,3 +589,4 @@ html[data-theme=light] {
 }
 .dicedlg input.invalid { border-color:var(--bad); outline:1px solid var(--bad) } .dicedlg .dice-result { color:var(--acc); font-weight:700; margin:6px 0 }
 .sp-bar { margin:2px 0 8px } .sp-bar strong { font-size:14px }
+.objective .vp { display:inline-flex; gap:4px; align-items:center; margin-left:10px } .objective .alert p { margin:4px 0 }

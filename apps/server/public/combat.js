@@ -331,7 +331,7 @@ function renderTracker() {
   // Ocultos y refuerzos quedan fuera de la iniciativa hasta que aparecen; las secciones de estructura no tienen turno
   const waiting = (c) => c.kind === 'npc' && (!c.revealed || !c.deployed)
   const inInit = cs().filter(c => !c.section && !waiting(c)), held = cs().filter(waiting), secs = cs().filter(c => c.section)
-  $('#tracker').replaceChildren(...groups.map(([side, label]) => h('section', {}, h('h3', {}, label), ...inInit.filter(c => c.side === side).map(row))),
+  $('#tracker').replaceChildren(objectiveBox(), ...groups.map(([side, label]) => h('section', {}, h('h3', {}, label), ...inInit.filter(c => c.side === side).map(row))),
     ...(held.length ? [h('section', {}, h('h3', {}, 'En espera (ocultos y refuerzos)'), ...held.map(row))] : []),
     ...(secs.length ? [h('section', {}, h('h3', {}, 'Estructuras destructibles'), ...secs.map(row))] : []),
     ...[view.sitrepId || view.environment || (gm() && view.gmNotes) ? h('details', { class: 'small' }, h('summary', {}, 'Encuentro'), view.gmNotes && gm() ? h('p', {}, view.gmNotes) : null, view.sitrepId ? h('p', { class: 'muted' }, 'Sitrep: ' + view.sitrepId) : null,
@@ -839,6 +839,42 @@ function gmUnitPanel(c) {
 
 // ---- GM: combate
 let classCache = null
+/** Objetivo del sitrep: ronda/límite, Victory Points por bando (el GM corrige con −/+) y aviso de fin con confirmación del GM. */
+function objectiveBox() {
+  const o = view.objective
+  if (!o) return null
+  const showVp = !!o.scoring || o.vp.player > 0 || o.vp.hostile > 0
+  const vpCell = (sd, label) => h('span', { class: 'vp' }, h('small', {}, label), ' ',
+    gm() && view.phase !== 'ended' ? h('button', { class: 'mini', 'aria-label': `${label}: un punto menos`, onclick: () => act({ type: 'objective_set', vp: { [sd]: Math.max(0, o.vp[sd] - 1) } }, { quiet: true }) }, '−') : null,
+    h('strong', { class: 'mono' }, String(o.vp[sd])),
+    gm() && view.phase !== 'ended' ? h('button', { class: 'mini', 'aria-label': `${label}: un punto más`, onclick: () => act({ type: 'objective_set', vp: { [sd]: o.vp[sd] + 1 } }, { quiet: true }) }, '+') : null)
+  const res = (r) => r === 'victory' ? 'VICTORIA' : 'DERROTA'
+  const prompt = o.endPrompt && view.phase !== 'ended'
+    ? h('div', { class: 'alert bad', role: 'alert' }, h('strong', {}, o.roundLimit && o.endPrompt.round >= o.roundLimit ? `Límite de ${o.roundLimit} rondas: termina el combate.` : 'Fin del combate.'),
+      h('p', { class: 'small' }, o.endPrompt.proposal ? `Según el objetivo: ${res(o.endPrompt.proposal)} de los PJ. ` : '', o.endPrompt.reason),
+      gm() ? h('div', { class: 'actions' },
+        h('button', { class: 'mini' + (o.endPrompt.proposal === 'victory' ? ' primary' : ''), onclick: () => { if (confirm('¿Confirmar VICTORIA de los PJ y terminar el combate?')) act({ type: 'objective_resolve', result: 'victory' }) } }, 'Confirmar victoria'),
+        h('button', { class: 'mini' + (o.endPrompt.proposal === 'defeat' ? ' primary' : ''), onclick: () => { if (confirm('¿Confirmar DERROTA de los PJ y terminar el combate?')) act({ type: 'objective_resolve', result: 'defeat' }) } }, 'Confirmar derrota'),
+        h('button', { class: 'mini', onclick: () => act({ type: 'objective_set', dismiss: true }) }, 'Seguir jugando'))
+        : h('p', { class: 'muted small' }, 'Esperando la confirmación del GM.'))
+    : null
+  return h('section', { class: 'objective' }, h('h3', {}, 'Objetivo', o.name ? ` · ${o.name}` : ''),
+    h('div', { class: 'line small' }, h('span', {}, 'Ronda ', h('strong', { class: 'mono' }, String(view.round || 0)), o.roundLimit ? ` / ${o.roundLimit}` : ''),
+      showVp ? vpCell('player', 'PJ') : null, showVp ? vpCell('hostile', 'Hostiles') : null),
+    o.result ? h('p', { class: o.result === 'victory' ? 'good' : 'bad' }, h('strong', {}, `${res(o.result)} de los PJ`)) : null,
+    o.victoryText ? h('details', { class: 'small' }, h('summary', {}, 'Condiciones de victoria'), h('p', {}, o.victoryText), o.source ? h('p', { class: 'muted' }, o.source) : null) : null,
+    prompt)
+}
+/** GM: límite de rondas configurable y terminar el combate según el objetivo. */
+function objectiveGm() {
+  const o = view.objective
+  const lim = h('input', { type: 'number', min: '1', max: '99', value: o?.roundLimit ?? '', placeholder: 'sin límite', 'aria-label': 'Límite de rondas', size: '4' })
+  return h('div', {},
+    h('div', { class: 'line' }, h('label', { class: 'small' }, 'Límite de rondas ', lim),
+      h('button', { class: 'mini', onclick: () => act({ type: 'objective_set', roundLimit: lim.value === '' ? null : Number(lim.value) }) }, 'Guardar'),
+      view.phase === 'active' ? h('button', { class: 'mini', title: 'Muestra el aviso de fin con la propuesta según el objetivo', onclick: () => act({ type: 'objective_set', propose: true }) }, 'Terminar según el objetivo…') : null),
+    h('p', { class: 'muted small' }, o?.scoring === 'control' ? 'Control: los Victory Points se suman solos al final de cada ronda por las zonas de control (CZ) del mapa. Corregilos con −/+ en Objetivo.' : 'Al llegar al límite se avisa que termina el combate y se propone victoria o derrota; confirmás vos.'))
+}
 function gmPanel() {
   const st = view.settings
   const q2 = h('input', { placeholder: 'Buscar clase NPC (p. ej. Assault)' }), tier = h('select', {}, ...[1, 2, 3].map(t => h('option', { value: t }, 'T' + t)))
@@ -866,6 +902,7 @@ function gmPanel() {
     h('div', { class: 'actions' }, h('button', { class: 'mini', onclick: () => act({ type: 'set_next_side', side: view.nextSide === 'player' ? 'hostile' : 'player' }) }, `Pasar la elección a ${view.nextSide === 'player' ? 'hostiles' : 'jugadores'}`),
       turn() ? h('button', { class: 'mini', onclick: () => act({ type: 'end_turn' }) }, 'Terminar el turno en curso') : null,
       cs().some(c => c.group?.kind === 'specops') && view.specOpsExtraRound !== view.round ? h('button', { class: 'mini', title: 'COORDINATED CARNAGE es opcional: descarta el turno extra de esta ronda', onclick: () => act({ type: 'skip_extra_turn' }) }, 'Descartar turno extra de SPEC OPS') : null),
+    h('h3', {}, 'Objetivo y fin del combate'), objectiveGm(),
     h('h3', {}, 'Sumar NPC'), h('div', { class: 'line' }, q2, tier, side, h('label', { class: 'chk' }, rf, 'Refuerzo')), h('div', { class: 'line' }, pilotIn), results,
     h('h3', {}, 'Sumar PJ de la campaña'), pcs,
     map ? h('h3', {}, 'Estructuras destructibles') : null,

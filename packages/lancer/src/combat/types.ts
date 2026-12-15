@@ -259,4 +259,6 @@ export interface CombatState {
   fog?: { visible: string[]; explored: string[]; seen: string[] }
   /** Ronda en que ya se usó el turno extra de SPEC OPS (o el GM lo descartó). */
   specOpsExtraRound?: number
+  /** Objetivo del sitrep: límite de rondas, Victory Points y propuesta de fin (ver objectives.ts). */
+  objective?: import('./objectives').CombatObjective
 }

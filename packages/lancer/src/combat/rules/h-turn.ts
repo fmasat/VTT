@@ -1,4 +1,5 @@
 /** Motor de combate de Lancer — parte `h-turn` (separado de engine.ts; ver engine.ts para la API). */
+import { roundEnded } from './objective'
 import type { CombatContext, CombatViewer } from '@vtt/core'
 import { d3, die, parseDice, rollAccuracy, rollCheck, rollDamage, type Rng } from '../dice'
 import { buildDeployed, buildSection, tagOf } from '../build'
@@ -17,7 +18,7 @@ export const H_TURN: Record<string, Handler> = {
   end_turn(r, act) { const t = r.s.turn; if (!t) fail('No hay un turno en curso'); const c = r.get(t!.actorId); if (!r.gm) r.control(c); endTurn(r, act.next ? String(act.next) : undefined) },
   /** El GM descarta el turno extra de SPEC OPS de esta ronda (COORDINATED CARNAGE es opcional). */
   skip_extra_turn(r) { if (!r.gm) forbid('Solo el GM'); r.s.specOpsExtraRound = r.s.round; r.log('turn', 'El GM descarta el turno extra de SPEC OPS esta ronda.')
-    if (!r.s.turn && !r.s.combatants.some(remainingIn(r.s))) { r.s.round++; for (const x of r.s.combatants) x.turnsThisRound = 0; r.s.nextSide = nextSideAfter(r.s, r.s.lastSide ?? 'hostile'); r.log('round', `Ronda ${r.s.round}.`) } },
+    if (!r.s.turn && !r.s.combatants.some(remainingIn(r.s))) { roundEnded(r, r.s.round); r.s.round++; for (const x of r.s.combatants) x.turnsThisRound = 0; r.s.nextSide = nextSideAfter(r.s, r.s.lastSide ?? 'hostile'); r.log('round', `Ronda ${r.s.round}.`) } },
 
   // ---- movimiento
   move(r, act) {

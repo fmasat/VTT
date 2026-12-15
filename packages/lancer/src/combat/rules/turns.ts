@@ -1,4 +1,5 @@
 /** Motor de combate de Lancer — parte `turns` (separado de engine.ts; ver engine.ts para la API). */
+import { roundEnded } from './objective'
 import type { CombatContext, CombatViewer } from '@vtt/core'
 import { d3, die, parseDice, rollAccuracy, rollCheck, rollDamage, type Rng } from '../dice'
 import { buildDeployed, buildSection, tagOf } from '../build'
@@ -82,6 +83,7 @@ export function endTurn(r: Run, next?: string) {
   s.lastSide = s.turn!.side
   s.turn = null
   if (!s.combatants.some(remainingIn(s))) {
+    roundEnded(r, s.round)
     s.round++
     for (const x of s.combatants) x.turnsThisRound = 0
     s.nextSide = nextSideAfter(s, s.lastSide)
