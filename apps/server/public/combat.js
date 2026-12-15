@@ -281,7 +281,7 @@ async function loadReach() {
 }
 async function loadTargets(weaponKey) {
   const c = sel(); if (!c || !map) return
-  try { const list = await query({ type: 'targets', id: c.id, weapon: weaponKey, consumeLockOn: ab?.opts?.consumeLockOn !== false }); targetInfo = new Map(list.map(x => [x.id, x])); if (ab) { (ab.info ??= {})[weaponKey] = targetInfo; renderBuilder() } draw() } catch { targetInfo = null }
+  try { const list = await query({ type: 'targets', id: c.id, weapon: weaponKey, consumeLockOn: ab?.opts?.consumeLockOn !== false, lunge: !!ab?.lunge }); targetInfo = new Map(list.map(x => [x.id, x])); if (ab) { (ab.info ??= {})[weaponKey] = targetInfo; renderBuilder() } draw() } catch { targetInfo = null }
 }
 
 function connect() {
@@ -364,6 +364,12 @@ function renderPending() {
       items.push(h('div', { class: 'pend' }, h('strong', {}, `${c.name}: ¿BRACE?`), h('span', { class: 'muted small' }, p.label),
         h('span', { class: 'muted small' }, `Daño: ${p.packet.parts.map(x => `${x.amount} ${x.type}${x.ap ? ' AP' : ''}`).join(' + ')}`),
         mine ? h('div', { class: 'actions' }, h('button', { class: 'primary', onclick: () => act({ type: 'respond', pendingId: p.id, choice: 'brace' }) }, 'BRACE (mitad, p. 73)'), h('button', { onclick: () => act({ type: 'respond', pendingId: p.id, choice: 'take' }) }, 'Recibir')) : h('span', { class: 'muted small' }, 'Esperando la respuesta…')))
+    } else if (p.kind === 'interrupt') {
+      const pr = byId(p.protectorId), tg = byId(p.targetId), at = byId(p.attackerId); if (!pr) continue
+      const mine = controls(pr)
+      items.push(h('div', { class: 'pend' }, h('strong', {}, `${at?.name ?? 'Un hostil'} ataca a ${tg?.name ?? '?'}: Battlefield Awareness de ${pr.name}`),
+        h('span', { class: 'muted small' }, 'Mimic Mesh (p. 204): moverse 3 hacia el aliado antes de que se resuelva el ataque.'),
+        mine ? h('div', { class: 'actions' }, h('button', { class: 'primary', onclick: () => startBonusMove(pr, 'mimic_mesh', (k) => act({ type: 'respond', pendingId: p.id, choice: 'move', ...(k ? { to: k } : {}) })) }, 'Moverse'), h('button', { onclick: () => act({ type: 'respond', pendingId: p.id, choice: 'pass' }) }, 'Pasar')) : h('span', { class: 'muted small' }, 'Esperando la respuesta…')))
     } else {
       const mover = byId(p.moverId)
       const opps = p.opportunities.filter(o => controls(byId(o.combatantId) ?? { mine: false }))
@@ -394,6 +400,7 @@ function renderModeBar() {
     const txt = ci.kind === 'charge' ? `${ci.name}: elegí hasta dónde carga (casillas resaltadas)` : `${ci.name}: elegí a dónde ${ci.reposition ? 'se reposiciona (cualquier casilla libre)' : `${ci.teleport ? 'se teletransporta' : ci.fly ? 'vuela' : 'se mueve'} (hasta ${d}; no gasta el movimiento estándar)`}`
     bar2.replaceChildren(h('span', {}, txt), ci.note ? h('span', { class: 'muted small' }, ci.note) : null,
       ci.optional && !ci.ally && !ci.bonus ? h('button', { class: 'mini', onclick: skipChargeMove }, 'Omitir movimiento') : null,
+      ci.bonus && ci.send ? h('button', { class: 'mini', onclick: () => { const c = byId(ci.ownerId); ci.send(c?.cell ?? null).then(r => { if (r) cancelMode() }) } }, 'Quedarse donde está') : null,
       ci.ally && ci.mover ? h('button', { class: 'mini', onclick: () => { ci.moves.push({ target: ci.mover }); const c = byId(ci.ownerId), s = c?.systems.find(x => x.key === ci.system); s ? allyNext(c, s, ci) : allyDone(ci) } }, 'Se queda donde está') : null,
       ci.ally && ci.moves?.length ? h('button', { class: 'mini primary', onclick: () => allyDone(ci) }, `Listo (${ci.moves.length})`) : null,
       h('button', { class: 'mini', onclick: cancelMode }, 'Cancelar (Esc)'))
@@ -519,7 +526,9 @@ function moveTab(c) {
     ...Object.entries(t.knockback ?? {}).filter(([, n]) => n > 0).map(([id, n]) => dbtn(`Empujar ${byId(id)?.name ?? '?'} (${n})`, () => setMode({ kind: 'push', id, by: c.id }))),
   ]
   // movimientos de talentos, armas y cores: recordatorio con la opción de usarlos (el jugador decide)
-  const mo = c.moveOptions ?? []
+  const DOCK = ['manual', 'boost', 'attack']
+  const mo = (c.moveOptions ?? []).filter(o => DOCK.includes(o.trigger) && o.key !== 'supersonic' && (!o.needsMark || c.marks?.[o.needsMark]))
+  if ((c.moveOptions ?? []).some(o => o.key === 'supersonic')) out.push(h('span', { class: 'dk-sep' }), dbtn('Supersonic: nominar', () => pickThen('Supersonic', (id) => act({ type: 'nominate', id: c.id, key: 'supersonic', target: id })), { sub: c.marks?.supersonic ? `→ ${byId(c.marks.supersonic)?.name ?? '?'}` : 'rápida', title: 'Ace III (p. 89): si terminás el turno volando, al terminar el turno del nominado podés volar a su lado como reacción.' }))
   if (mo.length) out.push(h('span', { class: 'dk-sep' }), ...mo.map(o => dbtn(o.name, () => startBonusMove(c, o.key), { sub: `${COST_ES[o.cost] ?? o.cost} · ${o.distance == null ? 'reposicionar' : (o.teleport ? 'teletransporte ' : o.fly ? 'vuela ' : 'mueve ') + o.distance}`, title: `${o.note ?? ''}\nFuente: ${o.source}` })))
   if (c.kind === 'pc') out.push(h('span', { class: 'dk-sep' }),
     pilot?.mounted ? dbtn('Dismount', () => cellOrNow('Dismount: casilla adyacente para el piloto', (k) => act({ type: 'dismount', id: c.id, ...(k ? { cell: k } : {}) }))) : null,
@@ -578,6 +587,7 @@ function activationsTab(c) {
     const state = !s.charged ? `R${s.recharge}+` : s.uses === 0 ? 'SIN USOS' : s.uses !== null ? `${s.uses}/${s.maxUses}` : ''
     const cost = s.tags.some(t => t.id === 'tg_full_action') ? 'full' : s.tags.some(t => t.id === 'tg_protocol') ? 'protocol' : s.tags.some(t => t.id === 'tg_reaction') ? 'reaction' : (s.kind === 'trait' && /free action/i.test(s.effect ?? '')) || s.tags.some(t => t.id === 'tg_free_action') ? 'free' : s.tags.some(t => t.id === 'tg_quick_action') ? 'quick' : (s.kind === 'trait' ? 'none' : 'quick')
     const label = { quick: 'rápida', full: 'completa', free: 'libre', protocol: 'protocolo', reaction: 'reacción', none: 'pasivo' }[cost]
+    if (s.id === 'ms_mimic_mesh') { out.push(dbtn(s.name, () => pickThen('Mimic Mesh: elegí al aliado', (id) => act({ type: 'nominate', id: c.id, key: 'mimic', target: id })), { disabled: !s.charged || s.uses === 0, sub: c.marks?.mimic ? `→ ${byId(c.marks.mimic)?.name ?? '?'}` : 'rápida · aliado', title: s.effect })); continue }
     if (s.auto && !s.auto.onDestroyed) { out.push(dbtn(s.name, () => startCharge(c, s), { primary: s.charged, disabled: !s.charged || s.uses === 0, sub: `${s.auto.cost ? ({ quick: 'rápida', full: 'completa', free: 'libre', protocol: 'protocolo', reaction: 'reacción', none: 'al dispararse' })[s.auto.cost] : label} · ${autoLabel(s.auto)}`, title: s.effect })); continue }
     const b = dbtn(s.name, () => act({ type: 'activate', id: c.id, system: s.key, cost: cost === 'none' ? 'free' : cost, grantQuick: /quick action as a free action/i.test(s.effect ?? '') }), { disabled: !s.charged || s.uses === 0, sub: [label, state].filter(Boolean).join(' · '), title: (cost === 'none' ? 'Rasgo pasivo: activarlo solo lo anota en el registro.\n\n' : '') + (s.effect ?? '') })
     if (cost === 'none') b.classList.add('passive')
@@ -631,10 +641,15 @@ async function startCharge(c, s) {
 }
 const COST_ES = { quick: 'rápida', full: 'completa', free: 'libre', protocol: 'protocolo', reaction: 'reacción', none: 'al dispararse' }
 /** Movimiento de un talento, arma o core: modo mover con su distancia; al elegir la casilla se usa. */
-async function startBonusMove(c, key) {
+async function startBonusMove(c, key, then) {
+  const o = (c.moveOptions ?? []).find(x => x.key === key)
+  // Afterburners: tirada de 1d6 (manual o en la app, como el daño); Blinkspace Jump: primero 3d6 y después la casilla
+  if (o?.action === 'afterburners') { await act({ type: 'afterburners', id: c.id }); return }
+  if (o?.action === 'blinkspace' && view.turn?.blink == null) { const r = await act({ type: 'blinkspace', id: c.id }); if (!r || view.turn?.blink == null) return; c = byId(c.id) ?? c }
   let info; try { info = await query({ type: 'bonus_reach', id: c.id, key }) } catch (e) { return toast(e.message, true) }
-  if (!map || !c.cell) { const r = await act({ type: 'bonus_move', id: c.id, key }); if (r) cancelMode(); return }
-  chargeInfo = { ...info, kind: 'move', reposition: info.distance == null, ownerId: c.id, bonus: key }
+  const send = then ?? ((k) => act(o?.action === 'blinkspace' ? { type: 'blinkspace', id: c.id, ...(k ? { to: k } : {}) } : { type: 'bonus_move', id: c.id, key, ...(k ? { to: k } : {}) }))
+  if (!map || !c.cell) { const r = await send(null); if (r) cancelMode(); return }
+  chargeInfo = { ...info, kind: 'move', reposition: info.distance == null, ownerId: c.id, bonus: key, send }
   mode = { kind: 'charge', id: c.id }; renderModeBar(); draw()
 }
 /** Rasgo que mueve aliados: elegir aliado, después su casilla; se repite hasta el máximo o hasta "Listo". */
@@ -666,8 +681,8 @@ function skipChargeMove() {
 }
 async function finishCharge(k) {
   const ci = chargeInfo; if (!ci) return
-  if (!ci.cells.some(x => x.cell === k)) return toast(ci.straight ? 'Tiene que ser en línea recta (casillas resaltadas)' : 'No llega ahí', true)
-  if (ci.bonus) { const r = await act({ type: 'bonus_move', id: ci.ownerId, key: ci.bonus, to: k }); if (r) cancelMode(); return }
+  if (!ci.anyCell && !ci.cells.some(x => x.cell === k)) return toast(ci.straight ? 'Tiene que ser en línea recta (casillas resaltadas)' : 'No llega ahí', true)
+  if (ci.bonus) { const r = await ci.send(k); if (r) cancelMode(); return }
   if (ci.ally) { ci.moves.push({ target: ci.mover, to: k }); const c = byId(ci.ownerId), s = c?.systems.find(x => x.key === ci.system); return s ? allyNext(c, s, ci) : allyDone(ci) }
   const go = (target) => act({ type: 'charge', id: ci.ownerId, system: ci.system, to: k, ...(target ? { target } : {}) }).then(r => { if (r) cancelMode() })
   if (ci.kind === 'charge' && ci.target === 'choose') { mode = { kind: 'pick', label: `${ci.name}: elegí a quién ataca`, then: (id) => go(id) }; chargeInfo = { ...ci, dest: k }; renderModeBar(); draw() } else await go()
@@ -775,12 +790,17 @@ function attackBuilder(c) {
   const go = () => {
     const attacks = list.map(k => ({ weapon: k, targets: ab.targets[k] ?? [], ...(ab.center[k] ? { center: ab.center[k], aim: ab.center[k] } : {}), ...(ab.aux.includes(k) ? { aux: true } : {}), ...(ab.dt?.[k] ? { damageType: ab.dt[k] } : {}) }))
     const bonusDamage = opts.bonus.trim() ? opts.bonus.split(',').map(x => { const [val, type] = x.trim().split(/\s+/); return { val, type: type ? type[0].toUpperCase() + type.slice(1).toLowerCase() : 'Kinetic' } }) : []
-    act({ type: 'attack', id: c.id, mode: ab.mode, attacks, options: { acc: Number(opts.acc) || 0, diff: Number(opts.diff) || 0, consumeLockOn: opts.consumeLockOn, bonusDamage } }).then(r => { if (r) { ab = null; cancelMode() } })
+    const send = (extra = {}) => act({ type: 'attack', id: c.id, mode: ab.mode, attacks, options: { acc: Number(opts.acc) || 0, diff: Number(opts.diff) || 0, consumeLockOn: opts.consumeLockOn, bonusDamage }, ...(ab.lunge && lungeOk ? { lunge: true } : {}), ...extra }).then(r => { if (r) { ab = null; cancelMode() } return r })
+    // Lockbreaker (p. 99): al hacer SKIRMISH se pregunta si el movimiento va antes o después del ataque
+    if (ab.mode === 'skirmish' && (c.moveOptions ?? []).some(o => o.key === 'lockbreaker')) return lockbreakerAsk(c, send)
+    send()
   }
+  const lungeOk = (c.moveOptions ?? []).some(o => o.key === 'lunge') && list.some(k => { const w = c.weapons.find(x => x.key === k); return w && w.size === 'Auxiliary' && /melee/i.test(w.wtype) }) && c.usedRound?.lunge !== view.round
   return h('div', { class: 'builder' }, h('div', { class: 'bl-head' }, h('span', {}, 'ATAQUE // ', c.name), h('button', { class: 'mini', onclick: () => { ab = null; cancelMode() } }, '✕')),
     h('div', { class: 'seg' }, ...[['skirmish', 'Skirmish (rápida)'], ['barrage', 'Barrage (completa)']].map(([k, l]) => h('button', { class: ab.mode === k ? 'on' : '', onclick: () => { ab.mode = k; renderSide() } }, l))),
     h('p', { class: 'muted small' }, ab.mode === 'skirmish' ? 'Un montaje: un arma, o dos si la otra es AUXILIARY del mismo montaje (sin bonus de daño). SUPERHEAVY no.' : 'Hasta dos montajes (principal + auxiliar extra en cada uno) o una SUPERHEAVY. El auxiliar extra no suma bonus de daño.'),
     mountsView(c, list),
+    lungeOk ? h('label', { class: 'chk', title: 'Hunter I (p. 96): 1/round, vuela hasta 3 directo hacia el objetivo antes del ataque con el arma AUXILIARY melee. Primero se resuelven las armas de rango (criterio de la mesa).' }, h('input', { type: 'checkbox', checked: !!ab.lunge, onchange: (e) => { ab.lunge = e.target.checked; for (const k2 of list) { ab.active = k2; loadTargets(k2) } ab.active = null } }), 'Lunge: volar 3 hacia el objetivo antes del melee') : null,
     ...list.map(k => { const w = c.weapons.find(x => x.key === k)
       return h('div', { class: 'line' }, h('strong', { class: 'grow' }, w?.name), h('span', { class: 'small' }, (ab.targets[k] ?? []).map(id => byId(id)?.name).join(', ') || h('em', { class: 'muted' }, 'sin objetivo')), ab.center[k] ? h('button', { class: 'mini chip', title: 'Volver a elegir', onclick: () => { delete ab.center[k]; ab.targets[k] = []; ab.active = k; setMode({ kind: 'target' }); renderSide() } }, 'área en ' + ab.center[k] + ' ✕') : null,
         h('button', { class: 'mini' + (ab.active === k ? ' on' : ''), onclick: () => { ab.active = k; setMode({ kind: 'target' }); loadTargets(k); renderSide() } }, 'Apuntar'),
@@ -791,6 +811,16 @@ function attackBuilder(c) {
       h('label', { class: 'chk' }, h('input', { type: 'checkbox', checked: opts.consumeLockOn, onchange: (e) => { opts.consumeLockOn = e.target.checked; for (const k2 of list) { ab.active = k2; loadTargets(k2) } } }), 'Consumir LOCK ON')),
     c.kind === 'pc' ? h('label', { class: 'small' }, 'Bonus de daño (talentos, sistemas): p. ej. "1d6 Kinetic, 2 Energy"', h('input', { value: opts.bonus, oninput: (e) => { opts.bonus = e.target.value } })) : null,
     h('div', { class: 'actions' }, h('button', { class: 'primary', disabled: !list.length, onclick: go }, 'Tirar ataque'), h('button', { onclick: () => { ab = null; cancelMode() } }, 'Cancelar')))
+}
+/** Lockbreaker: antes (elegís la casilla y después se tira), después (se ofrece al terminar) o sin moverse. */
+function lockbreakerAsk(c, send) {
+  const d = h('dialog', { class: 'tac-dlg move-offer' })
+  const pick = (when) => { d.close(); if (when !== 'before') return send({ lockbreaker: { when } })
+    startBonusMove(c, 'lockbreaker', (k) => send({ lockbreaker: { when: 'before', ...(k ? { to: k } : {}) } })) }
+  d.append(h('div', { class: 'dlg-head' }, h('h2', {}, `LOCKBREAKER · ${c.name}`), h('button', { onclick: () => d.close() }, 'Cancelar')),
+    h('div', { class: 'dlg-body' }, h('p', { class: 'small' }, 'Movés 2, ignorando el enfrentamiento y sin provocar reacciones (p. 99). ¿Cuándo?'),
+      h('div', { class: 'actions' }, h('button', { class: 'primary', onclick: () => pick('before') }, 'Antes del ataque'), h('button', { onclick: () => pick('after') }, 'Después del ataque'), h('button', { onclick: () => pick('none') }, 'Sin moverme'))))
+  d.addEventListener('close', () => d.remove()); document.body.append(d); d.showModal()
 }
 /** Montajes usados en el ataque: el límite es por montaje (SKIRMISH 1, BARRAGE 2; p. 70–71). Los NPC cuentan por arma (p. 280). */
 function mountsView(c, list) {
