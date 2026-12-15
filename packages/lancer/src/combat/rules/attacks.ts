@@ -176,28 +176,33 @@ export function attackAction(r: Run, a: Combatant, act: any) {
   const specs: AttackSpec[] = Array.isArray(act.attacks) ? act.attacks : []
   if (!specs.length) fail('Falta el arma y el objetivo')
   const ws = specs.map(sp => { const w = a.weapons.find(x => x.key === sp.weapon); if (!w) fail('Arma no encontrada'); return w! })
-  const primaries = specs.filter(sp => !sp.aux), auxes = specs.filter(sp => sp.aux)
-  const sizeOf = (sp: AttackSpec) => ws[specs.indexOf(sp)].size
-  // SKIRMISH: un arma (+ un auxiliar distinto del mismo montaje, sin bonus). BARRAGE: dos armas o una superpesada (+ auxiliares). (p. 70–71)
-  if (mode === 'skirmish' || mode === 'overwatch' || mode === 'free') {
-    if (primaries.length !== 1) fail('SKIRMISH: un arma')
-    if (sizeOf(primaries[0]) === 'Superheavy') fail('Las armas SUPERHEAVY solo se disparan con BARRAGE (p. 70)')
-  } else if (mode === 'barrage') {
-    if (!primaries.length || primaries.length > 2) fail('BARRAGE: dos armas o una superpesada')
-    if (primaries.some(p => sizeOf(p) === 'Superheavy') && primaries.length > 1) fail('BARRAGE con SUPERHEAVY: solo esa arma')
-  } else fail('Modo de ataque desconocido')
-  if (mode === 'overwatch' && auxes.length) fail('OVERWATCH: un arma')
-  const primaryMounts = primaries.map(p => ws[specs.indexOf(p)].mount)
-  for (const x of auxes) {
-    const w = ws[specs.indexOf(x)]
-    if (w.size !== 'Auxiliary') fail(`${w.name} no es auxiliar`)
-    if (!primaryMounts.includes(w.mount)) fail(`${w.name}: el auxiliar extra tiene que estar en un montaje que disparó (p. 70)`)
-    if (primaries.some(p => p.weapon === x.weapon)) fail('El auxiliar extra tiene que ser otra arma')
+  if (!['skirmish', 'overwatch', 'free', 'barrage'].includes(mode)) fail('Modo de ataque desconocido')
+  if (a.kind === 'pc' && new Set(specs.map(sp => sp.weapon)).size !== specs.length) fail('No se puede usar la misma arma dos veces en un ataque')
+  // El límite es por MONTAJES (p. 70–71): SKIRMISH usa un montaje y BARRAGE hasta dos. En cada montaje dispara un arma
+  // principal y, opcionalmente, otra AUXILIARY del mismo montaje como "auxiliar extra" (sin bonus de daño).
+  const byMount = new Map<string, number[]>()
+  // Los NPC no tienen montajes: su BARRAGE es "hasta dos armas" (p. 280), así que cada arma cuenta como un montaje propio
+  specs.forEach((sp, i) => { const k = a.kind === 'pc' ? ws[i].mount || ws[i].key : `#${i}`; byMount.set(k, [...(byMount.get(k) ?? []), i]) })
+  const maxMounts = mode === 'barrage' ? 2 : 1
+  if (byMount.size > maxMounts) fail(mode === 'barrage' ? 'BARRAGE: armas de hasta dos montajes (p. 71)' : 'SKIRMISH: armas de un solo montaje (p. 70)')
+  const isAux = specs.map(() => false)
+  for (const idx of byMount.values()) {
+    if (idx.length > 2) fail('Por montaje: un arma principal y, como mucho, un auxiliar extra (p. 70–71)')
+    if (idx.length === 1) continue // un arma sola en su montaje es la principal, aunque se haya marcado como auxiliar
+    const [i, j] = idx
+    // el auxiliar extra: el marcado como tal; si no, el AUXILIARY que no es la principal (si los dos lo son, el segundo)
+    const extra = specs[j].aux && ws[j].size === 'Auxiliary' ? j : specs[i].aux && ws[i].size === 'Auxiliary' ? i : ws[j].size === 'Auxiliary' ? j : ws[i].size === 'Auxiliary' ? i : -1
+    if (extra < 0) fail(`${ws[i].name} y ${ws[j].name} están en el mismo montaje: la segunda arma tiene que ser AUXILIARY (p. 70)`)
+    isAux[extra] = true
   }
-  if (a.kind === 'pc' && mode === 'barrage' && new Set(primaries.map(p => p.weapon)).size !== primaries.length) fail('BARRAGE: dos armas distintas')
+  const tagged = specs.map((sp, i) => ({ sp: { ...sp, aux: isAux[i] }, w: ws[i] }))
+  const primaries = tagged.filter(x => !x.sp.aux), auxes = tagged.filter(x => x.sp.aux)
+  if (mode !== 'barrage' && primaries.some(p => p.w.size === 'Superheavy')) fail('Las armas SUPERHEAVY solo se disparan con BARRAGE (p. 70)')
+  if (mode === 'barrage' && primaries.some(p => p.w.size === 'Superheavy') && primaries.length > 1) fail('BARRAGE con SUPERHEAVY: solo esa arma (+ auxiliar extra de su montaje) (p. 71)')
+  if (mode === 'overwatch' && specs.length > 1) fail('OVERWATCH: un arma')
   if (mode !== 'overwatch') spend(r, a, mode === 'barrage' ? 'BARRAGE' : mode === 'free' ? 'ATAQUE LIBRE' : 'SKIRMISH', mode === 'barrage' ? 'full' : mode === 'free' ? 'free' : 'quick', act.force)
   const all: { target: Combatant; packet: DamagePacket }[] = []
-  for (const sp of [...primaries, ...auxes]) all.push(...resolveWeaponAttack(r, a, ws[specs.indexOf(sp)], sp, act.options ?? {}, mode))
+  for (const x of [...primaries, ...auxes]) all.push(...resolveWeaponAttack(r, a, x.w, x.sp, act.options ?? {}, mode))
   deliver(r, all)
 }
 

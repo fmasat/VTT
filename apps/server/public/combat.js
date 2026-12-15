@@ -668,7 +668,8 @@ function attackBuilder(c) {
   }
   return h('div', { class: 'builder' }, h('div', { class: 'bl-head' }, h('span', {}, 'ATAQUE // ', c.name), h('button', { class: 'mini', onclick: () => { ab = null; cancelMode() } }, '✕')),
     h('div', { class: 'seg' }, ...[['skirmish', 'Skirmish (rápida)'], ['barrage', 'Barrage (completa)']].map(([k, l]) => h('button', { class: ab.mode === k ? 'on' : '', onclick: () => { ab.mode = k; renderSide() } }, l))),
-    h('p', { class: 'muted small' }, ab.mode === 'skirmish' ? 'Un arma (+ un auxiliar distinto del mismo montaje).' : 'Dos armas o una superpesada (+ auxiliares de los montajes usados).'),
+    h('p', { class: 'muted small' }, ab.mode === 'skirmish' ? 'Un montaje: un arma, o dos si la otra es AUXILIARY del mismo montaje (sin bonus de daño). SUPERHEAVY no.' : 'Hasta dos montajes (principal + auxiliar extra en cada uno) o una SUPERHEAVY. El auxiliar extra no suma bonus de daño.'),
+    mountsView(c, list),
     ...list.map(k => { const w = c.weapons.find(x => x.key === k)
       return h('div', { class: 'line' }, h('strong', { class: 'grow' }, w?.name), h('span', { class: 'small' }, (ab.targets[k] ?? []).map(id => byId(id)?.name).join(', ') || h('em', { class: 'muted' }, 'sin objetivo')), ab.center[k] ? h('button', { class: 'mini chip', title: 'Volver a elegir', onclick: () => { delete ab.center[k]; ab.targets[k] = []; ab.active = k; setMode({ kind: 'target' }); renderSide() } }, 'área en ' + ab.center[k] + ' ✕') : null,
         h('button', { class: 'mini' + (ab.active === k ? ' on' : ''), onclick: () => { ab.active = k; setMode({ kind: 'target' }); loadTargets(k); renderSide() } }, 'Apuntar'),
@@ -679,6 +680,13 @@ function attackBuilder(c) {
       h('label', { class: 'chk' }, h('input', { type: 'checkbox', checked: opts.consumeLockOn, onchange: (e) => { opts.consumeLockOn = e.target.checked; for (const k2 of list) { ab.active = k2; loadTargets(k2) } } }), 'Consumir LOCK ON')),
     c.kind === 'pc' ? h('label', { class: 'small' }, 'Bonus de daño (talentos, sistemas): p. ej. "1d6 Kinetic, 2 Energy"', h('input', { value: opts.bonus, oninput: (e) => { opts.bonus = e.target.value } })) : null,
     h('div', { class: 'actions' }, h('button', { class: 'primary', disabled: !list.length, onclick: go }, 'Tirar ataque'), h('button', { onclick: () => { ab = null; cancelMode() } }, 'Cancelar')))
+}
+/** Montajes usados en el ataque: el límite es por montaje (SKIRMISH 1, BARRAGE 2; p. 70–71). Los NPC cuentan por arma (p. 280). */
+function mountsView(c, list) {
+  if (!list.length) return null
+  const ms = new Set(list.map((k, i) => c.kind === 'pc' ? (c.weapons.find(x => x.key === k)?.mount ?? k) : '#' + i))
+  const max = ab.mode === 'barrage' ? 2 : 1
+  return h('p', { class: 'small mono ' + (ms.size > max ? 'bad' : 'muted') }, `${c.kind === 'pc' ? 'Montajes' : 'Armas'}: ${ms.size} / ${max}`)
 }
 /** Modificadores que aplica el motor por objetivo (cobertura, ENGAGED, PRONE, LOCK ON, IMPAIRED, tags del arma). */
 function modsView(k) {

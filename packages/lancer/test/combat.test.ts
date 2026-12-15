@@ -367,3 +367,37 @@ describe('Niebla de guerra (herramienta del GM, no regla del manual)', () => {
     expect(viewCombat(s, { userId: 'u1', role: 'player' }).fog).toBeNull()
   })
 })
+
+describe('SKIRMISH y BARRAGE por montajes (p. 70–71)', () => {
+  const W = (key: string, mount: string, size = 'Main', o: any = {}) => weapon({ key, name: key, mount, size, damage: [{ type: 'Kinetic', val: 2 }], ...o })
+  const setup = (weapons: any[]) => {
+    const t = mk({ kind: 'npc', side: 'hostile', controller: null, stats: { hp: 100 } }), a = mk({ weapons })
+    let s = active([a, t]); s.turn = null; s.nextSide = 'player'
+    s = act(s, { type: 'start_turn', id: a.id, force: true })
+    return { s, a, t }
+  }
+  const atk = (s: CombatState, a: Combatant, t: Combatant, mode: string, keys: string[], bonus = false) =>
+    act(s, { type: 'attack', id: a.id, mode, attacks: keys.map(k => ({ weapon: k, targets: [t.id] })), options: bonus ? { bonusDamage: [{ type: 'Kinetic', val: 3 }] } : {} }, { rng: fixed(0.5) })
+  it('SKIRMISH: principal + AUXILIARY del mismo montaje; el auxiliar no suma bonus', () => {
+    const { s, a, t } = setup([W('m', 'm0'), W('x', 'm0', 'Auxiliary')])
+    const s2 = atk(s, a, t, 'skirmish', ['m', 'x'], true)
+    expect(by(s2, t.id).hp).toBe(100 - (2 + 3) - 2)
+  })
+  it('SKIRMISH: dos montajes o una SUPERHEAVY → error', () => {
+    const { s, a, t } = setup([W('m', 'm0'), W('n', 'm1'), W('sh', 'm2', 'Superheavy')])
+    expect(() => atk(s, a, t, 'skirmish', ['m', 'n'])).toThrow(/un solo montaje/)
+    expect(() => atk(s, a, t, 'skirmish', ['sh'])).toThrow(/SUPERHEAVY/)
+  })
+  it('BARRAGE: dos montajes con su auxiliar extra (4 armas) es válido; un tercer montaje no', () => {
+    const { s, a, t } = setup([W('m', 'm0'), W('x', 'm0', 'Auxiliary'), W('n', 'm1', 'Auxiliary'), W('y', 'm1', 'Auxiliary'), W('z', 'm2')])
+    const s2 = atk(s, a, t, 'barrage', ['m', 'x', 'n', 'y'], true)
+    expect(by(s2, t.id).hp).toBe(100 - 2 * (2 + 3) - 2 * 2)   // bonus solo en las dos principales
+    expect(() => atk(s, a, t, 'barrage', ['m', 'n', 'z'])).toThrow(/dos montajes/)
+  })
+  it('Mismo montaje sin AUXILIARY → error; SUPERHEAVY en BARRAGE va sola', () => {
+    const { s, a, t } = setup([W('m', 'm0'), W('h', 'm0', 'Heavy'), W('sh', 'm1', 'Superheavy'), W('n', 'm2')])
+    expect(() => atk(s, a, t, 'barrage', ['m', 'h'])).toThrow(/AUXILIARY/)
+    expect(() => atk(s, a, t, 'barrage', ['sh', 'n'])).toThrow(/SUPERHEAVY/)
+    expect(by(atk(s, a, t, 'barrage', ['sh']), t.id).hp).toBe(98)
+  })
+})
