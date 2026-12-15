@@ -1,28 +1,36 @@
 /** Motor de combate de Lancer — objetivo del sitrep: Victory Points, límite de rondas y fin del combate con confirmación del GM. */
 import { alive } from '../geo'
-import { newObjective, proposeResult, SITREP_SCORING, type CombatObjective } from '../objectives'
+import { DEFAULT_SCORING, newObjective, proposeResult, SITREP_SCORING, type CombatObjective, type ScoringRules } from '../objectives'
 import type { Combatant, Side } from '../types'
 import { Handler, Run, fail, forbid } from './core'
 
 const SIDE_NAME: Record<Side, string> = { player: 'PJ', hostile: 'hostiles' }
 
 /**
- * INFERENCIA (Scoring Character no está definido en los datos cargados): puntúan los mechas de PJ y los NPC vivos y
- * desplegados en el mapa; no puntúan pilotos a pie, drones, desplegables ni secciones de estructura. El GM corrige a mano.
+ * INFERENCIA (Scoring Character no está definido en los datos cargados): por defecto puntúan los mechas de PJ y los NPC
+ * vivos y desplegados en el mapa; no puntúan pilotos a pie, drones, desplegables ni secciones de estructura.
+ * El GM lo cambia en el panel del objetivo (reglas de puntaje) y corrige los VP a mano.
  */
-const scoring = (c: Combatant) => (c.kind === 'pc' || c.kind === 'npc') && alive(c) && c.deployed && !!c.cell && !c.section
+const scoring = (rules: ScoringRules) => (c: Combatant) => alive(c) && c.deployed && !!c.cell && !c.section &&
+  (c.kind === 'pc' || c.kind === 'npc' || (rules.pilots && c.kind === 'pilot') || (rules.drones && c.kind === 'drone'))
+const weightOf = (rules: ScoringRules, c: Combatant) => rules.weight === 'structure' ? Math.max(1, c.structure ?? 1) : 1
 
 /** Control (Enhanced Combat p. 10): al final de cada ronda, 1 VP por zona controlada; 5 en vez de 4 si un bando controla las 4. */
 function scoreControl(r: Run, o: CombatObjective, round: number) {
   const zones = ((r.t.map?.zones ?? []) as { type: string; label?: string; cells: string[] }[]).filter(z => z.type === 'cz')
   if (!zones.length) { r.log('info', `Fin de la ronda ${round}: no hay zonas de control (CZ) en el mapa; el GM suma los Victory Points a mano.`); return }
+  const rules = o.rules ?? DEFAULT_SCORING
   const got: Record<Side, number> = { player: 0, hostile: 0 }, detail: string[] = []
   zones.forEach((z, i) => {
     const cells = new Set(z.cells)
-    const sides = new Set(r.s.combatants.filter(scoring).filter(c => r.t.cells(c).some(k => cells.has(k))).map(c => c.side))
+    const pres: Record<Side, number> = { player: 0, hostile: 0 }
+    for (const c of r.s.combatants.filter(scoring(rules))) if (r.t.cells(c).some(k => cells.has(k))) pres[c.side] += weightOf(rules, c)
     const name = z.label || `CZ ${i + 1}`
-    if (sides.size === 1) { const sd = [...sides][0]; got[sd]++; detail.push(`${name}: ${SIDE_NAME[sd]}`) }
-    else detail.push(`${name}: ${sides.size ? 'disputada' : 'vacía'}`)
+    const sd: Side | null = rules.contest === 'majority'
+      ? (pres.player > pres.hostile ? 'player' : pres.hostile > pres.player ? 'hostile' : null)
+      : (pres.player && !pres.hostile ? 'player' : pres.hostile && !pres.player ? 'hostile' : null)
+    if (sd) { got[sd]++; detail.push(`${name}: ${SIDE_NAME[sd]}${rules.contest === 'majority' ? ` (${pres.player}–${pres.hostile})` : ''}`) }
+    else detail.push(`${name}: ${pres.player || pres.hostile ? 'disputada' : 'vacía'}`)
   })
   for (const sd of ['player', 'hostile'] as Side[]) if (zones.length === 4 && got[sd] === 4) got[sd] = 5
   o.vp.player += got.player; o.vp.hostile += got.hostile
@@ -56,6 +64,20 @@ export const H_OBJECTIVE: Record<string, Handler> = {
       if (act.vp[sd] === undefined) continue
       const v = Math.round(Number(act.vp[sd])); if (!Number.isFinite(v) || v < 0 || v > 999) fail('Victory Points inválidos')
       if (v !== o.vp[sd]) { r.log('gm', `El GM corrige los Victory Points de ${SIDE_NAME[sd]}: ${o.vp[sd]} → ${v}.`); o.vp[sd] = v }
+    }
+    if (act.scoring !== undefined) {
+      if (![null, 'control', 'manual'].includes(act.scoring)) fail('Modo de puntaje inválido')
+      o.scoring = act.scoring; r.log('gm', `El GM fija el puntaje: ${act.scoring === 'control' ? 'zonas de control al final de cada ronda' : act.scoring === 'manual' ? 'manual' : 'sin Victory Points'}.`)
+    }
+    if (act.rules) {
+      const cur = o.rules ?? { ...DEFAULT_SCORING }, x = act.rules
+      const next: ScoringRules = {
+        weight: x.weight === undefined ? cur.weight : x.weight, contest: x.contest === undefined ? cur.contest : x.contest,
+        pilots: x.pilots === undefined ? cur.pilots : !!x.pilots, drones: x.drones === undefined ? cur.drones : !!x.drones
+      }
+      if (!['one', 'structure'].includes(next.weight) || !['exclusive', 'majority'].includes(next.contest)) fail('Reglas de puntaje inválidas')
+      o.rules = next
+      r.log('gm', `Reglas de puntaje: ${next.weight === 'structure' ? '1 por STRUCTURE restante' : '1 por personaje'}, ${next.contest === 'majority' ? 'controla quien tiene más presencia' : 'controla quien está solo'}${next.pilots ? ', puntúan pilotos' : ''}${next.drones ? ', puntúan drones/desplegables' : ''}.`)
     }
     if (act.dismiss) { o.endPrompt = null; r.log('gm', 'El GM sigue jugando después del aviso de fin.') }
     if (act.propose) { const p = proposeResult(r.s); o.endPrompt = { round: r.s.round, ...p } }

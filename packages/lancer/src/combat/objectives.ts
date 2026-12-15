@@ -48,10 +48,22 @@ export interface CombatObjective {
   roundLimit: number | null
   vp: Record<Side, number>
   scoring: 'control' | 'manual' | null
+  /** Quién puntúa y cuánto vale (DECISIÓN DE DISEÑO: editable por el GM; por defecto, 1 por mecha y control exclusivo). */
+  rules?: ScoringRules
   /** Aviso al GM: se alcanzó el límite de rondas (o el GM lo pidió); propuesta según el objetivo. */
   endPrompt: { round: number; proposal: ObjectiveResult | null; reason: string } | null
   result: ObjectiveResult | null
 }
+
+export interface ScoringRules {
+  /** Cuántos puntos de presencia aporta cada personaje: 1, o 1 por STRUCTURE que le queda (NPC con varias estructuras pesan más). */
+  weight: 'one' | 'structure'
+  /** exclusive: controla quien está solo en la zona (Enhanced Combat p. 10); majority: el bando con más presencia. */
+  contest: 'exclusive' | 'majority'
+  pilots: boolean
+  drones: boolean
+}
+export const DEFAULT_SCORING: ScoringRules = { weight: 'one', contest: 'exclusive', pilots: false, drones: false }
 
 export function newObjective(sitrep: { id: string; name?: string; victory_conditions?: string; source?: any } | null): CombatObjective {
   const sc = sitrep ? SITREP_SCORING[sitrep.id] : undefined
@@ -59,7 +71,7 @@ export function newObjective(sitrep: { id: string; name?: string; victory_condit
     sitrepId: sitrep?.id ?? null, name: sitrep?.name ?? null, victoryText: sitrep?.victory_conditions ?? null,
     source: sitrep?.source ? [sitrep.source.book, sitrep.source.printed_pages && 'p. ' + sitrep.source.printed_pages].filter(Boolean).join(', ') : null,
     roundLimit: sitrep ? sitrepRoundLimit(sitrep.victory_conditions ?? '') : null,
-    vp: { player: 0, hostile: 0 }, scoring: sc?.mode ?? null, endPrompt: null, result: null
+    vp: { player: 0, hostile: 0 }, scoring: sc?.mode ?? null, rules: { ...DEFAULT_SCORING }, endPrompt: null, result: null
   }
 }
 
