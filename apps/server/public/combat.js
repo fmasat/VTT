@@ -126,22 +126,47 @@ function apply(r) {
 /** Modo de dados de este usuario: ask (preguntar en cada tirada), auto (la app tira) o manual (cargo mis dados). */
 const diceMode = () => { try { return localStorage.getItem('vtt.diceMode') || 'ask' } catch { return 'ask' } }
 const setDiceMode = (m) => { try { localStorage.setItem('vtt.diceMode', m) } catch { /* sin almacenamiento */ } }
-/** El servidor avisa qué dados hacen falta (428) antes de tirar: se elige tirar en la app o cargar los resultados. */
-function askDice(need, prev) {
+/**
+ * El servidor avisa qué dados hacen falta (428) antes de tirar: se elige tirar en la app o cargar los resultados.
+ * @returns {Promise<{ values: number[]; auto: boolean } | null>}
+ */
+function askDice(need, prev, autoFill = false) {
   return new Promise((resolve) => {
     const dlg = h('dialog', { class: 'dicedlg' })
-    const inputs = need.dice.map(d => h('input', { type: 'number', min: '1', max: String(d.sides), 'aria-label': `d${d.sides} ${d.label ?? ''}` }))
+    const inputs = need.dice.map(d => h('input', { type: 'number', min: '1', max: String(d.sides), step: '1', required: true, 'aria-label': `d${d.sides} ${d.label ?? ''}` }))
+    const result = h('p', { class: 'dice-result mono', hidden: true, 'aria-live': 'polite' })
     const close = (v) => { dlg.close(); dlg.remove(); resolve(v) }
-    const manualOk = () => { const vals = inputs.map((x, i) => Math.min(need.dice[i].sides, Math.max(1, Math.round(Number(x.value))))); if (vals.some(v => !v)) return toast('Completá todos los dados', true); close([...prev, ...vals]) }
+    // "Usar mis resultados": toma lo escrito; si falta un dado o no es un entero entre 1 y sus caras, no resuelve y lo pide
+    const manualOk = () => {
+      const bad = []
+      const vals = inputs.map((x, i) => {
+        const raw = String(x.value).trim(), v = Number(raw), ok = raw !== '' && Number.isInteger(v) && v >= 1 && v <= need.dice[i].sides
+        x.classList.toggle('invalid', !ok); x.setAttribute('aria-invalid', String(!ok)); if (!ok) bad.push(i)
+        return v
+      })
+      if (bad.length) { inputs[bad[0]].focus(); return toast(`Falta o no es válido: ${bad.map(i => `d${need.dice[i].sides}${need.dice[i].label ? ` (${need.dice[i].label})` : ''}`).join(', ')}. Cargá un entero entre 1 y las caras del dado.`, true) }
+      close({ values: [...prev, ...vals], auto: false })
+    }
+    // "Tirar en la app": tira acá, rellena los campos, muestra el resultado y sigue con esos valores
+    const rollHere = () => {
+      const vals = need.dice.map(d => { const a = new Uint32Array(1); crypto.getRandomValues(a); return 1 + (a[0] % d.sides) })
+      inputs.forEach((x, i) => { x.value = String(vals[i]); x.classList.remove('invalid'); x.disabled = true })
+      result.textContent = 'Resultado: ' + need.dice.map((d, i) => `d${d.sides}${d.label ? ` ${d.label}` : ''} → ${vals[i]}`).join(' · ')
+      result.hidden = false
+      dlg.querySelectorAll('.actions button').forEach(b => { b.disabled = true })
+      setTimeout(() => close({ values: [...prev, ...vals], auto: true }), 1200)
+    }
     inputs.forEach(x => x.addEventListener('keydown', (e) => { if (e.key === 'Enter') manualOk() }))
     dlg.append(h('div', { class: 'bl-head' }, h('span', {}, 'TIRADA REQUERIDA'), h('span', { class: 'mono muted' }, `${need.dice.length} dado${need.dice.length === 1 ? '' : 's'}`)),
       ...need.dice.map((d, i) => h('label', { class: 'line dice-row' }, h('span', { class: 'mono die' }, `d${d.sides}`), h('span', { class: 'grow small' }, d.label ?? ''), inputs[i])),
+      result,
       h('div', { class: 'actions' },
-        h('button', { class: 'primary', onclick: () => close('auto') }, 'Tirar en la app'),
+        h('button', { class: 'primary', onclick: rollHere }, 'Tirar en la app'),
         h('button', { onclick: manualOk }, 'Usar mis resultados'),
         h('button', { onclick: () => close(null) }, 'Cancelar')),
       h('p', { class: 'muted small' }, 'Podés cambiar el modo en Registro: preguntar siempre, tirar siempre en la app o cargar siempre a mano.'))
     document.body.append(dlg); dlg.showModal(); (diceMode() === 'manual' ? inputs[0] : dlg.querySelector('button.primary'))?.focus()
+    if (autoFill) rollHere()   // la misma acción pidió más dados después de "Tirar en la app": se siguen tirando en la app
   })
 }
 /** @param {any} action @param {{ quiet?: boolean }} [opts] */
@@ -149,11 +174,17 @@ async function act(action, { quiet = false } = {}) {
   if (busy) return
   busy = true; setStatus('…')
   try {
-    let dice = [], r
+    let dice = [], r, rolledHere = false
     for (;;) {
-      const mode2 = diceMode(), body = { version: rec.version, action, ...(dice === 'auto' || mode2 === 'auto' ? { autoDice: true } : { dice, askDice: true }) }
+      const mode2 = diceMode(), body = { version: rec.version, action, ...(mode2 === 'auto' ? { autoDice: true } : { dice, askDice: true }) }
       try { r = await api(`/api/combats/${combatId}/actions`, { method: 'POST', body }); break }
-      catch (e) { if (e.status !== 428 || !e.body?.needDice) throw e; const v = await askDice(e.body.needDice, dice === 'auto' ? [] : dice); if (!v) { setStatus(''); return } dice = v }
+      catch (e) {
+        if (e.status !== 428 || !e.body?.needDice) throw e
+        // el servidor pide los dados que faltan (p. ej. el daño después de impactar); los ya cargados se mantienen
+        const v = await askDice(e.body.needDice, dice, rolledHere); if (!v) { setStatus(''); return }
+        rolledHere = rolledHere || v.auto
+        dice = v.values
+      }
     }
     apply(r); setStatus('')
     const last = (r.events ?? []).filter(e => ['attack', 'destroyed', 'structure', 'stress', 'pending'].includes(e.kind)).slice(-1)[0]
