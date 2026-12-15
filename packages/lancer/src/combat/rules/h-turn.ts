@@ -1,5 +1,7 @@
 /** Motor de combate de Lancer — parte `h-turn` (separado de engine.ts; ver engine.ts para la API). */
 import { roundEnded } from './objective'
+import { offerMoves } from './attacks'
+import { moveOptionsFor } from '../automations'
 import type { CombatContext, CombatViewer } from '@vtt/core'
 import { d3, die, parseDice, rollAccuracy, rollCheck, rollDamage, type Rng } from '../dice'
 import { buildDeployed, buildSection, tagOf } from '../build'
@@ -45,6 +47,7 @@ export const H_TURN: Record<string, Handler> = {
     r.s.turn!.boostLeft += c.stats.speed
     delStatus(c, 'hidden')                 // BOOST hace perder HIDDEN (p. 69)
     r.log('action', `${c.name}: BOOST (+${c.stats.speed} de movimiento).`, { actorId: c.id })
+    offerMoves(r, c, moveOptionsFor(c).filter(o => o.trigger === 'boost' && (o.key !== 'afterburners' || !!c.flying)))
     if (act.to) H.move(r, act)
   },
   stand(r, act) {

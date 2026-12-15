@@ -35,6 +35,10 @@ export interface ChargeAutomation {
   after?: { status?: 'hidden' | 'invisible' }
   /** Lo que el texto pide y la app no controla (lo decide la mesa). */
   note?: string
+  /** Mueve a aliados en vez de a quien lo usa: se elige el aliado y se lo reposiciona antes de seguir el turno. */
+  ally?: { count: number; los?: boolean; sensors?: boolean; boost?: boolean; self?: boolean }
+  /** Reposicionar: destino especial o distancia por dados; se gasta la acción y se elige cualquier casilla libre. */
+  reposition?: boolean
   source: string
 }
 
@@ -116,7 +120,92 @@ export const AUTOMATIONS: Record<string, ChargeAutomation> = {
   // Reactive Weave: "when you Brace, you become Invisible until the end of your next turn and may immediately move spaces equal to your Speed."
   ms_reactive_weave: { kind: 'move', distance: 'speed', straight: false, ignoreReactions: false, optional: true, cost: 'none', after: { status: 'invisible' }, note: 'Se usa al hacer BRACE.', source: 'Reactive Weave (Core Rulebook)' },
   // Spaceborn EVA: "shunt power into this component to fly 3 spaces and take Heat equal to your mech's Size + 1" (Quick)
+  // ---- Reposicionar (distancia por dados o destino especial: el jugador o el GM elige la casilla; se gasta la acción)
+  // "teleports into a space occupied by another character within line of sight and range 15 …" (Full)
+  npcf_telefrag_operator: { kind: 'move', distance: 15, straight: false, ignoreReactions: true, reposition: true, note: 'Elegí una casilla al lado del personaje objetivo; la salvación y el daño van con "Efectos…".', source: 'OPERATOR · TELEFRAG (NPC, Core Rulebook)' },
+  // Reacciones del Parallel: se teletransporta al espacio de uno de sus ecos
+  ingflame_revert_parallel: { kind: 'move', distance: 99, straight: false, ignoreReactions: true, reposition: true, cost: 'reaction', note: 'Al espacio de uno de sus ecos (el eco se destruye).', source: 'Parallel · Revert (IngFlame)' },
+  ingflame_achronal_response_parallel: { kind: 'move', distance: 99, straight: false, ignoreReactions: true, reposition: true, cost: 'reaction', note: 'Al espacio del eco; después hace SKIRMISH como parte de la reacción (usá Ataque libre).', source: 'Parallel · Achronal Response (IngFlame)' },
+  ingflame_deathwalker_parallel: { kind: 'move', distance: 99, straight: false, ignoreReactions: true, reposition: true, cost: 'none', note: 'Al inicio de su turno vuelve en su eco con 1 HP (ajustá el HP a mano).', source: 'Parallel · Deathwalker (IngFlame)' },
+  // Phantasm: cambia de lugar con un holograma
+  encombat_reposition_phantasm: { kind: 'move', distance: 99, straight: false, ignoreReactions: true, reposition: true, note: 'Al lugar de un holograma; mové el holograma a donde estaba.', source: 'Phantasm · Reposition (Enhanced Combat)' },
+  encombat_holo_decoys_phantasm: { kind: 'move', distance: 99, straight: false, ignoreReactions: true, reposition: true, cost: 'none', note: 'Si el atacante falla la salvación: al lugar de un holograma en SENSORS.', source: 'Phantasm · Holo Decoys (Enhanced Combat)' },
+  // PJ: Exposed Singularity (reacción, teletransporte 1d6), Pursue Prey (tantos espacios como el KNOCKBACK), Lich
+  ms_singularity_motivator: { kind: 'move', distance: 99, straight: false, ignoreReactions: true, reposition: true, cost: 'reaction', note: 'Teletransporte a una casilla libre a 1d6 (tirá el d6 y contá).', source: 'Singularity Motivator · Exposed Singularity (Long Rim)' },
+  'mf_caliban_Pursue Prey': { kind: 'move', distance: 99, straight: false, ignoreReactions: false, reposition: true, cost: 'none', note: 'Tantos espacios como el KNOCKBACK, hacia el mismo objetivo por el camino más directo.', source: 'Caliban · Pursue Prey (Core Rulebook)' },
+  'mf_lich_Soul Vessel': { kind: 'move', distance: 99, straight: false, ignoreReactions: true, reposition: true, cost: 'reaction', note: 'Vuelve al SOUL VESSEL.', source: 'Lich · Soul Vessel (Long Rim)' },
+  'mf_lich_Immortal': { kind: 'move', distance: 99, straight: false, ignoreReactions: true, reposition: true, cost: 'reaction', note: 'Vuelve al SOUL VESSEL con HP completo, sin calor, 1 STRUCTURE y 1 STRESS (ajustalo a mano).', source: 'Lich · Immortal (Long Rim)' },
+
+  // ---- Mueven a un aliado: se lo elige y se lo reposiciona antes de seguir el turno
+  // "One allied character within line of sight of the Commander may Boost." (Protocol, 1/round)
+  npcf_quick_march_commander: { kind: 'move', distance: 'speed', straight: false, ignoreReactions: false, ally: { count: 1, los: true, boost: true }, source: 'COMMANDER · QUICK MARCH (NPC, Core Rulebook)' },
+  // "Choose an allied character in sensors and Line of Sight, they may immediately Boost." (Quick)
+  encombat_special_onwards_supreme_leader: { kind: 'move', distance: 'speed', straight: false, ignoreReactions: false, ally: { count: 1, los: true, sensors: true, boost: true }, source: 'Supreme Leader · Onwards! (Enhanced Combat)' },
+  // Reacción: "may teleport one allied character within Sensors 5 spaces in any direction."
+  npcf_blip_mirage: { kind: 'move', distance: 5, straight: false, ignoreReactions: true, teleport: true, cost: 'reaction', ally: { count: 1, sensors: true }, source: 'MIRAGE · BLIP (NPC, Core Rulebook)' },
+  // "They may teleport up to two allied characters within Sensors, moving them 5 spaces in any direction"
+  npcf_glitch_scanners_mirage: { kind: 'move', distance: 5, straight: false, ignoreReactions: true, teleport: true, ally: { count: 2, sensors: true }, source: 'MIRAGE · GLITCH SCANNERS (NPC, Core Rulebook)' },
+  // Reacción: "… the Mirage's ally … may teleport up to 5 spaces in the direction of their choice."
+  npcf_multiplicity_mirage: { kind: 'move', distance: 5, straight: false, ignoreReactions: true, teleport: true, cost: 'reaction', ally: { count: 1, los: true }, note: 'Solo si el atacante falla la salvación; la inmunidad la aplica el GM.', source: 'MIRAGE · MULTIPLICITY (NPC, Core Rulebook)' },
+  // "it and affected allied characters may immediately Boost towards the enemy character closest to them."
+  encombat_heroic_charge_crusader: { kind: 'move', distance: 'speed', straight: false, ignoreReactions: false, cost: 'none', ally: { count: 12, boost: true, self: true }, note: 'Incluido el Crusader; hacia el enemigo más cercano a cada uno.', source: 'Crusader · Heroic Charge (Enhanced Combat)' },
+  // "Any Thralls in the Necromancer's sensor range immediately Boost." (Quick)
+  encombat_command_the_horde_necromancer: { kind: 'move', distance: 'speed', straight: false, ignoreReactions: false, ally: { count: 12, sensors: true, boost: true }, note: 'Solo Thralls.', source: 'Necromancer · Command the Horde (Enhanced Combat)' },
+  // "teleport any allied character within Range 3 of a Climate Node to a free space within Range 3 of another node." (Quick)
+  sirenssong_blankspace_metafold_transferal_tempest: { kind: 'move', distance: 99, straight: false, ignoreReactions: true, reposition: true, ally: { count: 1 }, note: 'Desde y hacia RANGE 3 de un Climate Node.', source: 'Tempest · Blankspace Metafold Transferal (Siren\'s Song)' },
+  // Swallowtail (Ranger): "When the Swallowtail … Lock On, an allied character in its sensor range and line of sight can move up to its speed as a reaction."
+  'mf_swallowtail_alt_swallowtail_ranger_variant_Invigorating Scanners': { kind: 'move', distance: 'speed', straight: false, ignoreReactions: false, cost: 'none', ally: { count: 1, los: true, sensors: true }, note: 'Usa la reacción del aliado.', source: 'Swallowtail (Ranger) · Invigorating Scanners (Long Rim)' },
   ms_spaceborn_1: { kind: 'move', distance: 3, straight: false, ignoreReactions: false, fly: true, cost: 'quick', note: 'El calor (SIZE + 1) va con "Efectos…".', source: 'Spaceborn EVA (Long Rim)' }
 }
 
 export const automationFor = (featureId: string) => AUTOMATIONS[featureId] ?? null
+
+// ============================================================ movimientos de talentos, armas y acciones de core
+/**
+ * Movimientos que dan talentos, efectos de armas "después de atacar" y acciones de core que no tienen botón propio.
+ * No hay forma segura de dispararlos solos (dependen de cómo se jugó el turno), así que la app los recuerda y ofrece moverse.
+ */
+export interface MoveOption {
+  key: string
+  name: string
+  /** Distancia; null = reposicionar libre (dados o destino especial). */
+  distance: 'speed' | number | null
+  teleport?: boolean; fly?: boolean; straight?: boolean; ignoreReactions?: boolean
+  /** Cuándo se ofrece solo: después de un ataque propio, de un SKIRMISH, de un BOOST, o solo desde el dock. */
+  trigger: 'attack' | 'skirmish' | 'aux_melee' | 'boost' | 'manual'
+  cost: 'free' | 'quick' | 'full' | 'reaction'
+  note?: string
+  source: string
+}
+type Src = { talent: string; rank: number } | { weapon: string } | { frame: string } | { system: string }
+const MOVE_OPTIONS: (MoveOption & { from: Src })[] = [
+  // Talentos (Core Rulebook)
+  { from: { talent: 't_skirmisher', rank: 2 }, key: 'lockbreaker', name: 'Lockbreaker', distance: 2, ignoreReactions: true, trigger: 'skirmish', cost: 'free', note: 'Antes o después de SKIRMISH (también como reacción).', source: 'Skirmisher II · Lockbreaker' },
+  { from: { talent: 't_hunter', rank: 1 }, key: 'lunge', name: 'Lunge', distance: 3, fly: true, ignoreReactions: true, trigger: 'aux_melee', cost: 'free', note: '1/round, ANTES de atacar con un arma AUXILIARY melee: directo hacia el objetivo.', source: 'Hunter I · Lunge' },
+  { from: { talent: 't_ace', rank: 1 }, key: 'acrobatics', name: 'Acrobatics', distance: 2, fly: true, trigger: 'manual', cost: 'reaction', note: 'Volando, cuando un ataque te falla.', source: 'Ace I · Acrobatics' },
+  { from: { talent: 't_ace', rank: 2 }, key: 'afterburners', name: 'Afterburners', distance: null, fly: true, trigger: 'boost', cost: 'free', note: 'Al hacer BOOST volando: +1d6 espacios y calor igual a la mitad (tirá y aplicá el calor).', source: 'Ace II · Afterburners' },
+  { from: { talent: 't_ace', rank: 3 }, key: 'supersonic', name: 'Supersonic', distance: null, fly: true, trigger: 'manual', cost: 'free', note: 'Al terminar el turno volando: a una casilla libre adyacente al personaje nominado.', source: 'Ace III · Supersonic' },
+  { from: { talent: 't_juggernaut', rank: 3 }, key: 'unstoppable', name: 'Unstoppable Force', distance: 'speed', straight: true, trigger: 'boost', cost: 'free', note: '1/round al hacer BOOST: tu SPEED en línea recta y 1d3+3 de calor (aplicalo con "Efectos…").', source: 'Juggernaut III · Unstoppable Force' },
+  { from: { talent: 't_infiltrator', rank: 3 }, key: 'mastermind', name: 'Mastermind', distance: 'speed', ignoreReactions: true, trigger: 'manual', cost: 'free', note: 'Al perder HIDDEN, después de la flash bomb.', source: 'Infiltrator III · Mastermind' },
+  { from: { talent: 't_spaceborn', rank: 1 }, key: 'home_void', name: 'Home in the Void', distance: 3, fly: true, trigger: 'manual', cost: 'quick', note: 'Calor igual a SIZE + 1.', source: 'Spaceborn I · Home in the Void (Long Rim)' },
+  { from: { talent: 't_spaceborn', rank: 2 }, key: 'sea_legs', name: 'Sea Legs', distance: 2, trigger: 'manual', cost: 'free', note: 'Al quitarte PRONE.', source: 'Spaceborn II · Sea Legs (Long Rim)' },
+  // Armas: después de atacar
+  { from: { weapon: 'mw_fold_knife' }, key: 'fold_knife', name: 'Fold Knife', distance: 2, teleport: true, trigger: 'attack', cost: 'free', note: 'Después de que se resuelve el ataque con la Fold Knife.', source: 'Fold Knife (Core Rulebook)' },
+  { from: { weapon: 'mw_terashima_blade' }, key: 'wind_stance', name: 'Wind Stance', distance: 2, ignoreReactions: true, trigger: 'attack', cost: 'free', note: 'Después de atacar con la Terashima Blade (impacte o no).', source: 'Terashima Blade (Long Rim)' },
+  { from: { weapon: 'mw_kraul_rifle' }, key: 'kraul', name: 'Kraul Rifle', distance: 'speed', trigger: 'manual', cost: 'reaction', note: 'Reel in: BOOST hacia el objetivo enganchado por el camino más directo.', source: 'Kraul Rifle (Long Rim)' },
+  { from: { system: 'ms_mimic_mesh' }, key: 'mimic_mesh', name: 'Battlefield Awareness', distance: 3, trigger: 'manual', cost: 'reaction', note: 'Directo hacia tu objetivo.', source: 'Mimic Mesh (Long Rim)' },
+  // Acciones de core sin botón propio
+  { from: { frame: 'mf_dusk_wing' }, key: 'hologram_teleport', name: 'Hologram Teleport', distance: null, teleport: true, trigger: 'manual', cost: 'quick', note: 'Con Hall of Mirrors activo: a un holograma a RANGE 50.', source: 'Dusk Wing · Hall of Mirrors (Core Rulebook)' },
+  { from: { frame: 'mf_mourning_cloak' }, key: 'blinkspace_jump', name: 'Blinkspace Jump', distance: null, teleport: true, trigger: 'manual', cost: 'full', note: 'A RANGE 3d6 (tirá y contá), sin línea de visión.', source: 'Mourning Cloak · Stabilize Singularity (Core Rulebook)' }
+]
+/** Movimientos que le corresponden a este combatiente por talentos, armas, sistemas o frame. */
+export function moveOptionsFor(c: { talents?: { id: string; rank: number }[]; weapons: { id: string; destroyed?: boolean }[]; systems: { id: string }[]; ref?: any }): MoveOption[] {
+  return MOVE_OPTIONS.filter(o => {
+    const f: any = o.from
+    if (f.talent) return (c.talents ?? []).some(t => t.id === f.talent && t.rank >= f.rank)
+    if (f.weapon) return c.weapons.some(w => w.id === f.weapon && !w.destroyed)
+    if (f.system) return c.systems.some(s => s.id === f.system)
+    if (f.frame) return c.ref?.frameId === f.frame
+    return false
+  }).map(({ from, ...o }) => o)
+}

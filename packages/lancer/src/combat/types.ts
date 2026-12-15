@@ -144,6 +144,8 @@ export interface Combatant {
   group?: { kind: 'legion' | 'specops'; id: string; commandos?: boolean }
   /** SQUAD (Core p. 323): STRENGTH IN NUMBERS, UNDERSIZE y SPREAD OUT; `disciplined` = el opcional DISCIPLINED. */
   squad?: { disciplined: boolean }
+  /** Talentos del piloto (PJ), para ofrecer los movimientos que dan (ver moveOptionsFor). */
+  talents?: { id: string; rank: number }[]
   /** Vuelo (p. 63): altura sobre la superficie y si es estacionario (hover). */
   flying?: boolean
   altitude?: number

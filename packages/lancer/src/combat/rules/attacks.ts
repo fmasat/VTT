@@ -2,7 +2,7 @@
 import type { CombatContext, CombatViewer } from '@vtt/core'
 import { d3, die, parseDice, rollAccuracy, rollCheck, rollDamage, type Rng } from '../dice'
 import { buildDeployed, buildSection, tagOf } from '../build'
-import { automationFor } from '../automations'
+import { automationFor, moveOptionsFor } from '../automations'
 import { Tactical, alive, cellOf, parse, type Cover } from '../geo'
 import { CONDITIONS, STATUSES, type Combatant, type CombatState, type ConditionId, type DamagePacket, type DamagePart, type DamageType, type Pending, type Side, type StatusId, type TurnState, type WeaponState } from '../types'
 import { immuneKnockback, Run, canReact, delCond, delStatus, evasionOf, fail, fmtAcc, fmtSigned, hasCond, hasStatus, spend } from './core'
@@ -210,6 +210,14 @@ export function attackAction(r: Run, a: Combatant, act: any) {
   const all: { target: Combatant; packet: DamagePacket }[] = []
   for (const x of [...primaries, ...auxes]) all.push(...resolveWeaponAttack(r, a, x.w, x.sp, act.options ?? {}, mode))
   deliver(r, all)
+  // recordatorio: talentos y armas que dan movimiento después de atacar (Lockbreaker, Fold Knife, Wind Stance…)
+  const used = new Set(tagged.map(x => x.w.id))
+  offerMoves(r, a, moveOptionsFor(a).filter(o => o.trigger === 'attack' ? ['mw_fold_knife', 'mw_terashima_blade'].some(id => used.has(id) && o.key === (id === 'mw_fold_knife' ? 'fold_knife' : 'wind_stance')) : o.trigger === 'skirmish' && (mode === 'skirmish' || mode === 'overwatch')))
+}
+/** Deja en el registro la oferta de moverse (la app la muestra a quien controla al personaje; nunca mueve sola). */
+export function offerMoves(r: Run, a: Combatant, opts: ReturnType<typeof moveOptionsFor>) {
+  if (!opts.length) return
+  r.log('info', `${a.name} puede moverse: ${opts.map(o => `${o.name}${o.distance === null ? '' : ` (${o.distance === 'speed' ? 'SPEED' : o.distance})`}`).join(', ')}.`, { actorId: a.id, ref: { moveOffer: { actorId: a.id, keys: opts.map(o => o.key) } } } as any)
 }
 
 
@@ -217,7 +225,7 @@ export function attackAction(r: Run, a: Combatant, act: any) {
 /** Destinos válidos de una carga (línea recta o libre) para un rasgo automatizado. */
 export function chargeReach(r: Run, a: Combatant, auto: NonNullable<ReturnType<typeof automationFor>>) {
   const dist = chargeDistance(a, auto)
-  if (auto.teleport) return r.t.teleportTargets(a, dist, { los: auto.los })
+  if (auto.teleport || auto.reposition) return r.t.teleportTargets(a, dist, { los: auto.los })
   const mover = auto.fly && !a.flying ? { ...a, flying: true, hover: false } : a   // vuelo solo para este movimiento
   if (auto.straight) return r.t.straightLines(mover, dist, { ignoreEngagement: auto.ignoreReactions })
   const m = r.t.reachable(mover, dist, { disengage: auto.ignoreReactions })

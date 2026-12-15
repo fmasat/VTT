@@ -471,6 +471,38 @@ describe('Movimiento otorgado por rasgos (PROWL, STEP, BOOST libre)', () => {
   })
 })
 
+describe('Movimiento de aliados, reposicionar y talentos', () => {
+  const sys = (id: string, tags: any[] = [{ id: 'tg_quick_action' }]): any => ({ key: 's1', id, name: id, kind: 'system', effect: 'texto', tags, uses: null, maxUses: null, recharge: null, charged: true, destroyed: false })
+  it('QUICK MARCH: elige al aliado y su casilla; mueve al aliado, no a quien lo usa', () => {
+    const cmd = mk({ kind: 'npc', side: 'hostile', controller: null, cell: '2,5', systems: [sys('npcf_quick_march_commander')] })
+    const al = mk({ kind: 'npc', side: 'hostile', controller: null, cell: '4,5', stats: { speed: 4 } }), p = mk({ cell: '15,15' })
+    const m = map(); let s = active([cmd, al, p], { map: m })
+    s = act(s, { type: 'start_turn', id: cmd.id, force: true }, { map: m })
+    const q = (queryCombat as any)(s, { type: 'charge', id: cmd.id, system: 's1', target: al.id }, ctx({ map: m }))
+    expect(q.cells.map((x: any) => x.cell)).toContain('8,5')
+    expect(() => act(s, { type: 'charge', id: cmd.id, system: 's1', moves: [{ target: p.id, to: '14,15' }] }, { map: m })).toThrow(/aliado/)
+    const s2 = act(s, { type: 'charge', id: cmd.id, system: 's1', moves: [{ target: al.id, to: '8,5' }] }, { map: m })
+    expect(by(s2, al.id).cell).toBe('8,5'); expect(by(s2, cmd.id).cell).toBe('2,5')
+  })
+  it('TELEFRAG: reposiciona a cualquier casilla libre y consume la acción', () => {
+    const op = mk({ kind: 'npc', side: 'hostile', controller: null, cell: '2,5', systems: [sys('npcf_telefrag_operator')] }), p = mk({ cell: '15,15' })
+    const m = map(); let s = active([op, p], { map: m })
+    s = act(s, { type: 'start_turn', id: op.id, force: true }, { map: m })
+    const s2 = act(s, { type: 'charge', id: op.id, system: 's1', to: '12,5' }, { map: m })
+    expect(by(s2, op.id).cell).toBe('12,5'); expect(s2.turn!.quickUsed).toBe(1)
+  })
+  it('Talentos: Lunge aparece con Hunter I y se usa como movimiento libre', () => {
+    const pc = mk({ cell: '2,5', talents: [{ id: 't_hunter', rank: 1 }] } as any), e = mk({ kind: 'npc', side: 'hostile', controller: null, cell: '15,15' })
+    const m = map(); let s = active([pc, e], { map: m })
+    s = act(s, { type: 'start_turn', id: pc.id }, { map: m })
+    const v: any = viewCombat(s, ctx({ map: m }) as any)
+    expect(v.combatants.find((c: any) => c.id === pc.id).moveOptions.map((o: any) => o.key)).toContain('lunge')
+    const s2 = act(s, { type: 'bonus_move', id: pc.id, key: 'lunge', to: '5,5' }, { map: m })
+    expect(by(s2, pc.id).cell).toBe('5,5'); expect(s2.turn!.standardLeft).toBe(s.turn!.standardLeft)
+    expect(() => act(s, { type: 'bonus_move', id: pc.id, key: 'fold_knife', to: '3,5' }, { map: m })).toThrow()
+  })
+})
+
 describe('Objetivo del sitrep: Victory Points y límite de rondas', async () => {
   const { newObjective, sitrepRoundLimit } = await import('../src/combat')
   it('límite de rondas sale del texto del sitrep', () => {
@@ -493,5 +525,16 @@ describe('Objetivo del sitrep: Victory Points y límite de rondas', async () => 
     s = act(s, { type: 'objective_resolve', result: 'victory' }, { map: m })
     expect(s.phase).toBe('ended'); expect(s.objective!.result).toBe('victory')
     expect(() => applyAction(s, { type: 'objective_resolve', result: 'victory' }, ctx({ viewer: { userId: 'u1', role: 'player' } }))).toThrow()
+  })
+  it('Reglas de puntaje editables: por mayoría y 1 por STRUCTURE, un NPC con 3 estructuras le gana a 2 mechas', () => {
+    const p1 = mk({ cell: '2,2', structure: 1 } as any), p2 = mk({ cell: '2,3', structure: 1 } as any), h = mk({ kind: 'npc', side: 'hostile', controller: null, cell: '3,2', structure: 3 } as any)
+    const m: any = { ...map(), zones: [{ id: 'z1', type: 'cz', label: 'A', color: '#fff', gmOnly: false, cells: ['2,2', '2,3', '3,2'] }] }
+    let s = newCombatState({ name: 'T', combatants: [p1, p2, h] })
+    s.objective = newObjective({ id: 'encombat_sitrep_05_control', name: 'Control', victory_conditions: '' })
+    s = act(s, { type: 'start' }, { map: m })
+    s = act(s, { type: 'objective_set', rules: { contest: 'majority', weight: 'structure' } }, { map: m })
+    for (const id of [p1.id, h.id, p2.id]) { s = act(s, { type: 'start_turn', id, force: true }, { map: m }); s = act(s, { type: 'end_turn' }, { map: m }) }
+    expect(s.objective!.vp).toEqual({ player: 0, hostile: 1 })
+    expect(() => act(s, { type: 'objective_set', rules: { weight: 'x' } }, { map: m })).toThrow()
   })
 })

@@ -2,7 +2,7 @@
 import type { CombatContext, CombatViewer } from '@vtt/core'
 import { d3, die, parseDice, rollAccuracy, rollCheck, rollDamage, type Rng } from '../dice'
 import { buildDeployed, buildSection, tagOf } from '../build'
-import { automationFor } from '../automations'
+import { automationFor, moveOptionsFor, type MoveOption } from '../automations'
 import { Tactical, alive, cellOf, parse, type Cover } from '../geo'
 import { CONDITIONS, STATUSES, type Combatant, type CombatState, type ConditionId, type DamagePacket, type DamagePart, type DamageType, type Pending, type Side, type StatusId, type TurnState, type WeaponState } from '../types'
 import { Cost, Handler, SKILL_NAMES, actor, addCond, addStatus, canReact, check, delStatus, fail, forbid, hasCond, hasStatus, onTurn, spend, useReaction } from './core'
@@ -14,6 +14,21 @@ import { resumeMoves } from './tech'
 import { CONDITION_NAMES, Run } from './core'
 import type { ProposedEffect } from '../effects'
 
+/** Mueve a un personaje con la distancia y el modo de un rasgo (para aliados y movimientos ofrecidos). */
+function moveBy(r: Run, x: Combatant, auto: NonNullable<ReturnType<typeof automationFor>>, name: string, to?: string) {
+  if (!r.t.hasMap || !x.cell) return
+  const dest = String(to ?? x.cell)
+  if (dest === x.cell) { r.log('move', `${x.name} no se mueve (${name}).`, { actorId: x.id }); return }
+  const node = chargeReach(r, x, auto).get(dest)
+  if (!node) fail(`${x.name} no llega a esa casilla (${name}: ${auto.reposition ? 'reposicionar' : chargeDistance(x, auto)})`)
+  if (!node!.end) fail('No puede terminar en una casilla ocupada (p. 62)')
+  const prev = x.cell
+  x.cell = dest
+  r.log('move', `${x.name} ${auto.reposition ? 'se reposiciona' : auto.teleport ? 'se teletransporta' : auto.fly ? 'vuela' : 'se mueve'} ${node!.cost} por ${name} (no gasta su movimiento estándar).`, { actorId: x.id })
+  if (!x.flying && !auto.fly && !auto.teleport && !auto.reposition) for (const k of node!.path.slice(1)) if (r.t.marks(k).includes('dangerous')) { dangerousCheck(r, x); break }
+  if (!auto.teleport && !auto.reposition) dragGrappled(r, x, prev)
+}
+
 /** Acciones: rasgos, pilotos a pie, desplegables y reacciones. */
 export const H_ACTIVATE: Record<string, Handler> = {
   charge(r, act) {
@@ -24,8 +39,9 @@ export const H_ACTIVATE: Record<string, Handler> = {
     if (!s!.charged) fail(`${s!.name}: sin recargar (Recharge ${s!.recharge}+)`)
     const destroyed = a.statuses.includes('destroyed')
     if (destroyed && !auto!.onDestroyed) fail(`${a.name} está destruido`)
-    if (!destroyed && !auto!.onDestroyed && hasCond(a, 'immobilized')) fail(`${a.name} está IMMOBILIZED`)
-    if (!destroyed && !auto!.onDestroyed && hasCond(a, 'stunned')) fail(`${a.name} está STUNNED: no puede moverse (p. 78)`)
+    const selfMoves = !destroyed && !auto!.onDestroyed && (!auto!.ally || !!auto!.ally.self)
+    if (selfMoves && !auto!.ally && hasCond(a, 'immobilized')) fail(`${a.name} está IMMOBILIZED`)
+    if (!destroyed && !auto!.onDestroyed && hasCond(a, 'stunned')) fail(`${a.name} está STUNNED (p. 78)`)
     if (auto!.boost && hasCond(a, 'slowed')) fail('SLOWED: no puede hacer BOOST (p. 78)')
     if (r.s.pending.length) fail('Hay reacciones pendientes')
     if ((s as any).uses === 0) fail(`${s!.name}: sin usos (LIMITED)`)
@@ -34,8 +50,26 @@ export const H_ACTIVATE: Record<string, Handler> = {
     else if (cost === 'reaction') { if (!canReact(r, a, s!.name) && !(act.force && r.gm)) fail(`${a.name} no puede reaccionar ahora`); useReaction(r, a, s!.name) }
     else if (cost === 'none') { if (!r.gm) r.control(a) }
     else spend(r, a, s!.name, cost, act.force)
-    // 1) movimiento
-    if (r.t.hasMap && a.cell) {
+    // 1) movimiento (de aliados: se elige a quién y a dónde, uno por uno, antes de seguir el turno)
+    if (auto!.ally) {
+      const moves: { target: string; to?: string }[] = Array.isArray(act.moves) ? act.moves : act.target ? [{ target: act.target, to: act.to }] : []
+      if (!moves.length) fail('Elegí al aliado que se mueve')
+      if (moves.length > auto!.ally.count) fail(`${s!.name}: hasta ${auto!.ally.count} aliado${auto!.ally.count === 1 ? '' : 's'}`)
+      if (new Set(moves.map(m => m.target)).size !== moves.length) fail('Cada aliado se mueve una sola vez')
+      for (const m of moves) {
+        const x = r.get(String(m.target))
+        if (x.id === a.id && !auto!.ally.self) fail(`${s!.name} mueve a un aliado, no a ${a.name}`)
+        if (x.side !== a.side || !alive(x)) fail(`${x.name} no es un aliado en pie`)
+        if (auto!.ally.boost && hasCond(x, 'slowed')) fail(`${x.name} está SLOWED: no puede hacer BOOST (p. 78)`)
+        if (hasCond(x, 'immobilized') || hasCond(x, 'stunned')) fail(`${x.name} no puede moverse`)
+        if (r.t.hasMap && x.id !== a.id && x.cell && a.cell) {
+          if (auto!.ally.sensors) { const d = r.t.between(a, x); if (d !== null && d > a.stats.sensors) fail(`${x.name} está fuera de SENSORS`) }
+          if (auto!.ally.los && !r.t.sightBetween(a, x).los) fail(`Sin línea de visión a ${x.name}`)
+        }
+        moveBy(r, x, auto!, s!.name, m.to)
+        if (auto!.ally.boost) delStatus(x, 'hidden')
+      }
+    } else if (r.t.hasMap && a.cell) {
       const to = String(act.to ?? a.cell)
       if (to !== a.cell) {
         const reach = chargeReach(r, a, auto!), node = reach.get(to)
@@ -73,6 +107,17 @@ export const H_ACTIVATE: Record<string, Handler> = {
     if (!targetId) { r.log('action', `${a.name} no eligió objetivo: no ataca.`, { actorId: a.id }); return }
     if (!usable(w)) { r.log('action', `${w.name} no se puede usar ahora: no ataca.`, { actorId: a.id }); return }
     deliver(r, resolveWeaponAttack(r, a, w, { weapon: w.key, targets: [targetId] }, act.options ?? {}, 'free'))
+  },
+  /** Movimiento de un talento, arma o acción de core (ver moveOptionsFor): el jugador decide si lo usa. */
+  bonus_move(r, act) {
+    const a = actor(r, act), o = moveOptionsFor(a).find(x => x.key === act.key)
+    if (!o) fail('Ese movimiento no le corresponde')
+    if (hasCond(a, 'immobilized') || hasCond(a, 'stunned')) fail(`${a.name} no puede moverse`)
+    if (r.s.pending.length) fail('Hay reacciones pendientes')
+    if (o!.cost === 'reaction') { if (!canReact(r, a, o!.name) && !(act.force && r.gm)) fail(`${a.name} no puede reaccionar ahora`); useReaction(r, a, o!.name) }
+    else if (o!.cost !== 'free' || (r.s.turn && onTurn(r, a))) spend(r, a, o!.name, o!.cost, act.force)
+    moveBy(r, a, bonusAuto(o!), o!.name, act.to)
+    if (o!.note) r.log('info', `${o!.name}: ${o!.note}`, { actorId: a.id })
   },
   activate(r, act) {
     const a = actor(r, act), s = a.systems.find(x => x.key === act.system) ?? a.weapons.find(x => x.key === act.system)
@@ -346,4 +391,9 @@ function applyEffect(r: Run, a: Combatant, e: ProposedEffect & { targetId?: stri
     }
     default: fail(`Efecto desconocido: ${(e as any).kind}`)
   }
+}
+
+/** Un movimiento ofrecido como automatización de movimiento (distancia null = reposicionar libre). */
+export function bonusAuto(o: MoveOption): NonNullable<ReturnType<typeof automationFor>> {
+  return { kind: 'move', distance: o.distance ?? 99, straight: !!o.straight, ignoreReactions: !!o.ignoreReactions, teleport: !!o.teleport, fly: !!o.fly, reposition: o.distance === null, source: o.source }
 }

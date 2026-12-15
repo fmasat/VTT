@@ -86,7 +86,8 @@ export function buildPcCombatant(pilotId: string, p: PilotData, cat: PcCatalog, 
   }
   const c0 = base({
     kind: 'pc', side: 'player', name: p.callsign || p.name || 'Piloto', controller, label: `${mech.name || 'Mecha'} · ${d.frame?.name ?? ''}`.trim(),
-    ref: { pilotId, mechId: mech.id, frameId: d.frame?.id }, tags: ['Mech'], stats, weapons, systems, mounted: true
+    ref: { pilotId, mechId: mech.id, frameId: d.frame?.id }, tags: ['Mech'], stats, weapons, systems, mounted: true,
+    talents: (p.talents ?? []).map((t: any) => ({ id: String(t.id), rank: Number(t.rank) || 1 }))
   })
   // estado que dejó el combate anterior de la misión (se guarda al terminar; FULL REPAIR lo limpia)
   const cond = mech.condition

@@ -7,7 +7,7 @@ import { computeFog } from './fog'
 import type { CombatContext, CombatViewer } from '@vtt/core'
 import { d3, die, parseDice, rollAccuracy, rollCheck, rollDamage, type Rng } from './dice'
 import { buildDeployed, buildSection, tagOf } from './build'
-import { automationFor } from './automations'
+import { automationFor, moveOptionsFor } from './automations'
 import { proposeEffects } from './effects'
 import { Tactical, alive, cellOf, parse, type Cover } from './geo'
 import { CONDITIONS, STATUSES, type Combatant, type CombatState, type ConditionId, type DamagePacket, type DamagePart, type DamageType, type Pending, type Side, type StatusId, type TurnState, type WeaponState } from './types'
@@ -17,7 +17,7 @@ import { H_ADMIN } from './rules/h-admin'
 import { H_OBJECTIVE } from './rules/objective'
 import { H_TURN } from './rules/h-turn'
 import { H_FIGHT } from './rules/h-fight'
-import { H_ACTIVATE } from './rules/h-activate'
+import { H_ACTIVATE, bonusAuto } from './rules/h-activate'
 export { RuleError, dangerZone } from './rules/core'
 export { applyPacket, addHeat } from './rules/damage'
 
@@ -69,12 +69,20 @@ export function queryCombat(state: CombatState, q: any, ctx: CombatContext) {
     const c = state.combatants.find(x => x.id === q.id); if (!c) fail('Combatiente no encontrado')
     const s = c!.systems.find(x => x.key === q.system), auto = s && automationFor(s.id); if (!auto) fail('Rasgo sin automatización')
     const run = { t, s: state } as any
-    const reach = chargeReach(run, c!, auto!)
+    // de un aliado: el alcance se mide desde el aliado elegido
+    const mover = auto!.ally && q.target ? state.combatants.find(x => x.id === q.target) ?? c! : c!
+    const reach = chargeReach(run, mover, auto!)
     const w = auto!.weapon ? c!.weapons.find(x => auto!.weapon!.test(x.name)) : undefined
     return {
-      kind: auto!.kind, straight: auto!.straight, teleport: !!auto!.teleport, fly: !!auto!.fly, optional: !!auto!.optional, distance: chargeDistance(c!, auto!), note: auto!.note ?? null,
+      kind: auto!.kind, ally: auto!.ally ?? null, reposition: !!auto!.reposition, straight: auto!.straight, teleport: !!auto!.teleport, fly: !!auto!.fly, optional: !!auto!.optional, distance: auto!.reposition ? null : chargeDistance(mover, auto!), note: auto!.note ?? null,
       target: auto!.target ?? null, weapon: w?.key ?? null, source: auto!.source, cells: [...reach.entries()].filter(([, v]) => v.end).map(([k, v]) => ({ cell: k, cost: v.cost, path: v.path }))
     }
+  }
+  if (q.type === 'bonus_reach') {
+    const c = state.combatants.find(x => x.id === q.id); if (!c) fail('Combatiente no encontrado')
+    const o = moveOptionsFor(c!).find(x => x.key === q.key); if (!o) fail('Ese movimiento no le corresponde')
+    const reach = chargeReach({ t, s: state } as any, c!, bonusAuto(o!))
+    return { name: o!.name, distance: o!.distance, teleport: !!o!.teleport, fly: !!o!.fly, note: o!.note ?? null, cells: [...reach.entries()].filter(([, v]) => v.end).map(([k, v]) => ({ cell: k, cost: v.cost, path: v.path })) }
   }
   if (q.type === 'reach') {
     const c = state.combatants.find(x => x.id === q.id); if (!c) fail('Combatiente no encontrado')
@@ -131,11 +139,11 @@ export function viewCombat(state: CombatState, viewer: CombatViewer) {
     const hiddenFromMe = !gm && c.side !== 'player' && c.statuses.includes('hidden')
     const base = {
       ...c, weapons: c.weapons.map(w => (w.onHit === '[object Object]' ? { ...w, onHit: '' } : w)), // combates guardados con el error de on_hit como objeto
-      systems: c.systems.map(x => { const au = automationFor(x.id); return au ? { ...x, auto: { kind: au.kind, straight: au.straight, target: au.target ?? null, onDestroyed: !!au.onDestroyed, source: au.source, teleport: !!au.teleport, fly: !!au.fly, optional: !!au.optional, cost: au.cost ?? null, note: au.note ?? null, distance: au.distance } } : x }), mine: mine(c), dangerZone: dangerZone(c), remainingTurns: remainingIn(state)(c) ? Math.max(1, c.activations - c.turnsThisRound) : 0,
+      systems: c.systems.map(x => { const au = automationFor(x.id); return au ? { ...x, auto: { kind: au.kind, ally: au.ally ?? null, reposition: !!au.reposition, straight: au.straight, target: au.target ?? null, onDestroyed: !!au.onDestroyed, source: au.source, teleport: !!au.teleport, fly: !!au.fly, optional: !!au.optional, cost: au.cost ?? null, note: au.note ?? null, distance: au.distance } } : x }), mine: mine(c), dangerZone: dangerZone(c), remainingTurns: remainingIn(state)(c) ? Math.max(1, c.activations - c.turnsThisRound) : 0,
       cell: hiddenFromMe ? null : c.cell
     }
     // EVASION que usa el motor (STUNNED o SHUT DOWN: máximo 5, p. 78), para mostrarla en la mesa
-    if (full) return { ...base, effectiveEvasion: evasionOf(c) }
+    if (full) return { ...base, effectiveEvasion: evasionOf(c), moveOptions: moveOptionsFor(c) }
     // Sin SCAN los jugadores ven el estado general, no los números (DECISIÓN del proyecto)
     const pct = c.stats.hp ? c.hp / c.stats.hp : 0
     return {
