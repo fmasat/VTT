@@ -18,6 +18,8 @@ const tagsOf = (item: any): Tag[] => [...(item?.tags ?? []), ...(item?.profiles?
 export const tagOf = (tags: Tag[], id: string) => tags.find(t => t.id === id)
 /** 'kinetic' -> 'Kinetic': parte de los datos de NPC viene en minúsculas y las reglas comparan por tipo. */
 export const normType = (t: any) => { const v = String(t ?? 'Kinetic').trim(); return v ? v[0].toUpperCase() + v.slice(1).toLowerCase() : 'Kinetic' }
+/** Texto de un campo que en algunos datos viene como objeto (p. ej. on_hit: { detail, add_status }). */
+const txt = (v: any): string => (v == null ? '' : typeof v === 'string' ? v : typeof v === 'object' ? String(v.detail ?? v.description ?? v.effect ?? '') : String(v))
 const num = (v: any, d = 0) => { const n = Number(v); return Number.isFinite(n) ? n : d }
 
 function base(partial: Partial<Combatant> & Pick<Combatant, 'kind' | 'side' | 'name' | 'stats'>): Combatant {
@@ -62,7 +64,7 @@ export function buildPcCombatant(pilotId: string, p: PilotData, cat: PcCatalog, 
         key: `${m.key}:${w.slot}`, id: wd.id, name: wd.name, size: wd.mount, wtype, mount: m.key, tags,
         range: spec?.weaponTypes && cfg.weaponType ? prototypeRange(cfg.weaponType) : wd.range ?? wd.profiles?.[0]?.range ?? [], damage: dmg, attackBonus: null, accuracy: (m.accuracy ?? 0) + (tw.includes('optics') ? 1 : 0),
         loaded: true, uses: maxUses, maxUses, recharge: null, charged: true, destroyed: false,
-        effect: String(wd.effect ?? wd.profiles?.[0]?.effect ?? ''), onHit: String(wd.on_hit ?? wd.profiles?.[0]?.on_hit ?? ''),
+        effect: txt(wd.effect ?? wd.profiles?.[0]?.effect), onHit: txt(wd.on_hit ?? wd.profiles?.[0]?.on_hit),
         integrated: m.type === 'Integrated'
       })
     }
@@ -145,7 +147,7 @@ export function buildNpcCombatant(u: UnitInstance, cat: LancerCatalog, players: 
         key: `f${n}`, id: f.id, name: f.name, size, wtype: rest.join(' '), mount: `f${n}`, tags, range: f.range ?? [],
         damage: (f.damage ?? []).map((x: any) => ({ type: normType(/variable/i.test(x.type) && opts?.length ? opts[0] : x.type), val: tierValue(x.damage, t) ?? 0 })),
         attackBonus: tierValue(f.attack_bonus, t) ?? 0, accuracy: tierValue(f.accuracy, t) ?? 0, loaded: true, ...common,
-        effect: String(f.effect ?? ''), onHit: String(f.on_hit ?? ''), ...(opts?.length ? { damageTypeOptions: opts } : {})
+        effect: txt(f.effect), onHit: txt(f.on_hit), ...(opts?.length ? { damageTypeOptions: opts } : {})
       })
     } else {
       systems.push({
@@ -220,7 +222,7 @@ export function buildPilotCombatant(pilotId: string, p: PilotData, cat: PcCatalo
       key: `pw${i}`, id: wd.id, name: wd.name, size: 'Pilot', wtype: (wd.range ?? []).some((x: any) => x.type === 'Range') ? 'Pilot Ranged' : 'Pilot Melee', mount: `pw${i}`, tags,
       range: wd.range ?? [], damage: (wd.damage ?? []).map((x: any) => ({ type: normType(x.type === 'Variable' && ref.damageType ? ref.damageType : x.type), val: x.val })),
       attackBonus: null, accuracy: 0, loaded: true, uses: lim ? num(lim.val) : null, maxUses: lim ? num(lim.val) : null, recharge: null, charged: true, destroyed: false,
-      effect: String(wd.effect ?? ''), onHit: String(wd.on_hit ?? '')
+      effect: txt(wd.effect), onHit: txt(wd.on_hit)
     } as WeaponState
   }).filter(Boolean) as WeaponState[]
   const stats: CombatStats = { hp, armor, evasion, edef, speed, sensors: 5, save: 10, heatcap: 0, size: 0.5, structure: 1, stress: 1, repcap: 0, techAttack: 0, attackBonus: g, hull: g, agi: g, sys: g, eng: g, tierBonus: g }

@@ -130,7 +130,8 @@ export function viewCombat(state: CombatState, viewer: CombatViewer) {
     const full = showNumbers(c)
     const hiddenFromMe = !gm && c.side !== 'player' && c.statuses.includes('hidden')
     const base = {
-      ...c, systems: c.systems.map(x => { const au = automationFor(x.id); return au ? { ...x, auto: { kind: au.kind, straight: au.straight, target: au.target ?? null, onDestroyed: !!au.onDestroyed, source: au.source, teleport: !!au.teleport, fly: !!au.fly, optional: !!au.optional, cost: au.cost ?? null, note: au.note ?? null, distance: au.distance } } : x }), mine: mine(c), dangerZone: dangerZone(c), remainingTurns: remainingIn(state)(c) ? Math.max(1, c.activations - c.turnsThisRound) : 0,
+      ...c, weapons: c.weapons.map(w => (w.onHit === '[object Object]' ? { ...w, onHit: '' } : w)), // combates guardados con el error de on_hit como objeto
+      systems: c.systems.map(x => { const au = automationFor(x.id); return au ? { ...x, auto: { kind: au.kind, straight: au.straight, target: au.target ?? null, onDestroyed: !!au.onDestroyed, source: au.source, teleport: !!au.teleport, fly: !!au.fly, optional: !!au.optional, cost: au.cost ?? null, note: au.note ?? null, distance: au.distance } } : x }), mine: mine(c), dangerZone: dangerZone(c), remainingTurns: remainingIn(state)(c) ? Math.max(1, c.activations - c.turnsThisRound) : 0,
       cell: hiddenFromMe ? null : c.cell
     }
     // EVASION que usa el motor (STUNNED o SHUT DOWN: máximo 5, p. 78), para mostrarla en la mesa

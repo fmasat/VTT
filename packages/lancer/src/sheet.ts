@@ -73,6 +73,8 @@ export const OVERCHARGE_TRACK = ['+1', '+1d3', '+1d6', '+1d6+4']
 
 /** HTML de los textos del catálogo → texto plano con viñetas y saltos de línea. */
 export function htmlToText(s: any): string {
+  // algunos campos vienen como objeto (p. ej. on_hit: { detail, add_status }): se muestra su texto
+  if (s && typeof s === 'object') s = s.detail ?? s.description ?? s.effect ?? ''
   return String(s ?? '')
     .replace(/<li[^>]*>/gi, '\n• ').replace(/<\/li>/gi, '').replace(/<\/(p|div|ul|ol|h\d)>/gi, '\n').replace(/<br\s*\/?>/gi, '\n')
     .replace(/<[^>]+>/g, '')

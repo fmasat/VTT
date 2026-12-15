@@ -808,7 +808,7 @@
         "charged": true,
         "destroyed": false,
         "effect": "",
-        "onHit": "[object Object]",
+        "onHit": "The target must succeed on a Hull save or become Impaired until the end of their next turn.",
         "integrated": false
        },
        {

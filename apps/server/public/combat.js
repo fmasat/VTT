@@ -331,7 +331,7 @@ function renderTracker() {
   // Ocultos y refuerzos quedan fuera de la iniciativa hasta que aparecen; las secciones de estructura no tienen turno
   const waiting = (c) => c.kind === 'npc' && (!c.revealed || !c.deployed)
   const inInit = cs().filter(c => !c.section && !waiting(c)), held = cs().filter(waiting), secs = cs().filter(c => c.section)
-  $('#tracker').replaceChildren(objectiveBox(), ...groups.map(([side, label]) => h('section', {}, h('h3', {}, label), ...inInit.filter(c => c.side === side).map(row))),
+  $('#tracker').replaceChildren(...[objectiveBox()].filter(Boolean), ...groups.map(([side, label]) => h('section', {}, h('h3', {}, label), ...inInit.filter(c => c.side === side).map(row))),
     ...(held.length ? [h('section', {}, h('h3', {}, 'En espera (ocultos y refuerzos)'), ...held.map(row))] : []),
     ...(secs.length ? [h('section', {}, h('h3', {}, 'Estructuras destructibles'), ...secs.map(row))] : []),
     ...[view.sitrepId || view.environment || (gm() && view.gmNotes) ? h('details', { class: 'small' }, h('summary', {}, 'Encuentro'), view.gmNotes && gm() ? h('p', {}, view.gmNotes) : null, view.sitrepId ? h('p', { class: 'muted' }, 'Sitrep: ' + view.sitrepId) : null,
@@ -357,7 +357,7 @@ function renderPending() {
     }
   }
   if (gm() && view.pending.length) items.push(h('button', { class: 'mini', onclick: () => act({ type: 'skip_pending' }) }, 'GM: resolver sin reacción'))
-  box.replaceChildren(...items); box.hidden = !items.length
+  box.replaceChildren(...items.filter(Boolean)); box.hidden = !items.length
 }
 
 function renderModeBar() {
@@ -395,9 +395,9 @@ function renderSidePanel() {
   $('#side-tabs').replaceChildren(...tabs.map(([k, l]) => h('button', { role: 'tab', 'aria-selected': String(k === sideTab), onclick: () => { sideTab = k; renderSide() } }, l)))
   const body = $('#side-body')
   if (sideTab === 'chat') { chatUnread = 0; body.replaceChildren(chatPanel()) }
-  else if (sideTab === 'log') body.replaceChildren(...logPanel())
-  else if (sideTab === 'gm') body.replaceChildren(...gmPanel())
-  else body.replaceChildren(...sheetPanel())
+  else if (sideTab === 'log') body.replaceChildren(...logPanel().filter(Boolean))
+  else if (sideTab === 'gm') body.replaceChildren(...gmPanel().filter(Boolean))
+  else body.replaceChildren(...sheetPanel().filter(Boolean))
 }
 
 function statGrid(c) {
@@ -767,7 +767,7 @@ function stepper(label, obj, key, cls) {
 function renderBuilder() {
   const box = $('#builder'), c = sel()
   const parts = c && ab && ab.ownerId === c.id ? [attackBuilder(c)] : c && tb && tb.ownerId === c.id ? [techBuilder(c)] : []
-  box.hidden = !parts.length; box.replaceChildren(...parts)
+  box.hidden = !parts.length; box.replaceChildren(...parts.filter(Boolean))
 }
 function techBuilder(c) {
   const sys = c.systems.filter(s => s.kind === 'tech' || s.tags.some(t => ['tg_quick_tech', 'tg_full_tech', 'tg_invade'].includes(t.id)))
