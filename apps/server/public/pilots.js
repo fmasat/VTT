@@ -436,8 +436,7 @@ function tabMechs() {
   if (!dv) { box.append(h('p', { class: 'muted' }, 'Calculando…')); return box }
   // stats derivados
   box.append(h('h3', {}, `${dv.frame?.name ?? ''} · ${(dv.frame?.mechtype ?? []).join(' / ')}`),
-    coreStats(dv.stats, k => (dv.breakdown?.[k] ?? []).map(x => `${x.label}: ${sign(x.val)}`).join('\n')),
-    h('p', { class: dv.sp.used > dv.sp.total ? 'bad' : 'muted' }, `SP usados: ${dv.sp.used} / ${dv.sp.total}`))
+    coreStats(dv.stats, k => (dv.breakdown?.[k] ?? []).map(x => `${x.label}: ${sign(x.val)}`).join('\n')))
   // montajes
   box.append(h('h3', {}, 'Montajes'))
   const allW = Object.values(S.c.weapons), mods = Object.values(S.c.mods)
@@ -478,7 +477,9 @@ function tabMechs() {
     box.append(row)
   }
   // sistemas
-  box.append(h('h3', {}, 'Sistemas'))
+  // SP a la vista antes de elegir sistemas (armas con SP y mods también suman: el total es el del mecha)
+  box.append(h('h3', {}, 'Sistemas'),
+    h('p', { class: 'sp-bar ' + (dv.sp.used > dv.sp.total ? 'bad' : 'muted') }, h('strong', { class: 'mono' }, `SP ${dv.sp.used} / ${dv.sp.total}`), ` · libres: ${dv.sp.total - dv.sp.used}`))
   m.systems.forEach((id, i) => { const d = S.c.systems[id]; box.append(h('div', { class: 'line' }, h('span', { class: 'grow' }, d?.name ?? id, info('systems', id), ' ', h('span', { class: 'muted' }, `${d?.sp ?? 0} SP${ok('mech_system', id) ? '' : ' · no disponible'}`)), remove(() => m.systems.splice(i, 1)))) })
   for (const s of dv.integratedSystems ?? []) box.append(h('div', { class: 'line' }, h('span', { class: 'grow' }, s.name ?? s.id, info('systems', s.id)), h('span', { class: 'muted' }, `integrado · ${s.source}`)))
   const sopts = Object.values(S.c.systems).filter(x => !x.talent_id && (!S.onlyAvail || ok('mech_system', x.id)))

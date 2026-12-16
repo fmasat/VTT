@@ -3,12 +3,13 @@ import type { CombatContext, CombatViewer } from '@vtt/core'
 import { d3, die, parseDice, rollAccuracy, rollCheck, rollDamage, type Rng } from '../dice'
 import { buildDeployed, buildSection, tagOf } from '../build'
 import { automationFor } from '../automations'
+import { moveBy, respondInterrupt } from './talents'
 import { Tactical, alive, cellOf, parse, type Cover } from '../geo'
 import { CONDITIONS, STATUSES, type Combatant, type CombatState, type ConditionId, type DamagePacket, type DamagePart, type DamageType, type Pending, type Side, type StatusId, type TurnState, type WeaponState } from '../types'
 import { Cost, Handler, SKILL_NAMES, actor, addCond, addStatus, canReact, check, delStatus, fail, forbid, hasCond, hasStatus, onTurn, spend, useReaction } from './core'
 import { addHeat, applyPacket } from './damage'
 import { dangerousCheck } from './turns'
-import { chargeReach, deliver, isCharacter, resolveWeaponAttack, usable } from './attacks'
+import { chargeDistance, chargeReach, deliver, isCharacter, resolveWeaponAttack, usable } from './attacks'
 import { dragGrappled, freeAdjacent } from './grapple'
 import { resumeMoves } from './tech'
 import { CONDITION_NAMES, Run } from './core'
@@ -24,29 +25,62 @@ export const H_ACTIVATE: Record<string, Handler> = {
     if (!s!.charged) fail(`${s!.name}: sin recargar (Recharge ${s!.recharge}+)`)
     const destroyed = a.statuses.includes('destroyed')
     if (destroyed && !auto!.onDestroyed) fail(`${a.name} está destruido`)
-    if (!destroyed && !auto!.onDestroyed && hasCond(a, 'immobilized')) fail(`${a.name} está IMMOBILIZED`)
+    const selfMoves = !destroyed && !auto!.onDestroyed && (!auto!.ally || !!auto!.ally.self)
+    if (selfMoves && !auto!.ally && hasCond(a, 'immobilized')) fail(`${a.name} está IMMOBILIZED`)
+    if (!destroyed && !auto!.onDestroyed && hasCond(a, 'stunned')) fail(`${a.name} está STUNNED (p. 78)`)
+    if (auto!.boost && hasCond(a, 'slowed')) fail('SLOWED: no puede hacer BOOST (p. 78)')
     if (r.s.pending.length) fail('Hay reacciones pendientes')
-    const cost = auto!.cost ?? (tagOf(s!.tags, 'tg_full_action') ? 'full' : tagOf(s!.tags, 'tg_free_action') ? 'free' : 'quick')
+    if ((s as any).uses === 0) fail(`${s!.name}: sin usos (LIMITED)`)
+    const cost = auto!.cost ?? (tagOf(s!.tags, 'tg_full_action') ? 'full' : tagOf(s!.tags, 'tg_free_action') ? 'free' : tagOf(s!.tags, 'tg_protocol') ? 'protocol' : tagOf(s!.tags, 'tg_reaction') ? 'reaction' : 'quick')
     if (auto!.onDestroyed) { if (!r.gm) fail('Este rasgo lo dispara el GM cuando el NPC es destruido') }
+    else if (cost === 'reaction') { if (!canReact(r, a, s!.name) && !(act.force && r.gm)) fail(`${a.name} no puede reaccionar ahora`); useReaction(r, a, s!.name) }
+    else if (cost === 'none') { if (!r.gm) r.control(a) }
     else spend(r, a, s!.name, cost, act.force)
-    // 1) movimiento
-    if (r.t.hasMap && a.cell) {
+    // 1) movimiento (de aliados: se elige a quién y a dónde, uno por uno, antes de seguir el turno)
+    if (auto!.ally) {
+      const moves: { target: string; to?: string }[] = Array.isArray(act.moves) ? act.moves : act.target ? [{ target: act.target, to: act.to }] : []
+      if (!moves.length) fail('Elegí al aliado que se mueve')
+      if (moves.length > auto!.ally.count) fail(`${s!.name}: hasta ${auto!.ally.count} aliado${auto!.ally.count === 1 ? '' : 's'}`)
+      if (new Set(moves.map(m => m.target)).size !== moves.length) fail('Cada aliado se mueve una sola vez')
+      for (const m of moves) {
+        const x = r.get(String(m.target))
+        if (x.id === a.id && !auto!.ally.self) fail(`${s!.name} mueve a un aliado, no a ${a.name}`)
+        if (x.side !== a.side || !alive(x)) fail(`${x.name} no es un aliado en pie`)
+        if (auto!.ally.boost && hasCond(x, 'slowed')) fail(`${x.name} está SLOWED: no puede hacer BOOST (p. 78)`)
+        if (hasCond(x, 'immobilized') || hasCond(x, 'stunned')) fail(`${x.name} no puede moverse`)
+        if (r.t.hasMap && x.id !== a.id && x.cell && a.cell) {
+          if (auto!.ally.sensors) { const d = r.t.between(a, x); if (d !== null && d > a.stats.sensors) fail(`${x.name} está fuera de SENSORS`) }
+          if (auto!.ally.los && !r.t.sightBetween(a, x).los) fail(`Sin línea de visión a ${x.name}`)
+        }
+        moveBy(r, x, auto!, s!.name, m.to)
+        if (auto!.ally.boost) delStatus(x, 'hidden')
+      }
+    } else if (r.t.hasMap && a.cell) {
       const to = String(act.to ?? a.cell)
       if (to !== a.cell) {
         const reach = chargeReach(r, a, auto!), node = reach.get(to)
-        if (!node) fail(auto!.straight ? 'Tiene que ser en línea recta, sin atravesar obstáculos ni enemigos, y hasta su SPEED' : 'No llega a esa casilla')
+        if (!node) fail(auto!.teleport ? `Fuera de alcance${auto!.los ? ' o sin línea de visión' : ''} (${chargeDistance(a, auto!)})` : auto!.straight ? `Tiene que ser en línea recta, sin atravesar obstáculos ni enemigos, y hasta ${chargeDistance(a, auto!)} casillas` : 'No llega a esa casilla')
         if (!node!.end) fail('No puede terminar en una casilla ocupada (p. 62)')
         const prev = a.cell
         a.cell = to
-        r.log('move', `${a.name} usa ${s!.name}: se mueve ${node!.cost}${auto!.straight ? ' en línea recta' : ''}${auto!.ignoreReactions ? ', sin provocar reacciones ni quedar frenado por el enfrentamiento' : ''}.`, { actorId: a.id })
-        if (!a.flying) for (const k of node!.path.slice(1)) if (r.t.marks(k).includes('dangerous')) { dangerousCheck(r, a); break }
-        dragGrappled(r, a, prev)
-      } else r.log('move', `${a.name} usa ${s!.name} sin moverse.`, { actorId: a.id })
+        const how = auto!.teleport ? 'se teletransporta' : auto!.fly ? 'vuela' : 'se mueve'
+        r.log('move', `${a.name} usa ${s!.name}: ${how} ${node!.cost}${auto!.straight ? ' en línea recta' : ''}${auto!.ignoreReactions ? ', sin provocar reacciones ni quedar frenado por el enfrentamiento' : ''} (no gasta su movimiento estándar).`, { actorId: a.id })
+        if (!a.flying && !auto!.fly && !auto!.teleport) for (const k of node!.path.slice(1)) if (r.t.marks(k).includes('dangerous')) { dangerousCheck(r, a); break }
+        if (!auto!.teleport) dragGrappled(r, a, prev)
+      } else r.log('move', `${a.name} usa ${s!.name} sin moverse${auto!.optional || auto!.kind === 'move' ? ' (omite el movimiento)' : ''}.`, { actorId: a.id })
     }
+    if (auto!.boost) delStatus(a, 'hidden')              // BOOST hace perder HIDDEN (p. 69)
+    if (auto!.after?.status) { addStatus(a, auto!.after.status); r.log('action', `${a.name} queda ${auto!.after.status.toUpperCase()} (${s!.name}).`, { actorId: a.id }) }
     if (s!.recharge !== null) s!.charged = false
     if (s!.uses !== null) s!.uses = Math.max(0, s!.uses - 1)
-    // 2) ataque
-    const w = a.weapons.find(x => auto!.weapon.test(x.name))
+    // 2) movimiento otorgado: sigue el resto del efecto (lo revisa y aplica quien juega con "Efectos…")
+    if (auto!.kind === 'move') {
+      const rest = [auto!.note, s!.effect].filter(Boolean).join(' · ')
+      if (rest) r.log('action', `${s!.name}: ${rest}`, { actorId: a.id, ...(s!.effect ? { ref: { effects: { actorId: a.id, key: s!.key, part: 'effect', targetIds: [] } } } : {}) })
+      return
+    }
+    // 3) ataque
+    const w = auto!.weapon ? a.weapons.find(x => auto!.weapon!.test(x.name)) : undefined
     if (!w) { r.log('action', `${a.name} no tiene el arma del rasgo: el ataque lo resuelve el GM.`, { actorId: a.id }); return }
     let targetId: string | null = act.target ?? null
     if (auto!.target === 'random_adjacent') {
@@ -264,6 +298,7 @@ export const H_ACTIVATE: Record<string, Handler> = {
       } else applyPacket(r, c, p!.packet)
       return resumeMoves(r)
     }
+    if (p!.kind === 'interrupt') return respondInterrupt(r, p!, act)
     // overwatch
     const ow = p as Extract<Pending, { kind: 'overwatch' }>
     const opp = ow.opportunities.find(o => o.combatantId === act.id); if (!opp) fail('Ese combatiente no tiene OVERWATCH disponible acá')

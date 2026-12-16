@@ -259,7 +259,7 @@ export class Tactical {
    * Se detiene antes de obstrucciones, estructuras de altura ≥ SIZE, objetos y hostiles; el terreno difícil cuesta 2.
    * Con `ignoreEngagement` no se frena al quedar ENGAGED.
    */
-  straightLines(mover: Combatant, budget: number, opts: { ignoreEngagement?: boolean } = {}) {
+  straightLines(mover: Combatant, budget: number, opts: { ignoreEngagement?: boolean; passThrough?: boolean } = {}) {
     const out = new Map<string, { cost: number; prev: string | null; end: boolean; stop: boolean; path: string[] }>()
     if (!this.grid || !mover.cell) return out
     const g = this.grid, size = mover.stats.size, start = mover.cell, s = G.parseKey(start)!
@@ -278,8 +278,9 @@ export class Tactical {
           const marks = this.marks(x), st = this.structFor(x, size)
           if (marks.includes('obstruction') || (st > 0 && st >= size)) { blocked = true; break }
           const occ = this.occupants(x, mover.id)
-          if (occ.some(o => alive(o) && o.stats.size >= size && (o.kind === 'object' || this.hostileTo(mover, o)))) { blocked = true; break }
-          if (marks.includes('difficult') || occ.some(wreck)) step = 2
+          // passThrough (Unstoppable Force, p. 97): atraviesa personajes de su SIZE o menor e ignora el terreno difícil
+          if (occ.some(o => alive(o) && o.stats.size >= size && (o.kind === 'object' || this.hostileTo(mover, o)) && !(opts.passThrough && o.kind !== 'object' && o.stats.size <= size))) { blocked = true; break }
+          if (!opts.passThrough && (marks.includes('difficult') || occ.some(wreck))) step = 2
         }
         if (blocked || cost + step > budget) break
         cost += step; path.push(k)
@@ -288,6 +289,23 @@ export class Tactical {
         prev = k
         if (stop) break
       }
+    }
+    return out
+  }
+
+  /**
+   * Teletransporte (p. 63–64, "teleport"): cualquier casilla dentro de `budget` donde entre, sin camino ni terreno de por medio.
+   * Con `los`, solo casillas en línea de visión desde el personaje.
+   */
+  teleportTargets(mover: Combatant, budget: number, opts: { los?: boolean } = {}) {
+    const out = new Map<string, { cost: number; prev: string | null; end: boolean; stop: boolean; path: string[] }>()
+    if (!this.grid || !mover.cell) return out
+    const s = G.parseKey(mover.cell)!
+    out.set(mover.cell, { cost: 0, prev: null, end: true, stop: false, path: [mover.cell] })
+    for (const k of this.cellsInRadius(s, budget)) {
+      if (k === mover.cell || !this.fits(mover, k, { flying: !!mover.flying })) continue
+      if (opts.los && !this.sight(this.profile(mover), { cells: [k], base: this.elev(k), size: Math.max(0.5, mover.stats.size) }).los) continue
+      out.set(k, { cost: this.dist(s, G.parseKey(k)!), prev: mover.cell, end: true, stop: false, path: [mover.cell, k] })
     }
     return out
   }
