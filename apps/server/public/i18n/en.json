@@ -1396,7 +1396,14 @@
 "Control: los Victory Points se suman solos al final de cada ronda por las zonas de control (CZ) del mapa. Corregilos con −/+ en Objetivo.": "Control: Victory Points are added automatically at the end of each round from the map's control zones (CZ). Correct them with −/+ under Objective.",
 "Al llegar al límite se avisa que termina el combate y se propone victoria o derrota; confirmás vos.": "When the limit is reached, the app announces the end of combat and proposes victory or defeat; you confirm.",
 "VICTORIA de los PJ": "PC VICTORY",
-"DERROTA de los PJ": "PC DEFEAT"
+"DERROTA de los PJ": "PC DEFEAT",
+"Marcador: ": "Score: ",
+" · ronda final": " · final round",
+"presencia en la CZ (King of the Hill)": "presence in the CZ (King of the Hill)",
+"hostiles: 1 por STRUCTURE restante": "hostiles: 1 per remaining STRUCTURE",
+"King of the Hill: PF/EF es la presencia en la zona de control; al final de cada ronda se guarda la foto. Corregila con −/+ en Objetivo.": "King of the Hill: PF/EF is the presence in the control zone; a snapshot is saved at the end of each round. Correct it with −/+ under Objective.",
+"Presencia en la zona de control (King of the Hill: cuenta al final de la ronda límite)": "Presence in the control zone (King of the Hill: counted at the end of the last round)",
+"Victory Points (+ lo que sumaría cada bando si la ronda terminara ahora)": "Victory Points (+ what each side would score if the round ended now)"
 },
 "templates": {
 "· quedan {0} códigos de recuperación": "· {0} recovery codes left",

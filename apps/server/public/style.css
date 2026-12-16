@@ -336,7 +336,7 @@ details { border-color:var(--line); background:var(--k0e1216) }
 .combat-page { height:100vh; display:flex; flex-direction:column; overflow:hidden }
 .tac-top { padding:6px 14px; gap:14px } .tac-top .bar { gap:6px } .tac-top button { padding:5px 12px }
 .round-chip { font:600 12px var(--mono); color:var(--cy); border:1px solid var(--k1d4a52); background:var(--k0b1a1e); padding:4px 10px; clip-path:var(--notch-s); text-transform:uppercase }
-.round-chip:empty { display:none } .side-p { color:var(--cy) } .side-h { color:var(--bad) }
+.round-chip:empty { display:none } .score-chip.final { border-color:var(--bad) } .side-p { color:var(--cy) } .side-h { color:var(--bad) }
 .combat-layout { flex:1; min-height:0; display:grid; grid-template-columns:52px 250px minmax(0,1fr) 370px; transition:grid-template-columns .15s }
 .combat-layout.no-tracker { grid-template-columns:52px 0 minmax(0,1fr) 370px } .combat-layout.no-side { grid-template-columns:52px 250px minmax(0,1fr) 0 }
 .combat-layout.no-tracker.no-side { grid-template-columns:52px 0 minmax(0,1fr) 0 }

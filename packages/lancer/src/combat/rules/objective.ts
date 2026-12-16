@@ -1,10 +1,8 @@
 /** Motor de combate de Lancer — objetivo del sitrep: Victory Points, límite de rondas y fin del combate con confirmación del GM. */
 import { alive } from '../geo'
-import { DEFAULT_SCORING, newObjective, proposeResult, SITREP_SCORING, type CombatObjective, type ScoringRules } from '../objectives'
+import { DEFAULT_SCORING, SIDE_NAME, newObjective, proposeResult, SITREP_SCORING, tallyZones, type CombatObjective, type LiveZone, type ScoringRules } from '../objectives'
 import type { Combatant, Side } from '../types'
 import { Handler, Run, fail, forbid } from './core'
-
-const SIDE_NAME: Record<Side, string> = { player: 'PJ', hostile: 'hostiles' }
 
 /**
  * INFERENCIA (Scoring Character no está definido en los datos cargados): por defecto puntúan los mechas de PJ y los NPC
@@ -13,26 +11,37 @@ const SIDE_NAME: Record<Side, string> = { player: 'PJ', hostile: 'hostiles' }
  */
 const scoring = (rules: ScoringRules) => (c: Combatant) => alive(c) && c.deployed && !!c.cell && !c.section &&
   (c.kind === 'pc' || c.kind === 'npc' || (rules.pilots && c.kind === 'pilot') || (rules.drones && c.kind === 'drone'))
-const weightOf = (rules: ScoringRules, c: Combatant) => rules.weight === 'structure' ? Math.max(1, c.structure ?? 1) : 1
+const weightOf = (rules: ScoringRules, c: Combatant) => rules.weight === 'structure' && c.side === 'hostile' ? Math.max(1, c.structure ?? 1) : 1
 
-/** Control (Enhanced Combat p. 10): al final de cada ronda, 1 VP por zona controlada; 5 en vez de 4 si un bando controla las 4. */
-function scoreControl(r: Run, o: CombatObjective, round: number) {
+/** Quién está dentro de cada CZ del mapa ahora, con su peso; null si el mapa no tiene CZ. */
+function presence(r: Run, o: CombatObjective): LiveZone[] | null {
   const zones = ((r.t.map?.zones ?? []) as { type: string; label?: string; cells: string[] }[]).filter(z => z.type === 'cz')
-  if (!zones.length) { r.log('info', `Fin de la ronda ${round}: no hay zonas de control (CZ) en el mapa; el GM suma los Victory Points a mano.`); return }
+  if (!zones.length) return null
   const rules = o.rules ?? DEFAULT_SCORING
-  const got: Record<Side, number> = { player: 0, hostile: 0 }, detail: string[] = []
-  zones.forEach((z, i) => {
+  const who = r.s.combatants.filter(scoring(rules))
+  return zones.map((z, i) => {
     const cells = new Set(z.cells)
-    const pres: Record<Side, number> = { player: 0, hostile: 0 }
-    for (const c of r.s.combatants.filter(scoring(rules))) if (r.t.cells(c).some(k => cells.has(k))) pres[c.side] += weightOf(rules, c)
-    const name = z.label || `CZ ${i + 1}`
-    const sd: Side | null = rules.contest === 'majority'
-      ? (pres.player > pres.hostile ? 'player' : pres.hostile > pres.player ? 'hostile' : null)
-      : (pres.player && !pres.hostile ? 'player' : pres.hostile && !pres.player ? 'hostile' : null)
-    if (sd) { got[sd]++; detail.push(`${name}: ${SIDE_NAME[sd]}${rules.contest === 'majority' ? ` (${pres.player}–${pres.hostile})` : ''}`) }
-    else detail.push(`${name}: ${pres.player || pres.hostile ? 'disputada' : 'vacía'}`)
+    return { name: z.label || `CZ ${i + 1}`, who: who.filter(c => r.t.cells(c).some(k => cells.has(k))).map(c => ({ id: c.id, side: c.side, w: weightOf(rules, c) })) }
   })
-  for (const sd of ['player', 'hostile'] as Side[]) if (zones.length === 4 && got[sd] === 4) got[sd] = 5
+}
+
+/** Recalcula la presencia en vivo (para el marcador PF/EF). Se llama después de cada acción. */
+export function refreshLive(r: Run) {
+  const o = r.s.objective
+  if (!o) return
+  o.live = o.scoring === 'control' || o.scoring === 'presence' ? presence(r, o) : null
+}
+
+/** Control (p. 10) suma VP al final de cada ronda; King of the Hill (p. 17) guarda la foto de presencia en la CZ. */
+function scoreRound(r: Run, o: CombatObjective, round: number) {
+  const zones = presence(r, o)
+  if (!zones) { r.log('info', `Fin de la ronda ${round}: no hay zonas de control (CZ) en el mapa; el GM suma los Victory Points a mano.`); return }
+  const { got, detail } = tallyZones(o, zones)
+  if (o.scoring === 'presence') {
+    o.vp = { ...got }
+    r.log('round', `Fin de la ronda ${round} · Presencia en la zona de control: PF ${got.player} · EF ${got.hostile}. El GM puede corregirlo.`)
+    return
+  }
   o.vp.player += got.player; o.vp.hostile += got.hostile
   r.log('round', `Fin de la ronda ${round} · Victory Points: PJ +${got.player}, hostiles +${got.hostile} (${detail.join('; ')}). Total: PJ ${o.vp.player} · hostiles ${o.vp.hostile}. El GM puede corregirlo.`)
 }
@@ -41,7 +50,7 @@ function scoreControl(r: Run, o: CombatObjective, round: number) {
 export function roundEnded(r: Run, round: number) {
   const o = r.s.objective
   if (!o || o.result) return
-  if (o.scoring === 'control') scoreControl(r, o, round)
+  if (o.scoring === 'control' || o.scoring === 'presence') scoreRound(r, o, round)
   if (o.roundLimit && round >= o.roundLimit && !o.endPrompt) {
     const p = proposeResult(r.s)
     o.endPrompt = { round, ...p }
@@ -66,8 +75,8 @@ export const H_OBJECTIVE: Record<string, Handler> = {
       if (v !== o.vp[sd]) { r.log('gm', `El GM corrige los Victory Points de ${SIDE_NAME[sd]}: ${o.vp[sd]} → ${v}.`); o.vp[sd] = v }
     }
     if (act.scoring !== undefined) {
-      if (![null, 'control', 'manual'].includes(act.scoring)) fail('Modo de puntaje inválido')
-      o.scoring = act.scoring; r.log('gm', `El GM fija el puntaje: ${act.scoring === 'control' ? 'zonas de control al final de cada ronda' : act.scoring === 'manual' ? 'manual' : 'sin Victory Points'}.`)
+      if (![null, 'control', 'presence', 'manual'].includes(act.scoring)) fail('Modo de puntaje inválido')
+      o.scoring = act.scoring; r.log('gm', `El GM fija el puntaje: ${act.scoring === 'control' ? 'zonas de control al final de cada ronda' : act.scoring === 'presence' ? 'presencia en la zona de control (foto al final de la ronda)' : act.scoring === 'manual' ? 'manual' : 'sin Victory Points'}.`)
     }
     if (act.rules) {
       const cur = o.rules ?? { ...DEFAULT_SCORING }, x = act.rules
@@ -77,7 +86,7 @@ export const H_OBJECTIVE: Record<string, Handler> = {
       }
       if (!['one', 'structure'].includes(next.weight) || !['exclusive', 'majority'].includes(next.contest)) fail('Reglas de puntaje inválidas')
       o.rules = next
-      r.log('gm', `Reglas de puntaje: ${next.weight === 'structure' ? '1 por STRUCTURE restante' : '1 por personaje'}, ${next.contest === 'majority' ? 'controla quien tiene más presencia' : 'controla quien está solo'}${next.pilots ? ', puntúan pilotos' : ''}${next.drones ? ', puntúan drones/desplegables' : ''}.`)
+      r.log('gm', `Reglas de puntaje: ${next.weight === 'structure' ? 'hostiles: 1 por STRUCTURE restante' : '1 por personaje'}, ${next.contest === 'majority' ? 'controla quien tiene más presencia' : 'controla quien está solo'}${next.pilots ? ', puntúan pilotos' : ''}${next.drones ? ', puntúan drones/desplegables' : ''}.`)
     }
     if (act.dismiss) { o.endPrompt = null; r.log('gm', 'El GM sigue jugando después del aviso de fin.') }
     if (act.propose) { const p = proposeResult(r.s); o.endPrompt = { round: r.s.round, ...p } }
