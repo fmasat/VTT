@@ -149,7 +149,7 @@ export interface Combatant {
   /** Usos 1/round de talentos: clave → ronda en que se usó. */
   usedRound?: Record<string, number>
   /** Personajes nominados: Supersonic, Mimic Mesh (Battlefield Awareness) y Kraul Rifle (arponeado hasta el fin de su próximo turno). */
-  marks?: { supersonic?: string; mimic?: string; mimicUntil?: number; kraul?: string; kraulUntil?: number; kraulOffered?: number }
+  marks?: { supersonic?: string; mimic?: string; mimicUntil?: number; kraul?: string; kraulUntil?: number; kraulOffered?: number; /** FERROREACTIVE ARMOR (White Witch): ARMOR ganado en la escena (máx. +6). */ ferro?: number }
   /** Vuelo (p. 63): altura sobre la superficie y si es estacionario (hover). */
   flying?: boolean
   altitude?: number

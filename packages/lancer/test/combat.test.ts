@@ -699,3 +699,19 @@ describe('PINNING SPIRE (White Witch, decisión de mesa 16/12)', () => {
     expect(s3.pins).toHaveLength(0); expect(by(s3, e.id).conditions.map(c => c.id)).not.toContain('immobilized')
   })
 })
+
+describe('FERROREACTIVE ARMOR (White Witch)', () => {
+  it('+1 ARMOR después de cada daño hostil o propio (aunque se reduzca a 0), hasta +6; el de aliados no cuenta', () => {
+    const ww = mk({ ref: { frameId: 'mf_white_witch' }, stats: { hp: 200, armor: 0 } }), al = mk(), e = mk({ kind: 'npc', side: 'hostile', controller: null })
+    let s = active([ww, al, e])
+    const hit = (from: string, amount: number) => { s = act(s, { type: 'apply_effects', id: from, source: 'test', effects: [{ kind: 'damage', target: 'target', targetId: ww.id, amount, damageType: 'Kinetic' }] }) }
+    hit(e.id, 3)
+    expect(by(s, ww.id).stats.armor).toBe(1); expect(by(s, ww.id).hp).toBe(197)   // el primer golpe no se reduce
+    hit(e.id, 1)                                                                 // reducido a 0 por ARMOR 1: igual cuenta
+    expect(by(s, ww.id).stats.armor).toBe(2); expect(by(s, ww.id).hp).toBe(197)
+    hit(al.id, 5); expect(by(s, ww.id).stats.armor).toBe(2)
+    hit(ww.id, 1); expect(by(s, ww.id).stats.armor).toBe(3)
+    for (let i = 0; i < 6; i++) hit(e.id, 1)
+    expect(by(s, ww.id).stats.armor).toBe(6); expect(by(s, ww.id).marks?.ferro).toBe(6)
+  })
+})
