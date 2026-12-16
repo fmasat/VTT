@@ -29,8 +29,8 @@ export const H_TURN: Record<string, Handler> = {
     if (!t || !onTurn(r, c)) fail(`No es el turno de ${c.name}`)
     if (grappleHeld(r, c)) fail(`${c.name} está agarrado (GRAPPLE): se mueve con quien lo agarra (p. 69)`)
     if (!canAct(c) || hasCond(c, 'immobilized')) fail(`${c.name} no puede moverse (${hasCond(c, 'immobilized') ? 'IMMOBILIZED' : 'STUNNED'})`)
-    // BRACE (p. 73): no puede "move normally" (el movimiento estándar ya está en 0); el de un BOOST sí se puede usar
-    if (t!.braceRestricted && t!.boostLeft <= 0) fail('Después de BRACE no podés moverte normalmente (p. 73)')
+    // BRACE (p. 73) prohíbe el movimiento normal (estándar), no el de un BOOST, que es la acción rápida permitida
+    if (t!.braceRestricted && t!.boostLeft <= 0) fail('Después de BRACE no podés moverte normalmente; usá tu acción rápida para BOOST (p. 73)')
     if (r.s.pending.length) fail('Hay reacciones pendientes')
     const opps = overwatchOpportunities(r, c)
     if (opps.length) {
