@@ -1523,7 +1523,9 @@ function cellsOf(c) {
 }
 /** Token en la celda: cualquier hex de su huella es clickeable; prefiere personajes vivos a secciones y restos. */
 function tokenAt(k) {
-  const here = cs().filter(c => c.deployed && cellsOf(c).includes(k))
+  // desplegables de área: se agarran desde cualquier casilla de su área (si no hay otro token ahí)
+  const zoneHas = (c) => c.overlay && (view.templates ?? []).some(t => t.itemId === c.id && t.cells.includes(k))
+  const here = cs().filter(c => c.deployed && (cellsOf(c).includes(k) || zoneHas(c)))
   return here.find(c => alive(c) && !c.section && !c.overlay) ?? here.find(alive) ?? here[0] ?? null
 }
 async function onCell(cell) {

@@ -664,6 +664,10 @@ describe('Desplegables con área (RAZOR SWARMS)', () => {
     expect(s.combatants.find(c => c.name === 'RAZOR SWARMS 2')?.cell).toBe(other.cell)
     s = act(s, { type: 'place', id: other.id, cell: '8,2' }, { map: m })
     expect(by(s, other.id).cell).toBe('8,2')
+    // reposicionarlo arrastra su área
+    s = act(s, { type: 'place', id: sw.id, cell: '10,4' }, { map: m })
+    expect(s.templates!.find(x => x.itemId === sw.id)).toMatchObject({ origin: '10,4' })
+    expect(s.templates!.find(x => x.itemId === sw.id)!.cells).toContain('10,4')
     s = act(s, { type: 'template_clear' }, { map: m })
     expect(s.templates!.some(x => x.itemId === sw.id)).toBe(true)
     s = act(s, { type: 'remove', id: sw.id }, { map: m })
