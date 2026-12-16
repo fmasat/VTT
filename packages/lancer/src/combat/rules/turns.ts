@@ -1,4 +1,6 @@
 /** Motor de combate de Lancer — parte `turns` (separado de engine.ts; ver engine.ts para la API). */
+import { talentsTurnEnd, talentsTurnStart } from './talents'
+import { roundEnded } from './objective'
 import type { CombatContext, CombatViewer } from '@vtt/core'
 import { d3, die, parseDice, rollAccuracy, rollCheck, rollDamage, type Rng } from '../dice'
 import { buildDeployed, buildSection, tagOf } from '../build'
@@ -41,6 +43,7 @@ export function startTurn(r: Run, c: Combatant, force: boolean, unitQueue?: stri
     braceRestricted: c.braceUntilTurn === c.turnCount, knockback: {}, ...(unitQueue ? { unitQueue } : {})
   }
   s.turn = turn
+  talentsTurnStart(r, c)
   r.log('turn', `Turno de ${c.name}${c.activations > 1 ? ` (${c.turnsThisRound}/${c.activations})` : ''}.`, { actorId: c.id })
   if (turn.braceRestricted) { turn.standardLeft = 0; r.log('info', `${c.name} viene de BRACE: solo una acción rápida, sin mover ni sobrecargar (p. 73).`, { actorId: c.id }) }
   // Recharge (p. 281): una tirada por NPC al inicio de su turno
@@ -71,6 +74,7 @@ export function endTurn(r: Run, next?: string) {
   if (expired.length) { c.conditions = c.conditions.filter(x => !expired.includes(x)); r.log('status', `${c.name}: termina ${expired.map(x => CONDITION_NAMES[x.id]).join(', ')}.`, { actorId: c.id }) }
   if (c.bolsterUntilTurn !== null && c.bolsterUntilTurn <= c.turnCount) c.bolsterUntilTurn = null
   if (c.braceUntilTurn !== null && c.braceUntilTurn <= c.turnCount) { c.braceUntilTurn = null; delStatus(c, 'braced') }
+  talentsTurnEnd(r, c)
   // LEGION: la Unit juega junta; termina un Legionnaire y sigue el próximo (el GM puede elegir cuál con `next`)
   const queue = (s.turn!.unitQueue ?? []).filter(id => { const x = s.combatants.find(y => y.id === id); return !!x && remainingIn(s)(x) })
   if (queue.length) {
@@ -82,6 +86,7 @@ export function endTurn(r: Run, next?: string) {
   s.lastSide = s.turn!.side
   s.turn = null
   if (!s.combatants.some(remainingIn(s))) {
+    roundEnded(r, s.round)
     s.round++
     for (const x of s.combatants) x.turnsThisRound = 0
     s.nextSide = nextSideAfter(s, s.lastSide)

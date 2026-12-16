@@ -367,3 +367,280 @@ describe('Niebla de guerra (herramienta del GM, no regla del manual)', () => {
     expect(viewCombat(s, { userId: 'u1', role: 'player' }).fog).toBeNull()
   })
 })
+
+describe('SKIRMISH y BARRAGE por montajes (p. 70–71)', () => {
+  const W = (key: string, mount: string, size = 'Main', o: any = {}) => weapon({ key, name: key, mount, size, damage: [{ type: 'Kinetic', val: 2 }], ...o })
+  const setup = (weapons: any[]) => {
+    const t = mk({ kind: 'npc', side: 'hostile', controller: null, stats: { hp: 100 } }), a = mk({ weapons })
+    let s = active([a, t]); s.turn = null; s.nextSide = 'player'
+    s = act(s, { type: 'start_turn', id: a.id, force: true })
+    return { s, a, t }
+  }
+  const atk = (s: CombatState, a: Combatant, t: Combatant, mode: string, keys: string[], bonus = false) =>
+    act(s, { type: 'attack', id: a.id, mode, attacks: keys.map(k => ({ weapon: k, targets: [t.id] })), options: bonus ? { bonusDamage: [{ type: 'Kinetic', val: 3 }] } : {} }, { rng: fixed(0.5) })
+  it('SKIRMISH: principal + AUXILIARY del mismo montaje; el auxiliar no suma bonus', () => {
+    const { s, a, t } = setup([W('m', 'm0'), W('x', 'm0', 'Auxiliary')])
+    const s2 = atk(s, a, t, 'skirmish', ['m', 'x'], true)
+    expect(by(s2, t.id).hp).toBe(100 - (2 + 3) - 2)
+  })
+  it('SKIRMISH: dos montajes o una SUPERHEAVY → error', () => {
+    const { s, a, t } = setup([W('m', 'm0'), W('n', 'm1'), W('sh', 'm2', 'Superheavy')])
+    expect(() => atk(s, a, t, 'skirmish', ['m', 'n'])).toThrow(/un solo montaje/)
+    expect(() => atk(s, a, t, 'skirmish', ['sh'])).toThrow(/SUPERHEAVY/)
+  })
+  it('BARRAGE: dos montajes con su auxiliar extra (4 armas) es válido; un tercer montaje no', () => {
+    const { s, a, t } = setup([W('m', 'm0'), W('x', 'm0', 'Auxiliary'), W('n', 'm1', 'Auxiliary'), W('y', 'm1', 'Auxiliary'), W('z', 'm2')])
+    const s2 = atk(s, a, t, 'barrage', ['m', 'x', 'n', 'y'], true)
+    expect(by(s2, t.id).hp).toBe(100 - 2 * (2 + 3) - 2 * 2)   // bonus solo en las dos principales
+    expect(() => atk(s, a, t, 'barrage', ['m', 'n', 'z'])).toThrow(/dos montajes/)
+  })
+  it('Mismo montaje sin AUXILIARY → error; SUPERHEAVY en BARRAGE va sola', () => {
+    const { s, a, t } = setup([W('m', 'm0'), W('h', 'm0', 'Heavy'), W('sh', 'm1', 'Superheavy'), W('n', 'm2')])
+    expect(() => atk(s, a, t, 'barrage', ['m', 'h'])).toThrow(/AUXILIARY/)
+    expect(() => atk(s, a, t, 'barrage', ['sh', 'n'])).toThrow(/SUPERHEAVY/)
+    expect(by(atk(s, a, t, 'barrage', ['sh']), t.id).hp).toBe(98)
+  })
+})
+
+describe('RELIABLE (p. 105)', () => {
+  const setup = (o: any = {}) => {
+    const t = mk({ kind: 'npc', side: 'hostile', controller: null, stats: { hp: 20, evasion: 30 }, ...o }), a = mk({ weapons: [weapon({ attackBonus: 0, tags: [{ id: 'tg_reliable', val: 3 }] })] })
+    let s = active([a, t]); s.turn = null; s.nextSide = 'player'
+    s = act(s, { type: 'start_turn', id: a.id, force: true })
+    return { s, a, t }
+  }
+  it('si el ataque falla, igual hace el daño RELIABLE', () => {
+    const { s, a, t } = setup()
+    const s2 = act(s, { type: 'attack', id: a.id, mode: 'skirmish', attacks: [{ weapon: 'w1', targets: [t.id] }] }, { rng: fixed(0.5) })
+    expect(by(s2, t.id).hp).toBe(17)
+  })
+  it('también cuando falla por INVISIBLE', () => {
+    const { s, a, t } = setup({ statuses: ['invisible'], stats: { hp: 20, evasion: 1 } })
+    const s2 = act(s, { type: 'attack', id: a.id, mode: 'skirmish', attacks: [{ weapon: 'w1', targets: [t.id] }] }, { rng: fixed(0) }) // d2 = 1: falla por INVISIBLE
+    expect(by(s2, t.id).hp).toBe(17)
+  })
+})
+
+describe('STUNNED (p. 78)', () => {
+  it('EVASION máxima 5 al atacar y en la vista de la mesa', () => {
+    const t = mk({ kind: 'npc', side: 'hostile', controller: null, stats: { hp: 20, evasion: 12 } }), a = mk({ weapons: [weapon({ attackBonus: 0, damage: [{ type: 'Kinetic', val: 4 }] })] })
+    let s = active([a, t]); s.turn = null; s.nextSide = 'player'
+    s = act(s, { type: 'condition', id: t.id, condition: 'stunned', on: true })
+    expect((viewCombat(s, gm).combatants.find(c => c.id === t.id) as any).effectiveEvasion).toBe(5)
+    s = act(s, { type: 'start_turn', id: a.id, force: true })
+    s = act(s, { type: 'attack', id: a.id, mode: 'skirmish', attacks: [{ weapon: 'w1', targets: [t.id] }] }, { rng: fixed(0.25) }) // d20 = 6 ≥ 5
+    expect(by(s, t.id).hp).toBe(16)
+  })
+})
+
+describe('Movimiento otorgado por rasgos (PROWL, STEP, BOOST libre)', () => {
+  const sys = (id: string, tags: any[] = [{ id: 'tg_quick_action' }], o: any = {}) => ({ key: 's1', id, name: id, kind: 'system', effect: 'texto', tags, uses: null, maxUses: null, recharge: null, charged: true, destroyed: false, ...o })
+  const setup = (system: any, o: any = {}) => {
+    const sp = mk({ kind: 'npc', side: 'hostile', controller: null, cell: '2,5', stats: { speed: 4 }, systems: [system], ...o })
+    const p = mk({ cell: '15,15' })
+    const m = map(); let s = active([sp, p], { map: m })
+    s = act(s, { type: 'start_turn', id: sp.id, force: true }, { map: m })
+    return { s, sp, m }
+  }
+  it('PROWL: mueve hasta SPEED sin gastar el movimiento estándar y queda HIDDEN', () => {
+    const { s, sp, m } = setup(sys('npcf_prowl_specter'))
+    const q = (queryCombat as any)(s, { type: 'charge', id: sp.id, system: 's1' }, ctx({ map: m }))
+    expect(q.kind).toBe('move'); expect(q.distance).toBe(4)
+    expect(q.cells.map((x: any) => x.cell)).toContain('5,5')
+    const s2 = act(s, { type: 'charge', id: sp.id, system: 's1', to: '5,5' }, { map: m })
+    expect(by(s2, sp.id).cell).toBe('5,5')
+    expect(by(s2, sp.id).statuses).toContain('hidden')
+    expect(s2.turn!.standardLeft).toBe(s.turn!.standardLeft)   // el movimiento normal sigue disponible
+    expect(s2.turn!.quickUsed).toBe(1)
+    const s3 = act(s2, { type: 'move', id: sp.id, to: '7,5' }, { map: m })
+    expect(by(s3, sp.id).cell).toBe('7,5')
+  })
+  it('STEP: teletransporte con línea de visión hasta 50; fuera de alcance no', () => {
+    const { s, sp, m } = setup(sys('npcf_step_specter'))
+    const s2 = act(s, { type: 'charge', id: sp.id, system: 's1', to: '18,18' }, { map: m })
+    expect(by(s2, sp.id).cell).toBe('18,18')
+    expect(s2.log.some(e => /se teletransporta/.test(e.text))).toBe(true)
+  })
+  it('BOOST otorgado: SLOWED no puede; un rasgo opcional se puede usar sin moverse', () => {
+    const { s, sp, m } = setup(sys('npcf_swift_monstrosity', [{ id: 'tg_free_action' }]), { conditions: [{ id: 'slowed', until: 'manual' }] })
+    expect(() => act(s, { type: 'charge', id: sp.id, system: 's1', to: '4,5' }, { map: m })).toThrow(/SLOWED/)
+    const o = setup(sys('ows_battering_ram_marine'))
+    const s3 = act(o.s, { type: 'charge', id: o.sp.id, system: 's1', to: '2,5' }, { map: o.m })
+    expect(by(s3, o.sp.id).cell).toBe('2,5')
+    expect(s3.log.some(e => /omite el movimiento/.test(e.text))).toBe(true)
+  })
+})
+
+describe('Movimiento de aliados, reposicionar y talentos', () => {
+  const sys = (id: string, tags: any[] = [{ id: 'tg_quick_action' }]): any => ({ key: 's1', id, name: id, kind: 'system', effect: 'texto', tags, uses: null, maxUses: null, recharge: null, charged: true, destroyed: false })
+  it('QUICK MARCH: elige al aliado y su casilla; mueve al aliado, no a quien lo usa', () => {
+    const cmd = mk({ kind: 'npc', side: 'hostile', controller: null, cell: '2,5', systems: [sys('npcf_quick_march_commander')] })
+    const al = mk({ kind: 'npc', side: 'hostile', controller: null, cell: '4,5', stats: { speed: 4 } }), p = mk({ cell: '15,15' })
+    const m = map(); let s = active([cmd, al, p], { map: m })
+    s = act(s, { type: 'start_turn', id: cmd.id, force: true }, { map: m })
+    const q = (queryCombat as any)(s, { type: 'charge', id: cmd.id, system: 's1', target: al.id }, ctx({ map: m }))
+    expect(q.cells.map((x: any) => x.cell)).toContain('8,5')
+    expect(() => act(s, { type: 'charge', id: cmd.id, system: 's1', moves: [{ target: p.id, to: '14,15' }] }, { map: m })).toThrow(/aliado/)
+    const s2 = act(s, { type: 'charge', id: cmd.id, system: 's1', moves: [{ target: al.id, to: '8,5' }] }, { map: m })
+    expect(by(s2, al.id).cell).toBe('8,5'); expect(by(s2, cmd.id).cell).toBe('2,5')
+  })
+  it('TELEFRAG: reposiciona a cualquier casilla libre y consume la acción', () => {
+    const op = mk({ kind: 'npc', side: 'hostile', controller: null, cell: '2,5', systems: [sys('npcf_telefrag_operator')] }), p = mk({ cell: '15,15' })
+    const m = map(); let s = active([op, p], { map: m })
+    s = act(s, { type: 'start_turn', id: op.id, force: true }, { map: m })
+    const s2 = act(s, { type: 'charge', id: op.id, system: 's1', to: '12,5' }, { map: m })
+    expect(by(s2, op.id).cell).toBe('12,5'); expect(s2.turn!.quickUsed).toBe(1)
+  })
+  it('Talentos: Lunge aparece con Hunter I y se usa como movimiento libre', () => {
+    const pc = mk({ cell: '2,5', talents: [{ id: 't_hunter', rank: 1 }] } as any), e = mk({ kind: 'npc', side: 'hostile', controller: null, cell: '15,15' })
+    const m = map(); let s = active([pc, e], { map: m })
+    s = act(s, { type: 'start_turn', id: pc.id }, { map: m })
+    const v: any = viewCombat(s, ctx({ map: m }) as any)
+    expect(v.combatants.find((c: any) => c.id === pc.id).moveOptions.map((o: any) => o.key)).toContain('lunge')
+    const s2 = act(s, { type: 'bonus_move', id: pc.id, key: 'lunge', to: '5,5' }, { map: m })
+    expect(by(s2, pc.id).cell).toBe('5,5'); expect(s2.turn!.standardLeft).toBe(s.turn!.standardLeft)
+    expect(() => act(s, { type: 'bonus_move', id: pc.id, key: 'fold_knife', to: '3,5' }, { map: m })).toThrow()
+  })
+})
+
+describe('Talentos y armas de movimiento (criterios de la mesa)', () => {
+  const melee = (o: any = {}) => weapon({ key: 'w2', id: 'aux', name: 'Cuchillo', size: 'Auxiliary', wtype: 'Melee', range: [{ type: 'Threat', val: 1 }], damage: [{ type: 'Kinetic', val: 1 }], ...o })
+  const npc = (o: any = {}) => mk({ kind: 'npc', side: 'hostile', controller: null, ...o })
+  const begin = (cs: Combatant[], id: string, m = map()) => { let s = active(cs, { map: m }); s = act(s, { type: 'start_turn', id, force: true }, { map: m }); return { s, m } }
+  const offers = (s: CombatState, id: string) => s.log.filter((e: any) => e.ref?.moveOffer?.actorId === id).flatMap((e: any) => e.ref.moveOffer.keys)
+  it('Lockbreaker antes del SKIRMISH: se mueve 2 y después ataca; con "antes" no se vuelve a ofrecer', () => {
+    const pc = mk({ cell: '2,5', talents: [{ id: 't_skirmisher', rank: 2 }], weapons: [weapon({ damage: [{ type: 'Kinetic', val: 1 }] })] } as any), e = npc({ cell: '9,5' })
+    const { s, m } = begin([pc, e], pc.id)
+    const s2 = act(s, { type: 'attack', id: pc.id, mode: 'skirmish', attacks: [{ weapon: 'w1', targets: [e.id] }], lockbreaker: { when: 'before', to: '4,5' } }, { map: m, rng: fixed(0.5) })
+    expect(by(s2, pc.id).cell).toBe('4,5'); expect(offers(s2, pc.id)).not.toContain('lockbreaker')
+    const s3 = act(s, { type: 'attack', id: pc.id, mode: 'skirmish', attacks: [{ weapon: 'w1', targets: [e.id] }], lockbreaker: { when: 'after' } }, { map: m, rng: fixed(0.5) })
+    expect(offers(s3, pc.id)).toContain('lockbreaker')
+  })
+  it('Lunge: primero el arma de rango, después vuela hacia el objetivo y resuelve el melee; 1/round', () => {
+    const pc = mk({ cell: '2,5', talents: [{ id: 't_hunter', rank: 1 }], weapons: [weapon({ damage: [{ type: 'Kinetic', val: 1 }] }), melee()] } as any), e = npc({ cell: '6,5' })
+    const { s, m } = begin([pc, e], pc.id)
+    const q = (queryCombat as any)(s, { type: 'targets', id: pc.id, weapon: 'w2', lunge: true }, ctx({ map: m }))
+    expect(q.find((x: any) => x.id === e.id).inRange).toBe(true)
+    expect(() => act(s, { type: 'attack', id: pc.id, mode: 'skirmish', attacks: [{ weapon: 'w1', targets: [e.id] }, { weapon: 'w2', targets: [e.id] }] }, { map: m, rng: fixed(0.5) })).toThrow(/THREAT/)
+    const s2 = act(s, { type: 'attack', id: pc.id, mode: 'skirmish', attacks: [{ weapon: 'w1', targets: [e.id] }, { weapon: 'w2', targets: [e.id] }], lunge: true }, { map: m, rng: fixed(0.5) })
+    expect(by(s2, pc.id).cell).toBe('5,5')
+    const txt = s2.log.map(e2 => e2.text), iR = txt.findIndex(t => /con Rifle/.test(t)), iL = txt.findIndex(t => /por Lunge/.test(t)), iM = txt.findIndex(t => /con Cuchillo/.test(t))
+    expect(iR).toBeLessThan(iL); expect(iL).toBeLessThan(iM)
+    expect(by(s2, pc.id).usedRound?.lunge).toBe(s2.round)
+  })
+  it('Afterburners: solo después de un BOOST volando; +1d6 de movimiento y la mitad de calor hacia arriba', () => {
+    const pc = mk({ cell: '2,5', flying: true, altitude: 1, talents: [{ id: 't_ace', rank: 2 }] } as any), e = npc({ cell: '15,15' })
+    const { s, m } = begin([pc, e], pc.id)
+    expect(() => act(s, { type: 'afterburners', id: pc.id }, { map: m })).toThrow(/BOOST/)
+    const s2 = act(s, { type: 'boost', id: pc.id }, { map: m })
+    expect(offers(s2, pc.id)).toContain('afterburners')
+    const s3 = act(s2, { type: 'afterburners', id: pc.id }, { map: m, rng: fixed(0.5) })   // d6 = 4
+    expect(s3.turn!.boostLeft).toBe(s2.turn!.boostLeft + 4); expect(by(s3, pc.id).heat).toBe(2)
+    expect(() => act(s3, { type: 'afterburners', id: pc.id }, { map: m })).toThrow()
+  })
+  it('Unstoppable Force: línea recta atravesando a un personaje de su SIZE, 1d3+3 de calor, 1/round', () => {
+    const pc = mk({ cell: '2,5', talents: [{ id: 't_juggernaut', rank: 3 }], stats: { heatcap: 20 } } as any), e = npc({ cell: '3,5' })
+    const { s, m } = begin([pc, e], pc.id)
+    const s2 = act(s, { type: 'boost', id: pc.id }, { map: m })
+    const s3 = act(s2, { type: 'bonus_move', id: pc.id, key: 'unstoppable', to: '6,5' }, { map: m, rng: fixed(0.5) })
+    expect(by(s3, pc.id).cell).toBe('6,5'); expect(by(s3, pc.id).heat).toBe(5)
+    expect(s3.log.some(e2 => /HULL o quedar PRONE/.test(e2.text))).toBe(true)
+    expect(() => act(s3, { type: 'bonus_move', id: pc.id, key: 'unstoppable', to: '6,6' }, { map: m })).toThrow(/1\/round/)
+  })
+  it('Fold Knife solo se ofrece con crítico; Acrobatics cuando un ataque falla a quien vuela', () => {
+    const pc = mk({ cell: '2,5', weapons: [melee({ id: 'mw_fold_knife', key: 'w1', size: 'Auxiliary' })] }), e = npc({ cell: '3,5', stats: { hp: 30 } })
+    const { s, m } = begin([pc, e], pc.id)
+    expect(offers(act(s, { type: 'attack', id: pc.id, mode: 'skirmish', attacks: [{ weapon: 'w1', targets: [e.id] }] }, { map: m, rng: fixed(0.5) }), pc.id)).not.toContain('fold_knife')
+    expect(offers(act(s, { type: 'attack', id: pc.id, mode: 'skirmish', attacks: [{ weapon: 'w1', targets: [e.id] }] }, { map: m, rng: fixed(0.99) }), pc.id)).toContain('fold_knife')
+    const ace = mk({ cell: '2,5', flying: true, altitude: 1, talents: [{ id: 't_ace', rank: 1 }] } as any), h2 = npc({ cell: '6,5', weapons: [weapon({ attackBonus: 0 })] })
+    const o = begin([ace, h2], h2.id)
+    const s2 = act(o.s, { type: 'attack', id: h2.id, mode: 'skirmish', attacks: [{ weapon: 'w1', targets: [ace.id] }] }, { map: o.m, rng: fixed(0) })
+    expect(offers(s2, ace.id)).toContain('acrobatics')
+  })
+  it('Supersonic: nominar (rápida); al terminar el turno del nominado se ofrece volar a su lado', () => {
+    const pc = mk({ cell: '2,5', flying: true, altitude: 1, talents: [{ id: 't_ace', rank: 3 }] } as any), e = npc({ cell: '5,5' })
+    let { s, m } = begin([pc, e], pc.id)
+    s = act(s, { type: 'nominate', id: pc.id, key: 'supersonic', target: e.id }, { map: m })
+    s = act(s, { type: 'end_turn' }, { map: m })
+    s = act(s, { type: 'start_turn', id: e.id, force: true }, { map: m }); s = act(s, { type: 'end_turn' }, { map: m })
+    expect(offers(s, pc.id)).toContain('supersonic')
+    const q = (queryCombat as any)(s, { type: 'bonus_reach', id: pc.id, key: 'supersonic' }, ctx({ map: m }))
+    expect(q.cells.map((x: any) => x.cell)).toContain('4,5'); expect(q.cells.map((x: any) => x.cell)).not.toContain('3,5')
+    s = act(s, { type: 'bonus_move', id: pc.id, key: 'supersonic', to: '4,5' }, { map: m })
+    expect(by(s, pc.id).cell).toBe('4,5')
+  })
+  it('Mastermind se ofrece al perder HIDDEN', () => {
+    const pc = mk({ cell: '2,5', statuses: ['hidden'], talents: [{ id: 't_infiltrator', rank: 3 }] } as any), e = npc({ cell: '15,15' })
+    const { s, m } = begin([pc, e], pc.id)
+    const s2 = act(s, { type: 'boost', id: pc.id }, { map: m })
+    expect(offers(s2, pc.id)).toContain('mastermind')
+  })
+  it('Mimic Mesh: el ataque contra el aliado queda pendiente; el protector se mueve 3 hacia él y después se resuelve', () => {
+    const pr = mk({ cell: '2,5', systems: [{ key: 's1', id: 'ms_mimic_mesh', name: 'Mimic Mesh', kind: 'system', effect: '', tags: [], uses: null, maxUses: null, recharge: null, charged: true, destroyed: false }] as any })
+    const al = mk({ cell: '8,5', stats: { hp: 30 } }), h2 = npc({ cell: '12,5', weapons: [weapon({ damage: [{ type: 'Kinetic', val: 1 }] })] })
+    let { s, m } = begin([pr, al, h2], pr.id)
+    s = act(s, { type: 'nominate', id: pr.id, key: 'mimic', target: al.id }, { map: m }); s = act(s, { type: 'end_turn' }, { map: m })
+    s = act(s, { type: 'start_turn', id: h2.id, force: true }, { map: m })
+    s = act(s, { type: 'attack', id: h2.id, mode: 'skirmish', attacks: [{ weapon: 'w1', targets: [al.id] }] }, { map: m, rng: fixed(0.5) })
+    expect(s.pending[0]?.kind).toBe('interrupt')
+    expect(() => act(s, { type: 'respond', pendingId: s.pending[0].id, choice: 'move', to: '2,6' }, { map: m })).toThrow()
+    s = act(s, { type: 'respond', pendingId: s.pending[0].id, choice: 'move', to: '5,5' }, { map: m, rng: fixed(0.5) })
+    expect(by(s, pr.id).cell).toBe('5,5')
+    expect(s.log.some(e2 => /C\d+ → .* con Rifle/.test(e2.text) || /con Rifle/.test(e2.text))).toBe(true)
+  })
+  it('Blinkspace Jump: 3d6 de alcance y después la casilla; ocupada = se queda y pierde la acción', () => {
+    const pc = mk({ cell: '2,5', ref: { frameId: 'mf_mourning_cloak' } }), e = npc({ cell: '6,5' })
+    let { s, m } = begin([pc, e], pc.id)
+    s = act(s, { type: 'blinkspace', id: pc.id }, { map: m, rng: (() => { const v = [0.1, 0.5, 0.9]; let i = 0; return () => v[i++ % 3] })() })
+    expect(s.turn!.blink).toBe(1 + 4 + 6); expect(s.turn!.fullUsed).toBe(true)
+    const s2 = act(s, { type: 'blinkspace', id: pc.id, to: '6,5' }, { map: m })
+    expect(by(s2, pc.id).cell).toBe('2,5')
+    const s3 = act(s, { type: 'blinkspace', id: pc.id, to: '12,5' }, { map: m })
+    expect(by(s3, pc.id).cell).toBe('12,5')
+  })
+  it('Kraul Rifle: al impactar arponea; cuando el arponeado actúa en su turno se ofrece recoger', () => {
+    const pc = mk({ cell: '2,5', weapons: [weapon({ id: 'mw_kraul_rifle', damage: [{ type: 'Kinetic', val: 1 }] })] }), e = npc({ cell: '8,5', stats: { hp: 30 } })
+    let { s, m } = begin([pc, e], pc.id)
+    s = act(s, { type: 'attack', id: pc.id, mode: 'skirmish', attacks: [{ weapon: 'w1', targets: [e.id] }] }, { map: m, rng: fixed(0.5) })
+    expect(by(s, pc.id).marks?.kraul).toBe(e.id)
+    s = act(s, { type: 'end_turn' }, { map: m }); s = act(s, { type: 'start_turn', id: e.id, force: true }, { map: m })
+    s = act(s, { type: 'move', id: e.id, to: '9,5' }, { map: m })
+    expect(offers(s, pc.id)).toContain('kraul')
+  })
+})
+
+describe('Objetivo del sitrep: Victory Points y límite de rondas', async () => {
+  const { newObjective, sitrepRoundLimit } = await import('../src/combat')
+  it('límite de rondas sale del texto del sitrep', () => {
+    expect(sitrepRoundLimit('● PC Victory: At the end of round 6 the PCs have a higher Victory Point total')).toBe(6)
+    expect(sitrepRoundLimit('PC Victory: At the end of the sixth round, the PCs control the True CZ.')).toBe(6)
+    expect(sitrepRoundLimit('The enemy Titan is destroyed.')).toBeNull()
+  })
+  it('Control: al final de la ronda puntúa quien está solo en cada CZ; al límite propone el resultado y el GM confirma', () => {
+    const p = mk({ cell: '2,2' }), h = mk({ kind: 'npc', side: 'hostile', controller: null, cell: '8,8' })
+    const m: any = { ...map(), zones: [{ id: 'z1', type: 'cz', label: 'A', color: '#fff', gmOnly: false, cells: ['2,2', '2,3'] }, { id: 'z2', type: 'cz', label: 'B', color: '#fff', gmOnly: false, cells: ['8,8'] }, { id: 'z3', type: 'cz', label: 'C', color: '#fff', gmOnly: false, cells: ['12,12'] }] }
+    let s = newCombatState({ name: 'T', combatants: [p, h] })
+    s.objective = newObjective({ id: 'encombat_sitrep_05_control', name: 'Control', victory_conditions: 'At the end of round 1 …' })
+    s = act(s, { type: 'start' }, { map: m })
+    s = act(s, { type: 'start_turn', id: p.id }, { map: m }); s = act(s, { type: 'end_turn' }, { map: m })
+    s = act(s, { type: 'start_turn', id: h.id }, { map: m }); s = act(s, { type: 'end_turn' }, { map: m })
+    expect(s.objective!.vp).toEqual({ player: 1, hostile: 1 })
+    expect(s.objective!.endPrompt?.proposal).toBe('defeat')     // empate → los PJ no tienen más puntos (p. 10)
+    s = act(s, { type: 'objective_set', vp: { player: 3 } }, { map: m })
+    expect(s.objective!.vp.player).toBe(3)
+    s = act(s, { type: 'objective_resolve', result: 'victory' }, { map: m })
+    expect(s.phase).toBe('ended'); expect(s.objective!.result).toBe('victory')
+    expect(() => applyAction(s, { type: 'objective_resolve', result: 'victory' }, ctx({ viewer: { userId: 'u1', role: 'player' } }))).toThrow()
+  })
+  it('Reglas de puntaje editables: por mayoría y 1 por STRUCTURE, un NPC con 3 estructuras le gana a 2 mechas', () => {
+    const p1 = mk({ cell: '2,2', structure: 1 } as any), p2 = mk({ cell: '2,3', structure: 1 } as any), h = mk({ kind: 'npc', side: 'hostile', controller: null, cell: '3,2', structure: 3 } as any)
+    const m: any = { ...map(), zones: [{ id: 'z1', type: 'cz', label: 'A', color: '#fff', gmOnly: false, cells: ['2,2', '2,3', '3,2'] }] }
+    let s = newCombatState({ name: 'T', combatants: [p1, p2, h] })
+    s.objective = newObjective({ id: 'encombat_sitrep_05_control', name: 'Control', victory_conditions: '' })
+    s = act(s, { type: 'start' }, { map: m })
+    s = act(s, { type: 'objective_set', rules: { contest: 'majority', weight: 'structure' } }, { map: m })
+    for (const id of [p1.id, h.id, p2.id]) { s = act(s, { type: 'start_turn', id, force: true }, { map: m }); s = act(s, { type: 'end_turn' }, { map: m }) }
+    expect(s.objective!.vp).toEqual({ player: 0, hostile: 1 })
+    expect(() => act(s, { type: 'objective_set', rules: { weight: 'x' } }, { map: m })).toThrow()
+  })
+})

@@ -1,4 +1,7 @@
 /** Motor de combate de Lancer — parte `h-turn` (separado de engine.ts; ver engine.ts para la API). */
+import { roundEnded } from './objective'
+import { offerMoves } from './attacks'
+import { moveOptionsFor } from '../automations'
 import type { CombatContext, CombatViewer } from '@vtt/core'
 import { d3, die, parseDice, rollAccuracy, rollCheck, rollDamage, type Rng } from '../dice'
 import { buildDeployed, buildSection, tagOf } from '../build'
@@ -17,7 +20,7 @@ export const H_TURN: Record<string, Handler> = {
   end_turn(r, act) { const t = r.s.turn; if (!t) fail('No hay un turno en curso'); const c = r.get(t!.actorId); if (!r.gm) r.control(c); endTurn(r, act.next ? String(act.next) : undefined) },
   /** El GM descarta el turno extra de SPEC OPS de esta ronda (COORDINATED CARNAGE es opcional). */
   skip_extra_turn(r) { if (!r.gm) forbid('Solo el GM'); r.s.specOpsExtraRound = r.s.round; r.log('turn', 'El GM descarta el turno extra de SPEC OPS esta ronda.')
-    if (!r.s.turn && !r.s.combatants.some(remainingIn(r.s))) { r.s.round++; for (const x of r.s.combatants) x.turnsThisRound = 0; r.s.nextSide = nextSideAfter(r.s, r.s.lastSide ?? 'hostile'); r.log('round', `Ronda ${r.s.round}.`) } },
+    if (!r.s.turn && !r.s.combatants.some(remainingIn(r.s))) { roundEnded(r, r.s.round); r.s.round++; for (const x of r.s.combatants) x.turnsThisRound = 0; r.s.nextSide = nextSideAfter(r.s, r.s.lastSide ?? 'hostile'); r.log('round', `Ronda ${r.s.round}.`) } },
 
   // ---- movimiento
   move(r, act) {
@@ -44,6 +47,9 @@ export const H_TURN: Record<string, Handler> = {
     r.s.turn!.boostLeft += c.stats.speed
     delStatus(c, 'hidden')                 // BOOST hace perder HIDDEN (p. 69)
     r.log('action', `${c.name}: BOOST (+${c.stats.speed} de movimiento).`, { actorId: c.id })
+    // Afterburners solo volando (p. 89); Unstoppable Force 1/round (p. 97)
+    r.s.turn!.afterburner = !!c.flying && moveOptionsFor(c).some(o => o.key === 'afterburners')
+    offerMoves(r, c, moveOptionsFor(c).filter(o => o.trigger === 'boost' && (o.key !== 'afterburners' || !!c.flying) && !(o.perRound && c.usedRound?.[o.key] === r.s.round)))
     if (act.to) H.move(r, act)
   },
   stand(r, act) {
@@ -53,6 +59,7 @@ export const H_TURN: Record<string, Handler> = {
     if (hasCond(c, 'immobilized')) fail('IMMOBILIZED: no puede pararse (p. 77)')
     if (t!.moved || t!.standardLeft < c.stats.speed) fail('Pararse reemplaza el movimiento estándar (p. 77)')
     t!.standardLeft = 0; delStatus(c, 'prone'); r.log('action', `${c.name} se pone de pie.`, { actorId: c.id })
+    offerMoves(r, c, moveOptionsFor(c).filter(o => o.trigger === 'stand'))
   },
   forced_move(r, act) {
     const c = r.get(act.id), by = act.by ? r.get(act.by) : null

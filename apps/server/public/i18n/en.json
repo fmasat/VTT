@@ -1379,7 +1379,24 @@
 "COMP/CON: al llegar al máximo de stress, vuelve a 0 y se agrega una carga (4, 6 y 10 segmentos)": "COMP/CON: on reaching max stress, it resets to 0 and a burden is added (4, 6 and 10 segments)",
 "Cargas": "Burdens",
 "Carga": "Burden",
-"· queda en enfrentamiento": "· becomes engaged"
+"· queda en enfrentamiento": "· becomes engaged",
+"Un montaje: un arma, o dos si la otra es AUXILIARY del mismo montaje (sin bonus de daño). SUPERHEAVY no.": "One mount: one weapon, or two if the other is an AUXILIARY on the same mount (no bonus damage). No SUPERHEAVY.",
+"Hasta dos montajes (principal + auxiliar extra en cada uno) o una SUPERHEAVY. El auxiliar extra no suma bonus de daño.": "Up to two mounts (primary + extra auxiliary on each) or one SUPERHEAVY. The extra auxiliary deals no bonus damage.",
+"Omitir movimiento": "Skip movement",
+"Ronda ": "Round ",
+"Condiciones de victoria": "Victory conditions",
+"Confirmar victoria": "Confirm victory",
+"Confirmar derrota": "Confirm defeat",
+"Seguir jugando": "Keep playing",
+"Esperando la confirmación del GM.": "Waiting for the GM to confirm.",
+"Objetivo y fin del combate": "Objective and end of combat",
+"Límite de rondas ": "Round limit ",
+"Terminar según el objetivo…": "End according to the objective…",
+"sin límite": "no limit",
+"Control: los Victory Points se suman solos al final de cada ronda por las zonas de control (CZ) del mapa. Corregilos con −/+ en Objetivo.": "Control: Victory Points are added automatically at the end of each round from the map's control zones (CZ). Correct them with −/+ under Objective.",
+"Al llegar al límite se avisa que termina el combate y se propone victoria o derrota; confirmás vos.": "When the limit is reached, the app announces the end of combat and proposes victory or defeat; you confirm.",
+"VICTORIA de los PJ": "PC VICTORY",
+"DERROTA de los PJ": "PC DEFEAT"
 },
 "templates": {
 "· quedan {0} códigos de recuperación": "· {0} recovery codes left",
@@ -1782,7 +1799,11 @@
 "No entiendo la tirada \"{0}\". Ejemplos: 2d6+3, d20, 4d6kh3": "I don't understand the roll \"{0}\". Examples: 2d6+3, d20, 4d6kh3",
 "#{0} de {1}": "{0} of {1}",
 "{0} (a pie)": "{0} (on foot)",
-"{0}: DISENGAGE (ignora el enfrentamiento y las reacciones al moverse este turno, p. 71).": "{0}: DISENGAGE (ignores engagement and reactions when moving this turn, p. 71)."
+"{0}: DISENGAGE (ignora el enfrentamiento y las reacciones al moverse este turno, p. 71).": "{0}: DISENGAGE (ignores engagement and reactions when moving this turn, p. 71).",
+" · libres: {0}": " · free: {0}",
+"SP {0} / {1}": "SP {0} / {1}",
+"Montajes: {0} / {1}": "Mounts: {0} / {1}",
+"Armas: {0} / {1}": "Weapons: {0} / {1}"
 },
 "same": [
 "${running.length === 1 ? 'Hay un combate en curso' :",
