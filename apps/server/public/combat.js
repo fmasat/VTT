@@ -559,6 +559,7 @@ function attackTab(c) {
     out.push(gp.attackerId === c.id ? dbtn(`Soltar a ${other?.name}`, () => act({ type: 'grapple_end', id: c.id, target: other?.id })) : dbtn('Romper GRAPPLE', () => act({ type: 'grapple_break', id: c.id }), { sub: 'HULL' }),
       dbtn('Disputar control', () => act({ type: 'grapple_contest', id: c.id })))
   }
+  for (const p of view.pins ?? []) if (p.witchId === c.id) out.push(dbtn(`Soltar Pinning Spire (${byId(p.targetId)?.name ?? '?'})`, () => act({ type: 'pin_end', id: c.id, target: p.targetId }), { sub: 'protocolo' }))
   if (c.kind === 'pilot') out.push(c.jockeyOn ? dbtn('Jockey', () => act({ type: 'jockey', id: c.id, option: 'distract' })) : dbtn('Jockey', () => pickThen('Jockey', (id) => act({ type: 'jockey', id: c.id, target: id, option: 'distract' }))))
   return out
 }
@@ -588,6 +589,7 @@ function activationsTab(c) {
     const cost = s.tags.some(t => t.id === 'tg_full_action') ? 'full' : s.tags.some(t => t.id === 'tg_protocol') ? 'protocol' : s.tags.some(t => t.id === 'tg_reaction') ? 'reaction' : (s.kind === 'trait' && /free action/i.test(s.effect ?? '')) || s.tags.some(t => t.id === 'tg_free_action') ? 'free' : s.tags.some(t => t.id === 'tg_quick_action') ? 'quick' : (s.kind === 'trait' ? 'none' : 'quick')
     const label = { quick: 'rápida', full: 'completa', free: 'libre', protocol: 'protocolo', reaction: 'reacción', none: 'pasivo' }[cost]
     if (s.id === 'ms_mimic_mesh') { out.push(dbtn(s.name, () => pickThen('Mimic Mesh: elegí al aliado', (id) => act({ type: 'nominate', id: c.id, key: 'mimic', target: id })), { disabled: !s.charged || s.uses === 0, sub: c.marks?.mimic ? `→ ${byId(c.marks.mimic)?.name ?? '?'}` : 'rápida · aliado', title: s.effect })); continue }
+    if (s.id === 'ms_pinning_spire') { out.push(dbtn(s.name, () => pickThen('Pinning Spire (RANGE 3, línea de visión)', (id) => act({ type: 'pinning_spire', id: c.id, system: s.key, target: id })), { disabled: !s.charged || s.uses === 0, sub: [label, state].filter(Boolean).join(' · ') || 'rápida', title: s.effect })); continue }
     if (s.auto && !s.auto.onDestroyed) { out.push(dbtn(s.name, () => startCharge(c, s), { primary: s.charged, disabled: !s.charged || s.uses === 0, sub: `${s.auto.cost ? ({ quick: 'rápida', full: 'completa', free: 'libre', protocol: 'protocolo', reaction: 'reacción', none: 'al dispararse' })[s.auto.cost] : label} · ${autoLabel(s.auto)}`, title: s.effect })); continue }
     const b = dbtn(s.name, () => act({ type: 'activate', id: c.id, system: s.key, cost: cost === 'none' ? 'free' : cost, grantQuick: /quick action as a free action/i.test(s.effect ?? '') }), { disabled: !s.charged || s.uses === 0, sub: [label, state].filter(Boolean).join(' · '), title: (cost === 'none' ? 'Rasgo pasivo: activarlo solo lo anota en el registro.\n\n' : '') + (s.effect ?? '') })
     if (cost === 'none') b.classList.add('passive')
@@ -715,6 +717,12 @@ function extraActions(c) {
     rows.push(h('div', { class: 'line' }, h('span', { class: 'grow small' }, `GRAPPLE con ${other?.name ?? '?'}`),
       gp.attackerId === c.id ? h('button', { class: 'mini', onclick: () => act({ type: 'grapple_end', id: c.id, target: other?.id }) }, 'Soltar') : h('button', { class: 'mini', onclick: () => act({ type: 'grapple_break', id: c.id }) }, 'Romper (HULL)'),
       h('button', { class: 'mini', onclick: () => act({ type: 'grapple_contest', id: c.id }) }, 'Disputar control')))
+  }
+  for (const p of view.pins ?? []) {
+    if (p.witchId !== c.id && p.targetId !== c.id) continue
+    const mine = p.witchId === c.id, other = byId(mine ? p.targetId : p.witchId)
+    rows.push(h('div', { class: 'line' }, h('span', { class: 'grow small', title: 'IMMOBILIZED y no se los puede mover. El objetivo puede atacar en melee a la White Witch a cualquier distancia (con línea de visión).' }, mine ? `PINNING SPIRE sobre ${other?.name ?? '?'}` : `Fijado por PINNING SPIRE de ${other?.name ?? '?'}: la tiene en alcance melee`),
+      mine ? h('button', { class: 'mini', onclick: () => act({ type: 'pin_end', id: c.id, target: p.targetId }) }, 'Terminar (protocolo)') : null))
   }
   if (c.meltdownAtTurn !== null && c.meltdownAtTurn !== undefined) rows.push(h('div', { class: 'alert bad' }, 'El reactor va a explotar. ', h('button', { class: 'mini', onclick: () => act({ type: 'retry_meltdown', id: c.id }) }, 'Evitar la fusión (ENGINEERING, completa)')))
   rows.push(deployForm(c))

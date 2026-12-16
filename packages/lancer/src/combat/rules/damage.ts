@@ -7,6 +7,7 @@ import { Tactical, alive, cellOf, parse, type Cover } from '../geo'
 import { CONDITIONS, STATUSES, type Combatant, type CombatState, type ConditionId, type DamagePacket, type DamagePart, type DamageType, type Pending, type Side, type StatusId, type TurnState, type WeaponState } from '../types'
 import { Run, addCond, addStatus, check, dangerZone, delStatus, hasCond, hasStatus, isMech } from './core'
 import { flyingNotice } from './grapple'
+import { prunePins } from './pins'
 
 // ============================================================ daño, calor, structure y stress (p. 67, 80–81)
 export const KEX: DamageType[] = ['Kinetic', 'Explosive', 'Energy']
@@ -87,6 +88,7 @@ export function destroy(r: Run, c: Combatant, why: string, annihilate = false) {
   addStatus(c, 'destroyed'); delStatus(c, 'hidden'); delStatus(c, 'braced')
   c.hp = 0
   r.s.grapples = (r.s.grapples ?? []).filter(g => g.attackerId !== c.id && g.defenderId !== c.id)
+  prunePins(r)
   if (c.section) {
     const breach = { id: c.id, name: c.name, cells: [...c.section.cells], height: c.section.breach }
     r.s.breaches = [...(r.s.breaches ?? []).filter(b => b.id !== c.id), breach]; c.cell = null

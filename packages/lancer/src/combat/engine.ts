@@ -18,6 +18,7 @@ import { H_OBJECTIVE } from './rules/objective'
 import { H_TURN } from './rules/h-turn'
 import { H_FIGHT } from './rules/h-fight'
 import { H_ACTIVATE } from './rules/h-activate'
+import { H_PINS } from './rules/pins'
 import { H_TALENTS, bonusReach, talentsAfterAction } from './rules/talents'
 export { RuleError, dangerZone } from './rules/core'
 export { applyPacket, addHeat } from './rules/damage'
@@ -33,7 +34,7 @@ export function newCombatState(input: { name: string; combatants: Combatant[]; e
 }
 
 
-export const H: Record<string, Handler> = { ...H_ADMIN, ...H_TURN, ...H_FIGHT, ...H_ACTIVATE, ...H_OBJECTIVE, ...H_TALENTS }
+export const H: Record<string, Handler> = { ...H_ADMIN, ...H_TURN, ...H_FIGHT, ...H_ACTIVATE, ...H_PINS, ...H_OBJECTIVE, ...H_TALENTS }
 
 // ============================================================ API del motor
 export function applyAction(state: CombatState, action: any, ctx: CombatContext) {
@@ -123,7 +124,7 @@ export function queryCombat(state: CombatState, q: any, ctx: CombatContext) {
       const sgt = t.sightBetween(a!, x), cover = melee || x.section ? 'none' : sgt.cover
       // modificadores que el motor aplica solo (p. 64–66, 77–78): se muestran en la ventana de ataque
       const m = attackAccuracy(run, a!, x, w ?? null, w ? (melee ? 'melee' : 'ranged') : 'tech', cover as Cover, { consumeLockOn: q.consumeLockOn !== false })
-      return { id: x.id, distance: sgt.distance, inRange: sgt.distance === null || sgt.distance <= max, los: sgt.los, cover, mods: m.parts, net: m.net }
+      return { id: x.id, distance: sgt.distance, inRange: sgt.distance === null || sgt.distance <= max || (melee && (state.pins ?? []).some(p => p.targetId === a!.id && p.witchId === x.id)), los: sgt.los, cover, mods: m.parts, net: m.net }
     })
   }
   fail('Consulta desconocida')

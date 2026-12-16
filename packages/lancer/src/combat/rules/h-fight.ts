@@ -8,7 +8,8 @@ import { CONDITIONS, STATUSES, type Combatant, type CombatState, type ConditionI
 import { CONDITION_NAMES, Cost, Handler, immuneKnockback, squadBlocks, actor, addStatus, canAct, check, delCond, delStatus, evasionOf, fail, grappling, hasCond, hasStatus, inSensors, onTurn, spend } from './core'
 import { addHeat } from './damage'
 import { attackAccuracy, attackAction, deliver } from './attacks'
-import { largerOf } from './grapple'
+import { largerOf, pruneGrapples } from './grapple'
+import { guardPinnedCondition, meleeReach, pinHit, pinned } from './pins'
 import { techOption } from './tech'
 
 /** Acciones: ataques, tech y sistemas. */
@@ -17,7 +18,7 @@ export const H_FIGHT: Record<string, Handler> = {
   improvised(r, act) {
     const a = actor(r, act), x = r.get(act.target)
     spend(r, a, 'IMPROVISED ATTACK', 'full', act.force)
-    if (r.t.hasMap && !r.t.adjacent(a, x)) fail('IMPROVISED ATTACK: objetivo adyacente (p. 71)')
+    meleeReach(r, a, x, 'IMPROVISED ATTACK (p. 71)')
     const npc = a.kind === 'npc', bonus = npc ? a.stats.tierBonus : a.stats.attackBonus
     const acc = attackAccuracy(r, a, x, null, 'melee', 'none', act.options ?? {})
     const ck = rollCheck(r.rng, bonus, acc.net, `${a.name} → ${x.name} (melee)`), hit = ck.total >= evasionOf(x)
@@ -25,6 +26,7 @@ export const H_FIGHT: Record<string, Handler> = {
     r.log('attack', `${a.name} → ${x.name}: IMPROVISED ATTACK ${ck.total} vs EVASION ${evasionOf(x)} → ${hit ? 'impacta' : 'falla'}`, { actorId: a.id, rolls: ck })
     delStatus(a, 'hidden')
     if (!hit) return
+    pinHit(r, a, x)
     // PJ: 1d6 cinético (p. 71). NPC: 3/4/6 según tier (p. 280).
     const amount = npc ? [3, 4, 6][Math.min(3, a.stats.tierBonus) - 1] : rollDamage(r.rng, '1d6', { crit: ck.total >= 20 }).total
     deliver(r, [{ target: x, packet: { parts: [{ type: 'Kinetic', amount, ap: false }], source: `golpe improvisado de ${a.name}`, attackerId: a.id } }])
@@ -33,7 +35,7 @@ export const H_FIGHT: Record<string, Handler> = {
     const a = actor(r, act), x = r.get(act.target)
     squadBlocks(r, a, x, 'RAM', act)
     spend(r, a, 'RAM', 'quick', act.force)
-    if (r.t.hasMap && !r.t.adjacent(a, x)) fail('RAM: objetivo adyacente (p. 70)')
+    meleeReach(r, a, x, 'RAM (p. 70)')
     if (x.stats.size > a.stats.size) fail('RAM: el objetivo tiene que ser de tu SIZE o menor (p. 70)')
     const bonus = a.kind === 'npc' ? a.stats.tierBonus : a.stats.attackBonus
     const acc = attackAccuracy(r, a, x, null, 'melee', 'none', act.options ?? {})
@@ -42,13 +44,14 @@ export const H_FIGHT: Record<string, Handler> = {
     r.log('attack', `${a.name} → ${x.name}: RAM ${ck.total} vs EVASION ${evasionOf(x)} → ${hit ? 'impacta: queda PRONE' : 'falla'}`, { actorId: a.id, rolls: ck })
     delStatus(a, 'hidden')
     if (hit && x.flying) r.log('info', `${x.name} vuela: inmune a PRONE (p. 63).`, { actorId: x.id })
-    if (hit) { if (!x.flying) addStatus(x, 'prone'); if (r.s.turn && !immuneKnockback(x)) r.s.turn.knockback[x.id] = (r.s.turn.knockback[x.id] ?? 0) + 1 }
+    if (hit) pinHit(r, a, x)
+    if (hit) { if (!x.flying) addStatus(x, 'prone'); if (r.s.turn && !immuneKnockback(x) && !pinned(r, x)) r.s.turn.knockback[x.id] = (r.s.turn.knockback[x.id] ?? 0) + 1 }
   },
   grapple(r, act) {
     const a = actor(r, act), x = r.get(act.target)
     squadBlocks(r, a, x, 'GRAPPLE', act)
     spend(r, a, 'GRAPPLE', 'quick', act.force)
-    if (r.t.hasMap && !r.t.adjacent(a, x)) fail('GRAPPLE: objetivo adyacente (p. 69)')
+    meleeReach(r, a, x, 'GRAPPLE (p. 69)')
     const bonus = a.kind === 'npc' ? a.stats.tierBonus : a.stats.attackBonus
     const acc = attackAccuracy(r, a, x, null, 'melee', 'none', act.options ?? {})
     const ck = rollCheck(r.rng, bonus, acc.net, `${a.name} → ${x.name} (melee)`), hit = ck.total >= evasionOf(x)
@@ -56,9 +59,11 @@ export const H_FIGHT: Record<string, Handler> = {
     delStatus(a, 'hidden')
     r.log('attack', `${a.name} → ${x.name}: GRAPPLE ${ck.total} vs EVASION ${evasionOf(x)} → ${hit ? 'agarra' : 'falla'}`, { actorId: a.id, rolls: ck })
     if (!hit) return
+    pinHit(r, a, x)
     ;(r.s.grapples ??= []).push({ id: `g${r.s.logSeq}`, attackerId: a.id, defenderId: x.id, larger: null })
     const lg = largerOf(r, a, x)
     r.log('info', `GRAPPLE: los dos quedan en enfrentamiento, sin BOOST ni reacciones mientras dure${lg ? `; ${(lg === a ? x : a).name} queda inmovilizado y se mueve con ${lg.name}` : '; mismo SIZE: al inicio de su turno cualquiera puede tirar HULL enfrentado para ver quién cuenta como más grande'} (p. 69).`, { actorId: a.id })
+    pruneGrapples(r)   // agarre a distancia (PINNING SPIRE): sin adyacencia no se sostiene
   },
   grapple_end(r, act) {
     const a = actor(r, act); const g = (r.s.grapples ?? []).find(x => x.attackerId === a.id && (!act.target || x.defenderId === act.target))
@@ -114,11 +119,11 @@ export const H_FIGHT: Record<string, Handler> = {
     switch (act.secondary) {
       case 'reload': a.weapons.forEach(w => { if (tagOf(w.tags, 'tg_loading')) w.loaded = true }); done.push('recarga las armas LOADING'); break
       case 'burn': a.burn = 0; done.push('apaga el burn'); break
-      case 'condition': { const id = act.condition as ConditionId; if (!hasCond(a, id)) fail('No tiene esa condición'); delCond(a, id); done.push(`se quita ${CONDITION_NAMES[id]}`); break }
+      case 'condition': { const id = act.condition as ConditionId; if (!hasCond(a, id)) fail('No tiene esa condición'); guardPinnedCondition(r, a, id); delCond(a, id); done.push(`se quita ${CONDITION_NAMES[id]}`); break }
       case 'ally_condition': {
         const b = r.get(act.allyId), id = act.condition as ConditionId
         if (b.side !== a.side || b.id === a.id) fail('Tiene que ser un aliado'); if (r.t.hasMap && !r.t.adjacent(a, b)) fail('El aliado tiene que estar adyacente')
-        if (!hasCond(b, id)) fail('El aliado no tiene esa condición'); delCond(b, id); done.push(`le quita ${CONDITION_NAMES[id]} a ${b.name}`); break
+        if (!hasCond(b, id)) fail('El aliado no tiene esa condición'); guardPinnedCondition(r, b, id); delCond(b, id); done.push(`le quita ${CONDITION_NAMES[id]} a ${b.name}`); break
       }
       default: fail('Elegí la segunda opción de STABILIZE (p. 71)')
     }

@@ -644,3 +644,58 @@ describe('Objetivo del sitrep: Victory Points y límite de rondas', async () => 
     expect(() => act(s, { type: 'objective_set', rules: { weight: 'x' } }, { map: m })).toThrow()
   })
 })
+
+describe('PINNING SPIRE (White Witch, decisión de mesa 16/12)', () => {
+  const npc = (o: any = {}) => mk({ kind: 'npc', side: 'hostile', controller: null, ...o })
+  const spire = { key: 's1', id: 'ms_pinning_spire', name: 'Pinning Spire', kind: 'system', effect: '', tags: [], uses: null, maxUses: null, recharge: null, charged: true, destroyed: false }
+  const blade = weapon({ key: 'w1', name: 'Espada', wtype: 'Melee', range: [{ type: 'Threat', val: 1 }], damage: [{ type: 'Kinetic', val: 1 }] })
+  const setup = (cell = '5,5') => {
+    const ww = mk({ cell: '2,5', systems: [spire] as any, stats: { hp: 30 } }), e = npc({ cell, weapons: [blade] })
+    const m = map()
+    let s = active([ww, e], { map: m }); s = act(s, { type: 'start_turn', id: ww.id, force: true }, { map: m })
+    return { s, m, ww, e }
+  }
+  it('activa a RANGE 3: los dos quedan IMMOBILIZED; fuera de alcance falla', () => {
+    const { s, m, ww, e } = setup()
+    expect(() => act(setup('9,5').s, { type: 'pinning_spire', id: setup('9,5').ww.id, target: e.id }, { map: m })).toThrow()
+    const s2 = act(s, { type: 'pinning_spire', id: ww.id, target: e.id }, { map: m })
+    expect(s2.pins).toHaveLength(1)
+    expect(by(s2, ww.id).conditions.map(c => c.id)).toContain('immobilized'); expect(by(s2, e.id).conditions.map(c => c.id)).toContain('immobilized')
+    expect(() => act(s, { type: 'activate', id: ww.id, system: 's1' }, { map: m })).toThrow()
+  })
+  it('el objetivo ataca en melee a la witch a distancia 3; al acertar termina el efecto', () => {
+    const { s, m, ww, e } = setup()
+    // sin el vínculo, el melee a distancia 3 no llega
+    let s0 = act(s, { type: 'end_turn' }, { map: m }); s0 = act(s0, { type: 'start_turn', id: e.id, force: true }, { map: m })
+    expect(() => act(s0, { type: 'attack', id: e.id, mode: 'skirmish', attacks: [{ weapon: 'w1', targets: [ww.id] }] }, { map: m, rng: fixed(0.5) })).toThrow(/THREAT/)
+    let s2 = act(s, { type: 'pinning_spire', id: ww.id, target: e.id }, { map: m })
+    s2 = act(s2, { type: 'end_turn' }, { map: m }); s2 = act(s2, { type: 'start_turn', id: e.id, force: true }, { map: m })
+    // la línea de visión se sigue pidiendo (muro del test de p. 66; se corre al objetivo a 8,5 a mano)
+    const far = JSON.parse(JSON.stringify(s2)); by(far, e.id).cell = '8,5'
+    const wall = map({ '5,5': { marks: [], structure: 3 }, '5,4': { marks: [], structure: 3 }, '4,6': { marks: [], structure: 3 }, '5,6': { marks: [], structure: 3 }, '4,4': { marks: [], structure: 3 } })
+    expect(() => act(far, { type: 'attack', id: e.id, mode: 'skirmish', attacks: [{ weapon: 'w1', targets: [ww.id] }] }, { map: wall, rng: fixed(0.5) })).toThrow(/visión/)
+    const s3 = act(s2, { type: 'attack', id: e.id, mode: 'skirmish', attacks: [{ weapon: 'w1', targets: [ww.id] }] }, { map: m, rng: fixed(0.5) })
+    expect(s3.pins).toHaveLength(0)
+    expect(by(s3, e.id).conditions.map(c => c.id)).not.toContain('immobilized'); expect(by(s3, ww.id).conditions.map(c => c.id)).not.toContain('immobilized')
+  })
+  it('RAM a distancia cuenta como melee y también lo termina', () => {
+    const { s, m, ww, e } = setup()
+    let s2 = act(s, { type: 'pinning_spire', id: ww.id, target: e.id }, { map: m })
+    s2 = act(s2, { type: 'end_turn' }, { map: m }); s2 = act(s2, { type: 'start_turn', id: e.id, force: true }, { map: m })
+    by(s2, e.id).stats.attackBonus = 20; by(s2, e.id).stats.tierBonus = 20
+    const s3 = act(s2, { type: 'ram', id: e.id, target: ww.id }, { map: m, rng: fixed(0.5) })
+    expect(s3.pins).toHaveLength(0); expect(by(s3, ww.id).statuses).toContain('prone')
+  })
+  it('protocolo de la witch solo en un turno posterior; no se quita con STABILIZE ni se empuja', () => {
+    const { s, m, ww, e } = setup()
+    let s2 = act(s, { type: 'pinning_spire', id: ww.id, target: e.id }, { map: m })
+    expect(() => act(s2, { type: 'pin_end', id: ww.id }, { map: m })).toThrow(/posterior/)
+    expect(() => act(s2, { type: 'forced_move', id: e.id, to: '6,5' }, { map: m })).toThrow(/PINNING/)
+    expect(() => act(s2, { type: 'stabilize', id: ww.id, primary: 'cool', secondary: 'condition', condition: 'immobilized', force: true }, { map: m })).toThrow(/PINNING/)
+    s2 = act(s2, { type: 'end_turn' }, { map: m })
+    s2 = act(s2, { type: 'start_turn', id: e.id, force: true }, { map: m }); s2 = act(s2, { type: 'end_turn' }, { map: m })
+    s2 = act(s2, { type: 'start_turn', id: ww.id, force: true }, { map: m })
+    const s3 = act(s2, { type: 'pin_end', id: ww.id }, { map: m })
+    expect(s3.pins).toHaveLength(0); expect(by(s3, e.id).conditions.map(c => c.id)).not.toContain('immobilized')
+  })
+})

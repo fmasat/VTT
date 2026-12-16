@@ -200,6 +200,9 @@ export interface TurnState {
 }
 
 /** GRAPPLE (p. 69): pares agarrador → agarrado. `larger` = quién cuenta como más grande (empates por HULL). */
+/** PINNING SPIRE (White Witch): vínculo witch → objetivo. `sinceTurn` = turnCount de la witch al activarlo. */
+export interface Pin { id: string; witchId: string; targetId: string; sinceTurn: number }
+
 export interface Grapple { id: string; attackerId: string; defenderId: string; larger: string | null }
 
 export type Pending =
@@ -254,6 +257,7 @@ export interface CombatState {
   combatants: Combatant[]
   pending: Pending[]
   grapples?: Grapple[]
+  pins?: Pin[]
   /** Plantillas de área puestas en el mapa (compartidas). */
   templates?: MapTemplate[]
   log: LogEntry[]
