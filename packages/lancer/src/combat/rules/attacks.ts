@@ -5,6 +5,7 @@ import { buildDeployed, buildSection, tagOf } from '../build'
 import { automationFor, moveOptionsFor } from '../automations'
 import { Tactical, alive, cellOf, parse, type Cover } from '../geo'
 import { CONDITIONS, STATUSES, type Combatant, type CombatState, type ConditionId, type DamagePacket, type DamagePart, type DamageType, type Pending, type Side, type StatusId, type TurnState, type WeaponState } from '../types'
+import { pinHit, pinReach, pinned } from './pins'
 import { immuneKnockback, Run, canReact, delCond, delStatus, evasionOf, fail, fmtAcc, fmtSigned, hasCond, hasStatus, spend } from './core'
 import { addHeat, applyPacket, halfUp } from './damage'
 import { bonusAuto, interruptForMimic, lungeDest, moveBy } from './talents'
@@ -81,7 +82,8 @@ export function resolveWeaponAttack(r: Run, a: Combatant, w: WeaponState, spec: 
     } else {
       const x = targets[0], d = r.t.between(a, x)
       if (d === null) fail(`${x.name} no está en el mapa`)
-      const max = melee ? threat : range
+      // PINNING SPIRE: el objetivo considera a la witch dentro del alcance melee (la línea de visión se sigue pidiendo)
+      const max = melee ? (pinReach(r, a, x) ? Infinity : threat) : range
       if (mode === 'overwatch' && d! > threat) fail(`OVERWATCH: ${x.name} no está dentro de la THREAT ${threat}`)
       if (mode !== 'overwatch' && d! > max) fail(`${x.name} está a ${d}; ${w.name} llega a ${max} (${melee ? 'THREAT' : 'RANGE'})`)
     }
@@ -143,8 +145,9 @@ export function resolveWeaponAttack(r: Run, a: Combatant, w: WeaponState, spec: 
       const parts = (crit ? sharedCrit! : sharedNormal!).map(p => ({ type: p.type, amount: p.amount, ap: ap || p.type === 'Burn' }))
       if (reliable && parts[0] && parts[0].amount < reliable) parts[0].amount = reliable   // RELIABLE: nunca menos de X (p. 105)
       hits.push({ target: x, crit, packet: { parts, source: `${w.name} de ${a.name}`, attackerId: a.id, onHit: w.onHit, area: !!pattern } })
-      const kb = immuneKnockback(x) ? 0 : Number(tagOf(w.tags, 'tg_knockback')?.val ?? 0)
-      if (!kb && tagOf(w.tags, 'tg_knockback')) r.log('info', `${x.name} es inmune a KNOCKBACK.`, { actorId: x.id })
+      pinHit(r, a, x)
+      const kb = immuneKnockback(x) || pinned(r, x) ? 0 : Number(tagOf(w.tags, 'tg_knockback')?.val ?? 0)
+      if (!kb && tagOf(w.tags, 'tg_knockback')) r.log('info', `${x.name} ${pinned(r, x) ? 'no se puede mover (PINNING SPIRE)' : 'es inmune a KNOCKBACK'}.`, { actorId: x.id })
       if (kb && r.s.turn?.actorId === a.id) r.s.turn.knockback[x.id] = (r.s.turn.knockback[x.id] ?? 0) + kb
       if (kb) r.log('info', `KNOCKBACK ${kb}: ${a.name} puede empujar a ${x.name} (p. 105).`, { actorId: a.id })
       if (w.onHit) r.log('info', `On hit (${w.name}): ${w.onHit}`, { actorId: a.id, ref: { effects: { actorId: a.id, key: w.key, part: 'onHit', targetIds: [x.id] } } })

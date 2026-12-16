@@ -144,12 +144,14 @@ export interface Combatant {
   group?: { kind: 'legion' | 'specops'; id: string; commandos?: boolean }
   /** SQUAD (Core p. 323): STRENGTH IN NUMBERS, UNDERSIZE y SPREAD OUT; `disciplined` = el opcional DISCIPLINED. */
   squad?: { disciplined: boolean }
+  /** Desplegable de área (RAZOR SWARMS): su arte cubre el área; no ocupa espacio, no bloquea ni traba (decisión de Franco 16/12). */
+  overlay?: boolean
   /** Talentos del piloto (PJ), para ofrecer los movimientos que dan (ver moveOptionsFor). */
   talents?: { id: string; rank: number }[]
   /** Usos 1/round de talentos: clave → ronda en que se usó. */
   usedRound?: Record<string, number>
   /** Personajes nominados: Supersonic, Mimic Mesh (Battlefield Awareness) y Kraul Rifle (arponeado hasta el fin de su próximo turno). */
-  marks?: { supersonic?: string; mimic?: string; mimicUntil?: number; kraul?: string; kraulUntil?: number; kraulOffered?: number }
+  marks?: { supersonic?: string; mimic?: string; mimicUntil?: number; kraul?: string; kraulUntil?: number; kraulOffered?: number; /** FERROREACTIVE ARMOR (White Witch): ARMOR ganado en la escena (máx. +6, o +12 con HYPERACTIVE MODE). */ ferro?: number; hyper?: boolean }
   /** Vuelo (p. 63): altura sobre la superficie y si es estacionario (hover). */
   flying?: boolean
   altitude?: number
@@ -200,6 +202,9 @@ export interface TurnState {
 }
 
 /** GRAPPLE (p. 69): pares agarrador → agarrado. `larger` = quién cuenta como más grande (empates por HULL). */
+/** PINNING SPIRE (White Witch): vínculo witch → objetivo. `sinceTurn` = turnCount de la witch al activarlo. */
+export interface Pin { id: string; witchId: string; targetId: string; sinceTurn: number }
+
 export interface Grapple { id: string; attackerId: string; defenderId: string; larger: string | null }
 
 export type Pending =
@@ -238,7 +243,7 @@ export interface CombatSettings {
   fog?: boolean
 }
 
-export interface MapTemplate { id: string; ownerId: string; pattern: 'Line' | 'Cone' | 'Blast' | 'Burst'; val: number; origin: string; aim: string | null; cells: string[]; color: string }
+export interface MapTemplate { id: string; ownerId: string; pattern: 'Line' | 'Cone' | 'Blast' | 'Burst'; val: number; origin: string; aim: string | null; cells: string[]; color: string; itemId?: string }
 
 export interface CombatState {
   version: 1
@@ -254,6 +259,7 @@ export interface CombatState {
   combatants: Combatant[]
   pending: Pending[]
   grapples?: Grapple[]
+  pins?: Pin[]
   /** Plantillas de área puestas en el mapa (compartidas). */
   templates?: MapTemplate[]
   log: LogEntry[]

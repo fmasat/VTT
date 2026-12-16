@@ -659,3 +659,145 @@ describe('Objetivo del sitrep: Victory Points y límite de rondas', async () => 
     expect(() => act(s, { type: 'objective_set', rules: { weight: 'x' } }, { map: m })).toThrow()
   })
 })
+
+describe('PINNING SPIRE (White Witch, decisión de mesa 16/12)', () => {
+  const npc = (o: any = {}) => mk({ kind: 'npc', side: 'hostile', controller: null, ...o })
+  const spire = { key: 's1', id: 'ms_pinning_spire', name: 'Pinning Spire', kind: 'system', effect: '', tags: [], uses: null, maxUses: null, recharge: null, charged: true, destroyed: false }
+  const blade = weapon({ key: 'w1', name: 'Espada', wtype: 'Melee', range: [{ type: 'Threat', val: 1 }], damage: [{ type: 'Kinetic', val: 1 }] })
+  const setup = (cell = '5,5') => {
+    const ww = mk({ cell: '2,5', systems: [spire] as any, stats: { hp: 30 } }), e = npc({ cell, weapons: [blade] })
+    const m = map()
+    let s = active([ww, e], { map: m }); s = act(s, { type: 'start_turn', id: ww.id, force: true }, { map: m })
+    return { s, m, ww, e }
+  }
+  it('activa a RANGE 3: los dos quedan IMMOBILIZED; fuera de alcance falla', () => {
+    const { s, m, ww, e } = setup()
+    expect(() => act(setup('9,5').s, { type: 'pinning_spire', id: setup('9,5').ww.id, target: e.id }, { map: m })).toThrow()
+    const s2 = act(s, { type: 'pinning_spire', id: ww.id, target: e.id }, { map: m })
+    expect(s2.pins).toHaveLength(1)
+    expect(by(s2, ww.id).conditions.map(c => c.id)).toContain('immobilized'); expect(by(s2, e.id).conditions.map(c => c.id)).toContain('immobilized')
+    expect(() => act(s, { type: 'activate', id: ww.id, system: 's1' }, { map: m })).toThrow()
+  })
+  it('el objetivo ataca en melee a la witch a distancia 3; al acertar termina el efecto', () => {
+    const { s, m, ww, e } = setup()
+    // sin el vínculo, el melee a distancia 3 no llega
+    let s0 = act(s, { type: 'end_turn' }, { map: m }); s0 = act(s0, { type: 'start_turn', id: e.id, force: true }, { map: m })
+    expect(() => act(s0, { type: 'attack', id: e.id, mode: 'skirmish', attacks: [{ weapon: 'w1', targets: [ww.id] }] }, { map: m, rng: fixed(0.5) })).toThrow(/THREAT/)
+    let s2 = act(s, { type: 'pinning_spire', id: ww.id, target: e.id }, { map: m })
+    s2 = act(s2, { type: 'end_turn' }, { map: m }); s2 = act(s2, { type: 'start_turn', id: e.id, force: true }, { map: m })
+    // la línea de visión se sigue pidiendo (muro del test de p. 66; se corre al objetivo a 8,5 a mano)
+    const far = JSON.parse(JSON.stringify(s2)); by(far, e.id).cell = '8,5'
+    const wall = map({ '5,5': { marks: [], structure: 3 }, '5,4': { marks: [], structure: 3 }, '4,6': { marks: [], structure: 3 }, '5,6': { marks: [], structure: 3 }, '4,4': { marks: [], structure: 3 } })
+    expect(() => act(far, { type: 'attack', id: e.id, mode: 'skirmish', attacks: [{ weapon: 'w1', targets: [ww.id] }] }, { map: wall, rng: fixed(0.5) })).toThrow(/visión/)
+    const s3 = act(s2, { type: 'attack', id: e.id, mode: 'skirmish', attacks: [{ weapon: 'w1', targets: [ww.id] }] }, { map: m, rng: fixed(0.5) })
+    expect(s3.pins).toHaveLength(0)
+    expect(by(s3, e.id).conditions.map(c => c.id)).not.toContain('immobilized'); expect(by(s3, ww.id).conditions.map(c => c.id)).not.toContain('immobilized')
+  })
+  it('RAM a distancia cuenta como melee y también lo termina', () => {
+    const { s, m, ww, e } = setup()
+    let s2 = act(s, { type: 'pinning_spire', id: ww.id, target: e.id }, { map: m })
+    s2 = act(s2, { type: 'end_turn' }, { map: m }); s2 = act(s2, { type: 'start_turn', id: e.id, force: true }, { map: m })
+    by(s2, e.id).stats.attackBonus = 20; by(s2, e.id).stats.tierBonus = 20
+    const s3 = act(s2, { type: 'ram', id: e.id, target: ww.id }, { map: m, rng: fixed(0.5) })
+    expect(s3.pins).toHaveLength(0); expect(by(s3, ww.id).statuses).toContain('prone')
+  })
+  it('protocolo de la witch solo en un turno posterior; no se quita con STABILIZE ni se empuja', () => {
+    const { s, m, ww, e } = setup()
+    let s2 = act(s, { type: 'pinning_spire', id: ww.id, target: e.id }, { map: m })
+    expect(() => act(s2, { type: 'pin_end', id: ww.id }, { map: m })).toThrow(/posterior/)
+    expect(() => act(s2, { type: 'forced_move', id: e.id, to: '6,5' }, { map: m })).toThrow(/PINNING/)
+    expect(() => act(s2, { type: 'stabilize', id: ww.id, primary: 'cool', secondary: 'condition', condition: 'immobilized', force: true }, { map: m })).toThrow(/PINNING/)
+    s2 = act(s2, { type: 'end_turn' }, { map: m })
+    s2 = act(s2, { type: 'start_turn', id: e.id, force: true }, { map: m }); s2 = act(s2, { type: 'end_turn' }, { map: m })
+    s2 = act(s2, { type: 'start_turn', id: ww.id, force: true }, { map: m })
+    const s3 = act(s2, { type: 'pin_end', id: ww.id }, { map: m })
+    expect(s3.pins).toHaveLength(0); expect(by(s3, e.id).conditions.map(c => c.id)).not.toContain('immobilized')
+  })
+})
+
+describe('FERROREACTIVE ARMOR (White Witch)', () => {
+  it('+1 ARMOR después de cada daño hostil o propio (aunque se reduzca a 0), hasta +6; el de aliados no cuenta', () => {
+    const ww = mk({ ref: { frameId: 'mf_white_witch' }, stats: { hp: 200, armor: 0 } }), al = mk(), e = mk({ kind: 'npc', side: 'hostile', controller: null })
+    let s = active([ww, al, e])
+    const hit = (from: string, amount: number) => { s = act(s, { type: 'apply_effects', id: from, source: 'test', effects: [{ kind: 'damage', target: 'target', targetId: ww.id, amount, damageType: 'Kinetic' }] }) }
+    hit(e.id, 3)
+    expect(by(s, ww.id).stats.armor).toBe(1); expect(by(s, ww.id).hp).toBe(197)   // el primer golpe no se reduce
+    hit(e.id, 1)                                                                 // reducido a 0 por ARMOR 1: igual cuenta
+    expect(by(s, ww.id).stats.armor).toBe(2); expect(by(s, ww.id).hp).toBe(197)
+    hit(al.id, 5); expect(by(s, ww.id).stats.armor).toBe(2)
+    hit(ww.id, 1); expect(by(s, ww.id).stats.armor).toBe(3)
+    for (let i = 0; i < 6; i++) hit(e.id, 1)
+    expect(by(s, ww.id).stats.armor).toBe(6); expect(by(s, ww.id).marks?.ferro).toBe(6)
+  })
+})
+
+describe('BOOST después de BRACE (p. 73)', () => {
+  it('sin movimiento estándar, pero el movimiento del BOOST se puede usar', () => {
+    const a = mk({ cell: '2,5' }); const m = map()
+    let s = active([a], { map: m }); s = act(s, { type: 'start_turn', id: a.id, force: true }, { map: m })
+    s.turn!.braceRestricted = true; s.turn!.standardLeft = 0
+    expect(() => act(s, { type: 'move', id: a.id, to: '3,5' }, { map: m })).toThrow(/BRACE/)
+    const s2 = act(s, { type: 'boost', id: a.id, to: '4,5' }, { map: m })
+    expect(by(s2, a.id).cell).toBe('4,5')
+  })
+})
+
+describe('White Witch: ROOTED y HYPERACTIVE MODE', () => {
+  const witch = (o: any = {}) => mk({ cell: '5,5', ref: { frameId: 'mf_white_witch' }, stats: { hp: 200, save: 11 }, ...o })
+  it('ROOTED: protocolo que inmoviliza; resiste KINETIC y no queda PRONE', () => {
+    const w = witch(), e = mk({ kind: 'npc', side: 'hostile', controller: null, cell: '9,9' }); const m = map()
+    let s = active([w, e], { map: m }); s = act(s, { type: 'start_turn', id: w.id, force: true }, { map: m })
+    s = act(s, { type: 'rooted', id: w.id }, { map: m })
+    expect(by(s, w.id).conditions.map(c => c.id)).toContain('immobilized')
+    s = act(s, { type: 'apply_effects', id: e.id, source: 't', effects: [{ kind: 'damage', target: 'target', targetId: w.id, amount: 10, damageType: 'Kinetic' }] }, { map: m })
+    expect(by(s, w.id).hp).toBe(195)
+    s = act(s, { type: 'status', id: w.id, status: 'prone', on: true }, { map: m })
+    expect(by(s, w.id).statuses).not.toContain('prone')
+  })
+  it('HYPERACTIVE: +2 y daño en BURST 1; al pasar de +12 explota en BURST 2 y vuelve a 0', () => {
+    const w = witch(), near = mk({ kind: 'npc', side: 'hostile', controller: null, cell: '6,5', stats: { hp: 100 } }), mid = mk({ kind: 'npc', side: 'hostile', controller: null, cell: '7,5', stats: { hp: 100 } })
+    const m = map()
+    let s = active([w, near, mid], { map: m }); s = act(s, { type: 'start_turn', id: w.id, force: true }, { map: m })
+    s = act(s, { type: 'core', id: w.id }, { map: m })
+    expect(by(s, w.id).marks?.hyper).toBe(true); expect(s.turn!.quickUsed).toBe(0)
+    const hit = () => { s = act(s, { type: 'apply_effects', id: near.id, source: 't', effects: [{ kind: 'damage', target: 'target', targetId: w.id, amount: 1, damageType: 'Energy' }] }, { map: m, rng: fixed(0.01) }) }
+    hit()
+    expect(by(s, w.id).stats.armor).toBe(2); expect(by(s, near.id).hp).toBe(99); expect(by(s, mid.id).hp).toBe(100)
+    for (let i = 0; i < 5; i++) hit()
+    expect(by(s, w.id).stats.armor).toBe(12)
+    hit()
+    expect(by(s, w.id).stats.armor).toBe(0); expect(by(s, w.id).marks?.ferro).toBe(0)
+    expect(by(s, mid.id).hp).toBe(99)
+    expect(by(s, mid.id).conditions.map(c => c.id)).toEqual(expect.arrayContaining(['immobilized', 'shredded'])); expect(by(s, mid.id).statuses).toContain('prone')
+  })
+})
+
+describe('Desplegables con área (RAZOR SWARMS)', () => {
+  it('despliega a rango SENSORS, libre, con BURST 1 que se va con el token', () => {
+    const m = map()
+    const hive = mk({ kind: 'npc', side: 'hostile', controller: null, cell: '2,2', systems: [{ key: 's0', id: 'npcf_razor_swarms_hive', name: 'RAZOR SWARMS', kind: 'system', effect: '', tags: [], uses: null, maxUses: null, recharge: 4, charged: true, destroyed: false }] as any })
+    let s = active([hive, mk({ cell: '15,15' })], { map: m })
+    s.turn = null; s.nextSide = 'hostile'
+    s = act(s, { type: 'start_turn', id: hive.id, force: true }, { map: m })
+    s = act(s, { type: 'deploy_item', id: hive.id, kind: 'drone', name: 'RAZOR SWARMS', size: 0.5, range: 10, cost: 'free', system: 's0', area: { pattern: 'Burst', val: 1 }, cell: '8,2' }, { map: m })
+    const sw = s.combatants.find(c => c.name === 'RAZOR SWARMS')!
+    const t = s.templates!.find(x => x.itemId === sw.id)!
+    expect(t).toMatchObject({ pattern: 'Burst', val: 1, origin: '8,2' })
+    expect(t.cells).toContain('8,2'); expect(t.cells.length).toBe(7)
+    expect(sw.overlay).toBe(true)
+    // no ocupa espacio: se puede desplegar otro encima de una unidad y las unidades entran en su casilla
+    const other = s.combatants.find(c => c.kind === 'pc')!
+    s = act(s, { type: 'deploy_item', id: hive.id, kind: 'drone', name: 'RAZOR SWARMS 2', size: 0.5, range: 30, cost: 'free', system: 's0', area: { pattern: 'Burst', val: 1 }, cell: other.cell }, { map: m })
+    expect(s.combatants.find(c => c.name === 'RAZOR SWARMS 2')?.cell).toBe(other.cell)
+    s = act(s, { type: 'place', id: other.id, cell: '8,2' }, { map: m })
+    expect(by(s, other.id).cell).toBe('8,2')
+    // reposicionarlo arrastra su área
+    s = act(s, { type: 'place', id: sw.id, cell: '10,4' }, { map: m })
+    expect(s.templates!.find(x => x.itemId === sw.id)).toMatchObject({ origin: '10,4' })
+    expect(s.templates!.find(x => x.itemId === sw.id)!.cells).toContain('10,4')
+    s = act(s, { type: 'template_clear' }, { map: m })
+    expect(s.templates!.some(x => x.itemId === sw.id)).toBe(true)
+    s = act(s, { type: 'remove', id: sw.id }, { map: m })
+    expect(s.templates!.some(x => x.itemId === sw.id)).toBe(false)
+  })
+})

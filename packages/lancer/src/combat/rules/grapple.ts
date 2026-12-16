@@ -38,6 +38,7 @@ export function dragGrappled(r: Run, mover: Combatant, _from: string) {
     if (g.attackerId !== mover.id && g.defenderId !== mover.id) continue
     const other = r.get(g.attackerId === mover.id ? g.defenderId : g.attackerId)
     if (largerOf(r, r.get(g.attackerId), r.get(g.defenderId))?.id !== mover.id || !other.cell) continue
+    if ((r.s.pins ?? []).some(p => p.witchId === other.id || p.targetId === other.id)) continue   // PINNING SPIRE: no se lo puede mover
     if (r.t.adjacent(mover, other)) continue
     const prev = parse(other.cell)!
     const options = r.t.cells(mover).flatMap(k => r.t.cellsInRadius(parse(k)!, 1 + Math.ceil(other.stats.size)))

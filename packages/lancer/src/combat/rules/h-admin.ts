@@ -8,6 +8,7 @@ import { Tactical, alive, cellOf, parse, type Cover } from '../geo'
 import { CONDITIONS, STATUSES, type Combatant, type CombatState, type ConditionId, type DamagePacket, type DamagePart, type DamageType, type Pending, type Side, type StatusId, type TurnState, type WeaponState } from '../types'
 import { CONDITION_NAMES, Handler, STATUS_NAMES, addCond, addStatus, delCond, delStatus, fail, forbid, hasStatus } from './core'
 import { applyPacket } from './damage'
+import { guardPinnedCondition } from './pins'
 import { templateCells } from './attacks'
 import { resumeMoves } from './tech'
 
@@ -70,7 +71,7 @@ export const H_ADMIN: Record<string, Handler> = {
   /** Deshace una brecha (el GM corrigió un error): vuelve la estructura del mapa. */
   breach_remove(r, act) { if (!r.gm) forbid('Solo el GM'); r.s.breaches = (r.s.breaches ?? []).filter(b => b.id !== act.id) },
   reveal(r, act) { if (!r.gm) forbid('Solo el GM'); const c = r.get(act.id); c.revealed = !!act.revealed; if (c.revealed) r.log('place', `${c.name} aparece en el campo.`, { actorId: c.id }) },
-  remove(r, act) { const c = r.get(act.id); if (!r.gm && !((c.kind === 'drone' || c.kind === 'object') && c.controller === r.ctx.viewer.userId)) forbid('Solo el GM'); r.s.combatants = r.s.combatants.filter(x => x.id !== c.id); r.s.pending = r.s.pending.filter(p => (p.kind === 'brace' ? p.targetId : p.kind === 'interrupt' ? p.protectorId : p.moverId) !== c.id); if (r.s.turn?.actorId === c.id) r.s.turn = null; r.log('info', `${c.name} sale del combate.`, { gmOnly: true }) },
+  remove(r, act) { const c = r.get(act.id); if (!r.gm && !((c.kind === 'drone' || c.kind === 'object') && c.controller === r.ctx.viewer.userId)) forbid('Solo el GM'); r.s.combatants = r.s.combatants.filter(x => x.id !== c.id); if (r.s.templates) r.s.templates = r.s.templates.filter(t => t.itemId !== c.id); r.s.pending = r.s.pending.filter(p => (p.kind === 'brace' ? p.targetId : p.kind === 'interrupt' ? p.protectorId : p.moverId) !== c.id); if (r.s.turn?.actorId === c.id) r.s.turn = null; r.log('info', `${c.name} sale del combate.`, { gmOnly: true }) },
   add_combatant(r, act) {
     if (!r.gm) forbid('Solo el GM'); const c: Combatant = act.combatant
     if (!c?.id || r.s.combatants.some(x => x.id === c.id)) fail('Combatiente inválido')
@@ -98,6 +99,7 @@ export const H_ADMIN: Record<string, Handler> = {
     const c = r.get(act.id); const id = act.condition as ConditionId
     if (!CONDITIONS.includes(id)) fail('Condición desconocida')
     if (!r.gm) forbid('Las condiciones las aplica el GM (o las reglas)')
+    if (!act.on && !act.force) guardPinnedCondition(r, c, id)
     // force: el GM aplica la condición aunque el personaje sea inmune (decisión de mesa)
     if (act.on && act.force && !c.conditions.some(x => x.id === id)) c.conditions.push({ id, untilEndOfTurn: act.until === 'manual' ? null : c.turnCount + 1, ...(act.source ? { source: act.source } : {}) })
     else if (act.on) addCond(r, c, id, act.until === 'manual' ? 'manual' : 'next', act.source); else delCond(c, id)
@@ -153,7 +155,7 @@ export const H_ADMIN: Record<string, Handler> = {
     if (!r.gm && t!.ownerId !== r.ctx.viewer.userId) forbid('Solo quien la puso o el GM')
     r.s.templates = list.filter(x => x !== t)
   },
-  template_clear(r) { r.s.templates = r.gm ? [] : (r.s.templates ?? []).filter(x => x.ownerId !== r.ctx.viewer.userId) },
+  template_clear(r) { r.s.templates = (r.s.templates ?? []).filter(x => x.itemId || (!r.gm && x.ownerId !== r.ctx.viewer.userId)) }, // las áreas de desplegables se van con su token
   note(r, act) { if (!r.gm) forbid('Solo el GM'); r.log('gm', String(act.text ?? '').slice(0, 1000), { gmOnly: !!act.gmOnly }) },
   skip_pending(r) {
     if (!r.gm) forbid('Solo el GM')
