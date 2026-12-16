@@ -734,9 +734,19 @@ function deployForm(c, sys) {
     size: h('input', { type: 'number', step: '0.5', min: '0.5', value: '0.5' }), hp: h('input', { type: 'number', min: '1', value: '5' }), evasion: h('input', { type: 'number', min: '0', value: '10' }), edef: h('input', { type: 'number', min: '0', value: '10' }), armor: h('input', { type: 'number', min: '0', value: '0' }), range: h('input', { type: 'number', min: '1', value: '1' }),
     cost: h('select', {}, ...[['quick', 'rápida'], ['full', 'completa'], ['free', 'libre'], ['protocol', 'protocolo'], ['none', 'sin costo']].map(([k, l]) => h('option', { value: k }, l))) }
   if (sys && /drone/i.test(sys.tags?.map(t => t.id).join(' ') ?? '')) f.kind.value = 'drone'
-  const go = (k) => act({ type: 'deploy_item', id: c.id, kind: f.kind.value, name: f.name.value || undefined, size: Number(f.size.value), hp: Number(f.hp.value), evasion: Number(f.evasion.value), edef: Number(f.edef.value), armor: Number(f.armor.value), range: Number(f.range.value), cost: f.cost.value, ...(sys ? { system: sys.key } : {}), ...(k ? { cell: k } : {}) })
+  // Desde un sistema, la acción ya la consume su botón de activación: desplegar es libre por defecto.
+  if (sys) f.cost.value = 'free'
+  // "within Sensors" (p. ej. RAZOR SWARMS): alcance = SENSORS del dueño
+  if (sys && /within sensors/i.test(sys.effect ?? '') && c.stats?.sensors) f.range.value = String(c.stats.sensors)
+  // Área del desplegable: "deploys a Blast/Burst N …" (RAZOR SWARMS: BURST 1, decisión de Franco 16/12)
+  const area = h('select', {}, h('option', { value: '' }, 'sin área'), ...['Burst', 'Blast'].flatMap(p => [1, 2, 3].map(n => h('option', { value: `${p} ${n}` }, `${p.toUpperCase()} ${n}`))))
+  const am = sys && /deploys? an? (Blast|Burst) (\d+)/i.exec(sys.effect ?? '')
+  if (sys?.id === 'npcf_razor_swarms_hive' || /razor swarm/i.test(sys?.name ?? '')) area.value = 'Burst 1'
+  else if (am) area.value = `${am[1][0].toUpperCase()}${am[1].slice(1).toLowerCase()} ${Math.min(3, Number(am[2]))}`
+  const areaArg = () => { const [p, n] = area.value.split(' '); return p ? { area: { pattern: p, val: Number(n) } } : {} }
+  const go = (k) => act({ type: 'deploy_item', id: c.id, kind: f.kind.value, name: f.name.value || undefined, size: Number(f.size.value), hp: Number(f.hp.value), evasion: Number(f.evasion.value), edef: Number(f.edef.value), armor: Number(f.armor.value), range: Number(f.range.value), cost: f.cost.value, ...areaArg(), ...(sys ? { system: sys.key } : {}), ...(k ? { cell: k } : {}) })
   return h('details', { class: 'small' }, h('summary', {}, sys ? `Desplegar ${sys.name}` : 'Desplegar dron u objeto'), h('p', { class: 'muted' }, 'Cargá los valores del sistema (p. 105: si no dice otra cosa, SIZE ½, 5 HP, EVASION 10, E-DEF 10, adyacente).'),
-    h('div', { class: 'gmgrid' }, ...Object.entries({ Tipo: f.kind, Nombre: f.name, SIZE: f.size, HP: f.hp, EVASION: f.evasion, 'E-DEF': f.edef, ARMOR: f.armor, Alcance: f.range, Costo: f.cost }).map(([l, el]) => h('label', { class: 'gmnum' }, l, el))),
+    h('div', { class: 'gmgrid' }, ...Object.entries({ Tipo: f.kind, Nombre: f.name, SIZE: f.size, HP: f.hp, EVASION: f.evasion, 'E-DEF': f.edef, ARMOR: f.armor, Alcance: f.range, Costo: f.cost, Área: area }).map(([l, el]) => h('label', { class: 'gmnum' }, l, el))),
     h('div', { class: 'actions' }, cellBtn('Elegir casilla y desplegar', 'Desplegar: elegí la casilla', go)))
 }
 const pickBtnX = (c, label, then) => h('button', { class: 'mini', onclick: () => setMode({ kind: 'pick', label: `${label}: elegí el objetivo`, then }) }, label)
@@ -1222,16 +1232,18 @@ function paint() {
   // carga (rasgo automatizado): destinos válidos
   if (mode?.kind === 'charge' && chargeInfo) cellsFill(chargeInfo.cells.filter(x => x.cost > 0).map(x => x.cell), '#f08a24', 0.22, 0.8, px)
   // tokens
-  for (const c of cs()) {
+  // los desplegables de área (overlay) van primero, debajo de todo
+  for (const c of [...cs().filter(x => x.overlay), ...cs().filter(x => !x.overlay)]) {
     if (!c.cell || !c.deployed) continue
     if (c.section) { drawSection(c, px); continue }
     const p = G.parseKey(c.cell), dead = c.statuses.includes('destroyed'), size = c.stats.size ?? 1
+    const zone = c.overlay ? (view.templates ?? []).find(t => t.itemId === c.id)?.cells.map(k => G.parseKey(k)).filter(Boolean) : null
     // huella por SIZE (p. 59): 1 hex, triángulo de 3, 7, 12, 19…; SIZE ½ y pilotos, más chicos dentro de su hex
-    const fp = G.footprint(g, p.c, p.r, size), cens = fp.map(x => G.cellCenter(g, x.c, x.r))
+    const fp = zone?.length ? zone : G.footprint(g, p.c, p.r, size), cens = fp.map(x => G.cellCenter(g, x.c, x.r))
     const ctr = { x: cens.reduce((a, b) => a + b.x, 0) / cens.length, y: cens.reduce((a, b) => a + b.y, 0) / cens.length }
     // INVISIBLE: el token se sigue viendo (todos lo ven), a media opacidad; la regla (50 % de fallar, p. 77) la aplica el motor
-    ctx.globalAlpha = c.statuses.includes('invisible') ? 0.5 : 1
-    const small = c.kind === 'pilot' ? 0.55 : size < 1 ? 0.7 : 1
+    ctx.globalAlpha = c.statuses.includes('invisible') ? 0.5 : zone?.length ? 0.8 : 1
+    const small = c.kind === 'pilot' ? 0.55 : size < 1 && !zone?.length ? 0.7 : 1
     const rad = (Math.max(0, ...cens.map(q => Math.hypot(q.x - ctr.x, q.y - ctr.y))) + g.cellSize * 0.48) * small
     const col = c.side === 'player' ? (c.kind === 'pc' ? '#4f8fe0' : '#3fb26b') : '#e0524a'
     const shape = () => { ctx.beginPath(); for (const x of fp) { const pts = G.cellPolygon(g, x.c, x.r).map(q => ({ x: ctr.x + (q.x - ctr.x) * small, y: ctr.y + (q.y - ctr.y) * small })); ctx.moveTo(pts[0].x, pts[0].y); for (let k = 1; k < pts.length; k++) ctx.lineTo(pts[k].x, pts[k].y); ctx.closePath() } }
@@ -1520,8 +1532,10 @@ function cellsOf(c) {
 }
 /** Token en la celda: cualquier hex de su huella es clickeable; prefiere personajes vivos a secciones y restos. */
 function tokenAt(k) {
-  const here = cs().filter(c => c.deployed && cellsOf(c).includes(k))
-  return here.find(c => alive(c) && !c.section) ?? here.find(alive) ?? here[0] ?? null
+  // desplegables de área: se agarran desde cualquier casilla de su área (si no hay otro token ahí)
+  const zoneHas = (c) => c.overlay && (view.templates ?? []).some(t => t.itemId === c.id && t.cells.includes(k))
+  const here = cs().filter(c => c.deployed && (cellsOf(c).includes(k) || zoneHas(c)))
+  return here.find(c => alive(c) && !c.section && !c.overlay) ?? here.find(alive) ?? here[0] ?? null
 }
 async function onCell(cell) {
   if (!cell) return
