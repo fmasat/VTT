@@ -17,7 +17,7 @@ export const wreck = (c: Combatant) => c.statuses.includes('destroyed') && !!c.c
 /** Objetos sólidos que dan cobertura dura: restos de mechas y desplegables (p. 82, 105). */
 export const solidObject = (c: Combatant) => !!c.cell && c.deployed && (wreck(c) || (c.kind === 'object' && !c.statuses.includes('destroyed')))
 /** Personajes que generan ENGAGED: no los pilotos a pie frente a mechas (p. 74) ni los objetos. */
-const engages = (a: Combatant, b: Combatant) => a.kind !== 'object' && b.kind !== 'object' && !((a.kind === 'pilot') !== (b.kind === 'pilot'))
+const engages = (a: Combatant, b: Combatant) => !a.overlay && !b.overlay && a.kind !== 'object' && b.kind !== 'object' && !((a.kind === 'pilot') !== (b.kind === 'pilot'))
 export const cellOf = (c: Combatant): Cell | null => (c.cell ? G.parseKey(c.cell) : null)
 export const flying = (c: Combatant) => !!c.flying
 
@@ -66,7 +66,7 @@ export class Tactical {
   }
   adjacent(a: Combatant, b: Combatant) { const d = this.between(a, b); return d !== null && d <= 1 }
 
-  occupants(k: string, except?: string) { return this.state.combatants.filter(c => c.deployed && c.cell && c.id !== except && this.cells(c).includes(k)) }
+  occupants(k: string, except?: string) { return this.state.combatants.filter(c => c.deployed && c.cell && c.id !== except && !c.overlay && this.cells(c).includes(k)) }
   hostileTo(a: Combatant, b: Combatant) { return a.side !== b.side }
 
   /** ENGAGED (p. 62, 77): adyacente a un hostil vivo y no oculto. */
@@ -79,6 +79,7 @@ export class Tactical {
   fits(c: Combatant, k: string, opts: { flying?: boolean } = {}) {
     if (!this.grid) return true
     const fp = this.footprintAt(k, c.stats.size)
+    if (c.overlay) return fp.every(x => this.inBounds(G.parseKey(x)!)) // se superpone a unidades, estructuras y obstrucciones
     // SPREAD OUT (SQUAD, p. 323): otros pueden terminar en sus casillas; el SQUAD puede superponerse a obstrucciones,
     // cobertura u otros personajes mientras ocupe al menos 2 casillas libres
     if (c.squad) {

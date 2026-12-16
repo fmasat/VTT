@@ -48,6 +48,12 @@ export function applyAction(state: CombatState, action: any, ctx: CombatContext)
   const hiddenBefore = new Set(s.combatants.filter(c => c.statuses.includes('hidden')).map(c => c.id))
   h(r, action)
   talentsAfterAction(r, hiddenBefore, type)
+  // áreas de desplegables (RAZOR SWARMS): siguen a su token si se lo reposiciona
+  for (const tp of s.templates ?? []) {
+    if (!tp.itemId) continue
+    const it = s.combatants.find(c => c.id === tp.itemId)
+    if (it?.cell && it.cell !== tp.origin && r.t.hasMap) { tp.origin = it.cell; tp.cells = [...templateCells(r.t, tp.pattern, tp.val, it.cell, null, tp.pattern === 'Burst' ? it : null)] }
+  }
   if (s.settings.fog && ctx.map) s.fog = computeFog(s, ctx.map, s.fog)
   else delete s.fog
   return { state: s, events: r.events }
