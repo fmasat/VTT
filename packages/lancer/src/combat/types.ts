@@ -1,3 +1,4 @@
+import type { AbilityAction } from './abilities'
 /**
  * Rules Engine de combate — modelo de estado (Ruleset Lancer).
  * Todo el estado es JSON plano: se guarda tal cual en el puerto CombatRepository del Core.
@@ -70,6 +71,12 @@ export interface SystemState {
   accuracy?: number
   techType?: string
   integrated?: boolean
+  /** Acciones que declara el dato oficial (costo, frecuencia, si dependen del core activo). Ver `abilities.ts`. */
+  actions?: AbilityAction[]
+  /** Calor propio al usarlo (`tg_heat_self`). */
+  heatSelf?: number
+  /** Core: cuánto dura el CORE POWER activo (`use` del dato). */
+  coreDuration?: 'scene' | 'next_turn' | 'instant'
 }
 
 export interface CombatStats {
@@ -150,6 +157,10 @@ export interface Combatant {
   talents?: { id: string; rank: number }[]
   /** Usos 1/round de talentos: clave → ronda en que se usó. */
   usedRound?: Record<string, number>
+  /** Usos de acciones con frecuencia (1/round, 2/round, 1/turn): clave `sistema#acción` → ronda/turno y cantidad. */
+  freqUsed?: Record<string, { at: string; n: number }>
+  /** CORE POWER en efecto: hasta el fin de la escena o hasta el fin del turno indicado (`use` del core). */
+  coreActive?: { until: 'scene' | number } | null
   /** Personajes nominados: Supersonic, Mimic Mesh (Battlefield Awareness) y Kraul Rifle (arponeado hasta el fin de su próximo turno). */
   marks?: { supersonic?: string; mimic?: string; mimicUntil?: number; kraul?: string; kraulUntil?: number; kraulOffered?: number; /** FERROREACTIVE ARMOR (White Witch): ARMOR ganado en la escena (máx. +6, o +12 con HYPERACTIVE MODE). */ ferro?: number; hyper?: boolean }
   /** Vuelo (p. 63): altura sobre la superficie y si es estacionario (hover). */

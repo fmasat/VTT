@@ -1,5 +1,7 @@
 /** Motor de combate de Lancer — parte `h-fight` (separado de engine.ts; ver engine.ts para la API). */
 import type { CombatContext, CombatViewer } from '@vtt/core'
+import { spendOf } from '../abilities'
+import { isFullTechOption } from './tech'
 import { d3, die, parseDice, rollAccuracy, rollCheck, rollDamage, type Rng } from '../dice'
 import { buildDeployed, buildSection, tagOf } from '../build'
 import { automationFor } from '../automations'
@@ -100,6 +102,9 @@ export const H_FIGHT: Record<string, Handler> = {
     const full = act.mode === 'full'
     if (!opts.length || opts.length > (full ? 2 : 1)) fail(full ? 'FULL TECH: dos opciones de QUICK TECH o un sistema de FULL TECH' : 'QUICK TECH: una opción')
     if (hasCond(a, 'jammed')) fail(`${a.name} está JAMMED: no puede tomar acciones de tech (p. 78)`)
+    // FULL TECH de un sistema: ocupa la acción completa entera (p. 69); un QUICK TECH no alcanza para usarlo
+    const fullSys = opts.filter(o => o.option === 'system' && isFullTechOption(a, o))
+    if (fullSys.length && (!full || opts.length > 1)) fail('Ese sistema es FULL TECH: usa la acción completa entera (p. 69)')
     // QUICK TECH se puede repetir con otra opción (p. 69): cada opción cuenta como una acción distinta
     spend(r, a, full ? 'FULL TECH' : `QUICK TECH: ${opts[0].option}${opts[0].system ?? ''}`, full ? 'full' : 'quick', act.force)
     for (const o of opts) techOption(r, a, o)
@@ -180,12 +185,19 @@ export const H_FIGHT: Record<string, Handler> = {
   core(r, act) {
     const a = actor(r, act)
     if (!a.cp) fail('Sin CORE POWER (p. 33)')
-    // HYPERACTIVE MODE (White Witch) es un protocolo
-    const cost: Cost = ['quick', 'full', 'free', 'protocol'].includes(act.cost) ? act.cost : a.ref?.frameId === 'mf_white_witch' ? 'protocol' : 'quick'
+    const core = a.systems.find(s => s.kind === 'core')
+    // Costo del CORE POWER según el dato (`core_system.activation`: Protocol, Quick, Full o Free). El GM puede forzar otro.
+    const dataCost = core?.actions?.[0] ? spendOf(core.actions[0].cost) : null
+    const cost: Cost = r.gm && ['quick', 'full', 'free', 'protocol'].includes(act.cost) ? act.cost
+      : dataCost && dataCost !== 'none' && dataCost !== 'reaction' ? dataCost
+      : ['quick', 'full', 'free', 'protocol'].includes(act.cost) ? act.cost : a.ref?.frameId === 'mf_white_witch' ? 'protocol' : 'quick'
     spend(r, a, 'CORE', cost, act.force)
     a.cp = false
-    const core = a.systems.find(s => s.kind === 'core')
-    r.log('action', `${a.name} usa su CORE SYSTEM${core ? `: ${core.name}` : ''}.${core?.effect ? ` ${core.effect}` : ''}`, { actorId: a.id, ...(core?.effect ? { ref: { effects: { actorId: a.id, key: core.key, part: 'effect', targetIds: [] } } } : {}) })
+    a.usedRound = { ...(a.usedRound ?? {}), core: r.s.round }
+    const dur = core?.coreDuration ?? 'instant'
+    a.coreActive = dur === 'scene' ? { until: 'scene' } : dur === 'next_turn' ? { until: a.turnCount + 1 } : null
+    const how = dur === 'scene' ? ' (activo el resto de la escena)' : dur === 'next_turn' ? ' (activo hasta el fin de su próximo turno)' : ''
+    r.log('action', `${a.name} usa su CORE SYSTEM${core ? `: ${core.name}` : ''} — ${({ quick: 'acción rápida', full: 'acción completa', free: 'acción libre', protocol: 'protocolo' } as any)[cost] ?? cost}${how}.${core?.effect ? ` ${core.effect}` : ''}`, { actorId: a.id, ...(core?.effect ? { ref: { effects: { actorId: a.id, key: core.key, part: 'effect', targetIds: [] } } } : {}) })
     hyperactive(r, a)
   },
   /** Rasgo que mueve y ataca en una sola acción (p. ej. AVALANCHE CHARGE del Berserker). */

@@ -564,15 +564,26 @@ function attackTab(c) {
   if (c.kind === 'pilot') out.push(c.jockeyOn ? dbtn('Jockey', () => act({ type: 'jockey', id: c.id, option: 'distract' })) : dbtn('Jockey', () => pickThen('Jockey', (id) => act({ type: 'jockey', id: c.id, target: id, option: 'distract' }))))
   return out
 }
+/** Costo de cada acción declarado por el servidor (datos oficiales, ver abilities.ts). */
+const COST_LABEL = { quick: 'rápida', full: 'completa', free: 'libre', protocol: 'protocolo', reaction: 'reacción', none: 'pasivo', quick_tech: 'quick tech', full_tech: 'full tech', invade: 'invade' }
+const TECH_COSTS = ['quick_tech', 'full_tech', 'invade']
+const isTechSys = (s) => s.kind === 'tech' || s.tags.some(t => ['tg_quick_tech', 'tg_full_tech', 'tg_invade'].includes(t.id)) || (s.actions ?? []).some(a => TECH_COSTS.includes(a.cost))
+const freqLabel = (f) => f ? `${f.n}/${f.per === 'round' ? 'round' : f.per === 'turn' ? 'turn' : 'scene'}` : ''
 function techTab(c) {
-  const open = (option, system) => {
+  const open = (option, system, action) => {
     const pre = markedFor(c)[0] ?? null
-    tb = { ownerId: c.id, mode: 'quick', options: [{ option, target: pre, ...(system ? { system } : {}) }], active: pre ? null : 0 }
+    const full = system && c.systems.find(x => x.key === system)?.actions?.[action ?? -1]?.cost === 'full_tech'
+    tb = { ownerId: c.id, mode: full ? 'full' : 'quick', options: [{ option, target: pre, ...(system ? { system } : {}), ...(action !== undefined ? { action } : {}) }], active: pre ? null : 0 }
     if (pre) { renderAll(); return } // objetivo ya marcado con clic derecho
     setMode({ kind: 'pick', label: 'Tech: elegí el objetivo', then: (id) => { tb.options[0].target = id; tb.active = null; mode = null; renderAll() } }); renderSide() }
-  const sys = c.systems.filter(s => s.kind === 'tech' || s.tags.some(t => ['tg_quick_tech', 'tg_full_tech', 'tg_invade'].includes(t.id)))
+  const sys = c.systems.filter(s => isTechSys(s) && !s.destroyed)
+  const techButtons = sys.flatMap(s => {
+    const acts = (s.actions ?? []).map((a, i) => ({ a, i })).filter(({ a }) => TECH_COSTS.includes(a.cost))
+    if (!acts.length) return [dbtn(s.name, () => open('system', s.key), { sub: s.techType ?? 'tech', title: s.effect })]
+    return acts.map(({ a, i }) => dbtn(a.name === s.name ? s.name : `${s.name}: ${a.name}`, () => open('system', s.key, i), { disabled: !s.charged || s.uses === 0, sub: [COST_LABEL[a.cost], freqLabel(a.freq)].filter(Boolean).join(' · '), title: a.detail || s.effect }))
+  })
   return [dbtn('Lock On', () => open('lock_on')), dbtn('Scan', () => open('scan')), dbtn('Bolster', () => open('bolster')), dbtn('Invade', () => open('invade'), { sub: 'Fragment Signal' }),
-    sys.length ? h('span', { class: 'dk-sep' }) : null, ...sys.map(s => dbtn(s.name, () => open('system', s.key), { sub: s.techType ?? 'tech', title: s.effect })),
+    sys.length ? h('span', { class: 'dk-sep' }) : null, ...techButtons,
     h('span', { class: 'dk-sep' }), dbtn('Full Tech…', () => { const m = markedFor(c); tb = { ownerId: c.id, mode: 'full', options: [{ option: 'lock_on', target: m[0] ?? null }, { option: 'scan', target: m[1] ?? m[0] ?? null }], active: null }; renderSide() })]
 }
 /** LEGION: el turno de la Unit sigue con otro Legionnaire; el que controla elige cuál. */
@@ -592,12 +603,27 @@ function activationsTab(c) {
     if (s.id === 'ms_mimic_mesh') { out.push(dbtn(s.name, () => pickThen('Mimic Mesh: elegí al aliado', (id) => act({ type: 'nominate', id: c.id, key: 'mimic', target: id })), { disabled: !s.charged || s.uses === 0, sub: c.marks?.mimic ? `→ ${byId(c.marks.mimic)?.name ?? '?'}` : 'rápida · aliado', title: s.effect })); continue }
     if (s.id === 'ms_pinning_spire') { out.push(dbtn(s.name, () => pickThen('Pinning Spire (RANGE 3, línea de visión)', (id) => act({ type: 'pinning_spire', id: c.id, system: s.key, target: id })), { disabled: !s.charged || s.uses === 0, sub: [label, state].filter(Boolean).join(' · ') || 'rápida', title: s.effect })); continue }
     if (s.auto && !s.auto.onDestroyed) { out.push(dbtn(s.name, () => startCharge(c, s), { primary: s.charged, disabled: !s.charged || s.uses === 0, sub: `${s.auto.cost ? ({ quick: 'rápida', full: 'completa', free: 'libre', protocol: 'protocolo', reaction: 'reacción', none: 'al dispararse' })[s.auto.cost] : label} · ${autoLabel(s.auto)}`, title: s.effect })); continue }
-    const b = dbtn(s.name, () => act({ type: 'activate', id: c.id, system: s.key, cost: cost === 'none' ? 'free' : cost, grantQuick: /quick action as a free action/i.test(s.effect ?? '') }), { disabled: !s.charged || s.uses === 0, sub: [label, state].filter(Boolean).join(' · '), title: (cost === 'none' ? 'Rasgo pasivo: activarlo solo lo anota en el registro.\n\n' : '') + (s.effect ?? '') })
-    if (cost === 'none') b.classList.add('passive')
-    out.push(b)
+    if (s.actions?.length) {
+      // Una botonera por acción del dato oficial; las de tech se usan desde la pestaña Tech
+      s.actions.forEach((a, i) => {
+        if (TECH_COSTS.includes(a.cost)) return
+        const name = a.name === s.name ? s.name : `${s.name}: ${a.name}`
+        const b = dbtn(name, () => act({ type: 'activate', id: c.id, system: s.key, action: i, grantQuick: /quick action as a free action/i.test(a.detail || s.effect || '') }), { disabled: !s.charged || (s.uses === 0 && !/^deactivate/i.test(a.name)), sub: [COST_LABEL[a.cost], freqLabel(a.freq), state].filter(Boolean).join(' · '), title: (a.cost === 'none' ? 'Pasivo: siempre en efecto; usarlo solo lo anota en el registro.\n\n' : '') + (a.detail || s.effect || '') })
+        if (a.cost === 'none') b.classList.add('passive')
+        out.push(b)
+      })
+    } else {
+      const b = dbtn(s.name, () => act({ type: 'activate', id: c.id, system: s.key, cost: cost === 'none' ? 'free' : cost, grantQuick: /quick action as a free action/i.test(s.effect ?? '') }), { disabled: !s.charged || s.uses === 0, sub: [label, state].filter(Boolean).join(' · '), title: (cost === 'none' ? 'Rasgo pasivo: activarlo solo lo anota en el registro.\n\n' : '') + (s.effect ?? '') })
+      if (cost === 'none') b.classList.add('passive')
+      out.push(b)
+    }
     if (s.tags.some(t => t.id === 'tg_deployable' || t.id === 'tg_drone')) out.push(dbtn('Desplegar ' + s.name, () => deployDialog(c, s)))
   }
-  if (c.kind === 'pc') out.push(h('span', { class: 'dk-sep' }), dbtn('Core System', () => act({ type: 'core', id: c.id }), { disabled: !c.cp, primary: c.cp, sub: c.cp ? 'CORE POWER' : 'usado' }))
+  if (c.kind === 'pc') {
+    const core = c.systems.find(s => s.kind === 'core'), ca = core?.actions?.[0]
+    out.push(h('span', { class: 'dk-sep' }), dbtn('Core System', () => act({ type: 'core', id: c.id }), { disabled: !c.cp, primary: c.cp, sub: c.cp ? `CORE POWER${ca ? ' · ' + COST_LABEL[ca.cost] : ''}` : c.coreActive ? 'activo' : 'usado', title: core?.effect }))
+    if (c.coreActive) (core?.actions ?? []).forEach((a, i) => { if (a.coreActive) out.push(dbtn(a.name, () => act({ type: 'activate', id: c.id, system: core.key, action: i }), { sub: [COST_LABEL[a.cost], freqLabel(a.freq)].filter(Boolean).join(' · '), title: a.detail || core.effect })) })
+  }
   out.push(dbtn('Desplegar dron u objeto…', () => deployDialog(c)))
   if (!out.length) out.push(h('span', { class: 'muted small' }, 'Sin sistemas activables'))
   return out
@@ -874,11 +900,15 @@ function renderBuilder() {
   box.hidden = !parts.length; box.replaceChildren(...parts.filter(Boolean))
 }
 function techBuilder(c) {
-  const sys = c.systems.filter(s => s.kind === 'tech' || s.tags.some(t => ['tg_quick_tech', 'tg_full_tech', 'tg_invade'].includes(t.id)))
-  const optSel = (o, i) => h('select', { onchange: (e) => { o.option = e.target.value.startsWith('sys:') ? 'system' : e.target.value; o.system = e.target.value.startsWith('sys:') ? e.target.value.slice(4) : undefined; renderSide() } },
+  const sys = c.systems.filter(s => isTechSys(s) && !s.destroyed)
+  const sysOpts = sys.flatMap(s => {
+    const acts = (s.actions ?? []).map((a, i) => ({ a, i })).filter(({ a }) => TECH_COSTS.includes(a.cost))
+    return acts.length ? acts.map(({ a, i }) => ({ v: `sys:${s.key}:${i}`, key: s.key, i, l: `${a.name === s.name ? s.name : `${s.name}: ${a.name}`} (${COST_LABEL[a.cost]})` })) : [{ v: `sys:${s.key}`, key: s.key, i: undefined, l: s.name + (s.techType ? ` (${s.techType})` : '') }]
+  })
+  const optSel = (o, i) => h('select', { onchange: (e) => { const x = sysOpts.find(y => y.v === e.target.value); o.option = x ? 'system' : e.target.value; o.system = x?.key; o.action = x?.i; renderSide() } },
     ...[['lock_on', 'Lock On'], ['scan', 'Scan'], ['bolster', 'Bolster'], ['invade', 'Invade (Fragment Signal)']].map(([k, l]) => h('option', { value: k, selected: o.option === k }, l)),
-    ...sys.map(s => h('option', { value: 'sys:' + s.key, selected: o.system === s.key }, s.name + (s.techType ? ` (${s.techType})` : ''))))
-  const go = () => act({ type: 'tech', id: c.id, mode: tb.mode, options: tb.options.map(o => ({ option: o.option, target: o.target, ...(o.system ? { system: o.system } : {}) })) }).then(r => { if (r) { tb = null; cancelMode() } })
+    ...sysOpts.map(x => h('option', { value: x.v, selected: o.system === x.key && (o.action ?? undefined) === x.i }, x.l)))
+  const go = () => act({ type: 'tech', id: c.id, mode: tb.mode, options: tb.options.map(o => ({ option: o.option, target: o.target, ...(o.system ? { system: o.system } : {}), ...(o.action !== undefined ? { action: o.action } : {}) })) }).then(r => { if (r) { tb = null; cancelMode() } })
   return h('div', { class: 'builder' }, h('div', { class: 'bl-head' }, h('span', {}, 'TECH // ', c.name), h('button', { class: 'mini', onclick: () => { tb = null; cancelMode() } }, '✕')),
     h('div', { class: 'seg' }, ...[['quick', 'Quick Tech'], ['full', 'Full Tech']].map(([k, l]) => h('button', { class: tb.mode === k ? 'on' : '', onclick: () => { tb.mode = k; if (k === 'full' && tb.options.length < 2) tb.options.push({ option: 'scan', target: null }); if (k === 'quick') tb.options.length = 1; renderSide() } }, l))),
     ...tb.options.map((o, i) => h('div', { class: 'line' }, optSel(o, i), h('span', { class: 'small grow' }, o.target ? byId(o.target)?.name : h('em', { class: 'muted' }, 'sin objetivo')),
@@ -907,7 +937,8 @@ function systemCard(c, s) {
   return h('details', { class: 'feat syscard' + (s.destroyed ? ' off' : '') },
     h('summary', {}, h('strong', {}, s.name), ' ', h('span', { class: 'muted small' }, { system: 'sistema', tech: 'tech', trait: 'rasgo', reaction: 'reacción', core: 'core system', talent: 'talento' }[s.kind]), state ? h('span', { class: 'chip bad' }, state) : null, s.uses !== null ? h('span', { class: 'chip' }, `${s.uses}/${s.maxUses}`) : null),
     s.effect ? h('p', {}, s.effect) : null,
-    can && s.kind !== 'core' ? h('div', { class: 'line' }, costSel, h('label', { class: 'chk', title: 'Si el efecto da una acción rápida gratis (p. ej. la Initiative del Everest)' }, grant, 'da una rápida gratis'), h('button', { class: 'mini', onclick: () => act({ type: 'activate', id: c.id, system: s.key, cost: costSel.value, grantQuick: grant.checked }) }, 'Activar')) : null,
+    s.actions?.length ? h('p', { class: 'muted small' }, 'Acciones: ', s.actions.map(a => `${a.name} (${COST_LABEL[a.cost]}${a.freq ? ', ' + freqLabel(a.freq) : ''}${a.coreActive ? ', con el core activo' : ''})`).join(' · ')) : null,
+    can && s.kind !== 'core' && (!s.actions?.length || gm()) ? h('div', { class: 'line' }, costSel, h('label', { class: 'chk', title: 'Si el efecto da una acción rápida gratis (p. ej. la Initiative del Everest)' }, grant, 'da una rápida gratis'), h('button', { class: 'mini', title: s.actions?.length ? 'GM: activar con otro costo' : '', onclick: () => act({ type: 'activate', id: c.id, system: s.key, cost: costSel.value, grantQuick: grant.checked }) }, s.actions?.length ? 'GM: activar con este costo' : 'Activar')) : null,
     can && s.tags.some(t => t.id === 'tg_deployable' || t.id === 'tg_drone') ? deployForm(c, s) : null,
     s.auto ? h('p', { class: 'muted small' }, s.auto.kind === 'charge'
       ? `Automatizado: ${s.auto.straight ? 'mueve en línea recta' : 'mueve'} y ataca (${s.auto.target === 'random_adjacent' ? 'objetivo adyacente al azar' : 'elegís el objetivo'}). Fuente: ${s.auto.source}.`

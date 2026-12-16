@@ -67,7 +67,9 @@ export function variantToFrame(v: any) {
       passive_name: passive.map((e: any) => e.name).filter(Boolean).join(' / ') || undefined,
       passive_effect: passive.map((e: any) => [e.name, e.type_line, e.text].filter(Boolean).join(' — ')).join('<br>') || undefined,
       active_name: active?.name ?? v.core_system?.name, active_effect: active?.text ?? '',
-      activation: /Protocol/i.test(active?.type_line ?? '') ? 'Protocol' : /Quick/i.test(active?.type_line ?? '') ? 'Quick' : /Full/i.test(active?.type_line ?? '') ? 'Full' : undefined
+      activation: /Protocol/i.test(active?.type_line ?? '') ? 'Protocol' : /Quick/i.test(active?.type_line ?? '') ? 'Quick' : /Full/i.test(active?.type_line ?? '') ? 'Full' : undefined,
+      // EFFICIENT (Enhanced Combat, sección 9): "At the end of any scene in which this system is used, you regain 1 CP."
+      ...(/Efficient/i.test(active?.type_line ?? '') ? { efficient: true } : {})
     },
     description: v.flavor ?? '',
     ...(v.drone_weapons ? { _drone_weapons: v.drone_weapons } : {}),

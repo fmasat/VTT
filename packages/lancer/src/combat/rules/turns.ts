@@ -73,6 +73,7 @@ export function endTurn(r: Run, next?: string) {
   const expired = c.conditions.filter(x => x.untilEndOfTurn !== null && x.untilEndOfTurn <= c.turnCount)
   if (expired.length) { c.conditions = c.conditions.filter(x => !expired.includes(x)); r.log('status', `${c.name}: termina ${expired.map(x => CONDITION_NAMES[x.id]).join(', ')}.`, { actorId: c.id }) }
   if (c.bolsterUntilTurn !== null && c.bolsterUntilTurn <= c.turnCount) c.bolsterUntilTurn = null
+  if (c.coreActive && typeof c.coreActive.until === 'number' && c.coreActive.until <= c.turnCount) { c.coreActive = null; r.log('status', `${c.name}: termina el efecto del CORE POWER.`, { actorId: c.id }) }
   if (c.braceUntilTurn !== null && c.braceUntilTurn <= c.turnCount) { c.braceUntilTurn = null; delStatus(c, 'braced') }
   talentsTurnEnd(r, c)
   // LEGION: la Unit juega junta; termina un Legionnaire y sigue el próximo (el GM puede elegir cuál con `next`)

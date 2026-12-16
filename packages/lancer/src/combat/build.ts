@@ -13,6 +13,7 @@ import { prototypeRange, weaponConfigSpec } from '../pc/weapon-config'
 import type { UnitInstance } from '../types'
 import { tierValue } from './dice'
 import type { Combatant, CombatStats, SystemState, Tag, WeaponState } from './types'
+import { coreActions, coreDuration, corePassiveActions, heatSelfOf, npcFeatureActions, pcSystemActions, traitActions } from './abilities'
 
 const tagsOf = (item: any): Tag[] => [...(item?.tags ?? []), ...(item?.profiles?.[0]?.tags ?? [])].map((t: any) => ({ id: String(t.id), ...(t.val !== undefined ? { val: t.val } : {}) }))
 export const tagOf = (tags: Tag[], id: string) => tags.find(t => t.id === id)
@@ -74,17 +75,30 @@ export function buildPcCombatant(pilotId: string, p: PilotData, cat: PcCatalog, 
   sysIds.forEach((s, i) => {
     const sd = cat.system(s.id); if (!sd) return
     const tags = tagsOf(sd), lim = tagOf(tags, 'tg_limited'), maxUses = lim ? num(lim.val) + st.limited_bonus : null
-    systems.push({ key: `s${i}`, id: sd.id, name: sd.name, kind: 'system', effect: [sd.effect, ...(sd.actions ?? []).map((x: any) => `${x.name ? x.name + ': ' : ''}${x.detail ?? ''}`), ...(sd.deployables ?? []).map((x: any) => `${x.name ? x.name + ': ' : ''}${x.detail ?? ''}`)].filter(Boolean).join('\n'), tags, uses: maxUses, maxUses, recharge: null, charged: true, destroyed: false, integrated: s.integrated })
+    const heat = heatSelfOf(tags)
+    systems.push({ key: `s${i}`, id: sd.id, name: sd.name, kind: 'system', effect: [sd.effect, ...(sd.actions ?? []).map((x: any) => `${x.name ? x.name + ': ' : ''}${x.detail ?? ''}`), ...(sd.deployables ?? []).map((x: any) => `${x.name ? x.name + ': ' : ''}${x.detail ?? ''}`)].filter(Boolean).join('\n'), tags, uses: maxUses, maxUses, recharge: null, charged: true, destroyed: false, integrated: s.integrated, actions: pcSystemActions(sd), ...(heat ? { heatSelf: heat } : {}) })
   })
   const core = d.frame?.core_system
-  if (core) systems.push({ key: 'core', id: `${d.frame!.id}_core`, name: core.active_name ? `${core.name}: ${core.active_name}` : core.name, kind: 'core', effect: String(core.active_effect ?? core.passive_effect ?? core.description ?? ''), tags: [], uses: null, maxUses: null, recharge: null, charged: true, destroyed: false })
+  if (core) {
+    // Core: la parte activa (CORE POWER, 1 por FULL REPAIR, p. 33) con el costo del dato y la pasiva, siempre en efecto
+    const active = [core.active_effect, ...(core.active_actions ?? []).map((x: any) => `${x.name}: ${x.detail ?? ''}`)].filter(Boolean).join('\n')
+    systems.push({ key: 'core', id: `${d.frame!.id}_core`, name: core.active_name ? `${core.name}: ${core.active_name}` : core.name, kind: 'core', effect: String(active || core.description || ''), tags: core.efficient ? [{ id: 'tg_efficient' }] : [], uses: null, maxUses: null, recharge: null, charged: true, destroyed: false, actions: coreActions(core), coreDuration: coreDuration(core) })
+    if (core.passive_effect || core.passive_name || (core.passive_actions ?? []).length) {
+      const passive = [core.passive_effect, ...(core.passive_actions ?? []).map((x: any) => `${x.name}: ${x.detail ?? ''}`)].filter(Boolean).join('\n')
+      systems.push({ key: 'core:passive', id: `${d.frame!.id}_core_passive`, name: core.passive_name ?? `${core.name} (pasivo)`, kind: 'trait', effect: passive, tags: [], uses: null, maxUses: null, recharge: null, charged: true, destroyed: false, actions: corePassiveActions(core) })
+    }
+  }
   for (const t of d.frame?.traits ?? []) {
     // rasgos activables: "1/scene", "1/round"… (la escena = el combate); el resto queda como texto
     const per = /(\d+)\s*\/\s*(scene|round|turn|mission)/i.exec(String(t.description ?? ''))
     const n = per ? Number(per[1]) : null
-    systems.push({ key: `t:${t.name}`, id: `${d.frame!.id}_${t.name}`, name: t.name, kind: 'trait', effect: String(t.description ?? ''), tags: per ? [{ id: `per_${per[2].toLowerCase()}`, val: n }] : [], uses: per && /scene|mission/i.test(per[2]) ? n : null, maxUses: per && /scene|mission/i.test(per[2]) ? n : null, recharge: null, charged: true, destroyed: false })
+    const effect = [t.description, ...(t.actions ?? []).filter((x: any) => x.detail && x.detail !== t.description).map((x: any) => `${x.name}: ${x.detail}`)].filter(Boolean).join('\n')
+    systems.push({ key: `t:${t.name}`, id: `${d.frame!.id}_${t.name}`, name: t.name, kind: 'trait', effect: String(effect), tags: per ? [{ id: `per_${per[2].toLowerCase()}`, val: n }] : [], uses: per && /scene|mission/i.test(per[2]) ? n : null, maxUses: per && /scene|mission/i.test(per[2]) ? n : null, recharge: null, charged: true, destroyed: false, actions: traitActions(t) })
   }
+  // Inmunidades incondicionales del dato (`add_resist` con `immunity`, p. ej. INSULATED del Lancaster: inmune a Burn)
+  const immune = [...new Set([...(d.frame?.traits ?? []), ...sysIds.map(x => cat.system(x.id)).filter(Boolean)].flatMap((t: any) => (t.add_resist ?? []).filter((x: any) => x.immunity && (x.target ?? 'self') === 'self').map((x: any) => normType(x.immunity))))]
   const c0 = base({
+    immune,
     kind: 'pc', side: 'player', name: p.callsign || p.name || 'Piloto', controller, label: `${mech.name || 'Mecha'} · ${d.frame?.name ?? ''}`.trim(),
     ref: { pilotId, mechId: mech.id, frameId: d.frame?.id }, tags: ['Mech'], stats, weapons, systems, mounted: true,
     talents: (p.talents ?? []).map((t: any) => ({ id: String(t.id), rank: Number(t.rank) || 1 }))
@@ -153,13 +167,15 @@ export function buildNpcCombatant(u: UnitInstance, cat: LancerCatalog, players: 
     } else {
       systems.push({
         key: `f${n}`, id: f.id, name: f.name, kind: f.type === 'Tech' ? 'tech' : f.type === 'Trait' ? 'trait' : f.type === 'Reaction' ? 'reaction' : 'system',
-        effect: [f.trigger ? `Trigger: ${f.trigger}` : '', f.effect ?? ''].filter(Boolean).join('\n'), tags, ...common,
+        effect: [f.trigger ? `Trigger: ${f.trigger}` : '', f.effect ?? ''].filter(Boolean).join('\n'), tags, ...common, actions: npcFeatureActions(f, tags),
         ...(f.type === 'Tech' ? { attackBonus: tierValue(f.attack_bonus, t), accuracy: tierValue(f.accuracy, t) ?? 0, techType: f.tech_type } : {})
       })
     }
   })
-  const resist = [...new Set(feats.flatMap((f: any) => f.resistance ?? []).map(String))]
-  const immune = [...new Set(feats.flatMap((f: any) => f.immunity ?? []).map(String))]
+  // TRIPWIRES (Seeder, Core Rulebook; texto del LCP y del PDF): "LAY MINES gains RECHARGE 5+"
+  if (fids.includes('npcf_tripwires_seeder')) for (const x of systems) if (x.id === 'npcf_lay_mines_seeder') { x.recharge = 5; x.tags = [...x.tags.filter(g => g.id !== 'tg_recharge'), { id: 'tg_recharge', val: 5 }] }
+  const resist = [...new Set([...feats.flatMap((f: any) => f.resistance ?? []), ...fids.flatMap(id => PASSIVE_DEFENSES[id]?.resist ?? [])].map(String))]
+  const immune = [...new Set([...feats.flatMap((f: any) => f.immunity ?? []), ...fids.flatMap(id => PASSIVE_DEFENSES[id]?.immune ?? [])].map(String))]
   const fset = new Set(fids)
   // SQUAD (Core p. 323): STRENGTH IN NUMBERS da inmunidad a GRAPPLE, RAM, KNOCKBACK y STUNNED; la resistencia depende del ataque (damage.ts)
   const squad = fset.has(SQUAD_STRENGTH) ? { disciplined: fset.has(SQUAD_DISCIPLINED) } : undefined
@@ -174,6 +190,29 @@ export function buildNpcCombatant(u: UnitInstance, cat: LancerCatalog, players: 
   })
 }
 
+/**
+ * Resistencias e inmunidades permanentes que el LCP solo trae en el texto (sin campo `resistance`/`immunity`).
+ * Solo las incondicionales; las que dependen de alcance, adyacencia o estado las aplica la mesa.
+ */
+export const PASSIVE_DEFENSES: Record<string, { resist?: string[]; immune?: string[]; text: string }> = {
+  npcf_shock_plating_barricade: { resist: ['Kinetic'], text: 'The Barricade has Resistance to kinetic damage.' },
+  npcf_ablative_shielding_scourer: { resist: ['Energy'], text: 'The Scourer has Resistance to Energy damage.' },
+  ingflame_blast_plating_lobber: { resist: ['Explosive'], text: 'The Lobber has Resistance to Explosive and damage from Blast attacks and systems.' },
+  npcf_insulated_pyro: { immune: ['Burn'], text: 'The Pyro has Immunity to Burn.' },
+  npcf_insulated_veteran: { immune: ['Burn'], text: 'The Veteran gains Immunity to Burn.' },
+  encombat_insulated_morningstar: { immune: ['Burn'], text: 'The Morningstar has Immunity to Burn.' },
+  npcf_adapt_evade_disengage_hornet: { immune: ['Grapple'], text: 'The Hornet gains Immunity to Grapple and always ignores engagement.' },
+  npcf_flier_ship: { immune: ['Immobilized', 'Stunned', 'Prone'], text: 'It gains Immunity to Immobilized, Stunned and Prone.' },
+  npcf_superior_frame_ultra: { immune: ['Slowed', 'Shredded', 'Immobilized'], text: 'The Ultra gains Immunity to Slowed, Shredded, and Immobilized.' },
+  npcf_superior_reactor_ultra: { immune: ['Stunned', 'Exposed'], text: 'The Ultra gains Immunity to Stunned and Exposed.' },
+  npcf_unstoppable_ultra: { immune: ['Knockback', 'Prone'], text: 'The Ultra gains Immunity to all involuntary movement, including Knockback and Prone.' },
+  npcf_living_weaponry_exotic: { immune: ['Jammed'], text: 'The Exotic gains Immunity to Jammed.' },
+  npcf_supreme_maintenance_ultra: { immune: ['Jammed'], text: 'The Ultra gains Immunity to Jammed' },
+  dustgrave_null_perception_coating_spec_ops: { immune: ['Lock On'], text: 'The Spec Ops gains Immunity to Lock On.' },
+  dustgrave_quadruped_horror: { immune: ['Prone'], text: 'The Horror gains Immunity to Prone' },
+  sirenssong_flying_platform_tempest: { immune: ['Immobilized'], text: 'gains Immunity to Immobilized' },
+  'nrfaw-npc_npcf_cqb_training_strider': { immune: ['Slowed', 'Grapple'], text: 'The Strider has IMMUNITY to SLOWED and cannot be GRAPPLED.' }
+}
 const SQUAD_STRENGTH = 'npcf_strength_in_numbers_squad', SQUAD_DISCIPLINED = 'npcf_disciplined_squad'
 const LEGION_TRAIT = 'encombat_legion_legionnaires', LEGION_COMMANDOS = 'encombat_commandos_legionnaires', LEGION_SUPPORT = 'encombat_support_weapon_legionnaires'
 const SPEC_OPS_TEMPLATE = 'dustgrave_npct_spec_ops'

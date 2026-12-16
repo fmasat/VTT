@@ -2,7 +2,7 @@
 import { alive } from '../geo'
 import { DEFAULT_SCORING, newObjective, proposeResult, SITREP_SCORING, type CombatObjective, type ScoringRules } from '../objectives'
 import type { Combatant, Side } from '../types'
-import { Handler, Run, fail, forbid } from './core'
+import { Handler, Run, fail, forbid, efficientRegain } from './core'
 
 const SIDE_NAME: Record<Side, string> = { player: 'PJ', hostile: 'hostiles' }
 
@@ -89,6 +89,7 @@ export const H_OBJECTIVE: Record<string, Handler> = {
     const o = r.s.objective ??= newObjective(null)
     o.result = act.result; o.endPrompt = null
     r.s.phase = 'ended'; r.s.turn = null; r.s.pending = []
+    efficientRegain(r)
     r.log('round', `Fin del combate: ${act.result === 'victory' ? 'VICTORIA' : 'DERROTA'} de los PJ${o.name ? ` (${o.name})` : ''}, confirmado por el GM. Victory Points: PJ ${o.vp.player} · hostiles ${o.vp.hostile}.`)
   }
 }
