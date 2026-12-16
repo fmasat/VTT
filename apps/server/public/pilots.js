@@ -373,6 +373,12 @@ async function showLicense(l) {
 // ---------- mechas
 const FITS = { Main: [['Main', 'Auxiliary']], Heavy: [['Superheavy', 'Heavy', 'Main', 'Auxiliary']], 'Aux/Aux': [['Auxiliary'], ['Auxiliary']], 'Main/Aux': [['Main', 'Auxiliary'], ['Auxiliary']], Flex: [['Main', 'Auxiliary'], ['Auxiliary']], Aux: [['Auxiliary']] }
 const ok = (kind, id) => !S.avail || S.avail[kind]?.has(id)
+/** Orden del selector de armas: GMS primero, luego fabricante y licencia; dentro, tamaño (Aux → Superheavy), Melee, CQB, a distancia y nombre. */
+const W_SIZE = ['Auxiliary', 'Main', 'Heavy', 'Superheavy'], W_TYPE = ['Melee', 'CQB', 'Rifle', 'Cannon', 'Launcher', 'Nexus']
+const rankOf = (list, v) => { const i = list.indexOf(v); return i < 0 ? list.length : i }
+const wLic = (x) => !x.license || x.license === 'GMS' ? [x.manufacturer && x.manufacturer !== 'GMS' ? x.manufacturer : 'GMS'] : [x.manufacturer ?? '?', x.license]
+const byWeaponOrder = (a, b) => { const la = wLic(a), lb = wLic(b); return (la[0] === 'GMS' ? 0 : 1) - (lb[0] === 'GMS' ? 0 : 1) || la.join('|').localeCompare(lb.join('|')) || bySizeType(a, b) }
+const bySizeType = (a, b) => rankOf(W_SIZE, a.mount) - rankOf(W_SIZE, b.mount) || rankOf(W_TYPE, a.type) - rankOf(W_TYPE, b.type) || a.name.localeCompare(b.name)
 /** Arte propio para el token del mecha y de sus desplegables/drones (opcional; si no, se usa el de la app). */
 function tokensSection(m, dv) {
   const box = h('div', { class: 'tokens-sec' }, h('h3', {}, 'Tokens'))
@@ -448,10 +454,10 @@ function tabMechs() {
       if (slot === 1 && mt.type === 'Main/Aux' && first && S.c.weapons[first.id]?.mount === 'Main') sizes = ['Auxiliary']
       if (slot === 1 && !first) return
       const opts = allW.filter(x => sizes.includes(x.mount) && (!S.onlyAvail || ok('mech_weapon', x.id) || x.id === w?.id))
-      const wg = {}; for (const x of opts) (wg[x.license === 'GMS' || !x.license ? 'GMS' : `${x.manufacturer ?? ''} ${x.license} ${roman(x.license_level)}`] ??= []).push(x)
+      const wg = {}; for (const x of opts.sort(byWeaponOrder)) (wg[[...wLic(x), x.mount].join(' · ')] ??= []).push(x)
       const set = (v) => { const i = m.weapons.indexOf(w); if (!v) { if (i >= 0) m.weapons.splice(i, 1); if (slot === 0) m.weapons = m.weapons.filter(x => x.mount !== mt.key) } else if (w) { w.id = v; delete w.modId; delete w.damageType; delete w.lockMount; delete w.config } else m.weapons.push({ mount: mt.key, slot, id: v }); changed(); renderTab() }
       const line = h('div', { class: 'line' }, h('span', { class: 'slot muted' }, `Ranura ${slot + 1}`),
-        select(Object.entries(wg).map(([g, items]) => ({ group: g, items: items.map(x => ({ value: x.id, label: `${x.name}${x.brief ? ` (${x.brief})` : ''} · ${x.mount} ${x.type}${x.sp ? ` · ${x.sp} SP` : ''}${ok('mech_weapon', x.id) ? '' : ' — no disponible'}` })) })), w?.id ?? '', set, { empty: '— vacío —' }),
+        select(Object.entries(wg).map(([g, items]) => ({ group: g, items: items.map(x => ({ value: x.id, label: `${x.name}${x.brief ? ` (${x.brief})` : ''} · ${x.mount} ${x.type}${wLic(x).length > 1 && x.license_level ? ` · ${roman(x.license_level)}` : ''}${x.sp ? ` · ${x.sp} SP` : ''}${ok('mech_weapon', x.id) ? '' : ' — no disponible'}` })) })), w?.id ?? '', set, { empty: '— vacío —' }),
         w ? info('weapons', w.id) : null)
       row.append(line)
       if (w) {

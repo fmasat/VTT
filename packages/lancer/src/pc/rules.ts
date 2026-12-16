@@ -108,6 +108,8 @@ export function availability(item: any, p: PilotData, cat: PcCatalog): Availabil
     const r = talentRank(p, item.talent_id)
     return r >= (item.talent_rank ?? 1) ? { ok: true, via: `Talento ${cat.talent(item.talent_id)?.name ?? item.talent_id}` } : { ok: false, via: '', reason: `Requiere el talento ${cat.talent(item.talent_id)?.name ?? item.talent_id} rango ${item.talent_rank ?? 1}` }
   }
+  const intoFrame = cat.integratedIn(item.id)
+  if (intoFrame) return { ok: false, via: '', reason: `Arma integrada del frame ${cat.frame(intoFrame)?.name ?? intoFrame}: viene con su core system, no se monta aparte` }
   if (item.source === 'EXOTIC') return { ok: false, via: '', reason: 'Equipo exótico: requiere que el GM lo otorgue (equipo especial)' }
   if (Number(item.license_level ?? 0) === 0 && (!item.license_id || item.license === 'GMS' || item.source === 'GMS' || cat.frame(item.license_id)?.license_level === 0))
     return { ok: true, via: 'GMS (disponible desde LL0)' }
