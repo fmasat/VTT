@@ -151,7 +151,7 @@ export interface Combatant {
   /** Usos 1/round de talentos: clave → ronda en que se usó. */
   usedRound?: Record<string, number>
   /** Personajes nominados: Supersonic, Mimic Mesh (Battlefield Awareness) y Kraul Rifle (arponeado hasta el fin de su próximo turno). */
-  marks?: { supersonic?: string; mimic?: string; mimicUntil?: number; kraul?: string; kraulUntil?: number; kraulOffered?: number }
+  marks?: { supersonic?: string; mimic?: string; mimicUntil?: number; kraul?: string; kraulUntil?: number; kraulOffered?: number; /** FERROREACTIVE ARMOR (White Witch): ARMOR ganado en la escena (máx. +6, o +12 con HYPERACTIVE MODE). */ ferro?: number; hyper?: boolean }
   /** Vuelo (p. 63): altura sobre la superficie y si es estacionario (hover). */
   flying?: boolean
   altitude?: number
@@ -202,6 +202,9 @@ export interface TurnState {
 }
 
 /** GRAPPLE (p. 69): pares agarrador → agarrado. `larger` = quién cuenta como más grande (empates por HULL). */
+/** PINNING SPIRE (White Witch): vínculo witch → objetivo. `sinceTurn` = turnCount de la witch al activarlo. */
+export interface Pin { id: string; witchId: string; targetId: string; sinceTurn: number }
+
 export interface Grapple { id: string; attackerId: string; defenderId: string; larger: string | null }
 
 export type Pending =
@@ -256,6 +259,7 @@ export interface CombatState {
   combatants: Combatant[]
   pending: Pending[]
   grapples?: Grapple[]
+  pins?: Pin[]
   /** Plantillas de área puestas en el mapa (compartidas). */
   templates?: MapTemplate[]
   log: LogEntry[]

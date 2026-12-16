@@ -13,6 +13,7 @@ import { Handler, remainingIn, actor, canAct, delStatus, fail, forbid, grappling
 import { endTurn, nextSideAfter, startTurn } from './turns'
 import { doMove, overwatchOpportunities } from './movement'
 import { dragGrappled, grappleHeld, pruneGrapples } from './grapple'
+import { pinned } from './pins'
 
 /** Acciones: turnos y movimiento. */
 export const H_TURN: Record<string, Handler> = {
@@ -28,7 +29,8 @@ export const H_TURN: Record<string, Handler> = {
     if (!t || !onTurn(r, c)) fail(`No es el turno de ${c.name}`)
     if (grappleHeld(r, c)) fail(`${c.name} está agarrado (GRAPPLE): se mueve con quien lo agarra (p. 69)`)
     if (!canAct(c) || hasCond(c, 'immobilized')) fail(`${c.name} no puede moverse (${hasCond(c, 'immobilized') ? 'IMMOBILIZED' : 'STUNNED'})`)
-    if (t!.braceRestricted) fail('Después de BRACE no podés moverte normalmente (p. 73)')
+    // BRACE (p. 73): no puede "move normally" (el movimiento estándar ya está en 0); el de un BOOST sí se puede usar
+    if (t!.braceRestricted && t!.boostLeft <= 0) fail('Después de BRACE no podés moverte normalmente (p. 73)')
     if (r.s.pending.length) fail('Hay reacciones pendientes')
     const opps = overwatchOpportunities(r, c)
     if (opps.length) {
@@ -65,6 +67,7 @@ export const H_TURN: Record<string, Handler> = {
     const c = r.get(act.id), by = act.by ? r.get(act.by) : null
     const allowance = by && r.s.turn?.actorId === by.id ? r.s.turn.knockback[c.id] ?? 0 : 0
     if (!r.gm) { if (!by) forbid('Solo el GM mueve personajes ajenos'); r.control(by!); if (!allowance) fail('No hay KNOCKBACK disponible contra ese objetivo') }
+    if (pinned(r, c) && !(r.gm && act.force)) fail(`${c.name} no se puede mover de ninguna manera (PINNING SPIRE)`)
     if (!c.cell || !act.to) fail('Falta la celda')
     const from = cellOf(c)!, to = parse(act.to)!, d = r.t.hasMap ? r.t.dist(from, to) : 0
     if (!r.gm && d > allowance) fail(`KNOCKBACK ${allowance}: no podés empujar ${d} casillas`)

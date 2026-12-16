@@ -97,6 +97,7 @@ export const H_ACTIVATE: Record<string, Handler> = {
   activate(r, act) {
     const a = actor(r, act), s = a.systems.find(x => x.key === act.system) ?? a.weapons.find(x => x.key === act.system)
     if (!s) fail('Sistema no encontrado')
+    if (s!.id === 'ms_pinning_spire') fail('PINNING SPIRE: usá su botón para elegir al objetivo')
     if (s!.destroyed) fail(`${s!.name} está destruido`)
     if ((s as any).uses === 0) fail(`${s!.name}: sin usos (LIMITED)`)
     if (!s!.charged) fail(`${s!.name}: sin recargar (Recharge ${s!.recharge}+)`)
