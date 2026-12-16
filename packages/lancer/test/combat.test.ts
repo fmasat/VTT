@@ -644,3 +644,22 @@ describe('Objetivo del sitrep: Victory Points y límite de rondas', async () => 
     expect(() => act(s, { type: 'objective_set', rules: { weight: 'x' } }, { map: m })).toThrow()
   })
 })
+
+describe('Desplegables con área (RAZOR SWARMS)', () => {
+  it('despliega a rango SENSORS, libre, con BURST 1 que se va con el token', () => {
+    const m = map()
+    const hive = mk({ kind: 'npc', side: 'hostile', controller: null, cell: '2,2', systems: [{ key: 's0', id: 'npcf_razor_swarms_hive', name: 'RAZOR SWARMS', kind: 'system', effect: '', tags: [], uses: null, maxUses: null, recharge: 4, charged: true, destroyed: false }] as any })
+    let s = active([hive, mk({ cell: '15,15' })], { map: m })
+    s.turn = null; s.nextSide = 'hostile'
+    s = act(s, { type: 'start_turn', id: hive.id, force: true }, { map: m })
+    s = act(s, { type: 'deploy_item', id: hive.id, kind: 'drone', name: 'RAZOR SWARMS', size: 0.5, range: 10, cost: 'free', system: 's0', area: { pattern: 'Burst', val: 1 }, cell: '8,2' }, { map: m })
+    const sw = s.combatants.find(c => c.name === 'RAZOR SWARMS')!
+    const t = s.templates!.find(x => x.itemId === sw.id)!
+    expect(t).toMatchObject({ pattern: 'Burst', val: 1, origin: '8,2' })
+    expect(t.cells).toContain('8,2'); expect(t.cells.length).toBe(7)
+    s = act(s, { type: 'template_clear' }, { map: m })
+    expect(s.templates!.some(x => x.itemId === sw.id)).toBe(true)
+    s = act(s, { type: 'remove', id: sw.id }, { map: m })
+    expect(s.templates!.some(x => x.itemId === sw.id)).toBe(false)
+  })
+})

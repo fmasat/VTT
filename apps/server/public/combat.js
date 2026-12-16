@@ -725,9 +725,19 @@ function deployForm(c, sys) {
     size: h('input', { type: 'number', step: '0.5', min: '0.5', value: '0.5' }), hp: h('input', { type: 'number', min: '1', value: '5' }), evasion: h('input', { type: 'number', min: '0', value: '10' }), edef: h('input', { type: 'number', min: '0', value: '10' }), armor: h('input', { type: 'number', min: '0', value: '0' }), range: h('input', { type: 'number', min: '1', value: '1' }),
     cost: h('select', {}, ...[['quick', 'rápida'], ['full', 'completa'], ['free', 'libre'], ['protocol', 'protocolo'], ['none', 'sin costo']].map(([k, l]) => h('option', { value: k }, l))) }
   if (sys && /drone/i.test(sys.tags?.map(t => t.id).join(' ') ?? '')) f.kind.value = 'drone'
-  const go = (k) => act({ type: 'deploy_item', id: c.id, kind: f.kind.value, name: f.name.value || undefined, size: Number(f.size.value), hp: Number(f.hp.value), evasion: Number(f.evasion.value), edef: Number(f.edef.value), armor: Number(f.armor.value), range: Number(f.range.value), cost: f.cost.value, ...(sys ? { system: sys.key } : {}), ...(k ? { cell: k } : {}) })
+  // Desde un sistema, la acción ya la consume su botón de activación: desplegar es libre por defecto.
+  if (sys) f.cost.value = 'free'
+  // "within Sensors" (p. ej. RAZOR SWARMS): alcance = SENSORS del dueño
+  if (sys && /within sensors/i.test(sys.effect ?? '') && c.stats?.sensors) f.range.value = String(c.stats.sensors)
+  // Área del desplegable: "deploys a Blast/Burst N …" (RAZOR SWARMS: BURST 1, decisión de Franco 16/12)
+  const area = h('select', {}, h('option', { value: '' }, 'sin área'), ...['Burst', 'Blast'].flatMap(p => [1, 2, 3].map(n => h('option', { value: `${p} ${n}` }, `${p.toUpperCase()} ${n}`))))
+  const am = sys && /deploys? an? (Blast|Burst) (\d+)/i.exec(sys.effect ?? '')
+  if (sys?.id === 'npcf_razor_swarms_hive' || /razor swarm/i.test(sys?.name ?? '')) area.value = 'Burst 1'
+  else if (am) area.value = `${am[1][0].toUpperCase()}${am[1].slice(1).toLowerCase()} ${Math.min(3, Number(am[2]))}`
+  const areaArg = () => { const [p, n] = area.value.split(' '); return p ? { area: { pattern: p, val: Number(n) } } : {} }
+  const go = (k) => act({ type: 'deploy_item', id: c.id, kind: f.kind.value, name: f.name.value || undefined, size: Number(f.size.value), hp: Number(f.hp.value), evasion: Number(f.evasion.value), edef: Number(f.edef.value), armor: Number(f.armor.value), range: Number(f.range.value), cost: f.cost.value, ...areaArg(), ...(sys ? { system: sys.key } : {}), ...(k ? { cell: k } : {}) })
   return h('details', { class: 'small' }, h('summary', {}, sys ? `Desplegar ${sys.name}` : 'Desplegar dron u objeto'), h('p', { class: 'muted' }, 'Cargá los valores del sistema (p. 105: si no dice otra cosa, SIZE ½, 5 HP, EVASION 10, E-DEF 10, adyacente).'),
-    h('div', { class: 'gmgrid' }, ...Object.entries({ Tipo: f.kind, Nombre: f.name, SIZE: f.size, HP: f.hp, EVASION: f.evasion, 'E-DEF': f.edef, ARMOR: f.armor, Alcance: f.range, Costo: f.cost }).map(([l, el]) => h('label', { class: 'gmnum' }, l, el))),
+    h('div', { class: 'gmgrid' }, ...Object.entries({ Tipo: f.kind, Nombre: f.name, SIZE: f.size, HP: f.hp, EVASION: f.evasion, 'E-DEF': f.edef, ARMOR: f.armor, Alcance: f.range, Costo: f.cost, Área: area }).map(([l, el]) => h('label', { class: 'gmnum' }, l, el))),
     h('div', { class: 'actions' }, cellBtn('Elegir casilla y desplegar', 'Desplegar: elegí la casilla', go)))
 }
 const pickBtnX = (c, label, then) => h('button', { class: 'mini', onclick: () => setMode({ kind: 'pick', label: `${label}: elegí el objetivo`, then }) }, label)

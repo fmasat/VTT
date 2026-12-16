@@ -9,7 +9,7 @@ import { CONDITIONS, STATUSES, type Combatant, type CombatState, type ConditionI
 import { Cost, Handler, SKILL_NAMES, actor, addCond, addStatus, canReact, check, delStatus, fail, forbid, hasCond, hasStatus, onTurn, spend, useReaction } from './core'
 import { addHeat, applyPacket } from './damage'
 import { dangerousCheck } from './turns'
-import { chargeDistance, chargeReach, deliver, isCharacter, resolveWeaponAttack, usable } from './attacks'
+import { chargeDistance, chargeReach, deliver, isCharacter, resolveWeaponAttack, templateCells, usable } from './attacks'
 import { dragGrappled, freeAdjacent } from './grapple'
 import { resumeMoves } from './tech'
 import { CONDITION_NAMES, Run } from './core'
@@ -281,6 +281,13 @@ export const H_ACTIVATE: Record<string, Handler> = {
       item.cell = act.cell
     }
     r.s.combatants.push(item)
+    // Área que acompaña al desplegable (p. ej. RAZOR SWARMS: BURST 1 alrededor del enjambre). Queda en el mapa mientras exista el token.
+    const ap = act.area?.pattern, av = Math.max(1, Math.min(10, Math.round(Number(act.area?.val) || 1)))
+    if (r.t.hasMap && item.cell && (ap === 'Burst' || ap === 'Blast')) {
+      const list = (r.s.templates ??= [])
+      list.push({ id: `t${r.s.logSeq + 1}_${list.length}`, ownerId: r.ctx.viewer.userId, pattern: ap, val: av, origin: item.cell, aim: null, cells: [...templateCells(r.t, ap, av, item.cell, null, ap === 'Burst' ? item : null)], color: o.side === 'hostile' ? '#e5484d' : '#2ec4d6', itemId: item.id })
+      if (list.length > 40) list.shift()
+    }
     if (act.system) { const sy = o.systems.find(x => x.key === act.system); if (sy && sy.uses !== null) sy.uses = Math.max(0, sy.uses - 1) }
     r.log('place', `${o.name} despliega ${item.name} (${kind === 'drone' ? `dron: EVASION ${item.stats.evasion}, ${item.stats.hp} HP` : `objeto: EVASION ${item.stats.evasion}, ${item.stats.hp} HP`}).`, { actorId: o.id })
   },

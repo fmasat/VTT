@@ -238,7 +238,7 @@ export interface CombatSettings {
   fog?: boolean
 }
 
-export interface MapTemplate { id: string; ownerId: string; pattern: 'Line' | 'Cone' | 'Blast' | 'Burst'; val: number; origin: string; aim: string | null; cells: string[]; color: string }
+export interface MapTemplate { id: string; ownerId: string; pattern: 'Line' | 'Cone' | 'Blast' | 'Burst'; val: number; origin: string; aim: string | null; cells: string[]; color: string; itemId?: string }
 
 export interface CombatState {
   version: 1
