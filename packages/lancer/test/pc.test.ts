@@ -238,3 +238,15 @@ describe('descripción abreviada de equipo y armas', () => {
   it('arma de piloto: alcance y daño', () => expect(brief('pilot_gear', 'pg_medium_a_c')).toBe('Threat 1, 2 Kinetic'))
   it('arma de mecha: alcance, daño y tags', () => expect(brief('mech_weapon', 'mw_assault_rifle')).toBe('Range 10, 1d6 Kinetic, Reliable 2'))
 })
+
+describe('armas integradas de frame', () => {
+  it('no aparecen como disponibles (ni como GMS) y montarlas es error', async () => {
+    const { availableItems } = await import('../src/pc/rules')
+    const p = oda()
+    const av = availableItems(p, cat).mech_weapon
+    for (const id of ['mw_sherman_integrated', 'mw_raleigh_integrated', 'mw_emperor_integrated']) expect(av).not.toContain(id)
+    expect(av).toContain('mw_assault_rifle')
+    p.mechs[0].weapons[0] = { mount: 'm0', slot: 0, id: 'mw_raleigh_integrated' }
+    expect(validatePilot(p, cat).issues.map(i => i.code)).toContain('weapon_unlicensed')
+  })
+})

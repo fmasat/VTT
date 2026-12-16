@@ -14,6 +14,8 @@ export interface LicenseInfo {
 export class PcCatalog {
   private maps = new Map<Kind, Map<string, ContentRecord>>()
   private licenseIndex = new Map<string, LicenseInfo>()
+  /** Arma integrada (core system del frame) → id del frame que la trae. */
+  private integratedIndex = new Map<string, string>()
   private rulesData: any = {}
   private pages: Record<string, { page: string; where: string }> = {}
 
@@ -33,6 +35,8 @@ export class PcCatalog {
   private buildLicenses() {
     this.licenseIndex.clear()
     const frames = this.maps.get('frame')!
+    this.integratedIndex.clear()
+    for (const r of frames.values()) for (const id of r.data?.core_system?.integrated ?? []) this.integratedIndex.set(id, r.id)
     for (const r of frames.values()) {
       const f = r.data
       if (f.license_level === 0 || f.id !== f.license_id) continue // GMS y variantes no son licencias propias
@@ -46,6 +50,8 @@ export class PcCatalog {
   }
 
   rules() { return this.rulesData }
+  /** Frame cuyo core system integra esta arma (no se monta aparte), o null. */
+  integratedIn(weaponId: string) { return this.integratedIndex.get(weaponId) ?? null }
   /** Página impresa del Core Rulebook (solo contenido del Core, verificado con el PDF). */
   page(kind: Kind, id: string) { return this.pages[`${kind}/${id}`] ?? null }
   /** Información de LCP (formato COMP/CON) del paquete de donde viene un ítem; null si es del Core o no viene de un LCP. */
