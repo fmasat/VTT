@@ -272,6 +272,8 @@ export const H_ACTIVATE: Record<string, Handler> = {
     const cost: Cost = ['quick', 'full', 'free', 'protocol', 'none'].includes(act.cost) ? act.cost : 'quick'
     spend(r, o, `desplegar ${act.name || kind}`, cost, act.force)
     const item = buildDeployed(o, { kind, name: String(act.name || (kind === 'drone' ? 'Dron' : 'Desplegable')), size: act.size, hp: act.hp, evasion: act.evasion, edef: act.edef, armor: act.armor, systemKey: act.system })
+    const ap = act.area?.pattern, av = Math.max(1, Math.min(10, Math.round(Number(act.area?.val) || 1)))
+    if (ap === 'Burst' || ap === 'Blast') item.overlay = true
     if (r.t.hasMap) {
       if (!act.cell) fail('Elegí dónde se despliega')
       const range = Math.max(1, Number(act.range) || 1)
@@ -282,7 +284,6 @@ export const H_ACTIVATE: Record<string, Handler> = {
     }
     r.s.combatants.push(item)
     // Área que acompaña al desplegable (p. ej. RAZOR SWARMS: BURST 1 alrededor del enjambre). Queda en el mapa mientras exista el token.
-    const ap = act.area?.pattern, av = Math.max(1, Math.min(10, Math.round(Number(act.area?.val) || 1)))
     if (r.t.hasMap && item.cell && (ap === 'Burst' || ap === 'Blast')) {
       const list = (r.s.templates ??= [])
       list.push({ id: `t${r.s.logSeq + 1}_${list.length}`, ownerId: r.ctx.viewer.userId, pattern: ap, val: av, origin: item.cell, aim: null, cells: [...templateCells(r.t, ap, av, item.cell, null, ap === 'Burst' ? item : null)], color: o.side === 'hostile' ? '#e5484d' : '#2ec4d6', itemId: item.id })

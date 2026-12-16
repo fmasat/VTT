@@ -1223,16 +1223,18 @@ function paint() {
   // carga (rasgo automatizado): destinos válidos
   if (mode?.kind === 'charge' && chargeInfo) cellsFill(chargeInfo.cells.filter(x => x.cost > 0).map(x => x.cell), '#f08a24', 0.22, 0.8, px)
   // tokens
-  for (const c of cs()) {
+  // los desplegables de área (overlay) van primero, debajo de todo
+  for (const c of [...cs().filter(x => x.overlay), ...cs().filter(x => !x.overlay)]) {
     if (!c.cell || !c.deployed) continue
     if (c.section) { drawSection(c, px); continue }
     const p = G.parseKey(c.cell), dead = c.statuses.includes('destroyed'), size = c.stats.size ?? 1
+    const zone = c.overlay ? (view.templates ?? []).find(t => t.itemId === c.id)?.cells.map(k => G.parseKey(k)).filter(Boolean) : null
     // huella por SIZE (p. 59): 1 hex, triángulo de 3, 7, 12, 19…; SIZE ½ y pilotos, más chicos dentro de su hex
-    const fp = G.footprint(g, p.c, p.r, size), cens = fp.map(x => G.cellCenter(g, x.c, x.r))
+    const fp = zone?.length ? zone : G.footprint(g, p.c, p.r, size), cens = fp.map(x => G.cellCenter(g, x.c, x.r))
     const ctr = { x: cens.reduce((a, b) => a + b.x, 0) / cens.length, y: cens.reduce((a, b) => a + b.y, 0) / cens.length }
     // INVISIBLE: el token se sigue viendo (todos lo ven), a media opacidad; la regla (50 % de fallar, p. 77) la aplica el motor
-    ctx.globalAlpha = c.statuses.includes('invisible') ? 0.5 : 1
-    const small = c.kind === 'pilot' ? 0.55 : size < 1 ? 0.7 : 1
+    ctx.globalAlpha = c.statuses.includes('invisible') ? 0.5 : zone?.length ? 0.8 : 1
+    const small = c.kind === 'pilot' ? 0.55 : size < 1 && !zone?.length ? 0.7 : 1
     const rad = (Math.max(0, ...cens.map(q => Math.hypot(q.x - ctr.x, q.y - ctr.y))) + g.cellSize * 0.48) * small
     const col = c.side === 'player' ? (c.kind === 'pc' ? '#4f8fe0' : '#3fb26b') : '#e0524a'
     const shape = () => { ctx.beginPath(); for (const x of fp) { const pts = G.cellPolygon(g, x.c, x.r).map(q => ({ x: ctr.x + (q.x - ctr.x) * small, y: ctr.y + (q.y - ctr.y) * small })); ctx.moveTo(pts[0].x, pts[0].y); for (let k = 1; k < pts.length; k++) ctx.lineTo(pts[k].x, pts[k].y); ctx.closePath() } }
@@ -1522,7 +1524,7 @@ function cellsOf(c) {
 /** Token en la celda: cualquier hex de su huella es clickeable; prefiere personajes vivos a secciones y restos. */
 function tokenAt(k) {
   const here = cs().filter(c => c.deployed && cellsOf(c).includes(k))
-  return here.find(c => alive(c) && !c.section) ?? here.find(alive) ?? here[0] ?? null
+  return here.find(c => alive(c) && !c.section && !c.overlay) ?? here.find(alive) ?? here[0] ?? null
 }
 async function onCell(cell) {
   if (!cell) return

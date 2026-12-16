@@ -657,6 +657,13 @@ describe('Desplegables con área (RAZOR SWARMS)', () => {
     const t = s.templates!.find(x => x.itemId === sw.id)!
     expect(t).toMatchObject({ pattern: 'Burst', val: 1, origin: '8,2' })
     expect(t.cells).toContain('8,2'); expect(t.cells.length).toBe(7)
+    expect(sw.overlay).toBe(true)
+    // no ocupa espacio: se puede desplegar otro encima de una unidad y las unidades entran en su casilla
+    const other = s.combatants.find(c => c.kind === 'pc')!
+    s = act(s, { type: 'deploy_item', id: hive.id, kind: 'drone', name: 'RAZOR SWARMS 2', size: 0.5, range: 30, cost: 'free', system: 's0', area: { pattern: 'Burst', val: 1 }, cell: other.cell }, { map: m })
+    expect(s.combatants.find(c => c.name === 'RAZOR SWARMS 2')?.cell).toBe(other.cell)
+    s = act(s, { type: 'place', id: other.id, cell: '8,2' }, { map: m })
+    expect(by(s, other.id).cell).toBe('8,2')
     s = act(s, { type: 'template_clear' }, { map: m })
     expect(s.templates!.some(x => x.itemId === sw.id)).toBe(true)
     s = act(s, { type: 'remove', id: sw.id }, { map: m })
