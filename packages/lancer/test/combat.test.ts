@@ -171,6 +171,21 @@ describe('Mapa: movimiento, línea de visión, cobertura y reacciones', () => {
     expect(s.turn!.braceRestricted).toBe(true)
     expect(() => act(s, { type: 'stabilize', id: t.id, secondary: 'reload' })).toThrow(/BRACE/)
   })
+  it('BRACE: el turno siguiente no hay movimiento estándar, pero BOOST (la acción rápida) sí mueve (p. 73)', () => {
+    const t = mk({ stats: { hp: 40 }, cell: '2,5' }), a = mk({ kind: 'npc', side: 'hostile', controller: null, cell: '9,5', weapons: [weapon({ damage: [{ type: 'Kinetic', val: 9 }] })] })
+    const m = map()
+    let s = active([t, a], { map: m }); s.nextSide = 'hostile'
+    s = act(s, { type: 'start_turn', id: a.id, force: true }, { map: m })
+    s = act(s, { type: 'attack', id: a.id, mode: 'skirmish', attacks: [{ weapon: 'w1', targets: [t.id] }] }, { map: m, rng: fixed(0.5) })
+    s = act(s, { type: 'respond', pendingId: s.pending[0].id, choice: 'brace' }, { map: m })
+    s = act(s, { type: 'end_turn' }, { map: m })
+    s = act(s, { type: 'start_turn', id: t.id }, { map: m })
+    expect(() => act(s, { type: 'move', id: t.id, to: '3,5' }, { map: m })).toThrow(/BRACE/)
+    s = act(s, { type: 'boost', id: t.id }, { map: m })
+    s = act(s, { type: 'move', id: t.id, to: '3,5' }, { map: m })
+    expect(by(s, t.id).cell).toBe('3,5')
+    expect(() => act(s, { type: 'boost', id: t.id }, { map: m })).toThrow(/BRACE/) // una sola acción rápida
+  })
 })
 
 describe('Vista de jugador', () => {
