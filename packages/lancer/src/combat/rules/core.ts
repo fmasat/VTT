@@ -45,7 +45,9 @@ export function addCond(r: Run, c: Combatant, id: ConditionId, until: 'next' | '
   else c.conditions.push({ id, untilEndOfTurn: until2, ...(source ? { source } : {}) })
 }
 export const delCond = (c: Combatant, id: ConditionId) => { c.conditions = c.conditions.filter(x => x.id !== id) }
-export const addStatus = (c: Combatant, id: StatusId) => { if (!c.statuses.includes(id)) c.statuses.push(id) }
+/** ROOTED (White Witch, rasgo del frame; LCP `mf_white_witch`): mientras está IMMOBILIZED resiste KINETIC y no puede ser empujado ni quedar PRONE. */
+export const rooted = (c: Combatant) => c.ref?.frameId === 'mf_white_witch' && c.kind === 'pc' && hasCond(c, 'immobilized')
+export const addStatus = (c: Combatant, id: StatusId) => { if (id === 'prone' && rooted(c)) return; if (!c.statuses.includes(id)) c.statuses.push(id) }
 export const delStatus = (c: Combatant, id: StatusId) => { c.statuses = c.statuses.filter(x => x !== id) }
 /** DANGER ZONE (p. 81): calor ≥ la mitad del HEAT CAP. */
 export const dangerZone = (c: Combatant) => isMech(c) && c.heat >= c.stats.heatcap / 2
@@ -150,4 +152,4 @@ export function squadBlocks(r: Run, a: Combatant, x: Combatant, what: 'RAM' | 'G
   if (a.squad) fail(`${a.name} es un SQUAD: no puede hacer ${what} (SPREAD OUT, p. 323)`)
   if (x.immune.some(i => i.toLowerCase() === what.toLowerCase())) fail(`${x.name} es inmune a ${what}${x.squad ? ' (STRENGTH IN NUMBERS, p. 323)' : ''}`)
 }
-export const immuneKnockback = (x: Combatant) => x.immune.some(i => i.toLowerCase() === 'knockback')
+export const immuneKnockback = (x: Combatant) => rooted(x) || x.immune.some(i => i.toLowerCase() === 'knockback')

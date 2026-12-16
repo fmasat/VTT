@@ -5,13 +5,14 @@ import { buildDeployed, buildSection, tagOf } from '../build'
 import { automationFor } from '../automations'
 import { Tactical, alive, cellOf, parse, type Cover } from '../geo'
 import { CONDITIONS, STATUSES, type Combatant, type CombatState, type ConditionId, type DamagePacket, type DamagePart, type DamageType, type Pending, type Side, type StatusId, type TurnState, type WeaponState } from '../types'
-import { Run, addCond, addStatus, check, dangerZone, delStatus, hasCond, hasStatus, isMech } from './core'
+import { Run, addCond, addStatus, check, dangerZone, delStatus, hasCond, hasStatus, isMech, rooted } from './core'
 import { flyingNotice } from './grapple'
 import { prunePins } from './pins'
+import { ferroreactive } from './white-witch'
 
 // ============================================================ daño, calor, structure y stress (p. 67, 80–81)
 export const KEX: DamageType[] = ['Kinetic', 'Explosive', 'Energy']
-export const resists = (c: Combatant, type: string) => c.resist.some(x => { const v = x.toLowerCase(); return v === type.toLowerCase() || v === 'all' || v === 'all damage' })
+export const resists = (c: Combatant, type: string) => (type === 'Kinetic' && rooted(c)) || c.resist.some(x => { const v = x.toLowerCase(); return v === type.toLowerCase() || v === 'all' || v === 'all damage' })
 export const immuneTo = (c: Combatant, type: string) => c.immune.some(x => x.toLowerCase() === type.toLowerCase() || x.toLowerCase() === 'damage')
 export const halfUp = (n: number) => Math.ceil(n / 2)  // regla de oro II: redondear hacia arriba (p. 12)
 
@@ -56,22 +57,6 @@ export function applyPacket(r: Run, c: Combatant, packet: DamagePacket, opts: { 
   return { hp: hpDmg, heat, burn }
 }
 
-/**
- * FERROREACTIVE ARMOR (White Witch, core passive; LCP `mf_white_witch`): "Each time you take damage from yourself or a
- * hostile source (even if that damage is reduced or ignored), gain +1 ARMOR for the rest of this scene after taking
- * damage, up to a maximum of +6." Se suma después del daño (no reduce el paquete que lo dispara).
- * INFERENCIA: daño sin origen registrado (el GM, el entorno) cuenta como hostil. HYPERACTIVE MODE (+2, máx. +12) no está automatizado.
- */
-function ferroreactive(r: Run, c: Combatant, packet: DamagePacket) {
-  if (c.ref?.frameId !== 'mf_white_witch' || c.kind !== 'pc' || !alive(c)) return
-  if (!packet.parts.some(p => p.amount > 0)) return
-  const src = packet.attackerId ? r.s.combatants.find(x => x.id === packet.attackerId) : undefined
-  if (src && src.id !== c.id && src.side === c.side) return   // daño de un aliado: no cuenta
-  const have = c.marks?.ferro ?? 0
-  if (have >= 6) return
-  c.marks = { ...(c.marks ?? {}), ferro: have + 1 }; c.stats.armor += 1
-  r.log('status', `${c.name}: FERROREACTIVE ARMOR +1 (ARMOR ${c.stats.armor}, +${have + 1}/6 en la escena).`, { actorId: c.id })
-}
 
 /** Resta HP; a 0 HP: 1 de structure, chequeo, HP al máximo y se aplica el excedente (p. 80). NPC de 1 structure: destruido (p. 281). */
 export function takeHp(r: Run, c: Combatant, amount: number) {

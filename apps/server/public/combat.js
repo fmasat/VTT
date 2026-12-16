@@ -519,6 +519,7 @@ function moveTab(c) {
     dbtn('Boost', () => act({ type: 'boost', id: c.id }), { sub: 'rápida' }),
     dbtn('Disengage', () => act({ type: 'disengage', id: c.id }), { sub: 'rápida' }),
     c.statuses.includes('prone') ? dbtn('Pararse', () => act({ type: 'stand', id: c.id })) : null,
+    c.ref?.frameId === 'mf_white_witch' ? dbtn('Rooted', () => act({ type: 'rooted', id: c.id }), { sub: 'protocolo', title: 'ROOTED: IMMOBILIZED hasta el fin de tu próximo turno. Mientras estés IMMOBILIZED resistís KINETIC y no podés ser empujado ni quedar PRONE.' }) : null,
     h('span', { class: 'dk-sep' }),
     c.flying ? dbtn('Aterrizar', () => act({ type: 'fly', id: c.id, on: false }), { on: true }) : dbtn('Volar', () => act({ type: 'fly', id: c.id, on: true, altitude: Number(alt.value) || 1 })),
     h('label', { class: 'dk-field' }, 'ALT', alt),

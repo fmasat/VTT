@@ -715,3 +715,44 @@ describe('FERROREACTIVE ARMOR (White Witch)', () => {
     expect(by(s, ww.id).stats.armor).toBe(6); expect(by(s, ww.id).marks?.ferro).toBe(6)
   })
 })
+
+describe('BOOST después de BRACE (p. 73)', () => {
+  it('sin movimiento estándar, pero el movimiento del BOOST se puede usar', () => {
+    const a = mk({ cell: '2,5' }); const m = map()
+    let s = active([a], { map: m }); s = act(s, { type: 'start_turn', id: a.id, force: true }, { map: m })
+    s.turn!.braceRestricted = true; s.turn!.standardLeft = 0
+    expect(() => act(s, { type: 'move', id: a.id, to: '3,5' }, { map: m })).toThrow(/BRACE/)
+    const s2 = act(s, { type: 'boost', id: a.id, to: '4,5' }, { map: m })
+    expect(by(s2, a.id).cell).toBe('4,5')
+  })
+})
+
+describe('White Witch: ROOTED y HYPERACTIVE MODE', () => {
+  const witch = (o: any = {}) => mk({ cell: '5,5', ref: { frameId: 'mf_white_witch' }, stats: { hp: 200, save: 11 }, ...o })
+  it('ROOTED: protocolo que inmoviliza; resiste KINETIC y no queda PRONE', () => {
+    const w = witch(), e = mk({ kind: 'npc', side: 'hostile', controller: null, cell: '9,9' }); const m = map()
+    let s = active([w, e], { map: m }); s = act(s, { type: 'start_turn', id: w.id, force: true }, { map: m })
+    s = act(s, { type: 'rooted', id: w.id }, { map: m })
+    expect(by(s, w.id).conditions.map(c => c.id)).toContain('immobilized')
+    s = act(s, { type: 'apply_effects', id: e.id, source: 't', effects: [{ kind: 'damage', target: 'target', targetId: w.id, amount: 10, damageType: 'Kinetic' }] }, { map: m })
+    expect(by(s, w.id).hp).toBe(195)
+    s = act(s, { type: 'status', id: w.id, status: 'prone', on: true }, { map: m })
+    expect(by(s, w.id).statuses).not.toContain('prone')
+  })
+  it('HYPERACTIVE: +2 y daño en BURST 1; al pasar de +12 explota en BURST 2 y vuelve a 0', () => {
+    const w = witch(), near = mk({ kind: 'npc', side: 'hostile', controller: null, cell: '6,5', stats: { hp: 100 } }), mid = mk({ kind: 'npc', side: 'hostile', controller: null, cell: '7,5', stats: { hp: 100 } })
+    const m = map()
+    let s = active([w, near, mid], { map: m }); s = act(s, { type: 'start_turn', id: w.id, force: true }, { map: m })
+    s = act(s, { type: 'core', id: w.id }, { map: m })
+    expect(by(s, w.id).marks?.hyper).toBe(true); expect(s.turn!.quickUsed).toBe(0)
+    const hit = () => { s = act(s, { type: 'apply_effects', id: near.id, source: 't', effects: [{ kind: 'damage', target: 'target', targetId: w.id, amount: 1, damageType: 'Energy' }] }, { map: m, rng: fixed(0.01) }) }
+    hit()
+    expect(by(s, w.id).stats.armor).toBe(2); expect(by(s, near.id).hp).toBe(99); expect(by(s, mid.id).hp).toBe(100)
+    for (let i = 0; i < 5; i++) hit()
+    expect(by(s, w.id).stats.armor).toBe(12)
+    hit()
+    expect(by(s, w.id).stats.armor).toBe(0); expect(by(s, w.id).marks?.ferro).toBe(0)
+    expect(by(s, mid.id).hp).toBe(99)
+    expect(by(s, mid.id).conditions.map(c => c.id)).toEqual(expect.arrayContaining(['immobilized', 'shredded'])); expect(by(s, mid.id).statuses).toContain('prone')
+  })
+})

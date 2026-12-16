@@ -5,10 +5,11 @@ import { buildDeployed, buildSection, tagOf } from '../build'
 import { automationFor } from '../automations'
 import { Tactical, alive, cellOf, parse, type Cover } from '../geo'
 import { CONDITIONS, STATUSES, type Combatant, type CombatState, type ConditionId, type DamagePacket, type DamagePart, type DamageType, type Pending, type Side, type StatusId, type TurnState, type WeaponState } from '../types'
-import { CONDITION_NAMES, Cost, Handler, immuneKnockback, squadBlocks, actor, addStatus, canAct, check, delCond, delStatus, evasionOf, fail, grappling, hasCond, hasStatus, inSensors, onTurn, spend } from './core'
+import { CONDITION_NAMES, Cost, Handler, immuneKnockback, squadBlocks, actor, addStatus, canAct, check, delCond, delStatus, evasionOf, fail, grappling, hasCond, hasStatus, inSensors, onTurn, rooted, spend } from './core'
 import { addHeat } from './damage'
 import { attackAccuracy, attackAction, deliver } from './attacks'
 import { largerOf, pruneGrapples } from './grapple'
+import { hyperactive } from './white-witch'
 import { guardPinnedCondition, meleeReach, pinHit, pinned } from './pins'
 import { techOption } from './tech'
 
@@ -45,6 +46,7 @@ export const H_FIGHT: Record<string, Handler> = {
     delStatus(a, 'hidden')
     if (hit && x.flying) r.log('info', `${x.name} vuela: inmune a PRONE (p. 63).`, { actorId: x.id })
     if (hit) pinHit(r, a, x)
+    if (hit && rooted(x)) r.log('info', `${x.name} está ROOTED: no queda PRONE ni puede ser empujado.`, { actorId: x.id })
     if (hit) { if (!x.flying) addStatus(x, 'prone'); if (r.s.turn && !immuneKnockback(x) && !pinned(r, x)) r.s.turn.knockback[x.id] = (r.s.turn.knockback[x.id] ?? 0) + 1 }
   },
   grapple(r, act) {
@@ -178,11 +180,13 @@ export const H_FIGHT: Record<string, Handler> = {
   core(r, act) {
     const a = actor(r, act)
     if (!a.cp) fail('Sin CORE POWER (p. 33)')
-    const cost: Cost = ['quick', 'full', 'free', 'protocol'].includes(act.cost) ? act.cost : 'quick'
+    // HYPERACTIVE MODE (White Witch) es un protocolo
+    const cost: Cost = ['quick', 'full', 'free', 'protocol'].includes(act.cost) ? act.cost : a.ref?.frameId === 'mf_white_witch' ? 'protocol' : 'quick'
     spend(r, a, 'CORE', cost, act.force)
     a.cp = false
     const core = a.systems.find(s => s.kind === 'core')
     r.log('action', `${a.name} usa su CORE SYSTEM${core ? `: ${core.name}` : ''}.${core?.effect ? ` ${core.effect}` : ''}`, { actorId: a.id, ...(core?.effect ? { ref: { effects: { actorId: a.id, key: core.key, part: 'effect', targetIds: [] } } } : {}) })
+    hyperactive(r, a)
   },
   /** Rasgo que mueve y ataca en una sola acción (p. ej. AVALANCHE CHARGE del Berserker). */
 }
