@@ -6,7 +6,7 @@ import { buildDeployed, buildSection, tagOf } from '../build'
 import { automationFor } from '../automations'
 import { Tactical, alive, cellOf, parse, type Cover } from '../geo'
 import { CONDITIONS, STATUSES, type Combatant, type CombatState, type ConditionId, type DamagePacket, type DamagePart, type DamageType, type Pending, type Side, type StatusId, type TurnState, type WeaponState } from '../types'
-import { CONDITION_NAMES, Handler, STATUS_NAMES, addCond, addStatus, delCond, delStatus, fail, forbid, hasStatus } from './core'
+import { CONDITION_NAMES, Handler, STATUS_NAMES, addCond, addStatus, delCond, delStatus, fail, forbid, hasStatus, efficientRegain } from './core'
 import { applyPacket } from './damage'
 import { guardPinnedCondition } from './pins'
 import { templateCells } from './attacks'
@@ -26,6 +26,7 @@ export const H_ADMIN: Record<string, Handler> = {
     if (r.s.phase === 'ended') fail('El combate ya terminó')
     r.s.phase = 'ended'; r.s.turn = null; r.s.pending = []
     r.log('round', 'Fin del combate.')
+    efficientRegain(r)
   },
   reopen(r) { if (!r.gm) forbid('Solo el GM'); if (r.s.phase !== 'ended') fail('El combate no terminó'); r.s.phase = r.s.round ? 'active' : 'setup'; r.log('round', 'El GM reabre el combate.') },
   place(r, act) {

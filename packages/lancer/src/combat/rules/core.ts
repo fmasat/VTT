@@ -6,6 +6,8 @@ import { automationFor } from '../automations'
 import { Tactical, alive, cellOf, parse, type Cover } from '../geo'
 import { CONDITIONS, STATUSES, type Combatant, type CombatState, type ConditionId, type DamagePacket, type DamagePart, type DamageType, type Pending, type Side, type StatusId, type TurnState, type WeaponState } from '../types'
 
+import type { AbilityFreq } from '../abilities'
+
 export class RuleError extends Error { statusCode = 400 }
 export const fail = (msg: string): never => { throw new RuleError(msg) }
 export const forbid = (msg: string): never => { throw Object.assign(new RuleError(msg), { statusCode: 403 }) }
@@ -47,7 +49,8 @@ export function addCond(r: Run, c: Combatant, id: ConditionId, until: 'next' | '
 export const delCond = (c: Combatant, id: ConditionId) => { c.conditions = c.conditions.filter(x => x.id !== id) }
 /** ROOTED (White Witch, rasgo del frame; LCP `mf_white_witch`): mientras está IMMOBILIZED resiste KINETIC y no puede ser empujado ni quedar PRONE. */
 export const rooted = (c: Combatant) => c.ref?.frameId === 'mf_white_witch' && c.kind === 'pc' && hasCond(c, 'immobilized')
-export const addStatus = (c: Combatant, id: StatusId) => { if (id === 'prone' && rooted(c)) return; if (!c.statuses.includes(id)) c.statuses.push(id) }
+/** Inmunidad a PRONE o EXPOSED (p. ej. ULTRA, SHIP): el estado no se aplica. */
+export const addStatus = (c: Combatant, id: StatusId) => { if (id === 'prone' && rooted(c)) return; if ((id === 'prone' || id === 'exposed') && c.immune.some(x => x.toLowerCase() === id)) return; if (!c.statuses.includes(id)) c.statuses.push(id) }
 export const delStatus = (c: Combatant, id: StatusId) => { c.statuses = c.statuses.filter(x => x !== id) }
 /** DANGER ZONE (p. 81): calor ≥ la mitad del HEAT CAP. */
 export const dangerZone = (c: Combatant) => isMech(c) && c.heat >= c.stats.heatcap / 2
@@ -153,3 +156,23 @@ export function squadBlocks(r: Run, a: Combatant, x: Combatant, what: 'RAM' | 'G
   if (x.immune.some(i => i.toLowerCase() === what.toLowerCase())) fail(`${x.name} es inmune a ${what}${x.squad ? ' (STRENGTH IN NUMBERS, p. 323)' : ''}`)
 }
 export const immuneKnockback = (x: Combatant) => rooted(x) || x.immune.some(i => i.toLowerCase() === 'knockback')
+
+/** Momento que cuenta para una frecuencia: la ronda, el turno en curso (de cualquiera) o la escena. */
+const freqAt = (r: Run, f: AbilityFreq) => f.per === 'round' ? `r${r.s.round}` : f.per === 'turn' ? `t${r.s.turn?.seq ?? `r${r.s.round}`}` : 'scene'
+/** 1/round, 2/round, 1/turn, 1/scene (p. 61: "1/round" = una vez por ronda). */
+export function freqCheck(r: Run, a: Combatant, key: string, f: AbilityFreq, label: string) {
+  const u = a.freqUsed?.[key]
+  if (u && u.at === freqAt(r, f) && u.n >= f.n) fail(`${label}: ${f.n}/${f.per === 'round' ? 'round' : f.per === 'turn' ? 'turn' : 'scene'}`)
+}
+export function freqMark(r: Run, a: Combatant, key: string, f: AbilityFreq) {
+  const at = freqAt(r, f), u = a.freqUsed?.[key]
+  a.freqUsed = { ...(a.freqUsed ?? {}), [key]: { at, n: u && u.at === at ? u.n + 1 : 1 } }
+}
+
+/** EFFICIENT (frames variantes de Enhanced Combat): al final de la escena en que se usó el core, se recupera 1 CP. */
+export function efficientRegain(r: Run) {
+  for (const c of r.s.combatants) {
+    const core = c.systems.find(x => x.kind === 'core')
+    if (c.kind === 'pc' && !c.cp && c.usedRound?.core !== undefined && core?.tags.some(t => t.id === 'tg_efficient')) { c.cp = true; r.log('status', `${c.name} recupera 1 CP (EFFICIENT).`, { actorId: c.id }) }
+  }
+}

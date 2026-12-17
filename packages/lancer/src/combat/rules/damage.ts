@@ -106,11 +106,24 @@ export function destroy(r: Run, c: Combatant, why: string, annihilate = false) {
   r.log('destroyed', `${c.name} queda DESTRUIDO (${why}).${annihilate ? ' No quedan restos.' : ' Los restos dan cobertura dura y son terreno difícil (p. 82).'}`, { actorId: c.id })
 }
 
+/**
+ * Tirada de las tablas de STRUCTURE y de sobrecalentamiento: 1d6 por cada marca, vale el más bajo (p. 80–81).
+ * LEGENDARY (template VETERAN, Core): "rolls all structure damage and overheating checks twice and chooses either result".
+ * INFERENCIA del proyecto: la app elige el resultado más favorable (menos dobles 1 y, si no, el más alto).
+ */
+function tableRoll(r: Run, c: Combatant, marked: number, label: string) {
+  const once = () => { const dice = Array.from({ length: Math.max(1, marked) }, () => die(r.rng, 6, `${c.name}: ${label}`)); return { dice, low: Math.min(...dice), ones: dice.filter(x => x === 1).length } }
+  const a = once()
+  if (!c.systems.some(s => s.id === 'npcf_legendary_veteran')) return { ...a, roll: `[${a.dice.join(', ')}] → ${a.low}` }
+  const b = once(), score = (x: typeof a) => (x.ones >= 2 ? -1 : x.low)
+  const best = score(b) > score(a) ? b : a
+  return { ...best, roll: `[${a.dice.join(', ')}] / [${b.dice.join(', ')}] → ${best.low} (LEGENDARY: tira dos veces y elige)` }
+}
+
 /** Tabla de daño de STRUCTURE (p. 80): 1d6 por cada structure marcado, vale el más bajo. */
 export function structureCheck(r: Run, c: Combatant) {
   const marked = c.stats.structure - c.structure
-  const dice = Array.from({ length: Math.max(1, marked) }, () => die(r.rng, 6, `${c.name}: tabla de STRUCTURE`)), low = Math.min(...dice), ones = dice.filter(x => x === 1).length
-  const roll = `[${dice.join(', ')}] → ${low}`
+  const { dice, low, ones, roll } = tableRoll(r, c, marked, 'tabla de STRUCTURE')
   flyingNotice(r, c, 'STRUCTURE')
   if (ones >= 2) return destroy(r, c, `Crushing Hit ${roll}`)
   if (low >= 5) { addCond(r, c, 'impaired'); return r.log('structure', `Glancing Blow ${roll}: ${c.name} queda IMPAIRED hasta el fin de su próximo turno.`, { actorId: c.id }) }
@@ -164,8 +177,7 @@ export function addHeat(r: Run, c: Combatant, amount: number, source: string) {
 }
 export function overheatCheck(r: Run, c: Combatant) {
   const marked = c.stats.stress - c.stress
-  const dice = Array.from({ length: Math.max(1, marked) }, () => die(r.rng, 6, `${c.name}: tabla de sobrecalentamiento`)), low = Math.min(...dice), ones = dice.filter(x => x === 1).length
-  const roll = `[${dice.join(', ')}] → ${low}`
+  const { low, ones, roll } = tableRoll(r, c, marked, 'tabla de sobrecalentamiento')
   flyingNotice(r, c, 'STRESS')
   if (ones >= 2) { c.meltdownAtTurn = c.turnCount + 1; return r.log('stress', `Irreversible Meltdown ${roll}: el reactor de ${c.name} explota al final de su próximo turno.`, { actorId: c.id }) }
   if (low >= 5) { addCond(r, c, 'impaired'); return r.log('stress', `Emergency Shunt ${roll}: ${c.name} queda IMPAIRED hasta el fin de su próximo turno.`, { actorId: c.id }) }

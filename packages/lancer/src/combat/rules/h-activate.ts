@@ -14,6 +14,8 @@ import { dragGrappled, freeAdjacent } from './grapple'
 import { resumeMoves } from './tech'
 import { CONDITION_NAMES, Run } from './core'
 import type { ProposedEffect } from '../effects'
+import { isTechCost, spendOf, type AbilityAction } from '../abilities'
+import { freqCheck, freqMark } from './core'
 
 /** Acciones: rasgos, pilotos a pie, desplegables y reacciones. */
 export const H_ACTIVATE: Record<string, Handler> = {
@@ -32,6 +34,8 @@ export const H_ACTIVATE: Record<string, Handler> = {
     if (r.s.pending.length) fail('Hay reacciones pendientes')
     if ((s as any).uses === 0) fail(`${s!.name}: sin usos (LIMITED)`)
     const cost = auto!.cost ?? (tagOf(s!.tags, 'tg_full_action') ? 'full' : tagOf(s!.tags, 'tg_free_action') ? 'free' : tagOf(s!.tags, 'tg_protocol') ? 'protocol' : tagOf(s!.tags, 'tg_reaction') ? 'reaction' : 'quick')
+    const cfreq = ((s as any).actions as AbilityAction[] | undefined)?.[0]?.freq
+    if (cfreq && !(act.force && r.gm)) freqCheck(r, a, `${s!.key}#0`, cfreq, s!.name)
     if (auto!.onDestroyed) { if (!r.gm) fail('Este rasgo lo dispara el GM cuando el NPC es destruido') }
     else if (cost === 'reaction') { if (!canReact(r, a, s!.name) && !(act.force && r.gm)) fail(`${a.name} no puede reaccionar ahora`); useReaction(r, a, s!.name) }
     else if (cost === 'none') { if (!r.gm) r.control(a) }
@@ -73,6 +77,7 @@ export const H_ACTIVATE: Record<string, Handler> = {
     if (auto!.after?.status) { addStatus(a, auto!.after.status); r.log('action', `${a.name} queda ${auto!.after.status.toUpperCase()} (${s!.name}).`, { actorId: a.id }) }
     if (s!.recharge !== null) s!.charged = false
     if (s!.uses !== null) s!.uses = Math.max(0, s!.uses - 1)
+    if (cfreq) freqMark(r, a, `${s!.key}#0`, cfreq)
     // 2) movimiento otorgado: sigue el resto del efecto (lo revisa y aplica quien juega con "Efectos…")
     if (auto!.kind === 'move') {
       const rest = [auto!.note, s!.effect].filter(Boolean).join(' · ')
@@ -101,14 +106,35 @@ export const H_ACTIVATE: Record<string, Handler> = {
     if (s!.destroyed) fail(`${s!.name} está destruido`)
     if ((s as any).uses === 0) fail(`${s!.name}: sin usos (LIMITED)`)
     if (!s!.charged) fail(`${s!.name}: sin recargar (Recharge ${s!.recharge}+)`)
-    const cost: Cost = ['quick', 'full', 'free', 'protocol', 'reaction', 'none'].includes(act.cost) ? act.cost : 'quick'
-    if (cost === 'reaction') { if (!canReact(r, a, s!.name)) fail(`${a.name} no puede reaccionar ahora`); useReaction(r, a, s!.name) }
-    else spend(r, a, `ACTIVATE ${s!.name}`, cost, act.force)
-    if (s!.uses !== null) s!.uses = Math.max(0, s!.uses - 1)
-    if (s!.recharge !== null) s!.charged = false
+    // Acción declarada por el dato oficial (abilities.ts): el costo, la frecuencia y el calor los pone el servidor.
+    const acts = (s as any).actions as AbilityAction[] | undefined
+    const idx = act.action === undefined || act.action === null ? 0 : Number(act.action)
+    const A = acts?.[idx]
+    if (acts && !A) fail(`${s!.name}: acción inexistente`)
+    if ((s as any).kind === 'core' && !A?.coreActive) fail('El CORE POWER se usa con el botón Core System')
+    if (A?.coreActive && !a.coreActive) fail(`${A.name}: solo con el CORE POWER activo`)
+    if (A && isTechCost(A.cost) && !(r.gm && act.force)) fail(`${A.name} es una acción de tech (${A.cost === 'invade' ? 'INVADE' : A.cost === 'full_tech' ? 'FULL TECH' : 'QUICK TECH'}): usala desde Tech`)
+    const gmCost = r.gm && ['quick', 'full', 'free', 'protocol', 'reaction', 'none'].includes(act.cost) && act.cost !== (A ? spendOf(A.cost) : undefined) ? act.cost as Cost : null
+    const cost: Cost = gmCost ?? (A ? spendOf(A.cost) as Cost : ['quick', 'full', 'free', 'protocol', 'reaction', 'none'].includes(act.cost) ? act.cost : 'quick')
+    const label = A && A.name !== s!.name ? `${s!.name}: ${A.name}` : s!.name
+    const fkey = `${s!.key}#${idx}`
+    if (A?.freq && !gmCost) freqCheck(r, a, fkey, A.freq, label)
+    if (cost === 'reaction') { if (!canReact(r, a, label) && !(act.force && r.gm)) fail(`${a.name} no puede reaccionar ahora`); useReaction(r, a, label) }
+    else if (cost === 'none') { if (!r.gm) r.control(a) }
+    else spend(r, a, `ACTIVATE ${label}`, cost, act.force)
+    if (A?.freq) freqMark(r, a, fkey, A.freq)
+    const secondary = !!A && (A.deactivate || /^deactivate\b/i.test(A.name))
+    if (s!.uses !== null && !secondary && cost !== 'none') s!.uses = Math.max(0, s!.uses - 1)
+    if (s!.recharge !== null && !secondary && cost !== 'none') s!.charged = false
+    if (A?.deactivate) { a.coreActive = null; r.log('action', `${a.name} desactiva el CORE POWER.`, { actorId: a.id }); return }
     // p. ej. Initiative del Everest: "1/scene, puede tomar una acción rápida como acción libre"
     if (act.grantQuick && r.s.turn && onTurn(r, a)) r.s.turn.overchargeFree++
-    r.log('action', `${a.name} activa ${s!.name}${act.grantQuick ? ' (+1 acción rápida como acción libre)' : ''}${s!.uses !== null ? ` (quedan ${s!.uses})` : ''}.${s!.effect ? ` ${s!.effect}` : ''}`, { actorId: a.id, ...(s!.effect ? { ref: { effects: { actorId: a.id, key: s!.key, part: 'effect', targetIds: [] } } } : {}) })
+    const costName = ({ quick: 'acción rápida', full: 'acción completa', free: 'acción libre', protocol: 'protocolo', reaction: 'reacción', none: 'pasivo' } as Record<string, string>)[cost]
+    const text = A?.detail || s!.effect
+    r.log('action', `${a.name} ${cost === 'none' ? 'aplica' : 'activa'} ${label} (${costName})${act.grantQuick ? ' (+1 acción rápida como acción libre)' : ''}${s!.uses !== null ? ` (quedan ${s!.uses})` : ''}.${text ? ` ${text}` : ''}`, { actorId: a.id, ...(text ? { ref: { effects: { actorId: a.id, key: s!.key, part: 'effect', targetIds: [] } } } : {}) })
+    // Calor propio (tg_heat_self): al usar el sistema, no al desactivarlo ni en lo pasivo
+    const heat = (s as any).heatSelf as number | undefined
+    if (heat && !secondary && cost !== 'none') addHeat(r, a, heat, `${s!.name} (HEAT ${heat} self)`)
   },
   /**
    * Aplica efectos revisados y confirmados por el jugador o el GM (propuestos con la consulta `effects` a partir del texto
@@ -371,9 +397,12 @@ function applyEffect(r: Run, a: Combatant, e: ProposedEffect & { targetId?: stri
       const ok = check(r, x, sv!.skill, target, { save: true, label: `Salvación de ${source}` }).success
       const inner = (sv!.effects ?? []).filter((y: any) => y.checked !== false)
       if (!ok) { for (const y of inner) applyEffect(r, a, { ...y, targetId: x.id }, source); return }
+      // CHAFF (template GRUNT, Core): "they never take damage when they succeed on a save"
+      if (sv!.halfOnSuccess && x.kind === 'npc' && (x.ref.templateIds ?? []).includes('npct_grunt')) { r.log('info', `${x.name} salvó: un Grunt no recibe daño al superar una salvación (CHAFF).`, { actorId: x.id }); return }
       if (sv!.halfOnSuccess) for (const y of inner.filter((y: any) => y.kind === 'damage')) { const n = amountOf(r, y.amount, `${source}: daño`); applyEffect(r, a, { ...y, amount: Math.ceil(n / 2), targetId: x.id }, `${source} (mitad: salvó)`) }
       return
     }
     default: fail(`Efecto desconocido: ${(e as any).kind}`)
   }
 }
+

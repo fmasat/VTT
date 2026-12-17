@@ -8,6 +8,20 @@ import { CONDITIONS, STATUSES, type Combatant, type CombatState, type ConditionI
 import { Run, addCond, canAct, delCond, delStatus, fail, fmtAcc, fmtSigned, hasCond, hasStatus, inSensors } from './core'
 import { doMove } from './movement'
 import { attackAccuracy, deliver } from './attacks'
+import { addHeat } from './damage'
+import { isTechCost } from '../abilities'
+import { freqCheck, freqMark } from './core'
+import type { SystemState } from '../types'
+
+/** Sistema que se usa desde Tech: tech de NPC, tags de tech o alguna acción QUICK TECH / FULL TECH / INVADE en el dato. */
+export const isTechSystem = (x: SystemState) => x.kind === 'tech' || x.tags.some(t => ['tg_quick_tech', 'tg_full_tech', 'tg_invade'].includes(t.id)) || (x.actions ?? []).some(y => isTechCost(y.cost))
+/** ¿La opción elegida es un FULL TECH? (usa toda la acción completa, p. 69) */
+export function isFullTechOption(a: { systems: SystemState[] }, o: any) {
+  const s = a.systems.find(x => x.key === o?.system); if (!s) return false
+  const techActs = (s.actions ?? []).map((x, i) => ({ x, i })).filter(({ x }) => isTechCost(x.cost))
+  const pick = techActs.find(({ i }) => i === Number(o.action ?? techActs[0]?.i)) ?? techActs[0]
+  return pick?.x.cost === 'full_tech' || (!pick && s.tags.some(t => t.id === 'tg_full_tech'))
+}
 
 /** Cuando ya nadie más puede reaccionar, el movimiento retenido sigue (OVERWATCH se resuelve antes de moverse, p. 73). */
 export function resumeMoves(r: Run) {
@@ -28,14 +42,28 @@ export function finishPendingMove(r: Run, p: Pending) {
 export function techOption(r: Run, a: Combatant, o: any) {
   const opt = String(o.option)
   if (opt === 'system') {
-    const s = a.systems.find(x => x.key === o.system && (x.kind === 'tech' || x.tags.some(t => ['tg_quick_tech', 'tg_full_tech', 'tg_invade'].includes(t.id))))
+    const s = a.systems.find(x => x.key === o.system && isTechSystem(x))
     if (!s) fail('Sistema de tech no encontrado'); if (s!.destroyed) fail(`${s!.name} está destruido`); if (!s!.charged) fail(`${s!.name}: sin recargar`)
     if (s!.uses === 0) fail(`${s!.name}: sin usos`)
+    // Acción de tech declarada por el dato (QUICK TECH, FULL TECH o INVADE de un sistema de PJ, p. 69–70)
+    const techActs = (s!.actions ?? []).map((x, i) => ({ x, i })).filter(({ x }) => isTechCost(x.cost))
+    const pick = techActs.find(({ i }) => i === Number(o.action ?? techActs[0]?.i)) ?? techActs[0]
+    const A = pick?.x
+    if (A?.freq) freqCheck(r, a, `${s!.key}#${pick!.i}`, A.freq, A.name)
+    if (A?.freq) freqMark(r, a, `${s!.key}#${pick!.i}`, A.freq)
     if (s!.uses !== null) s!.uses--; if (s!.recharge !== null) s!.charged = false
+    const name = A && A.name !== s!.name ? `${s!.name}: ${A.name}` : s!.name
+    const text = A?.detail || s!.effect
+    if (s!.heatSelf) addHeat(r, a, s!.heatSelf, `${s!.name} (HEAT ${s!.heatSelf} self)`)
     if (o.target && (s!.attackBonus !== null && s!.attackBonus !== undefined || a.kind === 'pc') && o.attack !== false) {
-      const x = r.get(o.target); const hit = techAttack(r, a, x, s!.name, a.kind === 'npc' ? Number(s!.attackBonus ?? a.stats.sys) : a.stats.techAttack, s!.accuracy ?? 0, o)
-      r.log('info', `${s!.name}${hit ? ' (impacta)' : ' (falla)'}: ${s!.effect}`, { actorId: a.id, ...(hit && s!.effect ? { ref: { effects: { actorId: a.id, key: s!.key, part: 'effect', targetIds: [x.id] } } } : {}) })
-    } else r.log('action', `${a.name}: ${s!.name}. ${s!.effect}`, { actorId: a.id, ...(s!.effect ? { ref: { effects: { actorId: a.id, key: s!.key, part: 'effect', targetIds: o.target ? [String(o.target)] : [] } } } : {}) })
+      const x = r.get(o.target)
+      // INVADE de un aliado dispuesto: éxito automático, sin calor (p. 70)
+      if (A?.cost === 'invade' && x.side === a.side && !o.hostile) { r.log('action', `${a.name}: ${name} sobre ${x.name} (aliado dispuesto, éxito automático). ${text}`, { actorId: a.id }); return }
+      const hit = techAttack(r, a, x, name, a.kind === 'npc' ? Number(s!.attackBonus ?? a.stats.sys) : a.stats.techAttack, s!.accuracy ?? 0, o)
+      r.log('info', `${name}${hit ? ' (impacta)' : ' (falla)'}: ${text}`, { actorId: a.id, ...(hit && text ? { ref: { effects: { actorId: a.id, key: s!.key, part: 'effect', targetIds: [x.id] } } } : {}) })
+      // INVADE (p. 70): al impactar, el objetivo recibe 2 de calor además del efecto de la opción
+      if (hit && A?.cost === 'invade') deliver(r, [{ target: x, packet: { parts: [{ type: 'Heat', amount: 2, ap: true }], source: `${name} de ${a.name}`, attackerId: a.id } }])
+    } else r.log('action', `${a.name}: ${name}. ${text}`, { actorId: a.id, ...(text ? { ref: { effects: { actorId: a.id, key: s!.key, part: 'effect', targetIds: o.target ? [String(o.target)] : [] } } } : {}) })
     return
   }
   const x = o.target ? r.get(o.target) : null
