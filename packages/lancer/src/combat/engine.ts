@@ -14,7 +14,8 @@ import { CONDITIONS, STATUSES, type Combatant, type CombatState, type ConditionI
 import { Handler, Run, dangerZone, evasionOf, fail, remainingIn } from './rules/core'
 import { attackAccuracy, chargeDistance, chargeReach, isMelee, patternOf, rangeOf, templateCells, threatOf } from './rules/attacks'
 import { H_ADMIN } from './rules/h-admin'
-import { H_OBJECTIVE } from './rules/objective'
+import { H_OBJECTIVE, refreshLive } from './rules/objective'
+import { scoreboard } from './objectives'
 import { H_TURN } from './rules/h-turn'
 import { H_FIGHT } from './rules/h-fight'
 import { H_ACTIVATE } from './rules/h-activate'
@@ -56,6 +57,7 @@ export function applyAction(state: CombatState, action: any, ctx: CombatContext)
     const it = s.combatants.find(c => c.id === tp.itemId)
     if (it?.cell && it.cell !== tp.origin && r.t.hasMap) { tp.origin = it.cell; tp.cells = [...templateCells(r.t, tp.pattern, tp.val, it.cell, null, tp.pattern === 'Burst' ? it : null)] }
   }
+  refreshLive(r)
   if (s.settings.fog && ctx.map) s.fog = computeFog(s, ctx.map, s.fog)
   else delete s.fog
   return { state: s, events: r.events }
@@ -170,6 +172,9 @@ export function viewCombat(state: CombatState, viewer: CombatViewer) {
   return {
     ...state,
     combatants,
+    // marcador PF/EF: los jugadores no cuentan hostiles que no ven; los ids de la presencia no salen del servidor
+    objective: state.objective ? { ...state.objective, live: undefined } : state.objective,
+    score: scoreboard(state.objective, gm ? undefined : (id) => !!combatants.find(c => c.id === id)?.cell),
     fog: state.settings.fog && state.fog ? { visible: state.fog.visible, explored: state.fog.explored } : null,
     pending: state.pending.filter(p => gm || (p.kind === 'brace' ? ids.has(p.targetId) : true)).map(p => p.kind === 'overwatch' && !gm
       ? { ...p, opportunities: p.opportunities.filter(o => state.combatants.find(c => c.id === o.combatantId)?.controller === viewer.userId) }

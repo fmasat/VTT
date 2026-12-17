@@ -658,6 +658,20 @@ describe('Objetivo del sitrep: Victory Points y límite de rondas', async () => 
     expect(s.objective!.vp).toEqual({ player: 0, hostile: 1 })
     expect(() => act(s, { type: 'objective_set', rules: { weight: 'x' } }, { map: m })).toThrow()
   })
+  it('King of the Hill (p. 17): PF/EF en vivo = presencia en la CZ, hostiles 1 por STRUCTURE, PJ y aliados 1; al final es una foto', () => {
+    const p = mk({ cell: '2,2', structure: 4 } as any), ally = mk({ kind: 'npc', side: 'player', controller: null, cell: '2,3', structure: 2 } as any)
+    const h = mk({ kind: 'npc', side: 'hostile', controller: null, cell: '3,2', structure: 2 } as any), far = mk({ kind: 'npc', side: 'hostile', controller: null, cell: '9,9' })
+    const m: any = { ...map(), zones: [{ id: 'z1', type: 'cz', label: 'CZ', color: '#fff', gmOnly: false, cells: ['2,2', '2,3', '3,2'] }] }
+    let s = newCombatState({ name: 'T', combatants: [p, ally, h, far] })
+    s.objective = newObjective({ id: 'encombat_sitrep_12_king_of_the_hill', name: 'King Of The Hill', victory_conditions: 'At the end of round 1 …' })
+    expect(s.objective!.scoring).toBe('presence'); expect(s.objective!.rules!.weight).toBe('structure')
+    s = act(s, { type: 'start' }, { map: m })
+    expect((viewCombat(s, gm) as any).score.now).toEqual({ player: 2, hostile: 2 })
+    expect((viewCombat(s, gm) as any).objective.live).toBeUndefined()
+    for (const id of [p.id, h.id, ally.id, far.id]) { s = act(s, { type: 'start_turn', id, force: true }, { map: m }); s = act(s, { type: 'end_turn' }, { map: m }) }
+    expect(s.objective!.vp).toEqual({ player: 2, hostile: 2 })
+    expect(s.objective!.endPrompt?.proposal).toBe('defeat')     // "equal or fewer Scoring PCs" → victoria enemiga
+  })
 })
 
 describe('PINNING SPIRE (White Witch, decisión de mesa 16/12)', () => {
