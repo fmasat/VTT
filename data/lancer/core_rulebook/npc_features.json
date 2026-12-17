@@ -5823,13 +5823,20 @@
   "tags": [
    {
     "id": "tg_reaction"
+   },
+   {
+    "id": "tg_round",
+    "val": 1
    }
   ],
   "trigger": "An enemy character in line of sight moves.",
   "_source": {
    "lcp": "Lancer_CORE_NPCs-1_0_5.lcp",
    "pdf": "Core_Rulebook_NPCs.pdf"
-  }
+  },
+  "_resolutions": [
+   "2026-12-17, decisión del usuario: se agrega tg_round (1/round) como dice el Core Rulebook; el LCP Core NPCs no trae el tag."
+  ]
  },
  {
   "id": "npcf_bodyguard_sentinel",
@@ -9580,11 +9587,19 @@
   "locked": false,
   "type": "Trait",
   "effect": "1/round, on a critical hit, the Veteran’s target must pass a Hull save or only be able to draw line of sight to adjacent spaces until the end of their next turn.",
-  "tags": [],
+  "tags": [
+   {
+    "id": "tg_round",
+    "val": 1
+   }
+  ],
   "_source": {
    "lcp": "Lancer_CORE_NPCs-1_0_5.lcp",
    "pdf": "Lancer - Core Rulebook NPC Templates.pdf"
-  }
+  },
+  "_resolutions": [
+   "2026-12-17, decisión del usuario: se agrega tg_round (1/round) como dice el Core Rulebook; el LCP Core NPCs no trae el tag."
+  ]
  },
  {
   "id": "npcf_insulated_veteran",

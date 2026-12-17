@@ -35,6 +35,10 @@ Variables opcionales:
 - `npm test`: tests unitarios y de API (vitest).
 - `npm run typecheck`: TypeScript del servidor y paquetes, y además el JavaScript del navegador con `checkJs` (`tsconfig.web.json`).
 - `npm run e2e`: tests de navegador con Playwright (`tests/e2e/`); levantan un servidor propio con base temporal en el puerto 3199. La primera vez: `npx playwright install chromium` (o `PW_CHROME=/ruta/a/chrome npm run e2e` para usar un Chrome instalado). En GitHub Actions corren después de los unitarios.
+- `packages/lancer/test/abilities.test.ts`: un caso por habilidad con mecánica (frames, sistemas de PJ, clases y templates de NPC) armada desde los datos oficiales; `tests/e2e/habilidades.spec.ts`: un E2E por frame y por clase de NPC.
+
+## Auditoría de habilidades
+`npx tsx tools/audit-habilidades.ts` regenera la matriz de cobertura en `docs/auditoria/` (`cobertura.md` con el resumen, una tabla por grupo y `cobertura.csv`): cada trait, core, sistema y feature con su acción según el dato oficial, el nivel de mecánica (automatizada, arma, tech, activable, pasiva del motor o pasiva de texto) y su estado (OK, corregido, agregado, pendiente). Decisiones, inferencias y pendientes en `docs/auditoria/NOTAS.md`. Los templates homebrew del usuario (Exoesqueleto, Linked) no están cargados: no tienen texto escrito.
 
 ## Backups
 - Al arrancar y cada 24 h se crea `backups/vtt-AAAAMMDD-HHMMSS/` con la base (copia consistente aunque haya partidas abiertas) y las imágenes. Se guardan las últimas 14.
@@ -162,6 +166,7 @@ Pestaña **Combates** del Campaign Manager → `/combat.html?id=…`. El GM crea
 
 - **VTT Core** (`packages/core/src/combat.ts`): puertos `CombatRepository` (con instantáneas para deshacer) y `CombatRules`. El Core guarda, sincroniza y controla permisos; no conoce reglas.
 - **Rules Engine de Lancer** (`packages/lancer/src/combat/`): funciones puras `(estado, acción) → estado`, sin HTTP ni base de datos. Dados con `crypto` en el servidor y semilla fija en los tests.
+- **Acciones de cada habilidad** (`combat/abilities.ts`): el costo (rápida, completa, protocolo, libre, reacción, quick/full tech, invade), la frecuencia (1/round, 1/turn), los usos, la recarga y el calor propio salen del dato oficial y los cobra el servidor; el CORE POWER usa la activación y la duración del frame, con su parte pasiva siempre visible.
 - **Combatientes**: el PJ entra con el mecha activo y los stats del Character Manager (armas por montaje, LIMITED con el bonus de ENGINEERING, sistemas, core system y rasgos del frame); el NPC con la clase al tier del encuentro, templates (HP, Structure, Stress, activaciones), armas y sistemas con sus valores de ese tier, Recharge, resistencias e inmunidades del LCP.
 
 Reglas implementadas (Lancer Core Rulebook, páginas impresas):

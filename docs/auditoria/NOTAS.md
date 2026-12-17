@@ -1,6 +1,6 @@
 # Auditoría de habilidades — notas, decisiones e inferencias (2026-12-16)
 
-Leyenda: **[O]** regla oficial (dato/LCP/libro) · **[I]** inferencia del proyecto · **[C]** contradicción a resolver · **[P]** pendiente.
+Leyenda: **[O]** regla oficial (dato/LCP/libro) · **[I]** inferencia del proyecto · **[C]** contradicción a resolver · **[P]** pendiente · **[U]** decisión del usuario.
 
 ## Qué se corrigió en el motor
 - [O] **Costo de cada acción según el dato oficial** (`packages/lancer/src/combat/abilities.ts`): sistemas de PJ (`actions[].activation`), rasgos de frame (`traits[].actions`), core (`core_system.activation`) y features de NPC (tags de acción del LCP; `Reaction` sin tag = reacción; `Tech` = QUICK/FULL TECH). Antes la interfaz adivinaba con tags que los sistemas de PJ no traen (todo salía como acción rápida) y el CORE POWER se cobraba siempre como rápido (salvo White Witch): 30 de 45 cores tenían mal el costo.
@@ -19,11 +19,12 @@ Leyenda: **[O]** regla oficial (dato/LCP/libro) · **[I]** inferencia del proyec
 - Frames, sistemas, armas y talentos de PJ: idénticos byte a byte a `@massif/lancer-data` 4.0.12, `long-rim-data` 1.2.2, `wallflower-data` 2.1.0 y `ktb-data` 1.2.4. Ningún frame tiene rasgos, core ni integrados faltantes.
 - NPC del Core: encabezados de cada feature (Quick/Full/Protocol/Reaction/Free/1/round/Limited/Recharge) cotejados por script contra el texto del Core Rulebook del proyecto.
 - NPC de suplementos sin LCP (EC, IngFlame, OWS, Siren's Song, Dustgrave): comparados con los datos ya extraídos y verificados del repo; **no** se re-cotejó contra los PDF en esta auditoría [P].
-- Los templates homebrew **"Exoesqueleto"** y **"Linked"** no existen en el repo ni en el Drive [P]: falta su texto.
 
-## Contradicciones LCP vs libro (no se tocaron; a decidir)
-- [C] **RAPID RESPONSE del Sentinel**: el PDF dice "Reaction, 1/round, Trait"; el LCP no trae `tg_round`. Igual que los otros Rapid Response, que sí lo traen.
-- [C] **HEADSHOT del Veteran**: el texto empieza con "1/round" pero el LCP no trae `tg_round` (la app ya lo controla por el texto; es pasiva).
+## Contradicciones LCP vs libro (resueltas por el usuario, 2026-12-17)
+- [U] **RAPID RESPONSE del Sentinel** y **HEADSHOT del Veteran**: el libro dice 1/round y el LCP no traía el tag. Se agregó `tg_round` en `core_rulebook/npc_features.json` (con `_resolutions`).
+
+## Templates homebrew
+- [U] **Exoesqueleto** y **Linked** son homebrew del usuario sin texto escrito, y no existen en el código ni en los datos. No se cargan ni se inventan reglas hasta que haya texto.
 
 ## Pendientes (ver `cobertura.md`)
 - [P] **Pasivas con efecto mecánico que el motor no aplica solo** (marcadas "pendiente" en la matriz): auras, bonos condicionales (adyacencia, alcance, estado), reglas de terreno, etc. Se muestran como texto y las resuelve la mesa; cada una necesita una regla propia.

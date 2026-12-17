@@ -453,7 +453,7 @@
 | SENTINEL | PUNISHER AMMUNITION | Trait (opcional) | pasiva |  | pasiva-texto | pendiente | Pasiva con efecto mecánico que el motor no aplica solo: la resuelve la mesa (GM/jugador). |
 | SENTINEL | WRATH-LOCK | System (opcional) | completa |  | activable | OK |  |
 | SENTINEL | IMPALER | System (opcional) | pasiva 1/round |  | pasiva-texto | pendiente | Pasiva con efecto mecánico que el motor no aplica solo: la resuelve la mesa (GM/jugador). |
-| SENTINEL | RAPID RESPONSE | Reaction (opcional) | reacción |  | automatizada | OK |  |
+| SENTINEL | RAPID RESPONSE | Reaction (opcional) | reacción 1/round |  | automatizada | OK |  |
 | SENTINEL | BODYGUARD | Trait (opcional) | protocolo + reacción |  | activable | OK |  |
 | SENTINEL | REFLEXIVE BLOW | Reaction (opcional) | reacción |  | activable | OK |  |
 | SLINGER | Hand Cannon | Weapon | arma |  | arma | OK |  |

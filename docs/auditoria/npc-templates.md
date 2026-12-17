@@ -148,7 +148,7 @@
 | VETERAN | FEIGN DEATH | Trait (opcional) | pasiva |  | pasiva-texto | pendiente | Pasiva con efecto mecánico que el motor no aplica solo: la resuelve la mesa (GM/jugador). |
 | VETERAN | HACKER | Trait (opcional) | pasiva |  | pasiva-texto | pendiente | Pasiva con efecto mecánico que el motor no aplica solo: la resuelve la mesa (GM/jugador). |
 | VETERAN | HARDENED TARGET | Trait (opcional) | pasiva |  | pasiva-texto | pendiente | Pasiva con efecto mecánico que el motor no aplica solo: la resuelve la mesa (GM/jugador). |
-| VETERAN | HEADSHOT | Trait (opcional) | pasiva 1/round |  | pasiva-texto | corregido | "1/round" del texto ahora se controla. |
+| VETERAN | HEADSHOT | Trait (opcional) | pasiva 1/round |  | pasiva-texto | pendiente | Pasiva con efecto mecánico que el motor no aplica solo: la resuelve la mesa (GM/jugador). |
 | VETERAN | INSULATED | Trait (opcional) | pasiva |  | pasiva-motor | corregido | Resistencia/inmunidad del texto ahora la aplica el motor (Burn). |
 | VETERAN | LEGENDARY | Trait (opcional) | pasiva |  | automatizada | corregido | Tablas de STRUCTURE y calor: tira dos veces y se queda con la más favorable (inferencia: la app elige por el GM). |
 | VETERAN | LESSER SIGHT | Trait (opcional) | pasiva |  | pasiva-texto | pendiente | Pasiva con efecto mecánico que el motor no aplica solo: la resuelve la mesa (GM/jugador). |
