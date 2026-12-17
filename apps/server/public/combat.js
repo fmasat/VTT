@@ -307,6 +307,7 @@ function renderAll() {
   document.title = 'VTT · ' + view.name
   const t = turn(), actor = t && byId(t.actorId)
   $('#round').replaceChildren(view.phase !== 'active' ? '' : actor ? h('span', {}, 'Turno de ', h('strong', {}, actor.name)) : t?.hidden ? 'Turno hostil' : h('span', {}, 'Elige: ', h('strong', { class: view.nextSide === 'player' ? 'side-p' : 'side-h' }, view.nextSide === 'player' ? 'jugadores' : 'hostiles')))
+  $('#score').replaceChildren(...scoreChip())
   $('#btn-start').hidden = !(gm() && view.phase === 'setup')
   $('#btn-undo').hidden = !gm()
   $('#btn-end').hidden = !(gm() && view.phase !== 'ended');
@@ -974,6 +975,23 @@ function gmUnitPanel(c) {
 
 // ---- GM: combate
 let classCache = null
+/** Marcador PF (Player Force) / EF (Enemy Force) de la barra superior; lo ven todos. Control: VP acumulados (+lo que suma
+ *  esta ronda). King of the Hill: presencia en la CZ ahora (al final de la ronda límite se toma la foto). */
+function scoreChip() {
+  const sc = view.score, o = view.objective
+  const chip = $('#score')
+  if (!sc || view.phase === 'setup') { chip.title = ''; return [] }
+  const last = !!o?.roundLimit && view.round >= o.roundLimit
+  chip.classList.toggle('final', last && view.phase === 'active')
+  const presence = sc.mode === 'presence'
+  const val = (sd) => presence && view.phase !== 'ended' ? (sc.now ?? sc.vp)[sd] : sc.vp[sd]
+  const gain = (sd) => !presence && sc.now && view.phase === 'active' ? h('small', {}, ` +${sc.now[sd]}`) : null
+  chip.title = presence ? 'Presencia en la zona de control (King of the Hill: cuenta al final de la ronda límite)' : sc.now ? 'Victory Points (+ lo que sumaría cada bando si la ronda terminara ahora)' : 'Victory Points'
+  return [h('span', {}, 'PF ', h('strong', { class: 'side-p' }, String(val('player'))), gain('player')), ' | ',
+    h('span', {}, 'EF ', h('strong', { class: 'side-h' }, String(val('hostile'))), gain('hostile')),
+    last && view.phase === 'active' ? h('small', {}, ' · ronda final') : null]
+}
+
 /** Objetivo del sitrep: ronda/límite, Victory Points por bando (el GM corrige con −/+) y aviso de fin con confirmación del GM. */
 function objectiveBox() {
   const o = view.objective
@@ -986,6 +1004,7 @@ function objectiveBox() {
   const res = (r) => r === 'victory' ? 'VICTORIA' : 'DERROTA'
   const prompt = o.endPrompt && view.phase !== 'ended'
     ? h('div', { class: 'alert bad', role: 'alert' }, h('strong', {}, o.roundLimit && o.endPrompt.round >= o.roundLimit ? `Límite de ${o.roundLimit} rondas: termina el combate.` : 'Fin del combate.'),
+      view.score ? h('p', { class: 'small' }, 'Marcador: ', h('strong', {}, `PF ${o.vp.player} | EF ${o.vp.hostile}`)) : null,
       h('p', { class: 'small' }, o.endPrompt.proposal ? `Según el objetivo: ${res(o.endPrompt.proposal)} de los PJ. ` : '', o.endPrompt.reason),
       gm() ? h('div', { class: 'actions' },
         h('button', { class: 'mini' + (o.endPrompt.proposal === 'victory' ? ' primary' : ''), onclick: () => { if (confirm('¿Confirmar VICTORIA de los PJ y terminar el combate?')) act({ type: 'objective_resolve', result: 'victory' }) } }, 'Confirmar victoria'),
@@ -1008,7 +1027,7 @@ function objectiveGm() {
     h('div', { class: 'line' }, h('label', { class: 'small' }, 'Límite de rondas ', lim),
       h('button', { class: 'mini', onclick: () => act({ type: 'objective_set', roundLimit: lim.value === '' ? null : Number(lim.value) }) }, 'Guardar'),
       view.phase === 'active' ? h('button', { class: 'mini', title: 'Muestra el aviso de fin con la propuesta según el objetivo', onclick: () => act({ type: 'objective_set', propose: true }) }, 'Terminar según el objetivo…') : null),
-    h('p', { class: 'muted small' }, o?.scoring === 'control' ? 'Control: los Victory Points se suman solos al final de cada ronda por las zonas de control (CZ) del mapa. Corregilos con −/+ en Objetivo.' : 'Al llegar al límite se avisa que termina el combate y se propone victoria o derrota; confirmás vos.'),
+    h('p', { class: 'muted small' }, o?.scoring === 'presence' ? 'King of the Hill: PF/EF es la presencia en la zona de control; al final de cada ronda se guarda la foto. Corregila con −/+ en Objetivo.' : o?.scoring === 'control' ? 'Control: los Victory Points se suman solos al final de cada ronda por las zonas de control (CZ) del mapa. Corregilos con −/+ en Objetivo.' : 'Al llegar al límite se avisa que termina el combate y se propone victoria o derrota; confirmás vos.'),
     scoringRulesGm(o))
 }
 /** Reglas de puntaje editables por el GM (decisión de diseño: el sitrep puede hacer valer más a ciertos NPC). */
@@ -1016,8 +1035,8 @@ function scoringRulesGm(o) {
   const ru = o?.rules ?? { weight: 'one', contest: 'exclusive', pilots: false, drones: false }
   const sel = (val, opts, on) => h('select', { onchange: (e) => on(e.target.value) }, ...opts.map(([v, l]) => h('option', { value: v, selected: val === v }, l)))
   return h('details', { class: 'small' }, h('summary', {}, 'Reglas de puntaje'),
-    h('div', { class: 'line' }, 'Modo ', sel(o?.scoring ?? '', [['', 'sin VP'], ['control', 'zonas de control (automático)'], ['manual', 'manual (el GM suma)']], (v) => act({ type: 'objective_set', scoring: v || null }))),
-    h('div', { class: 'line' }, 'Cada personaje vale ', sel(ru.weight, [['one', '1'], ['structure', '1 por STRUCTURE restante']], (v) => act({ type: 'objective_set', rules: { weight: v } }))),
+    h('div', { class: 'line' }, 'Modo ', sel(o?.scoring ?? '', [['', 'sin VP'], ['control', 'zonas de control (automático)'], ['presence', 'presencia en la CZ (King of the Hill)'], ['manual', 'manual (el GM suma)']], (v) => act({ type: 'objective_set', scoring: v || null }))),
+    h('div', { class: 'line' }, 'Cada personaje vale ', sel(ru.weight, [['one', '1'], ['structure', 'hostiles: 1 por STRUCTURE restante']], (v) => act({ type: 'objective_set', rules: { weight: v } }))),
     h('div', { class: 'line' }, 'Controla la zona ', sel(ru.contest, [['exclusive', 'quien está solo (p. 10)'], ['majority', 'quien tiene más presencia']], (v) => act({ type: 'objective_set', rules: { contest: v } }))),
     h('label', { class: 'chk' }, h('input', { type: 'checkbox', checked: ru.pilots, onchange: (e) => act({ type: 'objective_set', rules: { pilots: e.target.checked } }) }), 'Puntúan pilotos a pie'),
     h('label', { class: 'chk' }, h('input', { type: 'checkbox', checked: ru.drones, onchange: (e) => act({ type: 'objective_set', rules: { drones: e.target.checked } }) }), 'Puntúan drones y desplegables'),
