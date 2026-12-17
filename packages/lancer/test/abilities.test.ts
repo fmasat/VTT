@@ -322,4 +322,10 @@ describe('Correcciones de la auditoría', () => {
     s = act(s, { type: 'damage', id: v.id, parts: [{ type: 'Kinetic', amount: v.stats.hp + 1, ap: true }] })
     expect(s.log.some(e => /LEGENDARY/.test(e.text))).toBe(true)
   })
+  it('[U] RAPID RESPONSE (Sentinel) y HEADSHOT (Veteran) son 1/round, como dice el Core Rulebook', () => {
+    const se = npc('npcc_sentinel', { optionalFeatureIds: ['npcf_rapid_response_sentinel'] }).systems.find(x => x.id === 'npcf_rapid_response_sentinel')!
+    expect(se.actions!.every(a => a.freq?.n === 1 && a.freq.per === 'round')).toBe(true)
+    const ve = npc('npcc_assault', { templateIds: ['npct_veteran'], optionalFeatureIds: ['npcf_headshot_veteran'] }).systems.find(x => x.id === 'npcf_headshot_veteran')!
+    expect(ve.actions![0].freq).toEqual({ n: 1, per: 'round' })
+  })
 })
