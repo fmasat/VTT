@@ -59,6 +59,9 @@ export function buildPcCombatant(pilotId: string, p: PilotData, cat: PcCatalog, 
       const spec = weaponConfigSpec(wd), cfg = (w as any).config ?? {}
       const tw: string[] = spec?.tweaks ? cfg.tweaks ?? [] : []
       if (tw.includes('computer') && !tagOf(tags, 'tg_smart')) tags = [...tags, { id: 'tg_smart' }]
+      // mods de arma: tags que suman (p. ej. NANOCOMPOSITE ADAPTATION, p. 194: "it gains SMART and SEEKING")
+      const md: any = (w as any).modId ? cat.mod((w as any).modId) : null
+      for (const t of tagsOf({ tags: md?.added_tags })) if (!tagOf(tags, t.id)) tags = [...tags, t]
       const maxUses = lim ? (spec?.dice ? num(cfg.maxUses) : num(lim.val)) + st.limited_bonus : null
       const wtype = spec?.weaponTypes && cfg.weaponType ? cfg.weaponType : wd.type
       weapons.push({

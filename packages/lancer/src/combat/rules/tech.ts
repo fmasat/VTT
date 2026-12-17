@@ -35,7 +35,7 @@ export function finishPendingMove(r: Run, p: Pending) {
   const c = r.get(p.moverId)
   if (!alive(c) || !canAct(c) || hasCond(c, 'immobilized')) return r.log('move', `${c.name} ya no puede completar el movimiento.`, { actorId: c.id })
   if (!r.s.turn || r.s.turn.actorId !== c.id) return
-  try { doMove(r, c, p.action.to, p.action.kind, undefined, p.action.altitude) } catch (e: any) { r.log('move', `${c.name} no completa el movimiento: ${e.message}`, { actorId: c.id }) }
+  try { doMove(r, c, p.action.to, p.action.kind, undefined, p.action.altitude) } catch (e: any) { if (e?.diceBarrier) throw e; r.log('move', `${c.name} no completa el movimiento: ${e.message}`, { actorId: c.id }) }
 }
 
 /** Opciones de QUICK TECH (p. 69–70) y techs de NPC (p. 280). */

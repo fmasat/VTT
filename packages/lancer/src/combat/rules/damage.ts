@@ -1,6 +1,6 @@
 /** Motor de combate de Lancer — parte `damage` (separado de engine.ts; ver engine.ts para la API). */
 import type { CombatContext, CombatViewer } from '@vtt/core'
-import { d3, die, parseDice, rollAccuracy, rollCheck, rollDamage, type Rng } from '../dice'
+import { d3, die, parseDice, rollAccuracy, rollCheck, rollDamage, diceBarrier, type Rng } from '../dice'
 import { buildDeployed, buildSection, tagOf } from '../build'
 import { automationFor } from '../automations'
 import { Tactical, alive, cellOf, parse, type Cover } from '../geo'
@@ -123,7 +123,9 @@ function tableRoll(r: Run, c: Combatant, marked: number, label: string) {
 /** Tabla de daño de STRUCTURE (p. 80): 1d6 por cada structure marcado, vale el más bajo. */
 export function structureCheck(r: Run, c: Combatant) {
   const marked = c.stats.structure - c.structure
+  diceBarrier(r.rng)   // primero se conocen los dados previos (daño), después la tabla
   const { dice, low, ones, roll } = tableRoll(r, c, marked, 'tabla de STRUCTURE')
+  diceBarrier(r.rng)   // System Trauma o el chequeo de HULL se piden solo si el resultado de la tabla los requiere
   flyingNotice(r, c, 'STRUCTURE')
   if (ones >= 2) return destroy(r, c, `Crushing Hit ${roll}`)
   if (low >= 5) { addCond(r, c, 'impaired'); return r.log('structure', `Glancing Blow ${roll}: ${c.name} queda IMPAIRED hasta el fin de su próximo turno.`, { actorId: c.id }) }
@@ -177,7 +179,9 @@ export function addHeat(r: Run, c: Combatant, amount: number, source: string) {
 }
 export function overheatCheck(r: Run, c: Combatant) {
   const marked = c.stats.stress - c.stress
+  diceBarrier(r.rng)
   const { low, ones, roll } = tableRoll(r, c, marked, 'tabla de sobrecalentamiento')
+  diceBarrier(r.rng)   // el chequeo de ENGINEERING y el 1d6 de la fusión se piden solo si la tabla los requiere
   flyingNotice(r, c, 'STRESS')
   if (ones >= 2) { c.meltdownAtTurn = c.turnCount + 1; return r.log('stress', `Irreversible Meltdown ${roll}: el reactor de ${c.name} explota al final de su próximo turno.`, { actorId: c.id }) }
   if (low >= 5) { addCond(r, c, 'impaired'); return r.log('stress', `Emergency Shunt ${roll}: ${c.name} queda IMPAIRED hasta el fin de su próximo turno.`, { actorId: c.id }) }

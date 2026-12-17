@@ -213,7 +213,8 @@ export function registerCombat(app: FastifyInstance, deps: { storage: Storage; r
     const manual = ((combat.state.settings?.manualDice ?? []).includes(req.user.id) || !!b.askDice) && !b.autoDice  // askDice: si hay dados, se pregunta antes de tirar
     const mr = manual ? manualRng(Array.isArray(b.dice) ? b.dice : []) : null
     const ctx = { ...ctxFor(combat, viewer), ...(mr ? { rng: mr } : {}) }
-    const res = rules.apply(combat.state, action, ctx)
+    let res: any
+    try { res = rules.apply(combat.state, action, ctx) } catch (err: any) { if (!(err?.diceBarrier && mr?.missing.length)) throw err }
     if (mr && mr.missing.length) {
       const e: any = httpError(428, 'Cargá los resultados de tus dados'); e.needDice = { provided: (b.dice ?? []).length, dice: mr.missing }; throw e
     }

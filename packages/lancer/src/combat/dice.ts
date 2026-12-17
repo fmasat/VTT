@@ -35,6 +35,16 @@ export function manualRng(faces: number[]): Rng & { missing: { sides: number; la
   return f
 }
 
+/**
+ * Corte de dados físicos: si ya faltan resultados, la acción se detiene acá y se piden solo esos.
+ * Se usa antes de una tirada que depende de otra (p. ej. System Trauma solo si la tabla de STRUCTURE lo pide),
+ * para no pedir dados de una rama que quizá no ocurra. Con dados de la app o semilla no hace nada.
+ */
+export function diceBarrier(rng: Rng) {
+  const missing = (rng as any).missing as unknown[] | undefined
+  if (missing?.length) throw Object.assign(new Error('Faltan resultados de dados'), { diceBarrier: true, statusCode: 428 })
+}
+
 export interface DiceExpr { count: number; sides: number; mod: number }
 /** "2d6+3", "1d3+1", "4", "1d6-1". null si no es una expresión de dados válida. */
 export function parseDice(v: string | number): DiceExpr | null {

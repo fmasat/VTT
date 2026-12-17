@@ -117,6 +117,27 @@ describe('Combat Manager: API', () => {
     await done()
   })
 
+  it('dados físicos: al perder STRUCTURE pide primero la tabla y System Trauma solo si hace falta', async () => {
+    const { gm, player, c, enc, map, done } = await setup()
+    const id = (await gm.inject({ method: 'POST', url: `/api/campaigns/${c.id}/combats`, payload: { encounterId: enc.id, mapId: map.id } })).json().id
+    const send = (who: any, action: any, version: number, dice?: number[]) => who.inject({ method: 'POST', url: `/api/combats/${id}/actions`, payload: { version, action, ...(dice ? { dice } : {}) } })
+    let g = (await gm.inject(`/api/combats/${id}`)).json()
+    g = (await send(player, { type: 'dice_mode', manual: true }, g.combat.version)).json()
+    g = (await send(gm, { type: 'start' }, g.combat.version)).json()
+    const oda = g.view.combatants[0]
+    const dmg = { type: 'damage', id: oda.id, parts: [{ type: 'Kinetic', amount: oda.hp }] }
+    const r1 = await send(player, dmg, g.combat.version)
+    expect(r1.statusCode).toBe(428)
+    expect(r1.json().needDice.dice).toHaveLength(1)
+    expect(r1.json().needDice.dice[0].label).toMatch(/STRUCTURE/)
+    const r2 = await send(player, dmg, g.combat.version, [3])
+    expect(r2.statusCode).toBe(428)
+    expect(r2.json().needDice.dice.map((d: any) => d.label)).toEqual([expect.stringMatching(/System Trauma/)])
+    const r3 = await send(player, dmg, g.combat.version, [6])
+    expect(r3.statusCode).toBe(200)
+    await done()
+  })
+
   it('askDice: antes de tirar pregunta qué dados hacen falta; sin dados la acción se aplica directo', async () => {
     const { gm, player, c, enc, map, done } = await setup()
     const id = (await gm.inject({ method: 'POST', url: `/api/campaigns/${c.id}/combats`, payload: { encounterId: enc.id, mapId: map.id } })).json().id

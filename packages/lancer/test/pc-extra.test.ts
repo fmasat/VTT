@@ -58,6 +58,14 @@ describe('Loadouts por mecha', () => {
   })
 })
 
+describe('Mods de arma en combate', () => {
+  it('NANOCOMPOSITE ADAPTATION suma SMART y SEEKING al arma (p. 194)', () => {
+    const p = base({ mechs: [mech({ weapons: [{ mount: 'm0', slot: 0, id: 'mw_assault_rifle', modId: 'wm_nanocomposite_adaptation' } as any] })] })
+    const w = buildPcCombatant('p1', p, cat, null).weapons.find(x => x.id === 'mw_assault_rifle')!
+    expect(w.tags.map(t => t.id)).toEqual(expect.arrayContaining(['tg_smart', 'tg_seeking']))
+  })
+})
+
 describe('Prototype Weapon (Engineer)', () => {
   const eng = (config?: any) => base({ licenses: [{ id: 'mf_engineer', rank: 3 }], mechs: [mech({ frameId: 'mf_standard_pattern_i_everest', weapons: [{ mount: 'm0', slot: 0, id: 'mw_prototype_2', damageType: 'Energy', ...(config ? { config } : {}) }] })] })
   it('pide tipo de arma, usos tirados y dos mejoras', () => {

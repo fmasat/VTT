@@ -130,10 +130,12 @@ export function queryCombat(state: CombatState, q: any, ctx: CombatContext) {
     const max = (w ? (melee ? threatOf(w) : Number(rangeOf(w, 'Range') ?? 0) + (patternOf(w)?.type !== 'Blast' ? patternOf(w)?.val ?? 0 : 0)) : a!.stats.sensors) + lunge
     const run = new Run(state, ctx)
     return state.combatants.filter(x => x.id !== a!.id && alive(x) && x.cell).map(x => {
-      const sgt = t.sightBetween(a!, x), cover = melee || x.section ? 'none' : sgt.cover
+      // SEEKING (p. 105): ignora cobertura y no necesita línea de visión; ARCING (p. 105): no necesita línea de visión
+      const seeking = !!w && !!tagOf(w.tags, 'tg_seeking'), arcing = !!w && !!tagOf(w.tags, 'tg_arcing')
+      const sgt = t.sightBetween(a!, x), cover = melee || x.section || seeking ? 'none' : sgt.cover
       // modificadores que el motor aplica solo (p. 64–66, 77–78): se muestran en la ventana de ataque
       const m = attackAccuracy(run, a!, x, w ?? null, w ? (melee ? 'melee' : 'ranged') : 'tech', cover as Cover, { consumeLockOn: q.consumeLockOn !== false })
-      return { id: x.id, distance: sgt.distance, inRange: sgt.distance === null || sgt.distance <= max || (melee && (state.pins ?? []).some(p => p.targetId === a!.id && p.witchId === x.id)), los: sgt.los, cover, mods: m.parts, net: m.net }
+      return { id: x.id, distance: sgt.distance, inRange: sgt.distance === null || sgt.distance <= max || (melee && (state.pins ?? []).some(p => p.targetId === a!.id && p.witchId === x.id)), los: sgt.los || seeking || arcing, cover, mods: m.parts, net: m.net }
     })
   }
   fail('Consulta desconocida')
