@@ -1,0 +1,75 @@
+[
+ {
+  "id": "homebrew_exoesqueleto_frame",
+  "name": "EXOESQUELETO",
+  "origin": { "type": "Template", "name": "EXOESQUELETO", "base": true },
+  "locked": false,
+  "type": "Trait",
+  "effect": "El Exoesqueleto pierde 2 HP y gana +2 Evasion.",
+  "tags": [],
+  "bonus": { "hp": -2, "evade": 2 },
+  "_homebrew": true
+ },
+ {
+  "id": "homebrew_exoesqueleto_size_1",
+  "name": "TAMAÑO REDUCIDO (SIZE 1)",
+  "origin": { "type": "Template", "name": "EXOESQUELETO", "base": false },
+  "locked": false,
+  "type": "Trait",
+  "effect": "El Exoesqueleto es Size 1. Elegir solo una opción de tamaño.",
+  "tags": [],
+  "override": { "sizes": [1], "size": 1 },
+  "_homebrew": true
+ },
+ {
+  "id": "homebrew_exoesqueleto_size_half",
+  "name": "TAMAÑO REDUCIDO (SIZE 1/2)",
+  "origin": { "type": "Template", "name": "EXOESQUELETO", "base": false },
+  "locked": false,
+  "type": "Trait",
+  "effect": "El Exoesqueleto es Size 1/2. Elegir solo una opción de tamaño.",
+  "tags": [],
+  "override": { "sizes": [0.5], "size": 0.5 },
+  "_homebrew": true
+ },
+ {
+  "id": "homebrew_linked_mente_unica",
+  "name": "MENTE ÚNICA",
+  "origin": { "type": "Template", "name": "LINKED", "base": true },
+  "locked": false,
+  "type": "Trait",
+  "effect": "Ambos mechas LINKED comparten iniciativa, turno y todas las activaciones del Ultra: la pareja toma sus turnos juntos y el GM intercala las acciones de cada mecha como quiera.",
+  "tags": [],
+  "_homebrew": true
+ },
+ {
+  "id": "homebrew_linked_economia_partida",
+  "name": "ECONOMÍA PARTIDA",
+  "origin": { "type": "Template", "name": "LINKED", "base": true },
+  "locked": false,
+  "type": "Trait",
+  "effect": "En cada turno, cada mecha LINKED solo puede moverse y hacer una quick action, o hacer una full action.",
+  "tags": [],
+  "_homebrew": true
+ },
+ {
+  "id": "homebrew_linked_fuego_coordinado",
+  "name": "FUEGO COORDINADO",
+  "origin": { "type": "Template", "name": "LINKED", "base": true },
+  "locked": false,
+  "type": "Trait",
+  "effect": "Cuando ambos mechas LINKED atacan al mismo objetivo en el mismo turno, el segundo ataque tiene +1 Accuracy.",
+  "tags": [],
+  "_homebrew": true
+ },
+ {
+  "id": "homebrew_linked_enlace_inestable",
+  "name": "ENLACE INESTABLE",
+  "origin": { "type": "Template", "name": "LINKED", "base": true },
+  "locked": false,
+  "type": "Trait",
+  "effect": "Si un mecha LINKED queda Stunned o Jammed, el otro queda Impaired mientras dure esa condición.",
+  "tags": [],
+  "_homebrew": true
+ }
+]

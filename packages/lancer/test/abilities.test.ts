@@ -204,7 +204,7 @@ describe(`Clases de NPC (${classes.length}): features base y opcionales`, () => 
 })
 
 describe(`Templates de NPC (${templates.length}): features y apilado`, () => {
-  it('están los 16 templates cargados (Core 12, Dustgrave 3, OWS 1)', () => expect(templates.length).toBe(16))
+  it('están los 18 templates cargados (Core 12, Dustgrave 3, OWS 1, homebrew 2)', () => expect(templates.length).toBe(18))
   for (const tp of templates) {
     describe(tp.name, () => {
       const base = tp.id === 'npct_squad' ? 'npcc_squad' : 'npcc_assault'
@@ -327,5 +327,24 @@ describe('Correcciones de la auditoría', () => {
     expect(se.actions!.every(a => a.freq?.n === 1 && a.freq.per === 'round')).toBe(true)
     const ve = npc('npcc_assault', { templateIds: ['npct_veteran'], optionalFeatureIds: ['npcf_headshot_veteran'] }).systems.find(x => x.id === 'npcf_headshot_veteran')!
     expect(ve.actions![0].freq).toEqual({ n: 1, per: 'round' })
+  })
+})
+
+// ============================================================ templates homebrew de Franco (data/lancer/homebrew)
+describe('Templates homebrew', () => {
+  const npc = (o: any = {}) => buildNpcCombatants(unit('npcc_assault', o), ncat, 4)[0]
+  it('EXOESQUELETO: -2 HP y +2 Evasion; el Size lo elige el GM con la feature opcional', () => {
+    const base = npc(), exo = npc({ templateIds: ['homebrew_npct_exoesqueleto'] })
+    expect(exo.stats.hp).toBe(base.stats.hp - 2)
+    expect(exo.stats.evasion).toBe(base.stats.evasion + 2)
+    expect(npc({ templateIds: ['homebrew_npct_exoesqueleto'], optionalFeatureIds: ['homebrew_exoesqueleto_size_half'] }).stats.size).toBe(0.5)
+    expect(npc({ templateIds: ['homebrew_npct_exoesqueleto'], optionalFeatureIds: ['homebrew_exoesqueleto_size_1'] }).stats.size).toBe(1)
+  })
+  it('LINKED: power -100, marcado como homebrew y sin cambios de stats (reglas solo como texto)', () => {
+    const tp = templates.find(t => t.id === 'homebrew_npct_linked')!
+    expect(tp.power).toBe(-100); expect(tp._homebrew).toBe(true)
+    const base = npc(), l = npc({ templateIds: ['homebrew_npct_linked'] })
+    expect(l.stats).toEqual(base.stats)
+    expect(l.systems.filter(x => x.id.startsWith('homebrew_linked_')).length).toBe(4)
   })
 })
