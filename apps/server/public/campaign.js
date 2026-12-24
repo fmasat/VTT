@@ -1,4 +1,4 @@
-import { $, h, api, requireUser, mountUserBadge } from './session.js'
+import { $, h, api, requireUser, mountUserBadge, t } from './session.js'
 import { connectCampaign, mountChat, mountJournal, showEntry } from './table.js'
 import { runTour, tourSeen } from './tour.js'
 const user = await requireUser()
@@ -87,10 +87,23 @@ async function viewFlow(id) {
       } else if (tab === 'maps') {
         const list = await api(`/api/campaigns/${c.id}/maps`)
         const open = (id) => `maps.html?id=${encodeURIComponent(id)}`
-        const row = (m) => h('a', { class: 'crow', href: open(m.id) },
+        const remove = async (m, btn) => {
+          btn.disabled = true
+          try {
+            // el combate no se borra con el mapa, pero se queda sin él: avisar antes
+            const used = (await api(`/api/campaigns/${c.id}/combats`)).filter(x => x.mapId === m.id).map(x => x.name)
+            const ask = [`¿Eliminar el mapa "${m.name}"? No se puede deshacer.`, used.length ? `Estos combates van a quedar sin mapa: ${used.join(', ')}` : ''].filter(Boolean)
+            if (!confirm(ask.map(x => t(x)).join('\n\n'))) { btn.disabled = false; return }
+            await api('/api/maps/' + encodeURIComponent(m.id), { method: 'DELETE' })
+            toast('Mapa eliminado'); if (tab === 'maps') renderTab()
+          } catch (err) { toast(err.message, true); btn.disabled = false }
+        }
+        const link = (m) => h('a', { class: 'crow', href: open(m.id) },
           h('strong', {}, m.name, gm ? h('span', { class: 'tag' + (m.visibleToPlayers ? ' gm' : '') }, m.visibleToPlayers ? 'Visible' : 'Oculto') : null),
           h('span', { class: 'muted' }, `${m.grid.type === 'hex' ? 'Hex' : 'Cuadrada'} ${m.grid.cols}×${m.grid.rows}${m.hasBackground ? ' · con imagen' : ''}${m.encounter ? ' · ' + (m.encounter.name ?? 'encuentro') : ''}`),
           h('span', { class: 'muted small' }, new Date(m.updatedAt).toLocaleString()))
+        const row = (m) => gm ? h('div', { class: 'maprow' }, link(m),
+          h('button', { class: 'mini danger', title: 'Eliminar mapa', onclick: (e) => remove(m, e.currentTarget) }, 'Eliminar')) : link(m)
         const create = async (e) => {
           e.preventDefault()
           const btn = e.target.querySelector('button'); btn.disabled = true

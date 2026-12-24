@@ -56,7 +56,27 @@ async function load() {
 
 function title() {
   document.title = 'VTT · ' + rec.name
-  $('#title').replaceChildren(rec.name, h('small', {}, gm() ? (rec.visibleToPlayers ? 'visible para jugadores' : 'oculto para jugadores') : 'vista de jugador'))
+  $('#title').replaceChildren(rec.name, h('small', {}, gm() ? (rec.visibleToPlayers ? 'visible para jugadores' : 'oculto para jugadores') : 'vista de jugador'),
+    ...(gm() ? [h('button', { class: 'mini', id: 'btn-rename', title: 'Cambiar el nombre del mapa', onclick: rename }, 'Renombrar')] : []))
+}
+/** Edita el nombre en el título. Enter o salir del campo confirma, Escape cancela; se guarda con Guardar, como el resto. */
+function rename() {
+  let done = false
+  const finish = (ok) => {
+    if (done) return
+    done = true
+    const name = input.value.trim()
+    if (ok && name && name !== rec.name) change(() => { rec.name = name })
+    title()
+  }
+  const input = h('input', {
+    id: 'map-name', value: rec.name, maxlength: '80', 'aria-label': 'Nombre del mapa', onblur: () => finish(true),
+    onkeydown: (e) => {
+      if (e.key === 'Enter' || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's')) finish(true) // Ctrl+S sigue hasta la ventana y guarda
+      else if (e.key === 'Escape') finish(false)
+    }
+  })
+  $('#title').replaceChildren(input); input.focus(); input.select()
 }
 
 function loadBackground() {

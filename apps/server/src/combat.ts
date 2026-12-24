@@ -76,7 +76,7 @@ export function registerCombat(app: FastifyInstance, deps: { storage: Storage; r
 
   const summary = (c: CombatRecord) => ({
     id: c.id, name: c.name, status: c.status, version: c.version, updatedAt: c.updatedAt, round: c.state.round,
-    combatants: c.state.combatants.length, encounter: c.encounterId ? storage.encounters.getAny(c.encounterId)?.name ?? null : null, map: c.mapId ? storage.maps.get(c.mapId)?.name ?? null : null
+    combatants: c.state.combatants.length, encounter: c.encounterId ? storage.encounters.getAny(c.encounterId)?.name ?? null : null, mapId: c.mapId, map: c.mapId ? storage.maps.get(c.mapId)?.name ?? null : null
   })
   const full = (c: CombatRecord, viewer: CombatViewer) => {
     const m = mapOf(c), gm = viewer.role === 'gm'
