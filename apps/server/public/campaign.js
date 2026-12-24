@@ -113,11 +113,29 @@ async function viewFlow(id) {
           } catch (err) { toast(err.message, true); btn.disabled = false }
         }
         const link = (m) => h('a', { class: 'crow', href: open(m.id) },
-          h('strong', {}, m.name, gm ? h('span', { class: 'tag' + (m.visibleToPlayers ? ' gm' : '') }, m.visibleToPlayers ? 'Visible' : 'Oculto') : null),
+          h('strong', {}, m.name),
           h('span', { class: 'muted' }, `${m.grid.type === 'hex' ? 'Hex' : 'Cuadrada'} ${m.grid.cols}×${m.grid.rows}${m.hasBackground ? ' · con imagen' : ''}${m.encounter ? ' · ' + (m.encounter.name ?? 'encuentro') : ''}`),
           h('span', { class: 'muted small' }, new Date(m.updatedAt).toLocaleString()))
-        const row = (m) => gm ? h('div', { class: 'maprow' }, link(m),
-          h('button', { class: 'mini danger', title: 'Eliminar mapa', onclick: (e) => remove(m, e.currentTarget) }, 'Eliminar')) : link(m)
+        // cambia en el lugar: volver a pedir la lista la reordena por fecha y la fila saltaría
+        const visBtn = (m) => {
+          const btn = h('button', { class: 'mini vis', onclick: async () => {
+            btn.disabled = true
+            try {
+              const { map } = await api('/api/maps/' + encodeURIComponent(m.id), { method: 'PUT', body: { version: m.version, visibleToPlayers: !m.visibleToPlayers } })
+              m.version = map.version; m.visibleToPlayers = map.visibleToPlayers; paint()
+              toast(m.visibleToPlayers ? 'Los jugadores ya ven el mapa' : 'Mapa oculto para los jugadores')
+            } catch (err) { toast(err.message, true); if (err.status === 409 && tab === 'maps') renderTab() }
+            btn.disabled = false
+          } })
+          const paint = () => {
+            btn.textContent = m.visibleToPlayers ? 'Visible' : 'Oculto'
+            btn.title = m.visibleToPlayers ? 'Ocultar a los jugadores' : 'Mostrar a los jugadores'
+            btn.classList.toggle('on', m.visibleToPlayers)
+          }
+          paint(); return btn
+        }
+        const row = (m) => gmRow(link(m), visBtn(m),
+          h('button', { class: 'mini danger', title: 'Eliminar mapa', onclick: (e) => remove(m, e.currentTarget) }, 'Eliminar'))
         const create = async (e) => {
           e.preventDefault()
           const btn = e.target.querySelector('button'); btn.disabled = true
