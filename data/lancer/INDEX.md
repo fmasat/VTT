@@ -11,6 +11,7 @@ Datos de NPC (clases y templates) extraídos de LCP y PDF. Formato basado en el 
 | `no_room_for_a_wallflower/` | No Room for a Wallflower (LCP v1.0.6 + PDF) | 4 | 44 | 0 |
 | `ows/` | OWS (PDF de clase + PDF de template) | 1 | 29 | 1 |
 | `sirens_song/` | Siren's Song (PDF completo) | 2 | 28 | 0 |
+| `homebrew/` | **Regla casera del GM (no oficial)**: EXOESQUELETO y LINKED, marcados con `_homebrew: true` | 0 | 7 | 2 |
 
 En `core_rulebook/` y `dustgrave_templates/` el archivo de features incluye las features de clases y de templates juntas.
 

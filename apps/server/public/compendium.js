@@ -5,7 +5,7 @@ const user = await requireUser()
 mountUserBadge(user)
 
 const data = await api('/api/lancer/compendium')
-const BOOK = { lancer_core: 'Core Rulebook', core: 'Core Rulebook', core_rulebook: 'Core Rulebook', encounter_content: 'Enhanced Combat', enhanced_combat: 'Enhanced Combat', pc_creation_content: 'Enhanced Combat', dustgrave_templates: 'Dustgrave', sirens_song: "Siren's Song", no_room_for_a_wallflower: 'No Room for a Wallflower', ingflame: 'InGFlame', ows: 'OWS', long_rim: 'The Long Rim', wallflower: 'No Room for a Wallflower', ktb: 'Karrakin Trade Baronies', solstice_rain: 'Solstice Rain' }
+const BOOK = { lancer_core: 'Core Rulebook', core: 'Core Rulebook', core_rulebook: 'Core Rulebook', encounter_content: 'Enhanced Combat', enhanced_combat: 'Enhanced Combat', pc_creation_content: 'Enhanced Combat', dustgrave_templates: 'Dustgrave', sirens_song: "Siren's Song", no_room_for_a_wallflower: 'No Room for a Wallflower', ingflame: 'InGFlame', ows: 'OWS', homebrew: 'Homebrew', long_rim: 'The Long Rim', wallflower: 'No Room for a Wallflower', ktb: 'Karrakin Trade Baronies', solstice_rain: 'Solstice Rain' }
 const book = (b) => { const k = String(b ?? '').replace(/^pc_content\//, ''); return BOOK[k] ?? b ?? '' }
 const norm = (s) => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
 const kinds = [...new Set(data.items.map(x => x.kind))].sort()

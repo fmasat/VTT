@@ -1,0 +1,69 @@
+[
+ {
+  "id": "homebrew_npct_exoesqueleto",
+  "name": "EXOESQUELETO",
+  "description": "Template homebrew (no oficial). Un chasis reducido, más liviano y esquivo que un mecha estándar.",
+  "base_features": [
+   "homebrew_exoesqueleto_frame"
+  ],
+  "optional_features": [
+   "homebrew_exoesqueleto_size_1",
+   "homebrew_exoesqueleto_size_half"
+  ],
+  "power": 20,
+  "_homebrew": true,
+  "_source": {
+   "homebrew": true,
+   "author": "Franco (GM)",
+   "verification": "Regla casera definida por el usuario (2026-12-21); no es contenido oficial de Lancer"
+  },
+  "_resolutions": [
+   {
+    "tema": "Size",
+    "decision": "Lo elige el GM al armar el NPC (Size 1 o Size 1/2)",
+    "aplicado": "dos features opcionales con override de size; marcar solo una"
+   },
+   {
+    "tema": "power",
+    "decision": "Sin valor definido",
+    "aplicado": "20, valor por defecto de templates sin dato (INDEX.md)"
+   }
+  ]
+ },
+ {
+  "id": "homebrew_npct_linked",
+  "name": "LINKED",
+  "description": "Template homebrew (no oficial). Se aplica a dos ULTRA del mismo encuentro: una NHP controla ambos mechas a la vez. Aplicar LINKED a los dos Ultras de la pareja. HP, Structure, Stress y reacciones siguen siendo individuales.",
+  "base_features": [
+   "homebrew_linked_mente_unica",
+   "homebrew_linked_economia_partida",
+   "homebrew_linked_fuego_coordinado",
+   "homebrew_linked_enlace_inestable"
+  ],
+  "optional_features": [],
+  "power": -100,
+  "_homebrew": true,
+  "_source": {
+   "homebrew": true,
+   "author": "Franco (GM)",
+   "verification": "Regla casera definida por el usuario (2026-12-21); no es contenido oficial de Lancer"
+  },
+  "_resolutions": [
+   {
+    "tema": "power",
+    "decision": "-100 por unidad: la pareja vale ~1,5 Ultras (ULTRA = 300 en el Core)",
+    "aplicado": "power -100"
+   },
+   {
+    "tema": "Activaciones",
+    "decision": "La pareja comparte todas las activaciones del Ultra (no se suman)",
+    "aplicado": "texto de regla en MENTE ÚNICA; el motor no lo aplica solo"
+   },
+   {
+    "tema": "Aplicación",
+    "decision": "Solo para dos Ultras",
+    "aplicado": "indicado en la descripción; el dataset no puede forzarlo"
+   }
+  ]
+ }
+]
