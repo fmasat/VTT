@@ -16,6 +16,12 @@ export function artIndex(storage: Storage, pilotId: string): ArtIndex {
   try { return JSON.parse(Buffer.from(b).toString('utf8')) } catch { return {} }
 }
 
+/** Borra las imágenes de un personaje eliminado. */
+export function deleteArt(storage: Storage, pilotId: string) {
+  for (const slot of Object.keys(artIndex(storage, pilotId))) storage.blobs.delete(`pilot-art-${pilotId}-${slot}`)
+  storage.blobs.delete(`pilot-art-index-${pilotId}`)
+}
+
 export function registerTokenArt(app: FastifyInstance, deps: { storage: Storage; httpError: (code: number, msg: string) => Error }) {
   const { storage, httpError } = deps
   const saveIndex = (id: string, idx: ArtIndex) => storage.blobs.put(`pilot-art-index-${id}`, new Uint8Array(Buffer.from(JSON.stringify(idx))))

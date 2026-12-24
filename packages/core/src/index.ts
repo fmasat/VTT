@@ -41,6 +41,8 @@ export interface EncounterRepository {
   getAny(id: string): EncounterRecord | undefined
   /** Asigna a una campaña un documento suelto del dueño. false si no es suyo o ya tiene campaña. */
   assignCampaign(id: string, ownerId: string, campaignId: string): boolean
+  /** Saca un documento de la campaña sin borrarlo: queda suelto, de su dueño. */
+  unassignCampaign(id: string, campaignId: string): boolean
   /** Cambia el estado de pregenerado solo si está en `from` (atómico). */
   setPregenState(id: string, from: 'available' | 'claimed' | null, to: 'available' | 'claimed' | null): boolean
   update(id: string, ownerId: string, patch: { name?: string; data?: any }): EncounterRecord | undefined

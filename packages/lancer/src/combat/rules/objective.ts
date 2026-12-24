@@ -2,7 +2,7 @@
 import { alive } from '../geo'
 import { DEFAULT_SCORING, SIDE_NAME, newObjective, proposeResult, SITREP_SCORING, tallyZones, type CombatObjective, type LiveZone, type ScoringRules } from '../objectives'
 import type { Combatant, Side } from '../types'
-import { Handler, Run, fail, forbid, efficientRegain } from './core'
+import { Handler, Run, clearShared, fail, forbid, efficientRegain } from './core'
 
 /**
  * INFERENCIA (Scoring Character no está definido en los datos cargados): por defecto puntúan los mechas de PJ y los NPC
@@ -97,7 +97,7 @@ export const H_OBJECTIVE: Record<string, Handler> = {
     if (!['victory', 'defeat'].includes(act.result)) fail('Resultado inválido')
     const o = r.s.objective ??= newObjective(null)
     o.result = act.result; o.endPrompt = null
-    r.s.phase = 'ended'; r.s.turn = null; r.s.pending = []
+    r.s.phase = 'ended'; r.s.turn = null; r.s.pending = []; clearShared(r.s)
     efficientRegain(r)
     r.log('round', `Fin del combate: ${act.result === 'victory' ? 'VICTORIA' : 'DERROTA'} de los PJ${o.name ? ` (${o.name})` : ''}, confirmado por el GM. Victory Points: PJ ${o.vp.player} · hostiles ${o.vp.hostile}.`)
   }

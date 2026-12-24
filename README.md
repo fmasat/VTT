@@ -66,7 +66,8 @@ Variables opcionales:
 - **Inicio** (`/home.html`): crear una campaña o unirse a una, y la lista de tus campañas. `?join=CODIGO` abre el formulario con el código cargado.
 - **Voz de la mesa:** el GM carga un enlace (Discord, Jitsi…) en la campaña; todos lo ven ahí y en la pantalla de combate (🎧 Voz). Solo `http(s)`.
 - **Crear** → Campaign Manager (`/campaign.html`): 1) elegir ruleset, 2) nombre. Quedás como GM, con un código fijo de 6 caracteres para invitar. Pestañas: Encuentros (abre el Encounter Builder dentro de la campaña), Mapas (Map Engine), Personajes del grupo (los de los jugadores en solo lectura, y los pregenerados del GM) y Miembros.
-- **Unirse** → código → elegir personaje: crear uno nuevo, usar uno propio sin campaña o tomar un pregenerado del GM (el jugador recibe una copia y el original queda desactivado).
+- **Unirse** → código → elegir personaje: crear uno nuevo, usar uno propio sin campaña o tomar un pregenerado del GM (el jugador recibe una copia y el original queda desactivado). El GM también puede asignarle un pregenerado a un jugador o liberar uno ya tomado.
+- **Eliminar** (solo GM, con confirmación): encuentros, mapas, combates y personajes desde sus pestañas. El personaje de un jugador sale de la campaña y el jugador lo conserva; un PJ con combate en curso no se puede eliminar.
 - **Crear personaje** (sin campaña) → elegir ruleset → creación de personajes de ese ruleset.
 - **Permisos (en el servidor):** solo el GM crea y lista encuentros de la campaña, ve el código y los personajes del grupo; los jugadores crean sus personajes dentro de la campaña. Toda la API exige sesión salvo `/api/auth/*` y `/api/health`.
 - **Migración:** el primer usuario que se registra hereda los encuentros y pilotos guardados antes del login. Los documentos previos quedan sueltos (sin campaña) y se siguen abriendo desde los módulos sin `?campaign=`.
@@ -77,7 +78,7 @@ API: `POST /api/auth/{register,login,logout}` · `GET /api/auth/me` · `GET /api
 - **▶ Jugar** está arriba de todo en la campaña y en cada campaña del inicio. Lleva a `/play.html?campaign=…`: muestra los combates en juego con un botón grande para entrar.
 - **GM**: asistente de tres pasos (encuentro → mapa → personajes) con avisos (personajes dañados del combate anterior, cantidad de PJ distinta a la del balance). "Crear y empezar" crea el combate, coloca a cada bando en su zona, muestra los NPC desplegados y arranca la ronda 1.
 - **Jugador**: entra directo si hay un solo combate en curso; si no hay ninguno, la pantalla espera y se actualiza sola.
-- El GM maneja todo (también los personajes de los jugadores y los NPC aliados) y puede pasarle el control de un aliado a un jugador ("Lo controla" en el panel GM). También puede **editar las fichas** de los jugadores de su campaña.
+- El GM maneja todo (también los personajes de los jugadores y los NPC aliados) y puede pasarle el control de un aliado a un jugador ("Lo controla" en el panel GM). Con **Dar control a los jugadores** (mismo panel) suma a otro jugador, o a todos, al manejo de un PJ: el dueño lo conserva y dura hasta que el GM lo quite o termine el combate. También puede **editar las fichas** de los jugadores de su campaña.
 
 ## Pantalla de combate (estética Industrial Tactical Sci-Fi)
 Inspirada en cómo se juega Lancer en Foundry VTT (sin código de Foundry ni del sistema de Lancer para Foundry, que es GPL).

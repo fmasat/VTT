@@ -74,6 +74,19 @@ async function viewFlow(id) {
   const bar = h('div', { class: 'tabs', role: 'tablist' })
   const renderBar = () => bar.replaceChildren(...tabs.map(([k, label]) => h('button', { role: 'tab', 'aria-selected': String(k === tab), onclick: () => { tab = k; renderBar(); renderTab() } }, label)))
 
+  /** Fila de una lista con acciones del GM a la derecha. */
+  const gmRow = (link, ...acts) => gm ? h('div', { class: 'maprow' }, link, h('div', { class: 'rowacts' }, ...acts)) : link
+  /** Acción del GM desde una lista: confirma, llama a la API y actualiza la pestaña. */
+  const listAction = async (el, ask, run, done) => {
+    const from = tab
+    el.disabled = true
+    try {
+      if (confirm(ask.filter(Boolean).map(x => t(x)).join('\n\n'))) { await run(); toast(done); if (tab === from) return renderTab() }
+    } catch (err) { toast(err.message, true) }
+    el.disabled = false
+  }
+  const delBtn = (title, url, ask, done) => h('button', { class: 'mini danger', title, onclick: (e) => listAction(e.currentTarget, ask, () => api(url, { method: 'DELETE' }), done) }, 'Eliminar')
+
   async function renderTab() {
     chatCtl = null; journalCtl = null
     body.replaceChildren(h('p', { class: 'muted' }, 'Cargando…'))
@@ -81,8 +94,9 @@ async function viewFlow(id) {
       if (tab === 'enc') {
         const list = await api('/api/encounters?' + cq)
         body.replaceChildren(h('div', { class: 'actions' }, h('a', { class: 'btn primary', href: `${r.routes.encounters}?${cq}` }, 'Nuevo encuentro')),
-          list.length ? h('div', { class: 'clist' }, ...list.map(e => h('a', { class: 'crow', href: `${r.routes.encounters}?${cq}&open=${e.id}` },
-            h('strong', {}, e.name), h('span', { class: 'muted' }, `LL${e.licenseLevel} · ${e.playerCount} PJ · ${e.units} NPC`), h('span', { class: 'muted small' }, new Date(e.updatedAt).toLocaleString()))))
+          list.length ? h('div', { class: 'clist' }, ...list.map(e => gmRow(h('a', { class: 'crow', href: `${r.routes.encounters}?${cq}&open=${e.id}` },
+            h('strong', {}, e.name), h('span', { class: 'muted' }, `LL${e.licenseLevel} · ${e.playerCount} PJ · ${e.units} NPC`), h('span', { class: 'muted small' }, new Date(e.updatedAt).toLocaleString())),
+            delBtn('Eliminar encuentro', '/api/encounters/' + encodeURIComponent(e.id), [`¿Eliminar el encuentro "${e.name}"? No se puede deshacer.`], 'Encuentro eliminado'))))
             : h('p', { class: 'muted' }, 'Todavía no hay encuentros en esta campaña.'))
       } else if (tab === 'maps') {
         const list = await api(`/api/campaigns/${c.id}/maps`)
@@ -118,19 +132,33 @@ async function viewFlow(id) {
         const list = await api(`/api/campaigns/${c.id}/combats`)
         const open = (id) => `combat.html?id=${encodeURIComponent(id)}`
         const phase = { setup: 'Preparación', active: 'En curso', ended: 'Terminado' }
-        const row = (x) => h('a', { class: 'crow', href: open(x.id) },
+        const row = (x) => gmRow(h('a', { class: 'crow', href: open(x.id) },
           h('strong', {}, x.name, h('span', { class: 'tag' + (x.status === 'active' ? ' gm' : '') }, phase[x.status] ?? x.status)),
           h('span', { class: 'muted' }, [x.status !== 'setup' ? `Ronda ${x.round}` : '', `${x.combatants} combatientes`, x.encounter, x.map].filter(Boolean).join(' · ')),
-          h('span', { class: 'muted small' }, new Date(x.updatedAt).toLocaleString()))
+          h('span', { class: 'muted small' }, new Date(x.updatedAt).toLocaleString())),
+          delBtn('Eliminar combate', '/api/combats/' + encodeURIComponent(x.id), [
+            x.status === 'active' ? 'ATENCIÓN: este combate está en curso. Se corta para todos y el daño no se guarda en las fichas.' : '',
+            `¿Eliminar el combate "${x.name}"? No se puede deshacer.`], 'Combate eliminado'))
         const form = gm ? h('div', { class: 'actions' }, h('a', { class: 'btn primary', href: `play.html?campaign=${encodeURIComponent(c.id)}` }, 'Nuevo combate')) : null
         body.replaceChildren(...[form,
           list.length ? h('div', { class: 'clist' }, ...list.map(row)) : h('p', { class: 'muted' }, gm ? 'Todavía no hay combates. Elegí un encuentro y un mapa.' : 'El GM todavía no armó combates.')].filter(Boolean))
       } else if (tab === 'party') {
         const list = await api(`/api/campaigns/${c.id}/pilots`)
         const state = (p) => h('span', { class: p.valid ? (p.complete ? 'good' : 'warn') : 'bad' }, p.valid ? (p.complete ? 'Completo' : 'Pendiente') : 'Con errores')
-        const row = (p) => h('a', { class: 'crow', href: `${r.routes.characterCreation}?${cq}&${p.mine ? 'open' : 'view'}=${p.id}`, title: p.mine ? '' : 'Como GM podés editar su ficha' },
+        const targets = c.members.filter(m => m.role === 'player')
+        const post = (path, body) => api(`/api/campaigns/${c.id}/${path}`, { method: 'POST', body })
+        const assign = (p) => h('select', { 'aria-label': `Asignar ${p.name} a un jugador`, disabled: !targets.length, title: targets.length ? 'El jugador recibe su propia copia' : 'Todavía no hay jugadores en la campaña', onchange: async (e) => {
+          const el = e.currentTarget, m = targets.find(x => x.userId === el.value); if (!m) return
+          await listAction(el, [`¿Asignar "${p.name}" a ${m.displayName}? Recibe su propia copia.`], () => post('assign-pregen', { pilotId: p.id, userId: m.userId }), 'Pregenerado asignado')
+          el.value = ''
+        } }, h('option', { value: '' }, 'Asignar a…'), ...targets.map(m => h('option', { value: m.userId, translate: 'no' }, m.displayName)))
+        const release = (p) => h('button', { class: 'mini', title: 'Volver a dejarlo disponible para asignar o tomar', onclick: (e) => listAction(e.currentTarget, [`¿Liberar "${p.name}"? Vuelve a estar disponible; la copia que ya tiene el jugador no cambia.`], () => post('release-pregen', { pilotId: p.id }), 'Pregenerado disponible') }, 'Liberar')
+        const remove = (p) => delBtn('Eliminar personaje', '/api/pilots/' + encodeURIComponent(p.id),
+          [p.mine ? `¿Eliminar a "${p.name}"? No se puede deshacer.` : `¿Sacar a "${p.name}" de la campaña? ${p.player} lo conserva en su cuenta.`], p.mine ? 'Personaje eliminado' : 'Personaje fuera de la campaña')
+        const row = (p) => gmRow(h('a', { class: 'crow', href: `${r.routes.characterCreation}?${cq}&${p.mine ? 'open' : 'view'}=${p.id}`, title: p.mine ? '' : 'Como GM podés editar su ficha' },
           h('strong', {}, p.name, p.pregenState ? h('span', { class: 'tag' + (p.pregenState === 'available' ? ' gm' : '') }, p.pregenState === 'available' ? 'Pregenerado' : 'Pregenerado tomado') : null),
-          h('span', { class: 'muted' }, `${p.mine ? (p.pregenState ? 'GM' : 'lo manejás vos') : p.player} · LL${p.licenseLevel} · ${p.mechs} mecha(s)`), state(p))
+          h('span', { class: 'muted' }, `${p.mine ? (p.pregenState ? 'GM' : 'lo manejás vos') : p.player} · LL${p.licenseLevel} · ${p.mechs} mecha(s)`), state(p)),
+          p.pregenState === 'available' ? assign(p) : p.pregenState === 'claimed' ? release(p) : null, remove(p))
         const players = list.filter(p => !p.pregenState), pregens = list.filter(p => p.pregenState)
         body.replaceChildren(
           h('h3', {}, 'Personajes de los jugadores'),

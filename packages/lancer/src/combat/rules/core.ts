@@ -32,8 +32,15 @@ export class Run {
     this.events.push(e)
   }
   get(id: string) { const c = this.s.combatants.find(x => x.id === id); if (!c) fail('Combatiente no encontrado'); return c! }
-  control(c: Combatant) { if (!this.gm && c.controller !== this.ctx.viewer.userId) forbid(`No controlás a ${c.name}`) }
+  control(c: Combatant) { if (!this.gm && !controlledBy(c, this.ctx.viewer)) forbid(`No controlás a ${c.name}`) }
 }
+
+// ============================================================ control de combatientes
+/** ¿Lo maneja este usuario? El dueño siempre; además, los jugadores a los que el GM les dio el control. (Los permisos del GM van aparte.) */
+export const controlledBy = (c: Combatant, viewer: CombatViewer) =>
+  c.controller === viewer.userId || (viewer.role !== 'gm' && (c.shared === 'all' || !!c.shared?.includes(viewer.userId)))
+/** El control cedido dura hasta que termina el combate. */
+export const clearShared = (s: CombatState) => { for (const c of s.combatants) delete c.shared }
 
 // ============================================================ utilidades de estado
 export const hasCond = (c: Combatant, id: ConditionId) => c.conditions.some(x => x.id === id)

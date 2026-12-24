@@ -6,7 +6,7 @@ import { buildDeployed, buildSection, tagOf } from '../build'
 import { automationFor } from '../automations'
 import { Tactical, alive, cellOf, parse, type Cover } from '../geo'
 import { CONDITIONS, STATUSES, type Combatant, type CombatState, type ConditionId, type DamagePacket, type DamagePart, type DamageType, type Pending, type Side, type StatusId, type TurnState, type WeaponState } from '../types'
-import { CONDITION_NAMES, Handler, STATUS_NAMES, addCond, addStatus, delCond, delStatus, fail, forbid, hasStatus, efficientRegain } from './core'
+import { CONDITION_NAMES, Handler, STATUS_NAMES, addCond, addStatus, clearShared, controlledBy, delCond, delStatus, fail, forbid, hasStatus, efficientRegain } from './core'
 import { applyPacket } from './damage'
 import { guardPinnedCondition } from './pins'
 import { templateCells } from './attacks'
@@ -24,14 +24,14 @@ export const H_ADMIN: Record<string, Handler> = {
   end(r) {
     if (!r.gm) forbid('Solo el GM termina el combate')
     if (r.s.phase === 'ended') fail('El combate ya terminó')
-    r.s.phase = 'ended'; r.s.turn = null; r.s.pending = []
+    r.s.phase = 'ended'; r.s.turn = null; r.s.pending = []; clearShared(r.s)
     r.log('round', 'Fin del combate.')
     efficientRegain(r)
   },
   reopen(r) { if (!r.gm) forbid('Solo el GM'); if (r.s.phase !== 'ended') fail('El combate no terminó'); r.s.phase = r.s.round ? 'active' : 'setup'; r.log('round', 'El GM reabre el combate.') },
   place(r, act) {
     const c = r.get(act.id)
-    if (!r.gm && (c.controller !== r.ctx.viewer.userId || r.s.phase !== 'setup')) forbid('Solo el GM mueve tokens libremente (los jugadores colocan el suyo antes de empezar)')
+    if (!r.gm && (!controlledBy(c, r.ctx.viewer) || r.s.phase !== 'setup')) forbid('Solo el GM mueve tokens libremente (los jugadores colocan el suyo antes de empezar)')
     if (act.cell === null) { c.cell = null; return }
     const p = parse(String(act.cell)); if (!p || !r.t.inBounds(p)) fail('Celda fuera del mapa')
     if (!r.t.fits(c, act.cell, { flying: !!c.flying })) fail(`No entra ahí: la huella de SIZE ${c.stats.size} pisa algo ocupado u obstruido (p. 59)`)
@@ -72,11 +72,25 @@ export const H_ADMIN: Record<string, Handler> = {
   /** Deshace una brecha (el GM corrigió un error): vuelve la estructura del mapa. */
   breach_remove(r, act) { if (!r.gm) forbid('Solo el GM'); r.s.breaches = (r.s.breaches ?? []).filter(b => b.id !== act.id) },
   reveal(r, act) { if (!r.gm) forbid('Solo el GM'); const c = r.get(act.id); c.revealed = !!act.revealed; if (c.revealed) r.log('place', `${c.name} aparece en el campo.`, { actorId: c.id }) },
-  remove(r, act) { const c = r.get(act.id); if (!r.gm && !((c.kind === 'drone' || c.kind === 'object') && c.controller === r.ctx.viewer.userId)) forbid('Solo el GM'); r.s.combatants = r.s.combatants.filter(x => x.id !== c.id); if (r.s.templates) r.s.templates = r.s.templates.filter(t => t.itemId !== c.id); r.s.pending = r.s.pending.filter(p => (p.kind === 'brace' ? p.targetId : p.kind === 'interrupt' ? p.protectorId : p.moverId) !== c.id); if (r.s.turn?.actorId === c.id) r.s.turn = null; r.log('info', `${c.name} sale del combate.`, { gmOnly: true }) },
+  remove(r, act) { const c = r.get(act.id); if (!r.gm && !((c.kind === 'drone' || c.kind === 'object') && controlledBy(c, r.ctx.viewer))) forbid('Solo el GM'); r.s.combatants = r.s.combatants.filter(x => x.id !== c.id); if (r.s.templates) r.s.templates = r.s.templates.filter(t => t.itemId !== c.id); r.s.pending = r.s.pending.filter(p => (p.kind === 'brace' ? p.targetId : p.kind === 'interrupt' ? p.protectorId : p.moverId) !== c.id); if (r.s.turn?.actorId === c.id) r.s.turn = null; r.log('info', `${c.name} sale del combate.`, { gmOnly: true }) },
   add_combatant(r, act) {
     if (!r.gm) forbid('Solo el GM'); const c: Combatant = act.combatant
     if (!c?.id || r.s.combatants.some(x => x.id === c.id)) fail('Combatiente inválido')
     r.s.combatants.push(c); r.log('place', `Se suma ${c.name}${c.deployed ? '' : ' (refuerzo, sin desplegar)'}.`, { actorId: c.id })
+  },
+  /** GM: da (o quita, con la lista vacía) el control de un PJ a otros jugadores. El dueño lo conserva. Vale para el mecha, el piloto y lo que desplegaron. */
+  share_control(r, act) {
+    if (!r.gm) forbid('Solo el GM da el control de un personaje')
+    if (r.s.phase === 'ended') fail('El combate ya terminó')
+    const c = r.get(act.id), mech = c.kind === 'pilot' ? r.s.combatants.find(x => x.id === c.linkId) ?? c : c
+    if (mech.kind !== 'pc' && mech.kind !== 'pilot') fail('Solo se da el control de personajes jugadores')
+    const users = act.users === 'all' ? 'all' as const : [...new Set((Array.isArray(act.users) ? act.users : []).map(String))].filter(u => u !== mech.controller) as string[]
+    const own = new Set([mech.id, mech.linkId])
+    for (const x of r.s.combatants) {
+      if (!own.has(x.id) && !((x.kind === 'drone' || x.kind === 'object') && x.linkId && own.has(x.linkId))) continue
+      if (users.length) x.shared = users; else delete x.shared
+    }
+    r.log('gm', users === 'all' ? `Todos los jugadores pueden manejar a ${mech.name}.` : users.length ? `El GM comparte el control de ${mech.name}.` : `${mech.name} vuelve a manejarlo solo su dueño.`, { actorId: mech.id })
   },
   adjust(r, act) {
     const c = r.get(act.id); r.control(c)

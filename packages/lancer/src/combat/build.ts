@@ -293,5 +293,5 @@ export function buildDeployed(owner: Combatant, opts: { kind: 'drone' | 'object'
   const drone = opts.kind === 'drone', size = Math.max(0.5, Number(opts.size) || (drone ? 0.5 : 1))
   const hp = Number(opts.hp) || (drone ? 5 : 10 * Math.max(1, Math.ceil(size)))
   const stats: CombatStats = { hp, armor: Number(opts.armor) || 0, evasion: Number(opts.evasion) || (drone ? 10 : 5), edef: Number(opts.edef) || (drone ? 10 : 0), speed: 0, sensors: 0, save: owner.stats.save, heatcap: 0, size, structure: 1, stress: 1, repcap: 0, techAttack: 0, attackBonus: 0, hull: 0, agi: 0, sys: 0, eng: 0, tierBonus: 0 }
-  return base({ kind: opts.kind, side: owner.side, name: opts.name.slice(0, 60), controller: owner.controller, label: `${drone ? 'Dron' : 'Desplegable'} de ${owner.name}`, ref: { ...(opts.systemKey ? { unitId: opts.systemKey } : {}) }, tags: [drone ? 'Drone' : 'Deployable'], stats, cp: false, activations: 0, revealed: owner.revealed, linkId: owner.id })
+  return base({ kind: opts.kind, side: owner.side, name: opts.name.slice(0, 60), controller: owner.controller, ...(owner.shared ? { shared: owner.shared } : {}), label: `${drone ? 'Dron' : 'Desplegable'} de ${owner.name}`, ref: { ...(opts.systemKey ? { unitId: opts.systemKey } : {}) }, tags: [drone ? 'Drone' : 'Deployable'], stats, cp: false, activations: 0, revealed: owner.revealed, linkId: owner.id })
 }

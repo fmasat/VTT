@@ -78,6 +78,7 @@ export function createSqliteStorage(path: string, opts: { blobDir?: string } = {
     },
     getAny: (id) => { const r = db.prepare(`SELECT * FROM ${table} WHERE id=?`).get(id); return r ? toDoc(r) : undefined },
     assignCampaign: (id, ownerId, campaignId) => db.prepare(`UPDATE ${table} SET campaign_id=?, updated_at=? WHERE id=? AND owner_id=? AND campaign_id IS NULL`).run(campaignId, new Date().toISOString(), id, ownerId).changes > 0,
+    unassignCampaign: (id, campaignId) => db.prepare(`UPDATE ${table} SET campaign_id=NULL, updated_at=? WHERE id=? AND campaign_id=?`).run(new Date().toISOString(), id, campaignId).changes > 0,
     setPregenState: (id, from, to) => (from === null
       ? db.prepare(`UPDATE ${table} SET pregen_state=? WHERE id=? AND pregen_state IS NULL`).run(to, id)
       : db.prepare(`UPDATE ${table} SET pregen_state=? WHERE id=? AND pregen_state=?`).run(to, id, from)).changes > 0,

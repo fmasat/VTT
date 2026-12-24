@@ -109,7 +109,8 @@ export function registerMaps(app: FastifyInstance, deps: { storage: Storage; htt
       data.background = map.data.background // el fondo solo cambia con su propia ruta
       if (data.encounterId) {
         const e = storage.encounters.getAny(data.encounterId)
-        if (!e || e.campaignId !== map.campaignId) throw httpError(400, 'El encuentro no pertenece a esta campaña')
+        if (!e && data.encounterId === map.data.encounterId) data.encounterId = null // el encuentro se eliminó: el mapa queda sin él
+        else if (!e || e.campaignId !== map.campaignId) throw httpError(400, 'El encuentro no pertenece a esta campaña')
       }
     }
     const name = b.name !== undefined ? String(b.name).trim().slice(0, 80) || map.name : undefined

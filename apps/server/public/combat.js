@@ -36,6 +36,7 @@ const byId = (id) => cs().find(c => c.id === id)
 const sel = () => byId(selectedId)
 const turn = () => view?.turn
 const myTurn = (c) => !!c && turn()?.actorId === c.id
+const own = (c) => c.controller === user.id // `mine` incluye los PJ que el GM le cedió
 const controls = (c) => !!c && (gm() || c.mine)
 const alive = (c) => c.deployed && !c.statuses.includes('destroyed')
 let toastTimer = 0
@@ -117,7 +118,7 @@ function apply(r) {
   if ((t?.seq ?? 0) !== lastTurnSeq && (mode || ab || tb)) { mode = null; ab = null; tb = null }
   if (!t) lastTurnSeq = 0
   if (t?.seq && t.seq !== lastTurnSeq) { lastTurnSeq = t.seq; const a = byId(t.actorId); if (a && controls(a)) { selectedId = a.id; ab = null; tb = null; mode = null; sideTab = 'sheet'; dockTab = 'move' } }
-  if (!selectedId) selectedId = cs().find(c => c.mine)?.id ?? turn()?.actorId ?? null
+  if (!selectedId) selectedId = (cs().find(own) ?? cs().find(c => c.mine))?.id ?? turn()?.actorId ?? null
   reach = null; targetInfo = null
   renderAll()
   if (mode?.kind === 'move') loadReach()
@@ -333,8 +334,8 @@ function renderTracker() {
   const row = (c) => {
     const can = view.phase === 'active' && !t && alive(c) && c.remainingTurns > 0 && (gm() || (c.mine && c.side === 'player')) && (c.side === view.nextSide || gm())
     const a = t && byId(t.actorId), canMark = a && controls(a) && a.id !== c.id && alive(c) && view.phase === 'active'
-    return h('div', { class: 'trow' + (c.id === selectedId ? ' sel' : '') + (t?.actorId === c.id ? ' now' : '') + (!alive(c) ? ' out' : '') + (c.remainingTurns === 0 ? ' done' : ''), role: 'button', tabindex: '0', 'aria-label': `${c.name}${c.mine ? ' (tuyo)' : ''}${t?.actorId === c.id ? ', tiene el turno' : ''}`, onkeydown: (e) => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); select(c.id) } else if (e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10')) { e.preventDefault(); const r = e.currentTarget.getBoundingClientRect(); tokenMenu(c, r.left + 20, r.top + 10) } }, onclick: () => select(c.id), oncontextmenu: (e) => { e.preventDefault(); tokenMenu(c, e.clientX, e.clientY) } },
-      h('div', { class: 'tname' }, h('i', { class: 'dot ' + (c.side === 'player' ? (c.kind === 'pc' ? 'p' : 'a') : 'h') }), h('strong', {}, c.name), c.mine ? h('span', { class: 'tag ok' }, 'vos') : null,
+    return h('div', { class: 'trow' + (c.id === selectedId ? ' sel' : '') + (t?.actorId === c.id ? ' now' : '') + (!alive(c) ? ' out' : '') + (c.remainingTurns === 0 ? ' done' : ''), role: 'button', tabindex: '0', 'aria-label': `${c.name}${c.mine ? (own(c) ? ' (tuyo)' : ' (compartido)') : ''}${t?.actorId === c.id ? ', tiene el turno' : ''}`, onkeydown: (e) => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); select(c.id) } else if (e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10')) { e.preventDefault(); const r = e.currentTarget.getBoundingClientRect(); tokenMenu(c, r.left + 20, r.top + 10) } }, onclick: () => select(c.id), oncontextmenu: (e) => { e.preventDefault(); tokenMenu(c, e.clientX, e.clientY) } },
+      h('div', { class: 'tname' }, h('i', { class: 'dot ' + (c.side === 'player' ? (c.kind === 'pc' ? 'p' : 'a') : 'h') }), h('strong', {}, c.name), c.mine ? h('span', { class: 'tag ok' }, own(c) ? 'vos' : 'compartido') : null,
         c.kind === 'pilot' && c.mounted ? h('span', { class: 'tag' }, 'montado') : c.jockeyOn ? h('span', { class: 'tag' }, 'JOCKEY') : !c.deployed ? h('span', { class: 'tag rf' }, 'refuerzo') : null, gm() && c.kind === 'npc' && !c.revealed ? h('span', { class: 'tag' }, 'oculto') : null,
         h('span', { class: 'turns', title: 'Turnos que le quedan esta ronda' }, c.activations > 1 ? `${c.remainingTurns}/${c.activations}` : c.remainingTurns ? '●' : '○')),
       c.statuses.includes('destroyed') ? h('div', { class: 'muted small' }, 'Destruido') : c.hp === null
@@ -948,6 +949,16 @@ function systemCard(c, s) {
 }
 
 // ---- GM: unidad seleccionada
+/** Dar el control de un PJ a otros jugadores (p. ej. si el dueño se tuvo que ir). El dueño lo conserva; dura hasta el fin del combate. */
+function sharePanel(c) {
+  if ((c.kind !== 'pc' && c.kind !== 'pilot') || view.phase === 'ended') return null
+  const all = c.shared === 'all', ids = Array.isArray(c.shared) ? c.shared : [], players = members.filter(m => m.role === 'player')
+  const share = (users) => act({ type: 'share_control', id: c.id, users }, { quiet: true })
+  return h('fieldset', { class: 'share' }, h('legend', {}, 'Dar control a los jugadores'),
+    players.length ? h('label', { class: 'chk' }, h('input', { type: 'checkbox', checked: all, onchange: (e) => share(e.target.checked ? 'all' : []) }), 'Todos los jugadores') : h('span', { class: 'muted small' }, 'Todavía no hay jugadores en la campaña.'),
+    ...players.filter(m => m.userId !== c.controller).map(m => h('label', { class: 'chk' }, h('input', { type: 'checkbox', checked: all || ids.includes(m.userId), disabled: all, onchange: (e) => share(e.target.checked ? [...ids, m.userId] : ids.filter(x => x !== m.userId)) }), h('span', { translate: 'no' }, m.displayName))),
+    h('p', { class: 'muted small' }, 'El dueño lo conserva. Incluye mecha y piloto, hasta que lo quites o termine el combate.'))
+}
 function gmUnitPanel(c) {
   const num = (k, v) => h('label', { class: 'gmnum' }, k, h('input', { type: 'number', min: '0', value: String(v ?? 0), onchange: (e) => act({ type: 'adjust', id: c.id, patch: { [k]: Number(e.target.value) } }, { quiet: true }) }))
   const dmgAmt = h('input', { type: 'number', min: '0', value: '5', 'aria-label': 'Cantidad' }), dmgType = h('select', {}, ...DMG.map(d => h('option', {}, d))), ap = h('input', { type: 'checkbox' })
@@ -956,7 +967,7 @@ function gmUnitPanel(c) {
     h('option', { value: '' }, 'GM'), ...members.map(m => h('option', { value: m.userId, selected: m.userId === c.controller }, m.displayName + (m.role === 'gm' ? ' (GM)' : ''))))) : null
   const art = artSelect(c)
   return [
-    h('h3', {}, 'GM'), ctrl, art,
+    h('h3', {}, 'GM'), ctrl, sharePanel(c), art,
     h('div', { class: 'gmgrid' }, num('hp', c.hp), num('heat', c.heat), num('structure', c.structure), num('stress', c.stress), num('repairs', c.repairs), num('burn', c.burn), num('overshield', c.overshield), num('activations', c.activations)),
     h('div', { class: 'line' }, 'Daño', dmgAmt, dmgType, h('label', { class: 'chk' }, ap, 'AP'), h('button', { class: 'mini', onclick: () => act({ type: 'damage', id: c.id, parts: [{ type: dmgType.value, amount: Number(dmgAmt.value), ap: ap.checked }] }) }, 'Aplicar'),
       h('button', { class: 'mini', onclick: () => act({ type: 'heal', id: c.id, amount: Number(dmgAmt.value) }) }, 'Curar')),
@@ -1093,7 +1104,7 @@ function gmPanel() {
 let macrosEl = null
 function macrosNode() { if (!macrosEl) macrosEl = macrosBar(runMacro); return macrosEl }
 async function runMacro(m) {
-  const me = (sel() && controls(sel()) ? sel() : null) ?? cs().find(c => c.mine && turn()?.actorId === c.id) ?? cs().find(c => c.mine && c.kind !== 'pilot')
+  const me = (sel() && controls(sel()) ? sel() : null) ?? cs().find(c => c.mine && turn()?.actorId === c.id) ?? cs().find(c => own(c) && c.kind !== 'pilot') ?? cs().find(c => c.mine && c.kind !== 'pilot')
   if (m.kind === 'roll') return act({ type: 'roll', id: me?.id, expr: m.expr })
   if (m.kind === 'check') { if (!me) return toast('Elegí uno de tus combatientes', true); return act({ type: 'skill_check', id: me.id, skill: m.skill, target: m.target }) }
   try { const msg = await api(`/api/campaigns/${rec.campaignId}/chat`, { method: 'POST', body: { text: m.text } }); chatCtl?.push(msg); toast('Enviado al chat') } catch (e) { toast(e.message, true) }
@@ -1665,7 +1676,7 @@ function renderPhone() {
   $('#mybar').hidden = !phone; $('#phone-nav').hidden = !phone
   if (!phone) return
   const mine = cs().filter(c => c.mine && c.kind !== 'pilot' && !c.section)
-  const c = (sel()?.mine && sel()) || mine.find(x => turn()?.actorId === x.id) || mine[0]
+  const c = (sel()?.mine && sel()) || mine.find(x => turn()?.actorId === x.id) || mine.find(own) || mine[0]
   const t = turn(), myTurnNow = c && t?.actorId === c.id
   const canStart = c && view.phase === 'active' && !t && alive(c) && c.remainingTurns > 0 && c.side === view.nextSide
   $('#mybar').replaceChildren(...(c ? /** @type {any[]} */ ([

@@ -152,6 +152,7 @@ export function registerTransfer(app: FastifyInstance, deps: { storage: Storage;
       if (Object.keys(idx).length) storage.blobs.put(`pilot-art-index-${id}`, new Uint8Array(Buffer.from(JSON.stringify(idx))))
     }
     if (includeCombats) for (const x of b.combats ?? []) {
+      for (const k of x.state?.combatants ?? []) delete k.shared // el control cedido era para los jugadores de la mesa original
       storage.combats.create({ campaignId: c.id, ownerId: me, rulesetId: info.rulesetId, name: String(x.name ?? 'Combate'), encounterId: x.encounterId ? final.get(x.encounterId) ?? null : null, mapId: x.mapId ? final.get(x.mapId) ?? null : null, state: remapIds(x.state, final), status: x.status })
       created.combats++
     }

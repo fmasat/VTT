@@ -209,6 +209,10 @@ export function registerCombat(app: FastifyInstance, deps: { storage: Storage; r
       combat.state = { ...combat.state, combatants: [...combat.state.combatants, pilot] }
       action = { type: 'add_combatant', combatant: mech }
     }
+    if (action.type === 'share_control' && Array.isArray(action.users)) {
+      const players = new Set(storage.campaigns.members(combat.campaignId).filter(m => m.role === 'player').map(m => m.userId))
+      if (action.users.some((u: any) => !players.has(String(u)))) throw httpError(400, 'Ese usuario no es jugador de la campaña')
+    }
     // Dados físicos: si el usuario los eligió, la acción trae los resultados; si faltan, se piden (428) y no se guarda nada
     const manual = ((combat.state.settings?.manualDice ?? []).includes(req.user.id) || !!b.askDice) && !b.autoDice  // askDice: si hay dados, se pregunta antes de tirar
     const mr = manual ? manualRng(Array.isArray(b.dice) ? b.dice : []) : null

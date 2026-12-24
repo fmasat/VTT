@@ -89,6 +89,83 @@ describe('Combat Manager: API', () => {
     await done()
   })
 
+  it('dar control de un PJ: otro jugador o todos lo manejan, el dueño lo conserva y termina con el combate', async () => {
+    const { gm, player, other, c, enc, map, done } = await setup()
+    const id = (await gm.inject({ method: 'POST', url: `/api/campaigns/${c.id}/combats`, payload: { encounterId: enc.id, mapId: map.id } })).json().id
+    const send = async (who: any, action: any) => { const version = (await gm.inject(`/api/combats/${id}`)).json().combat.version; return who.inject({ method: 'POST', url: `/api/combats/${id}/actions`, payload: { version, action } }) }
+    const pcs = async (who: any) => (await who.inject(`/api/combats/${id}`)).json().view.combatants.filter((x: any) => ['pc', 'pilot', 'drone'].includes(x.kind))
+    const [oda] = await pcs(gm), note = { type: 'adjust', id: oda.id, patch: { notes: 'x' } }
+    const drone = { type: 'deploy_item', id: oda.id, kind: 'drone', name: 'Dron', cell: '2,1' }
+    await send(gm, { type: 'start' })
+    expect((await send(player, { type: 'share_control', id: oda.id, users: 'all' })).statusCode).toBe(403) // solo el GM
+    expect((await send(gm, { type: 'share_control', id: oda.id, users: ['nadie'] })).statusCode).toBe(400)
+    expect((await send(other, note)).statusCode).toBe(403)
+
+    expect((await send(gm, { type: 'share_control', id: oda.id, users: [other.user.id] })).statusCode).toBe(200)
+    expect((await pcs(other)).map((x: any) => x.mine)).toEqual([true, true]) // mecha y piloto
+    expect((await pcs(player)).every((x: any) => x.mine)).toBe(true)
+    expect((await send(other, { type: 'start_turn', id: oda.id })).statusCode).toBe(200)
+    expect((await send(player, note)).statusCode).toBe(200)
+    const dep = await send(other, drone)
+    expect(dep.statusCode, dep.body).toBe(200)
+    expect((await pcs(other)).map((x: any) => x.mine)).toEqual([true, true, true])
+
+    await send(gm, { type: 'share_control', id: oda.id, users: [] })
+    expect((await send(other, note)).statusCode).toBe(403)
+    expect((await pcs(other)).some((x: any) => x.mine)).toBe(false) // tampoco lo desplegado
+    await send(gm, { type: 'share_control', id: oda.id, users: 'all' })
+    expect((await send(other, note)).statusCode).toBe(200)
+    await send(gm, { type: 'end' })
+    expect((await pcs(other)).some((x: any) => x.mine)).toBe(false)
+    await done()
+  })
+
+  it('eliminar: PJ con combate en curso no se puede; el de un jugador sale de la campaña y lo conserva', async () => {
+    const { gm, player, other, c, enc, map, pl, storage, done } = await setup()
+    const del = (who: any, url: string) => who.inject({ method: 'DELETE', url })
+    const id = (await gm.inject({ method: 'POST', url: `/api/campaigns/${c.id}/combats`, payload: { encounterId: enc.id, mapId: map.id } })).json().id
+    await gm.inject({ method: 'POST', url: `/api/combats/${id}/actions`, payload: { version: 1, action: { type: 'start' } } })
+    for (const who of [gm, player]) {
+      const r = await del(who, `/api/pilots/${pl.id}`)
+      expect(r.statusCode).toBe(409); expect(r.json().error).toBe('PJ con combate en curso, finalice para eliminar')
+    }
+    expect((await del(other, `/api/pilots/${pl.id}`)).statusCode).toBe(404)
+    expect((await del(player, `/api/combats/${id}`)).statusCode).toBe(403)
+    expect((await del(player, `/api/encounters/${enc.id}`)).statusCode).toBe(404)
+    // el encuentro se elimina y el combate sigue; un mapa que lo tenía asociado se puede seguir guardando
+    let m = (await gm.inject(`/api/maps/${map.id}`)).json().map
+    m = (await gm.inject({ method: 'PUT', url: `/api/maps/${map.id}`, payload: { version: m.version, data: { ...m.data, encounterId: enc.id } } })).json().map
+    expect((await del(gm, `/api/encounters/${enc.id}`)).statusCode).toBe(204)
+    expect((await gm.inject(`/api/combats/${id}`)).statusCode).toBe(200)
+    const put = await gm.inject({ method: 'PUT', url: `/api/maps/${map.id}`, payload: { version: m.version, data: m.data } })
+    expect(put.statusCode).toBe(200); expect(put.json().map.data.encounterId).toBeNull()
+
+    expect((await del(gm, `/api/combats/${id}`)).statusCode).toBe(204) // en curso: se puede
+    expect((await del(gm, `/api/pilots/${pl.id}`)).statusCode).toBe(204)
+    expect((await gm.inject(`/api/campaigns/${c.id}/pilots`)).json()).toEqual([])
+    expect(storage.pilots.getAny(pl.id)).toMatchObject({ ownerId: player.user.id, campaignId: null })
+    expect((await del(player, `/api/pilots/${pl.id}`)).statusCode).toBe(204)
+    expect(storage.pilots.getAny(pl.id)).toBeUndefined()
+    await done()
+  })
+
+  it('pregenerados: el GM asigna una copia a un jugador y puede liberar el original', async () => {
+    const { gm, player, other, outsider, c, storage, done } = await setup()
+    const pre = (await gm.inject({ method: 'POST', url: `/api/pilots?campaign=${c.id}`, payload: { ...pilot, callsign: 'Q' } })).json()
+    const post = (who: any, path: string, payload: any) => who.inject({ method: 'POST', url: `/api/campaigns/${c.id}/${path}`, payload: { pilotId: pre.id, ...payload } })
+    expect((await post(player, 'assign-pregen', { userId: other.user.id })).statusCode).toBe(403)
+    expect((await post(gm, 'assign-pregen', { userId: outsider.user.id })).statusCode).toBe(400)
+    const r = await post(gm, 'assign-pregen', { userId: other.user.id })
+    expect(r.statusCode).toBe(201)
+    expect(storage.pilots.getAny(r.json().id)).toMatchObject({ ownerId: other.user.id, campaignId: c.id, pregenState: null, name: 'Q' })
+    expect(storage.pilots.getAny(pre.id)?.pregenState).toBe('claimed')
+    expect((await post(gm, 'assign-pregen', { userId: player.user.id })).statusCode).toBe(404) // ya tomado
+    expect((await post(player, 'release-pregen', {})).statusCode).toBe(403)
+    expect((await post(gm, 'release-pregen', {})).statusCode).toBe(200)
+    expect((await post(player, 'claim-pregen', {})).statusCode).toBe(201)
+    await done()
+  })
+
   it('dados físicos: se piden los resultados (428) y con ellos se resuelve; al terminar se guarda el estado en la ficha', async () => {
     const { gm, player, c, enc, map, pl, done } = await setup()
     const id = (await gm.inject({ method: 'POST', url: `/api/campaigns/${c.id}/combats`, payload: { encounterId: enc.id, mapId: map.id } })).json().id

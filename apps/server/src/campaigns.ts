@@ -6,6 +6,7 @@
  */
 import type { FastifyInstance, FastifyRequest } from 'fastify'
 import QRCode from 'qrcode'
+import { deleteArt } from './token-art'
 import { AuthError, generateJoinCode, newRecoveryCodes, newTotpSecret, normalizeJoinCode, otpauthUri, verifyPassword, verifyTotp, type AuthProvider, type AuthSession, type AuthUser, type CampaignRole, type Storage } from '@vtt/core'
 
 declare module 'fastify' { interface FastifyRequest { user: AuthUser } }
@@ -157,10 +158,7 @@ export function registerAuthAndCampaigns(app: FastifyInstance, deps: { storage: 
     const res = storage.campaigns.delete(c.id)
     for (const m of mapIds) storage.blobs.delete(`map-${m}`)
     for (const j of journalIds) storage.blobs.delete(`journal-${j}`)
-    for (const p of res?.deletedPilotIds ?? []) {
-      const idx = storage.blobs.get(`pilot-art-index-${p}`)
-      if (idx) { try { for (const slot of Object.keys(JSON.parse(Buffer.from(idx).toString()))) storage.blobs.delete(`pilot-art-${p}-${slot}`) } catch { /* índice ilegible */ } storage.blobs.delete(`pilot-art-index-${p}`) }
-    }
+    for (const p of res?.deletedPilotIds ?? []) deleteArt(storage, p)
     reply.status(204).send()
   })
   // Enlace de voz de la mesa (Discord, Jitsi…): solo el GM lo cambia; vacío lo borra.

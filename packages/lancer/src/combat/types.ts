@@ -102,6 +102,8 @@ export interface Combatant {
   pilotName?: string
   /** Usuario que lo controla (jugador dueño del piloto). null = el GM. */
   controller: string | null
+  /** PJ cedido por el GM durante el combate: además del dueño lo manejan todos los jugadores ('all') o los usuarios listados. */
+  shared?: 'all' | string[]
   label: string
   ref: { pilotId?: string; mechId?: string; unitId?: string; classId?: string; tier?: number; templateIds?: string[]; frameId?: string }
   tags: string[]

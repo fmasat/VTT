@@ -578,7 +578,7 @@ async function init() {
     if (!confirm(`FULL REPAIR: se restaura todo.\n${dmg.join('\n')}`)) return
     const r = await api(`/api/pilots/${S.id}/full-repair`, { method: 'POST' }); S.pilot = r.data; renderTab(); await validate(); status('Reparado')
   }
-  $('#btn-delete').onclick = async () => { if (!S.id || !confirm('¿Eliminar este piloto y sus mechas?')) return; await api('/api/pilots/' + S.id, { method: 'DELETE' }); S.id = null; S.pilot = newPilot(); await listPilots(); renderTab(); validate(); status('Eliminado') }
+  $('#btn-delete').onclick = async () => { if (!S.id || !confirm('¿Eliminar este piloto y sus mechas?')) return; try { await api('/api/pilots/' + S.id, { method: 'DELETE' }) } catch (err) { return status(err.message, true) } S.id = null; S.pilot = newPilot(); await listPilots(); renderTab(); validate(); status('Eliminado') }
   $('#btn-roster').onclick = showRoster; $('#close-roster').onclick = () => $('#dlg-roster').close(); $('#close-item').onclick = () => $('#dlg-item').close(); $('#close-lic').onclick = () => $('#dlg-lic').close()
   renderTabs(); renderTab(); await Promise.all([listPilots(), validate()])
   const qs = new URLSearchParams(location.search), toOpen = qs.get('open'), toView = qs.get('view')

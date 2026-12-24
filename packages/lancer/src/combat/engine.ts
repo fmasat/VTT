@@ -11,7 +11,7 @@ import { automationFor, moveOptionsFor } from './automations'
 import { proposeEffects } from './effects'
 import { Tactical, alive, cellOf, parse, type Cover } from './geo'
 import { CONDITIONS, STATUSES, type Combatant, type CombatState, type ConditionId, type DamagePacket, type DamagePart, type DamageType, type Pending, type Side, type StatusId, type TurnState, type WeaponState } from './types'
-import { Handler, Run, dangerZone, evasionOf, fail, remainingIn } from './rules/core'
+import { Handler, Run, controlledBy, dangerZone, evasionOf, fail, remainingIn } from './rules/core'
 import { attackAccuracy, chargeDistance, chargeReach, isMelee, patternOf, rangeOf, templateCells, threatOf } from './rules/attacks'
 import { H_ADMIN } from './rules/h-admin'
 import { H_OBJECTIVE, refreshLive } from './rules/objective'
@@ -151,7 +151,7 @@ export function viewCombat(state: CombatState, viewer: CombatViewer) {
   const seen = new Set(state.fog?.seen ?? [])
   const visible = (c: Combatant) => gm || c.kind === 'pc' || c.side === 'player' || (c.revealed && c.deployed && (!fogged || seen.has(c.id)))
   const showNumbers = (c: Combatant) => gm || !!c.section || c.side === 'player' || c.scanned || state.settings.showNpcNumbers
-  const mine = (c: Combatant) => c.controller === viewer.userId
+  const mine = (c: Combatant) => controlledBy(c, viewer)
   const combatants = state.combatants.filter(visible).map(c => {
     const full = showNumbers(c)
     const hiddenFromMe = !gm && c.side !== 'player' && c.statuses.includes('hidden')
@@ -179,7 +179,7 @@ export function viewCombat(state: CombatState, viewer: CombatViewer) {
     score: scoreboard(state.objective, gm ? undefined : (id) => !!combatants.find(c => c.id === id)?.cell),
     fog: state.settings.fog && state.fog ? { visible: state.fog.visible, explored: state.fog.explored } : null,
     pending: state.pending.filter(p => gm || (p.kind === 'brace' ? ids.has(p.targetId) : true)).map(p => p.kind === 'overwatch' && !gm
-      ? { ...p, opportunities: p.opportunities.filter(o => state.combatants.find(c => c.id === o.combatantId)?.controller === viewer.userId) }
+      ? { ...p, opportunities: p.opportunities.filter(o => state.combatants.some(c => c.id === o.combatantId && mine(c))) }
       : p),
     log: state.log.filter(e => gm || !e.gmOnly).slice(-400),
     turn: state.turn && (gm || ids.has(state.turn.actorId)) ? state.turn : state.turn ? { ...state.turn, actorId: null, hidden: true } : null
