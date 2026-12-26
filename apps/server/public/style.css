@@ -121,6 +121,7 @@ button.mini { padding:1px 7px; font-size:12px; line-height:18px } button.mini.on
 .mount-head { margin-bottom:2px } .slot { width:68px; font-size:12px }
 .bad { color:var(--bad) } .warn { color:var(--warn) } .good { color:var(--ok) }
 dialog.small { width:min(760px,96vw); height:auto; max-height:88vh }
+#dlg-leave, #dlg-delete { width:min(560px,94vw); height:fit-content; margin:auto; padding:16px 18px }
 table.roster td.n { text-align:right; font-variant-numeric:tabular-nums } table.roster tr.click { cursor:pointer } table.roster tr.click:hover { background:var(--raise) }
 @media (max-width:900px) { .ms, .stats4 { grid-template-columns:1fr 1fr } .line.sub { padding-left:0 } }
 
