@@ -122,7 +122,8 @@ export function registerCombat(app: FastifyInstance, deps: { storage: Storage; r
   function saveConditions(rec: CombatRecord) {
     for (const c of rec.state.combatants) {
       if (c.kind !== 'pc' || !c.ref?.pilotId) continue
-      const p = storage.pilots.getAny(c.ref.pilotId); if (!p) continue
+      const p = storage.pilots.getAny(c.ref.pilotId)
+      if (!p || p.campaignId !== rec.campaignId) continue // el personaje ya no está en la campaña: no se le toca la ficha
       const pilot = rec.state.combatants.find((x: any) => x.id === c.linkId)
       const data = { ...p.data, mechs: p.data.mechs.map((m: any) => (m.id === c.ref.mechId ? { ...m, condition: mechCondition(c, rec.id) } : m)) }
       if (pilot) data.pilotCondition = { hp: pilot.statuses.includes('destroyed') ? 0 : pilot.hp, downAndOut: pilot.statuses.includes('down_and_out'), updatedAt: new Date().toISOString() }
@@ -277,4 +278,23 @@ export function registerCombat(app: FastifyInstance, deps: { storage: Storage; r
   })
 
   app.addHook('onClose', async () => { for (const set of streams.values()) for (const r of set) { try { r.raw.end() } catch { /* */ } } streams.clear() })
+
+  /** Un jugador dejó la campaña: sus personajes salen de los combates en preparación y se cortan sus conexiones. */
+  function dropMember(campaignId: string, userId: string, pilotIds: string[]) {
+    const gm: CombatViewer = { userId: storage.campaigns.get(campaignId)!.ownerId, role: 'gm' }
+    for (const combat of storage.combats.listByCampaign(campaignId)) {
+      for (const r of [...(streams.get(combat.id) ?? [])]) if (viewers.get(r)?.userId === userId) { try { r.raw.end() } catch { /* cerrada */ } }
+      if (marks.get(combat.id)?.delete(userId)) pushMarks(combat)
+      if (combat.status !== 'setup' || combat.rulesetId !== ruleset.id) continue
+      let state = combat.state
+      for (const id of state.combatants.filter((x: any) => pilotIds.includes(x.ref?.pilotId)).map((x: any) => x.id)) {
+        if (state.combatants.some((x: any) => x.id === id)) state = rules.apply(state, { type: 'remove', id }, ctxFor(combat, gm)).state
+      }
+      if (state === combat.state) continue
+      const rec = storage.combats.update(combat.id, combat.version, { state })
+      if (rec && rec !== 'conflict') pushState(rec)
+    }
+  }
+
+  return { dropMember }
 }

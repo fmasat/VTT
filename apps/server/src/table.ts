@@ -181,5 +181,13 @@ export function registerTable(app: FastifyInstance, deps: { storage: Storage; ht
     return clean
   })
 
-  return { broadcast }
+  /** Avisa a un usuario que ya no está en la campaña y corta sus conexiones en vivo. */
+  function dropMember(campaignId: string, userId: string) {
+    for (const s of [...(streams.get(campaignId) ?? [])]) {
+      if (s.userId !== userId) continue
+      try { s.reply.raw.write('event: removed\ndata: {}\n\n'); s.reply.raw.end() } catch { /* cerrada */ }
+    }
+  }
+
+  return { broadcast, dropMember }
 }

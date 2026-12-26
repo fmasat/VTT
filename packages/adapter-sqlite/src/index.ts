@@ -125,6 +125,11 @@ export function createSqliteStorage(path: string, opts: { blobDir?: string } = {
     setJoinCode: (id, code) => { db.prepare('UPDATE campaigns SET join_code=? WHERE id=?').run(code, id) },
     setVoiceUrl: (id, url) => { db.prepare('UPDATE campaigns SET voice_url=? WHERE id=?').run(url, id) },
     addMember: (campaignId, userId, role) => { db.prepare('INSERT OR IGNORE INTO campaign_members (campaign_id, user_id, role, joined_at) VALUES (?,?,?,?)').run(campaignId, userId, role, new Date().toISOString()) },
+    removePlayer: (campaignId, userId) => db.transaction(() => {
+      if (!db.prepare("DELETE FROM campaign_members WHERE campaign_id=? AND user_id=? AND role='player'").run(campaignId, userId).changes) return false
+      db.prepare('UPDATE pilots SET campaign_id=NULL, updated_at=? WHERE campaign_id=? AND owner_id=?').run(new Date().toISOString(), campaignId, userId)
+      return true
+    })(),
     role: (campaignId, userId) => (db.prepare('SELECT role FROM campaign_members WHERE campaign_id=? AND user_id=?').get(campaignId, userId) as any)?.role as CampaignRole | undefined,
     listForUser: (userId) => db.prepare('SELECT c.*, m.role FROM campaigns c JOIN campaign_members m ON m.campaign_id=c.id WHERE m.user_id=? ORDER BY m.joined_at DESC').all(userId).map((r: any) => ({ ...toCampaign(r), role: r.role })),
     members: (campaignId) => db.prepare('SELECT u.id, u.username, u.display_name, m.role, m.joined_at FROM campaign_members m JOIN users u ON u.id=m.user_id WHERE m.campaign_id=? ORDER BY m.role, m.joined_at').all(campaignId)

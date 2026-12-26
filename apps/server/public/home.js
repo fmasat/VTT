@@ -3,6 +3,8 @@ const user = await requireUser()
 mountUserBadge(user)
 $('#hello').textContent = `Hola, ${user.displayName}. ¿Qué querés hacer?`
 
+$('#removed').hidden = !new URLSearchParams(location.search).get('removed')
+
 $('#btn-join').onclick = () => { $('#char').hidden = true; $('#join').hidden = false; $('#code').focus() }
 $('#btn-char').onclick = async () => {
   $('#join').hidden = true; $('#char').hidden = false
@@ -65,12 +67,29 @@ function askDelete(c, row) {
   }
   dlg.showModal()
 }
+// ---- salir de una campaña (jugador), con confirmación
+function askLeave(c, row) {
+  const dlg = $('#dlg-leave'), go = $('#leave-go')
+  $('#leave-q').textContent = `¿Salir de la campaña "${c.name}"?`
+  $('#leave-err').textContent = ''; go.disabled = false
+  $('#leave-cancel').onclick = () => dlg.close()
+  go.onclick = async () => {
+    go.disabled = true
+    try {
+      await api(`/api/campaigns/${encodeURIComponent(c.id)}/members/${encodeURIComponent(user.id)}`, { method: 'DELETE' })
+      dlg.close(); row.remove()
+      if (!$('#list').children.length) $('#mine').hidden = true
+    } catch (err) { $('#leave-err').textContent = err.message; go.disabled = false }
+  }
+  dlg.showModal()
+}
 const list = await api('/api/campaigns')
 if (list.length) {
   $('#mine').hidden = false
   $('#list').append(...list.map(c => { const row = h('div', { class: 'crow' },
     h('a', { href: 'campaign.html?id=' + c.id }, h('strong', {}, c.name)), h('span', { class: 'muted' }, c.ruleset?.name ?? c.rulesetId),
     h('span', { class: 'row-end' }, h('span', { class: 'tag' + (c.role === 'gm' ? ' gm' : '') }, c.role === 'gm' ? 'GM' : 'Jugador'), h('a', { class: 'btn primary mini', href: `play.html?campaign=${encodeURIComponent(c.id)}&auto=1` }, '▶ Jugar'),
-      c.role === 'gm' ? h('button', { class: 'danger mini', title: 'Eliminar campaña', 'aria-label': `Eliminar la campaña ${c.name}`, onclick: () => askDelete(c, row) }, '✕ Eliminar') : null))
+      c.role === 'gm' ? h('button', { class: 'danger mini', title: 'Eliminar campaña', 'aria-label': `Eliminar la campaña ${c.name}`, onclick: () => askDelete(c, row) }, '✕ Eliminar')
+        : h('button', { class: 'danger mini', title: 'Salir de la campaña', 'aria-label': `Salir de la campaña ${c.name}`, onclick: () => askLeave(c, row) }, 'Salir de campaña')))
     return row }))
 }

@@ -149,6 +149,42 @@ describe('Combat Manager: API', () => {
     await done()
   })
 
+  it('salir y quitar jugador: no con combate en curso; sus PJ salen de la campaña y los conserva', async () => {
+    const { gm, player, other, outsider, c, enc, map, pl, storage, done } = await setup()
+    const drop = (who: any, u: any) => who.inject({ method: 'DELETE', url: `/api/campaigns/${c.id}/members/${u.user.id}` })
+    const combat = async () => (await gm.inject({ method: 'POST', url: `/api/campaigns/${c.id}/combats`, payload: { encounterId: enc.id, mapId: map.id } })).json().id
+    const act = async (id: string, action: any) => { const version = (await gm.inject(`/api/combats/${id}`)).json().combat.version; return gm.inject({ method: 'POST', url: `/api/combats/${id}/actions`, payload: { version, action } }) }
+    const prep = await combat(), live = await combat()
+    await act(live, { type: 'start' })
+    expect((await drop(other, player)).statusCode).toBe(403)
+    expect((await drop(outsider, player)).statusCode).toBe(404)
+    expect((await drop(gm, gm)).statusCode).toBe(400)
+    expect((await drop(gm, outsider)).statusCode).toBe(404)
+    // con el PJ en un combate en curso no se puede, ni el GM ni el jugador
+    for (const who of [gm, player]) expect((await drop(who, player)).statusCode).toBe(409)
+    expect((await gm.inject(`/api/campaigns/${c.id}`)).json().members).toHaveLength(3)
+    expect((await drop(other, other)).statusCode).toBe(204) // sin PJ en combate, sale
+
+    await act(live, { type: 'end' })
+    const before = storage.pilots.getAny(pl.id)!.data
+    expect((await drop(gm, player)).statusCode).toBe(204)
+    expect(storage.pilots.getAny(pl.id)).toMatchObject({ ownerId: player.user.id, campaignId: null, data: before }) // PJ y mechas intactos
+    expect((await player.inject(`/api/pilots/${pl.id}`)).statusCode).toBe(200)
+    expect((await player.inject(`/api/campaigns/${c.id}`)).statusCode).toBe(404)
+    expect((await player.inject('/api/campaigns')).json()).toEqual([])
+    expect((await gm.inject(`/api/campaigns/${c.id}/pilots`)).json()).toEqual([])
+    // sale del combate en preparación (mecha y piloto); el terminado queda como estaba
+    const refs = async (id: string) => (await gm.inject(`/api/combats/${id}`)).json().view.combatants.filter((x: any) => ['pc', 'pilot'].includes(x.kind)).length
+    expect(await refs(prep)).toBe(0); expect(await refs(live)).toBe(2)
+    // deshacer el final y volver a terminar no toca la ficha de quien ya no está
+    await gm.inject({ method: 'POST', url: `/api/combats/${live}/undo` }); await act(live, { type: 'end' })
+    expect(storage.pilots.getAny(pl.id)!.data).toEqual(before)
+    // puede volver con el código y el mismo PJ
+    await player.inject({ method: 'POST', url: '/api/campaigns/join', payload: { code: c.joinCode } })
+    expect((await player.inject({ method: 'POST', url: `/api/campaigns/${c.id}/assign-pilot`, payload: { pilotId: pl.id } })).statusCode).toBe(200)
+    await done()
+  })
+
   it('pregenerados: el GM asigna una copia a un jugador y puede liberar el original', async () => {
     const { gm, player, other, outsider, c, storage, done } = await setup()
     const pre = (await gm.inject({ method: 'POST', url: `/api/pilots?campaign=${c.id}`, payload: { ...pilot, callsign: 'Q' } })).json()

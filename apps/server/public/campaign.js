@@ -87,6 +87,17 @@ async function viewFlow(id) {
   }
   const delBtn = (title, url, ask, done) => h('button', { class: 'mini danger', title, onclick: (e) => listAction(e.currentTarget, ask, () => api(url, { method: 'DELETE' }), done) }, 'Eliminar')
 
+  const kickBtn = (m) => h('button', { class: 'mini danger', title: 'Quitar al jugador de la campaña', 'aria-label': `Quitar a ${m.displayName}`, onclick: (e) => listAction(e.currentTarget,
+    [`¿Quitar a ${m.displayName} de la campaña? Sus personajes también salen, pero los conserva en su cuenta.`],
+    async () => { await api(`/api/campaigns/${c.id}/members/${encodeURIComponent(m.userId)}`, { method: 'DELETE' }); c.members = c.members.filter(x => x !== m) }, 'Jugador fuera de la campaña') }, 'Quitar jugador')
+  const leave = async (e) => {
+    const btn = e.currentTarget
+    if (!confirm(t(`¿Salir de la campaña "${c.name}"? Conservás tus personajes y mechas en tu cuenta. Para volver vas a necesitar el código.`))) return
+    btn.disabled = true
+    try { await api(`/api/campaigns/${c.id}/members/${encodeURIComponent(user.id)}`, { method: 'DELETE' }); location.replace('home.html?removed=1') }
+    catch (err) { toast(err.message, true); btn.disabled = false }
+  }
+
   async function renderTab() {
     chatCtl = null; journalCtl = null
     body.replaceChildren(h('p', { class: 'muted' }, 'Cargando…'))
@@ -142,10 +153,10 @@ async function viewFlow(id) {
           try { const m = await api(`/api/campaigns/${c.id}/maps`, { method: 'POST', body: { name: e.target.querySelector('input').value } }); location.href = open(m.id) }
           catch (err) { toast(err.message); btn.disabled = false }
         }
-        body.replaceChildren(
+        body.replaceChildren(...[
           gm ? h('form', { class: 'newmap', onsubmit: create }, h('input', { maxlength: '80', placeholder: 'Nombre del mapa nuevo', 'aria-label': 'Nombre del mapa nuevo' }), h('button', { class: 'primary' }, 'Nuevo mapa')) : null,
           list.length ? h('div', { class: 'clist' }, ...list.map(row))
-            : h('p', { class: 'muted' }, gm ? 'Todavía no hay mapas. Creá uno, subí la imagen de fondo y ajustá la grilla.' : 'El GM todavía no compartió mapas.'))
+            : h('p', { class: 'muted' }, gm ? 'Todavía no hay mapas. Creá uno, subí la imagen de fondo y ajustá la grilla.' : 'El GM todavía no compartió mapas.')].filter(Boolean))
       } else if (tab === 'combats') {
         const list = await api(`/api/campaigns/${c.id}/combats`)
         const open = (id) => `combat.html?id=${encodeURIComponent(id)}`
@@ -194,21 +205,22 @@ async function viewFlow(id) {
         const go = (id) => { location.href = `${r.routes.characterCreation}?${cq}&open=${id}` }
         const act = async (url, pilotId) => { try { const x = await api(url, { method: 'POST', body: { pilotId } }); go(x.id) } catch (e) { toast(e.message) } }
         const info = (p) => h('span', { class: 'muted' }, `LL${p.licenseLevel} · ${p.mechs} mecha(s)`)
-        body.replaceChildren(
+        body.replaceChildren(...[
           list.length ? h('div', {}, h('h3', {}, 'En esta campaña'), h('div', { class: 'clist' }, ...list.map(p => h('a', { class: 'crow', href: `${r.routes.characterCreation}?${cq}&open=${p.id}` }, h('strong', {}, p.name), info(p), h('span', {}))))) : null,
           h('h3', {}, list.length ? 'Sumar otro personaje' : 'Elegí tu personaje'),
           h('div', { class: 'actions' }, h('a', { class: 'btn primary', href: `${r.routes.characterCreation}?${cq}` }, 'Crear uno nuevo')),
           free.length ? h('div', {}, h('h3', {}, 'Usar uno tuyo (sin campaña)'), h('div', { class: 'clist' }, ...free.map(p => h('div', { class: 'crow' }, h('strong', {}, p.name), info(p),
             h('button', { class: 'mini', onclick: () => act(`/api/campaigns/${c.id}/assign-pilot`, p.id) }, 'Usar en esta campaña'))))) : null,
           pregens.length ? h('div', {}, h('h3', {}, 'Pregenerados del GM'), h('div', { class: 'clist' }, ...pregens.map(p => h('div', { class: 'crow' }, h('strong', {}, p.name), info(p),
-            h('button', { class: 'mini', onclick: () => act(`/api/campaigns/${c.id}/claim-pregen`, p.id) }, 'Tomar'))))) : null)
+            h('button', { class: 'mini', onclick: () => act(`/api/campaigns/${c.id}/claim-pregen`, p.id) }, 'Tomar'))))) : null].filter(Boolean))
       } else if (tab === 'chat') {
         chatCtl = mountChat(body, { campaignId: c.id, user, members: c.members })
       } else if (tab === 'journal') {
         journalCtl = mountJournal(body, { campaign: c, user, role: c.role, toast })
         if (q.get('entry')) journalCtl.open(q.get('entry'))
       } else if (tab === 'members') {
-        body.replaceChildren(h('div', { class: 'clist' }, ...c.members.map(m => h('div', { class: 'crow' }, h('strong', {}, m.displayName), h('span', { class: 'muted' }, '@' + m.username), h('span', { class: 'tag' + (m.role === 'gm' ? ' gm' : '') }, m.role === 'gm' ? 'GM' : 'Jugador')))))
+        body.replaceChildren(h('div', { class: 'clist' }, ...c.members.map(m => h('div', { class: 'crow' }, h('strong', {}, m.displayName), h('span', { class: 'muted' }, '@' + m.username), h('span', { class: 'row-end' }, h('span', { class: 'tag' + (m.role === 'gm' ? ' gm' : '') }, m.role === 'gm' ? 'GM' : 'Jugador'),
+          gm && m.role === 'player' ? kickBtn(m) : null)))))
       }
     } catch (e) { body.replaceChildren(h('p', { class: 'form-err' }, e.message)) }
   }
@@ -218,7 +230,8 @@ async function viewFlow(id) {
   const playBox = h('div', { class: 'play-hero' },
     h('a', { class: 'btn primary big', href: `play.html?campaign=${encodeURIComponent(c.id)}&auto=1` }, '▶ Jugar'),
     h('span', { class: 'muted' }, running.length ? `${running.length === 1 ? 'Hay un combate en curso' : `Hay ${running.length} combates en curso`}: ${running.map(x => x.name).join(', ')}` : gm ? 'Armá el combate en tres pasos: encuentro, mapa y personajes.' : 'Entrás al combate cuando el GM lo arme.'),
-    gm ? h('a', { class: 'btn', href: `/api/campaigns/${encodeURIComponent(c.id)}/export`, download: '', title: 'Un archivo con personajes, encuentros, mapas (con imagen) y combates' }, 'Exportar campaña') : null)
+    gm ? h('a', { class: 'btn', href: `/api/campaigns/${encodeURIComponent(c.id)}/export`, download: '', title: 'Un archivo con personajes, encuentros, mapas (con imagen) y combates' }, 'Exportar campaña')
+      : h('button', { class: 'danger', onclick: leave }, 'Salir de campaña'))
   if (!tourSeen('campaign') && !q.get('notour')) setTimeout(() => runTour('campaign', [
     { sel: '.play-hero', title: 'Jugar', text: 'Desde acá se entra al combate. El GM lo arma con un asistente de 3 pasos.' },
     { sel: '.codebox', title: 'Invitar', text: 'Pasá el código a tus jugadores, o mostrales el QR si están en la misma Wi-Fi.' },

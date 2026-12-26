@@ -120,9 +120,9 @@ export async function buildApp(opts: AppOptions) {
   const { campaignScope } = registerAuthAndCampaigns(app, { storage, auth, httpError, secureCookies: opts.secureCookies })
   registerLan(app, { port: opts.port })
   const settings = registerSettings(app, { storage, httpError, datasetDir: opts.datasetDir ?? DEFAULT_DATASET_DIR })
-  registerTable(app, { storage, httpError, rng: opts.rng })
+  const table = registerTable(app, { storage, httpError, rng: opts.rng })
   registerMaps(app, { storage, httpError })
-  registerCombat(app, { storage, ruleset, catalog, pc, httpError, rng: opts.rng, translate: settings.forUser })
+  const combat = registerCombat(app, { storage, ruleset, catalog, pc, httpError, rng: opts.rng, translate: settings.forUser })
   registerTokenArt(app, { storage, httpError })
   registerSheets(app, { storage, catalog, pc, httpError, translate: settings.forUser })
   registerTransfer(app, { storage, httpError, checks: {
@@ -329,6 +329,21 @@ export async function buildApp(opts: AppOptions) {
     if (storage.campaigns.role(id, owner(req)) !== 'gm') throw httpError(403, 'Solo el GM de la campaña puede ver los pilotos del grupo')
     const rec = storage.pilots.getAny(pilotId); if (!rec || rec.campaignId !== id) throw httpError(404, 'Piloto no encontrado')
     return { ...rec, validation: validatePilot(rec.data, pc) }
+  })
+  // El GM quita a un jugador, o el jugador sale por su cuenta. Sus personajes salen de la campaña, pero no se borran.
+  app.delete('/api/campaigns/:id/members/:userId', async (req, reply) => {
+    const { id, userId } = req.params as any, me = owner(req), role = storage.campaigns.role(id, me)
+    if (!role) throw httpError(404, 'Campaña no encontrada')
+    if (userId !== me && role !== 'gm') throw httpError(403, 'Solo el GM quita jugadores')
+    const target = storage.campaigns.role(id, userId)
+    if (!target) throw httpError(404, 'Ese usuario no está en la campaña')
+    if (target === 'gm') throw httpError(400, 'El GM no puede salir de su campaña')
+    const pilots = storage.pilots.listByCampaign(id).filter(p => p.ownerId === userId)
+    if (pilots.some(inActiveCombat)) throw httpError(409, userId === me ? 'Tu PJ tiene un combate en curso: vas a poder salir cuando termine' : 'Jugador con combate en curso, finalice para quitarlo')
+    storage.campaigns.removePlayer(id, userId)
+    combat.dropMember(id, userId, pilots.map(p => p.id))
+    table.dropMember(id, userId)
+    reply.status(204).send()
   })
   // Pregenerados disponibles para los miembros
   app.get('/api/campaigns/:id/pregens', async (req) => {

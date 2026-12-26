@@ -10,6 +10,7 @@
 <body>
   <header><h1>VTT <small>inicio</small></h1></header>
   <main class="narrow">
+    <div id="removed" class="alert ok" role="status" hidden>Ya no estás en la campaña. Tus personajes siguen en tu cuenta.</div>
     <h2 id="hello" class="lead">¿Qué querés hacer?</h2>
     <div class="choices">
       <a class="choice" href="campaign.html?new=1">
@@ -51,6 +52,12 @@
       <p class="muted small">Se borran sus encuentros, mapas, combates y pregenerados. Los personajes de los jugadores no se borran: quedan sin campaña.</p>
       <p id="del-err" class="form-err" role="alert"></p>
       <div class="actions"><button class="danger" id="del-go">Eliminar</button><button id="del-cancel" autofocus>Cancelar</button></div>
+    </dialog>
+    <dialog id="dlg-leave" class="panel small" aria-labelledby="leave-q">
+      <p id="leave-q"></p>
+      <p class="muted small">Conservás tus personajes y mechas en tu cuenta. Para volver vas a necesitar el código.</p>
+      <p id="leave-err" class="form-err" role="alert"></p>
+      <div class="actions"><button class="danger" id="leave-go">Salir de la campaña</button><button id="leave-cancel" autofocus>Cancelar</button></div>
     </dialog>
     <section id="mine" hidden>
       <h3>Tus campañas</h3>

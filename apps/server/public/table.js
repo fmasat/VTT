@@ -6,6 +6,8 @@ import { h, api } from './session.js'
 export function connectCampaign(campaignId, on) {
   const es = new EventSource(`/api/campaigns/${encodeURIComponent(campaignId)}/stream`)
   for (const k of ['chat', 'journal', 'handout']) es.addEventListener(k, (ev) => { try { on[k]?.(JSON.parse(ev.data)) } catch { /* */ } })
+  // el GM quitó a este jugador (o salió desde otra pestaña): acá ya no hay nada para ver
+  es.addEventListener('removed', () => { es.close(); location.replace('home.html?removed=1') })
   return es
 }
 

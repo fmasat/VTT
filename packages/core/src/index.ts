@@ -124,6 +124,11 @@ export interface CampaignRepository {
   setJoinCode(id: string, joinCode: string): void
   setVoiceUrl(id: string, url: string | null): void
   addMember(campaignId: string, userId: string, role: CampaignRole): void
+  /**
+   * Saca a un jugador de la campaña. Sus personajes no se borran: quedan sueltos en su cuenta.
+   * Devuelve false si no era jugador (al GM no se lo puede sacar).
+   */
+  removePlayer(campaignId: string, userId: string): boolean
   role(campaignId: string, userId: string): CampaignRole | undefined
   listForUser(userId: string): (Campaign & { role: CampaignRole })[]
   members(campaignId: string): CampaignMember[]
