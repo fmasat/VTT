@@ -960,6 +960,20 @@ function sharePanel(c) {
     ...players.filter(m => m.userId !== c.controller).map(m => h('label', { class: 'chk' }, h('input', { type: 'checkbox', checked: all || ids.includes(m.userId), disabled: all, onchange: (e) => share(e.target.checked ? [...ids, m.userId] : ids.filter(x => x !== m.userId)) }), h('span', { translate: 'no' }, m.displayName))),
     h('p', { class: 'muted small' }, 'El dueño lo conserva. Incluye mecha y piloto, hasta que lo quites o termine el combate.'))
 }
+/** GM: corregir a mano las estadísticas (para lo que la app no aplica sola). Valen solo en este combate. */
+let statsOpen = false
+function statEditor(c) {
+  if (view.phase === 'ended') return null
+  const set = (k) => (e) => act({ type: 'adjust', id: c.id, patch: { stats: { [k]: e.target.value === '' ? null : Number(e.target.value) } } }, { quiet: true })
+  const num = ([k, label]) => h('label', { class: 'gmnum' }, label, h('input', { type: 'number', step: '1', value: String(c.stats[k] ?? 0), onchange: set(k) }))
+  const npc = c.kind === 'npc'
+  const fields = [['hp', 'HP máx.'], ['heatcap', 'HEAT CAP'], ['structure', 'STRUCT. máx.'], ['stress', 'STRESS máx.'], ['armor', 'ARMOR'], ['evasion', 'EVASION'], ['edef', 'E-DEFENSE'], ['speed', 'SPEED'], ['sensors', 'SENSORS'], ['save', 'SAVE'],
+    ...(npc ? [['tierBonus', 'BONUS TIER']] : [['repcap', 'REPAIR CAP'], ['attackBonus', 'ATTACK'], ['techAttack', 'TECH ATK']]), ['hull', 'HULL'], ['agi', 'AGILITY'], ['sys', 'SYSTEMS'], ['eng', 'ENGINEER.']]
+  return h('details', { class: 'small', id: 'gm-stats', open: statsOpen, ontoggle: (e) => { statsOpen = e.target.open } }, h('summary', {}, 'Editar estadísticas'),
+    h('div', { class: 'gmgrid' }, ...fields.map(num),
+      h('label', { class: 'gmnum' }, 'SIZE', h('select', { onchange: set('size') }, ...[0.5, 1, 2, 3, 4].map(n => h('option', { value: String(n), selected: c.stats.size === n }, n === 0.5 ? '1/2' : String(n)))))),
+    h('p', { class: 'muted small' }, 'Valen solo en este combate: no cambian la ficha. Cada cambio queda en el registro con el valor anterior.'))
+}
 function gmUnitPanel(c) {
   const num = (k, v) => h('label', { class: 'gmnum' }, k, h('input', { type: 'number', min: '0', value: String(v ?? 0), onchange: (e) => act({ type: 'adjust', id: c.id, patch: { [k]: Number(e.target.value) } }, { quiet: true }) }))
   const dmgAmt = h('input', { type: 'number', min: '0', value: '5', 'aria-label': 'Cantidad' }), dmgType = h('select', {}, ...DMG.map(d => h('option', {}, d))), ap = h('input', { type: 'checkbox' })
@@ -970,6 +984,7 @@ function gmUnitPanel(c) {
   return [
     h('h3', {}, 'GM'), ctrl, sharePanel(c), art,
     h('div', { class: 'gmgrid' }, num('hp', c.hp), num('heat', c.heat), num('structure', c.structure), num('stress', c.stress), num('repairs', c.repairs), num('burn', c.burn), num('overshield', c.overshield), num('activations', c.activations)),
+    statEditor(c),
     h('div', { class: 'line' }, 'Daño', dmgAmt, dmgType, h('label', { class: 'chk' }, ap, 'AP'), h('button', { class: 'mini', onclick: () => act({ type: 'damage', id: c.id, parts: [{ type: dmgType.value, amount: Number(dmgAmt.value), ap: ap.checked }] }) }, 'Aplicar'),
       h('button', { class: 'mini', onclick: () => act({ type: 'heal', id: c.id, amount: Number(dmgAmt.value) }) }, 'Curar')),
     h('div', { class: 'chips toggles' }, ...Object.entries(COND).map(([k, l]) => { const on = c.conditions.some(x => x.id === k); return h('button', { class: 'mini' + (on ? ' on' : ''), title: on ? 'Quitar' : 'Hasta el fin de su próximo turno (Mayús: hasta quitarla)', onclick: (e) => act({ type: 'condition', id: c.id, condition: k, on: !on, until: e.shiftKey ? 'manual' : 'next' }) }, l) })),

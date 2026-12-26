@@ -815,3 +815,56 @@ describe('Desplegables con área (RAZOR SWARMS)', () => {
     expect(s.templates!.some(x => x.itemId === sw.id)).toBe(false)
   })
 })
+
+describe('El GM corrige estadísticas a mano (adjust con stats)', () => {
+  it('cambia los números que usan las reglas y deja el valor anterior en el registro', () => {
+    const t = mk({ stats: { armor: 0, evasion: 8 } })
+    let s = active([t])
+    s = act(s, { type: 'adjust', id: t.id, patch: { stats: { armor: 2, evasion: 12, hull: -1 } } })
+    expect(by(s, t.id).stats).toMatchObject({ armor: 2, evasion: 12, hull: -1, speed: 4 })
+    expect(s.log.at(-1)!.text).toContain('ARMOR 0 → 2, EVASION 8 → 12, HULL 0 → -1')
+    s = act(s, { type: 'damage', id: t.id, parts: [{ type: 'Kinetic', amount: 5 }] })
+    expect(by(s, t.id).hp).toBe(12)
+  })
+  it('bajar el máximo recorta el valor actual; subirlo no cura', () => {
+    const t = mk()
+    let s = active([t])
+    s = act(s, { type: 'adjust', id: t.id, patch: { stats: { hp: 10, structure: 2 } } })
+    expect(by(s, t.id)).toMatchObject({ hp: 10, structure: 2 })
+    s = act(s, { type: 'adjust', id: t.id, patch: { stats: { hp: 20 } } })
+    expect(by(s, t.id).hp).toBe(10)
+  })
+  it('SPEED en su turno ajusta el movimiento que le queda', () => {
+    const t = mk()
+    let s = act(active([t]), { type: 'start_turn', id: t.id })
+    s = act(s, { type: 'adjust', id: t.id, patch: { stats: { speed: 6 } } })
+    expect(s.turn!.standardLeft).toBe(6)
+    s = act(s, { type: 'adjust', id: t.id, patch: { stats: { speed: 1 } } })
+    expect(s.turn!.standardLeft).toBe(1)
+  })
+  it('SYSTEMS de un NPC cambia también su TECH ATTACK', () => {
+    const t = mk({ kind: 'npc', side: 'hostile', controller: null })
+    expect(by(act(active([t]), { type: 'adjust', id: t.id, patch: { stats: { sys: 3 } } }), t.id).stats.techAttack).toBe(3)
+  })
+  it('rechaza valores inválidos y a los jugadores', () => {
+    const t = mk(), s = active([t]), p = (stats: any, c?: any) => () => act(s, { type: 'adjust', id: t.id, patch: { stats } }, c)
+    expect(p({ size: 1.5 })).toThrow(/SIZE/)
+    expect(p({ hp: 0 })).toThrow(/HP máx/)
+    expect(p({ armor: null })).toThrow(/ARMOR/)
+    expect(p({ toString: 1 })).toThrow(/no ajustable/)
+    expect(p({ armor: 2 }, { viewer: { userId: 'u1', role: 'player' } })).toThrow(/no ajustable/)
+  })
+  it('SIZE que no entra en su lugar: lo cambia y avisa que hay que reubicarlo', () => {
+    const t = mk({ cell: '5,5' }), o = mk({ cell: '6,5' }), c = { map: map() }
+    const s = act(active([t, o], c), { type: 'adjust', id: t.id, patch: { stats: { size: 3 } } }, c)
+    expect(by(s, t.id).stats.size).toBe(3)
+    expect(s.log.at(-1)!.text).toContain('reubicarlo')
+  })
+  it('el GM quita y devuelve el CORE POWER', () => {
+    const t = mk()
+    let s = act(active([t]), { type: 'adjust', id: t.id, patch: { cp: false } })
+    expect(by(s, t.id).cp).toBe(false)
+    s = act(s, { type: 'adjust', id: t.id, patch: { cp: true } })
+    expect(by(s, t.id).cp).toBe(true)
+  })
+})
