@@ -166,6 +166,39 @@ describe('Combat Manager: API', () => {
     await done()
   })
 
+  it('pregenerados: lo que importa el GM se puede asignar o tomar, y un personaje propio pasa a pregenerado y vuelve', async () => {
+    const { gm, player, c, pl, storage, done } = await setup()
+    const own = (await gm.inject({ method: 'POST', url: `/api/pilots?campaign=${c.id}`, payload: { ...pilot, callsign: 'Crash' } })).json()
+    const file = (await gm.inject(`/api/pilots/${own.id}/export?force=1`)).json()
+    const importAs = async (who: any, q = `?campaign=${c.id}`) => { const r = await who.inject({ method: 'POST', url: `/api/pilots/import${q}`, payload: file }); expect(r.statusCode).toBe(201); return r.json() }
+    const imported = await importAs(gm)
+    expect(imported.pregenState).toBe('available')
+    expect((await importAs(player)).pregenState).toBeNull()   // lo que importa un jugador es suyo
+    expect((await importAs(gm, '')).pregenState).toBeNull()   // fuera de una campaña no hay pregenerados
+    expect((await player.inject({ method: 'POST', url: `/api/campaigns/${c.id}/claim-pregen`, payload: { pilotId: imported.id } })).statusCode).toBe(201)
+
+    // los importados antes de la corrección quedaron como personajes del GM: se recuperan sin borrarlos
+    storage.pilots.setPregenState(own.id, 'available', null)
+    const set = (who: any, pilotId: string, pregen: any) => who.inject({ method: 'POST', url: `/api/campaigns/${c.id}/set-pregen`, payload: { pilotId, pregen } })
+    const offered = async () => (await player.inject(`/api/campaigns/${c.id}/pregens`)).json().map((p: any) => p.id)
+    expect(await offered()).toEqual([])
+    expect((await set(player, own.id, true)).statusCode).toBe(403)
+    expect((await set(gm, pl.id, true)).statusCode).toBe(404)   // el personaje de un jugador no se toca
+    expect((await set(gm, own.id, undefined)).statusCode).toBe(400)
+    expect((await set(gm, own.id, true)).statusCode).toBe(200)
+    expect(await offered()).toEqual([own.id])
+    expect((await set(gm, own.id, true)).statusCode).toBe(409)
+    expect((await set(gm, own.id, false)).statusCode).toBe(200)
+    expect(await offered()).toEqual([])
+
+    // en un combate en curso no se cambia
+    const cb = (await gm.inject({ method: 'POST', url: `/api/campaigns/${c.id}/combats`, payload: { pilotIds: [own.id] } })).json()
+    const st = await gm.inject({ method: 'POST', url: `/api/combats/${cb.id}/actions`, payload: { version: 1, action: { type: 'start' } } })
+    expect(st.statusCode).toBe(200)
+    expect((await set(gm, own.id, true)).statusCode).toBe(409)
+    await done()
+  })
+
   it('dados físicos: se piden los resultados (428) y con ellos se resuelve; al terminar se guarda el estado en la ficha', async () => {
     const { gm, player, c, enc, map, pl, done } = await setup()
     const id = (await gm.inject({ method: 'POST', url: `/api/campaigns/${c.id}/combats`, payload: { encounterId: enc.id, mapId: map.id } })).json().id

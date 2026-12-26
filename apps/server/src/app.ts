@@ -257,18 +257,20 @@ export async function buildApp(opts: AppOptions) {
   }
   const pilotName = (p: PilotData) => p.callsign || p.name || 'Piloto sin nombre'
   app.get('/api/pilots', async (req) => storage.pilots.list(owner(req), 'lancer', campaignScope(req, 'member')).map(pilotSummary))
+  /** Lo que el GM crea o importa dentro de su campaña es un pregenerado; lo de un jugador es su personaje. */
+  const newPilotState = (campaignId: string | null, userId: string) => campaignId && storage.campaigns.role(campaignId, userId) === 'gm' ? 'available' as const : null
+  /** ¿Está en un combate en curso de su campaña? */
+  const inActiveCombat = (rec: any) => !!rec.campaignId && storage.combats.listByCampaign(rec.campaignId).some(c => c.status === 'active' && c.state.combatants.some((x: any) => x.ref?.pilotId === rec.id))
   app.post('/api/pilots', async (req, reply) => {
     const campaignId = campaignScope(req, 'member', 'lancer') ?? null
     const data = normalizePilot(req.body)
-    // Lo que crea el GM dentro de su campaña es un pregenerado
-    const pregenState = campaignId && storage.campaigns.role(campaignId, owner(req)) === 'gm' ? 'available' as const : null
-    const rec = storage.pilots.create({ rulesetId: 'lancer', ownerId: owner(req), name: pilotName(data), data, campaignId, pregenState })
+    const rec = storage.pilots.create({ rulesetId: 'lancer', ownerId: owner(req), name: pilotName(data), data, campaignId, pregenState: newPilotState(campaignId, owner(req)) })
     reply.status(201); return { ...rec, validation: validatePilot(rec.data, pc) }
   })
   app.post('/api/pilots/import', async (req, reply) => {
     const campaignId = campaignScope(req, 'member', 'lancer') ?? null
     const data = importPilot(req.body, pc)
-    const rec = storage.pilots.create({ rulesetId: 'lancer', ownerId: owner(req), name: pilotName(data), data, campaignId })
+    const rec = storage.pilots.create({ rulesetId: 'lancer', ownerId: owner(req), name: pilotName(data), data, campaignId, pregenState: newPilotState(campaignId, owner(req)) })
     reply.status(201); return { ...rec, validation: validatePilot(rec.data, pc) }
   })
   /** El dueño, o el GM de la campaña del personaje (puede usar y editar las fichas de sus jugadores). */
@@ -297,8 +299,7 @@ export async function buildApp(opts: AppOptions) {
   })
   app.delete('/api/pilots/:id', async (req, reply) => {
     const rec = editablePilot(req)
-    const fighting = rec.campaignId && storage.combats.listByCampaign(rec.campaignId).some(c => c.status === 'active' && c.state.combatants.some((x: any) => x.ref?.pilotId === rec.id))
-    if (fighting) throw httpError(409, 'PJ con combate en curso, finalice para eliminar')
+    if (inActiveCombat(rec)) throw httpError(409, 'PJ con combate en curso, finalice para eliminar')
     // El GM saca de la campaña el personaje de un jugador, pero no se lo borra: el jugador lo conserva en su cuenta
     if (rec.ownerId !== owner(req)) storage.pilots.unassignCampaign(rec.id, rec.campaignId!)
     else { storage.pilots.delete(rec.id, rec.ownerId); deleteArt(storage, rec.id) }
@@ -364,6 +365,17 @@ export async function buildApp(opts: AppOptions) {
     const id = (req.params as any).id, pilotId = String((req.body as any)?.pilotId ?? '')
     if (storage.campaigns.role(id, owner(req)) !== 'gm') throw httpError(403, 'Solo el GM libera pregenerados')
     if (storage.pilots.getAny(pilotId)?.campaignId !== id || !storage.pilots.setPregenState(pilotId, 'claimed', 'available')) throw httpError(404, 'Pregenerado no encontrado')
+    return { id: pilotId, campaignId: id }
+  })
+  // El GM pasa un personaje suyo de la campaña a pregenerado, o deja de ofrecerlo para manejarlo él
+  app.post('/api/campaigns/:id/set-pregen', async (req) => {
+    const id = (req.params as any).id, b: any = req.body ?? {}, pilotId = String(b.pilotId ?? '')
+    if (storage.campaigns.role(id, owner(req)) !== 'gm') throw httpError(403, 'Solo el GM cambia los pregenerados')
+    if (typeof b.pregen !== 'boolean') throw httpError(400, 'Falta indicar si es pregenerado')
+    const rec = storage.pilots.get(pilotId, owner(req))
+    if (!rec || rec.campaignId !== id) throw httpError(404, 'Ese personaje no es del GM en esta campaña')
+    if (inActiveCombat(rec)) throw httpError(409, 'PJ con combate en curso, finalice para cambiarlo')
+    if (!(b.pregen ? storage.pilots.setPregenState(pilotId, null, 'available') : storage.pilots.setPregenState(pilotId, 'available', null))) throw httpError(409, 'El personaje ya cambió de estado; actualizá la lista')
     return { id: pilotId, campaignId: id }
   })
   // El jugador toma un pregenerado

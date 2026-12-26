@@ -171,12 +171,17 @@ async function viewFlow(id) {
           el.value = ''
         } }, h('option', { value: '' }, 'Asignar a…'), ...targets.map(m => h('option', { value: m.userId, translate: 'no' }, m.displayName)))
         const release = (p) => h('button', { class: 'mini', title: 'Volver a dejarlo disponible para asignar o tomar', onclick: (e) => listAction(e.currentTarget, [`¿Liberar "${p.name}"? Vuelve a estar disponible; la copia que ya tiene el jugador no cambia.`], () => post('release-pregen', { pilotId: p.id }), 'Pregenerado disponible') }, 'Liberar')
+        // personaje propio del GM: ofrecerlo a los jugadores, o dejar de ofrecerlo para jugarlo él
+        const setPregen = (p, pregen) => h('button', { class: 'mini', title: pregen ? 'Para asignarlo a un jugador o que lo tomen al entrar' : 'Deja de ofrecerse a los jugadores y lo podés usar vos en los combates',
+          onclick: (e) => listAction(e.currentTarget, [pregen ? `¿Pasar "${p.name}" a pregenerado? Vas a poder asignarlo y los jugadores van a poder tomarlo.` : `¿Manejar vos a "${p.name}"? Los jugadores ya no van a poder tomarlo.`],
+            () => post('set-pregen', { pilotId: p.id, pregen }), pregen ? 'Pregenerado disponible' : 'Ahora lo manejás vos') }, pregen ? 'Pasar a pregenerado' : 'Manejarlo yo')
         const remove = (p) => delBtn('Eliminar personaje', '/api/pilots/' + encodeURIComponent(p.id),
           [p.mine ? `¿Eliminar a "${p.name}"? No se puede deshacer.` : `¿Sacar a "${p.name}" de la campaña? ${p.player} lo conserva en su cuenta.`], p.mine ? 'Personaje eliminado' : 'Personaje fuera de la campaña')
         const row = (p) => gmRow(h('a', { class: 'crow', href: `${r.routes.characterCreation}?${cq}&${p.mine ? 'open' : 'view'}=${p.id}`, title: p.mine ? '' : 'Como GM podés editar su ficha' },
           h('strong', {}, p.name, p.pregenState ? h('span', { class: 'tag' + (p.pregenState === 'available' ? ' gm' : '') }, p.pregenState === 'available' ? 'Pregenerado' : 'Pregenerado tomado') : null),
           h('span', { class: 'muted' }, `${p.mine ? (p.pregenState ? 'GM' : 'lo manejás vos') : p.player} · LL${p.licenseLevel} · ${p.mechs} mecha(s)`), state(p)),
-          p.pregenState === 'available' ? assign(p) : p.pregenState === 'claimed' ? release(p) : null, remove(p))
+          p.pregenState === 'available' ? assign(p) : p.pregenState === 'claimed' ? release(p) : null,
+          p.mine && p.pregenState !== 'claimed' ? setPregen(p, !p.pregenState) : null, remove(p))
         const players = list.filter(p => !p.pregenState), pregens = list.filter(p => p.pregenState)
         body.replaceChildren(
           h('h3', {}, 'Personajes de los jugadores'),
