@@ -42,6 +42,7 @@ export const H: Record<string, Handler> = { ...H_ADMIN, ...H_TURN, ...H_FIGHT, .
 export function applyAction(state: CombatState, action: any, ctx: CombatContext) {
   const s: CombatState = structuredClone(state)
   const r = new Run(s, ctx)
+  r.retro = r.gm && action?.retro === true
   const type = String(action?.type ?? '')
   const h = H[type]; if (!h) fail(`Acción desconocida: ${type}`)
   if (s.phase === 'ended' && !['reopen', 'note', 'roll'].includes(type)) fail('El combate terminó')

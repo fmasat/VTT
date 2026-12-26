@@ -37,6 +37,9 @@ const sel = () => byId(selectedId)
 const turn = () => view?.turn
 const myTurn = (c) => !!c && turn()?.actorId === c.id
 const own = (c) => c.controller === user.id // `mine` incluye los PJ que el GM le cedió
+/** GM: un protocolo de este combatiente ya sería retroactivo (actuó en su turno, o su turno terminó). Ver `spendRetro` en el motor. */
+const retroFor = (c) => gm() && view?.phase === 'active' && !!c && (myTurn(c) ? !!(turn().moved || turn().quickUsed || turn().fullUsed) : c.turnCount > 0)
+const protoLabel = (c) => retroFor(c) ? 'protocolo · retroactivo' : 'protocolo'
 const controls = (c) => !!c && (gm() || c.mine)
 const alive = (c) => c.deployed && !c.statuses.includes('destroyed')
 let toastTimer = 0
@@ -173,6 +176,7 @@ function askDice(need, prev, autoFill = false) {
 /** @param {any} action @param {{ quiet?: boolean }} [opts] */
 async function act(action, { quiet = false } = {}) {
   if (busy) return
+  if (action.id && retroFor(byId(action.id))) action = { ...action, retro: true }   // solo afecta a los protocolos
   busy = true; setStatus('…')
   try {
     let dice = [], r, rolledHere = false
@@ -489,7 +493,7 @@ function choicePanel(c, ch) {
 
 // ================================================================ dock de acciones (abajo)
 const DOCK_TABS = [['move', 'Movimiento'], ['attack', 'Ataques'], ['tech', 'Tech'], ['act', 'Activaciones'], ['skill', 'Skills'], ['util', 'Utilidad'], ['status', 'Estados']]
-const dbtn = (label, onclick, o = {}) => h('button', { class: 'dk' + (o.primary ? ' primary' : '') + (o.danger ? ' danger' : '') + (o.on ? ' on' : ''), onclick, disabled: !!o.disabled, title: o.title ?? '' }, o.k ? h('kbd', {}, o.k) : null, label, o.sub ? h('small', {}, o.sub) : null)
+const dbtn = (label, onclick, o = {}) => h('button', { class: 'dk' + (o.primary ? ' primary' : '') + (o.danger ? ' danger' : '') + (o.on ? ' on' : ''), onclick, disabled: !!o.disabled, title: o.title ?? '', ...(o.cost ? { 'data-cost': o.cost } : {}) }, o.k ? h('kbd', {}, o.k) : null, label, o.sub ? h('small', {}, o.sub) : null)
 function renderDock() {
   const box = $('#dock'), c = sel()
   if (!c || !controls(c) || view.phase === 'ended') { box.hidden = true; stage.style.setProperty('--dock-h', '0px'); return }
@@ -509,10 +513,17 @@ function renderDock() {
   const tabs = h('div', { class: 'dk-tabs', role: 'tablist' }, ...DOCK_TABS.map(([k, l]) => h('button', { role: 'tab', 'aria-selected': String(dockTab === k), onclick: () => { dockTab = k; renderDock() } }, l)))
   let body
   if (view.phase === 'setup') body = [map ? dbtn(c.cell ? 'Reubicar' : 'Colocar en el mapa', () => setMode({ kind: 'place', id: c.id })) : h('span', { class: 'muted' }, 'Sin mapa')]
-  else if (!mine) body = [gm() && map ? dbtn('GM: reubicar token', () => setMode({ kind: 'place', id: c.id, force: true })) : null, ...(dockTab === 'status' ? statusTab(c) : [h('span', { class: 'muted small' }, 'Las acciones se habilitan en su turno. Mirá Estados o la ficha.')])]
+  else if (!mine) body = [gm() && map ? dbtn('GM: reubicar token', () => setMode({ kind: 'place', id: c.id, force: true })) : null, ...(dockTab === 'status' ? statusTab(c) : dockTab === 'act' && retroFor(c) ? retroTab(c) : [h('span', { class: 'muted small' }, 'Las acciones se habilitan en su turno. Mirá Estados o la ficha.' + (retroFor(c) ? ' Los protocolos olvidados están en Activaciones.' : ''))])]
   else body = ({ move: moveTab, attack: attackTab, tech: techTab, act: activationsTab, skill: skillTab, util: utilTab, status: statusTab }[dockTab] ?? moveTab)(c)
   box.replaceChildren(head, tabs, h('div', { class: 'dk-body' }, ...body.filter(Boolean)))
   requestAnimationFrame(() => stage.style.setProperty('--dock-h', (box.hidden ? 0 : box.offsetHeight) + 'px'))
+}
+const rootedBtn = (c) => c.ref?.frameId === 'mf_white_witch' ? dbtn('Rooted', () => act({ type: 'rooted', id: c.id }), { sub: protoLabel(c), title: 'ROOTED: IMMOBILIZED hasta el fin de tu próximo turno. Mientras estés IMMOBILIZED resistís KINETIC y no podés ser empujado ni quedar PRONE.' }) : null
+const pinEndBtns = (c) => (view.pins ?? []).filter(p => p.witchId === c.id).map(p => dbtn(`Soltar Pinning Spire (${byId(p.targetId)?.name ?? '?'})`, () => act({ type: 'pin_end', id: c.id, target: p.targetId }), { sub: protoLabel(c) }))
+/** GM, fuera del turno: solo los protocolos, para el que se olvidó de activarlos. */
+function retroTab(c) {
+  const out = [...activationsTab(c).filter(b => b?.dataset?.cost === 'protocol'), rootedBtn(c), ...pinEndBtns(c)].filter(Boolean)
+  return [h('span', { class: 'muted small' }, out.length ? 'GM: protocolos que se olvidaron en su último turno. El efecto corre desde ahora.' : 'No tiene protocolos.'), ...out]
 }
 function moveTab(c) {
   const t = turn(), pilot = c.kind === 'pc' && c.linkId ? byId(c.linkId) : null
@@ -522,7 +533,7 @@ function moveTab(c) {
     dbtn('Boost', () => act({ type: 'boost', id: c.id }), { sub: 'rápida' }),
     dbtn('Disengage', () => act({ type: 'disengage', id: c.id }), { sub: 'rápida' }),
     c.statuses.includes('prone') ? dbtn('Pararse', () => act({ type: 'stand', id: c.id })) : null,
-    c.ref?.frameId === 'mf_white_witch' ? dbtn('Rooted', () => act({ type: 'rooted', id: c.id }), { sub: 'protocolo', title: 'ROOTED: IMMOBILIZED hasta el fin de tu próximo turno. Mientras estés IMMOBILIZED resistís KINETIC y no podés ser empujado ni quedar PRONE.' }) : null,
+    rootedBtn(c),
     h('span', { class: 'dk-sep' }),
     c.flying ? dbtn('Aterrizar', () => act({ type: 'fly', id: c.id, on: false }), { on: true }) : dbtn('Volar', () => act({ type: 'fly', id: c.id, on: true, altitude: Number(alt.value) || 1 })),
     h('label', { class: 'dk-field' }, 'ALT', alt),
@@ -563,7 +574,7 @@ function attackTab(c) {
     out.push(gp.attackerId === c.id ? dbtn(`Soltar a ${other?.name}`, () => act({ type: 'grapple_end', id: c.id, target: other?.id })) : dbtn('Romper GRAPPLE', () => act({ type: 'grapple_break', id: c.id }), { sub: 'HULL' }),
       dbtn('Disputar control', () => act({ type: 'grapple_contest', id: c.id })))
   }
-  for (const p of view.pins ?? []) if (p.witchId === c.id) out.push(dbtn(`Soltar Pinning Spire (${byId(p.targetId)?.name ?? '?'})`, () => act({ type: 'pin_end', id: c.id, target: p.targetId }), { sub: 'protocolo' }))
+  out.push(...pinEndBtns(c))
   if (c.kind === 'pilot') out.push(c.jockeyOn ? dbtn('Jockey', () => act({ type: 'jockey', id: c.id, option: 'distract' })) : dbtn('Jockey', () => pickThen('Jockey', (id) => act({ type: 'jockey', id: c.id, target: id, option: 'distract' }))))
   return out
 }
@@ -605,18 +616,18 @@ function activationsTab(c) {
     const label = { quick: 'rápida', full: 'completa', free: 'libre', protocol: 'protocolo', reaction: 'reacción', none: 'pasivo' }[cost]
     if (s.id === 'ms_mimic_mesh') { out.push(dbtn(s.name, () => pickThen('Mimic Mesh: elegí al aliado', (id) => act({ type: 'nominate', id: c.id, key: 'mimic', target: id })), { disabled: !s.charged || s.uses === 0, sub: c.marks?.mimic ? `→ ${byId(c.marks.mimic)?.name ?? '?'}` : 'rápida · aliado', title: s.effect })); continue }
     if (s.id === 'ms_pinning_spire') { out.push(dbtn(s.name, () => pickThen('Pinning Spire (RANGE 3, línea de visión)', (id) => act({ type: 'pinning_spire', id: c.id, system: s.key, target: id })), { disabled: !s.charged || s.uses === 0, sub: [label, state].filter(Boolean).join(' · ') || 'rápida', title: s.effect })); continue }
-    if (s.auto && !s.auto.onDestroyed) { out.push(dbtn(s.name, () => startCharge(c, s), { primary: s.charged, disabled: !s.charged || s.uses === 0, sub: `${s.auto.cost ? ({ quick: 'rápida', full: 'completa', free: 'libre', protocol: 'protocolo', reaction: 'reacción', none: 'al dispararse' })[s.auto.cost] : label} · ${autoLabel(s.auto)}`, title: s.effect })); continue }
+    if (s.auto && !s.auto.onDestroyed) { out.push(dbtn(s.name, () => startCharge(c, s), { primary: s.charged, disabled: !s.charged || s.uses === 0, cost: s.auto.cost ?? cost, sub: `${(s.auto.cost ?? cost) === 'protocol' ? protoLabel(c) : s.auto.cost ? ({ quick: 'rápida', full: 'completa', free: 'libre', protocol: 'protocolo', reaction: 'reacción', none: 'al dispararse' })[s.auto.cost] : label} · ${autoLabel(s.auto)}`, title: s.effect })); continue }
     if (s.actions?.length) {
       // Una botonera por acción del dato oficial; las de tech se usan desde la pestaña Tech
       s.actions.forEach((a, i) => {
         if (TECH_COSTS.includes(a.cost)) return
         const name = a.name === s.name ? s.name : `${s.name}: ${a.name}`
-        const b = dbtn(name, () => act({ type: 'activate', id: c.id, system: s.key, action: i, grantQuick: /quick action as a free action/i.test(a.detail || s.effect || '') }), { disabled: !s.charged || (s.uses === 0 && !/^deactivate/i.test(a.name)), sub: [COST_LABEL[a.cost], freqLabel(a.freq), state].filter(Boolean).join(' · '), title: (a.cost === 'none' ? 'Pasivo: siempre en efecto; usarlo solo lo anota en el registro.\n\n' : '') + (a.detail || s.effect || '') })
+        const b = dbtn(name, () => act({ type: 'activate', id: c.id, system: s.key, action: i, grantQuick: /quick action as a free action/i.test(a.detail || s.effect || '') }), { disabled: !s.charged || (s.uses === 0 && !/^deactivate/i.test(a.name)), cost: a.cost, sub: [a.cost === 'protocol' ? protoLabel(c) : COST_LABEL[a.cost], freqLabel(a.freq), state].filter(Boolean).join(' · '), title: (a.cost === 'none' ? 'Pasivo: siempre en efecto; usarlo solo lo anota en el registro.\n\n' : '') + (a.detail || s.effect || '') })
         if (a.cost === 'none') b.classList.add('passive')
         out.push(b)
       })
     } else {
-      const b = dbtn(s.name, () => act({ type: 'activate', id: c.id, system: s.key, cost: cost === 'none' ? 'free' : cost, grantQuick: /quick action as a free action/i.test(s.effect ?? '') }), { disabled: !s.charged || s.uses === 0, sub: [label, state].filter(Boolean).join(' · '), title: (cost === 'none' ? 'Rasgo pasivo: activarlo solo lo anota en el registro.\n\n' : '') + (s.effect ?? '') })
+      const b = dbtn(s.name, () => act({ type: 'activate', id: c.id, system: s.key, cost: cost === 'none' ? 'free' : cost, grantQuick: /quick action as a free action/i.test(s.effect ?? '') }), { disabled: !s.charged || s.uses === 0, cost, sub: [cost === 'protocol' ? protoLabel(c) : label, state].filter(Boolean).join(' · '), title: (cost === 'none' ? 'Rasgo pasivo: activarlo solo lo anota en el registro.\n\n' : '') + (s.effect ?? '') })
       if (cost === 'none') b.classList.add('passive')
       out.push(b)
     }
@@ -624,8 +635,8 @@ function activationsTab(c) {
   }
   if (c.kind === 'pc') {
     const core = c.systems.find(s => s.kind === 'core'), ca = core?.actions?.[0]
-    out.push(h('span', { class: 'dk-sep' }), dbtn('Core System', () => act({ type: 'core', id: c.id }), { disabled: !c.cp, primary: c.cp, sub: c.cp ? `CORE POWER${ca ? ' · ' + COST_LABEL[ca.cost] : ''}` : c.coreActive ? 'activo' : 'usado', title: core?.effect }))
-    if (c.coreActive) (core?.actions ?? []).forEach((a, i) => { if (a.coreActive) out.push(dbtn(a.name, () => act({ type: 'activate', id: c.id, system: core.key, action: i }), { sub: [COST_LABEL[a.cost], freqLabel(a.freq)].filter(Boolean).join(' · '), title: a.detail || core.effect })) })
+    out.push(h('span', { class: 'dk-sep' }), dbtn('Core System', () => act({ type: 'core', id: c.id }), { disabled: !c.cp, primary: c.cp, cost: c.cp ? ca?.cost : '', sub: c.cp ? `CORE POWER${ca ? ' · ' + (ca.cost === 'protocol' ? protoLabel(c) : COST_LABEL[ca.cost]) : ''}` : c.coreActive ? 'activo' : 'usado', title: core?.effect }))
+    if (c.coreActive) (core?.actions ?? []).forEach((a, i) => { if (a.coreActive) out.push(dbtn(a.name, () => act({ type: 'activate', id: c.id, system: core.key, action: i }), { cost: a.cost, sub: [a.cost === 'protocol' ? protoLabel(c) : COST_LABEL[a.cost], freqLabel(a.freq)].filter(Boolean).join(' · '), title: a.detail || core.effect })) })
   }
   out.push(dbtn('Desplegar dron u objeto…', () => deployDialog(c)))
   if (!out.length) out.push(h('span', { class: 'muted small' }, 'Sin sistemas activables'))

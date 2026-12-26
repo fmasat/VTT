@@ -86,7 +86,7 @@ export const H_PINS: Record<string, Handler> = {
     const p = (r.s.pins ?? []).find(x => x.witchId === a.id && (!act.target || x.targetId === act.target))
     if (!p) fail(`${a.name} no tiene un PINNING SPIRE activo`)
     if (!(act.force && r.gm)) {
-      if (!onTurn(r, a)) fail(`No es el turno de ${a.name}`)
+      if (!onTurn(r, a) && !r.retro) fail(`No es el turno de ${a.name}`)
       if (a.turnCount <= p!.sinceTurn) fail('PINNING SPIRE se termina como protocolo en un turno posterior')
     }
     spend(r, a, 'terminar PINNING SPIRE', 'protocol', act.force)

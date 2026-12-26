@@ -131,6 +131,8 @@ export interface Combatant {
   turnsThisRound: number
   /** Turnos propios empezados en todo el combate (para condiciones "hasta el fin de su próximo turno"). */
   turnCount: number
+  /** Protocolos usados en su turno número `turn` (para no repetirlos al activarlos retroactivamente). */
+  protocolsUsed?: { turn: number; names: string[] }
   /** Reacciones usadas desde el inicio de su último turno, y turno global en que reaccionó por última vez. */
   reactionsUsed: string[]
   lastReactionTurn: number | null

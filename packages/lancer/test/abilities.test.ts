@@ -348,3 +348,45 @@ describe('Templates homebrew', () => {
     expect(l.systems.filter(x => x.id.startsWith('homebrew_linked_')).length).toBe(4)
   })
 })
+
+// ============================================================ protocolos olvidados (decisión del proyecto, no regla oficial)
+describe('Protocolos retroactivos (GM)', () => {
+  const setup = () => {
+    const c = buildPcCombatant('p1', pilot({ systems: ['ms_type_3_projected_shield'] }), pcat, 'u1')
+    const { s, id } = inTurn(c)
+    return { s, id, shield: { type: 'activate', id, system: c.systems.find(x => x.id === 'ms_type_3_projected_shield')!.key, action: 0 } }
+  }
+  const asPlayer = (s: CombatState, a: any) => applyAction(s, a, { ...ctx(), viewer: { userId: 'u1', role: 'player' as const } }).state
+  it('después de actuar: el GM puede con `retro`, sin gastar acciones; el jugador no, aunque lo mande', () => {
+    const { s: s0, id, shield } = setup()
+    const s = act(s0, { type: 'boost', id })
+    expect(() => act(s, shield)).toThrow(/inicio del turno/)
+    expect(() => asPlayer(s, { ...shield, retro: true })).toThrow(/inicio del turno/)
+    const s2 = act(s, { ...shield, retro: true })
+    expect(s2.turn!.quickUsed).toBe(1)
+    expect(by(s2, id).heat).toBeGreaterThan(by(s, id).heat)
+    expect(s2.log.some(e => e.kind === 'gm' && /retroactivo/.test(e.text))).toBe(true)
+  })
+  it('con el turno terminado vale para su último turno; el jugador no puede', () => {
+    const { s: s0, id } = setup()
+    const s = act(s0, { type: 'end_turn' })
+    expect(() => asPlayer(s, { type: 'core', id, retro: true })).toThrow(/No es el turno/)
+    const s2 = act(s, { type: 'core', id, retro: true })
+    expect(by(s2, id).coreActive).toEqual({ until: 'scene' })
+    expect(by(s2, id).cp).toBe(false)
+  })
+  it('cada protocolo, una vez por turno: no se repite si ya lo usó', () => {
+    const { s: s0, id, shield } = setup()
+    let s = act(s0, shield)
+    s = act(s, { type: 'boost', id })
+    expect(() => act(s, { ...shield, retro: true })).toThrow(/ya usó/)
+    expect(() => act(act(s, { type: 'end_turn' }), { ...shield, retro: true })).toThrow(/ya usó/)
+  })
+  it('no sirve para otras acciones ni antes del primer turno', () => {
+    const { s: s0, id } = setup()
+    const s = act(s0, { type: 'end_turn' })
+    expect(() => act(s, { type: 'boost', id, retro: true })).toThrow(/No es el turno/)
+    const fresh = structuredClone(s0); fresh.turn = null; by(fresh, id).turnCount = 0
+    expect(() => act(fresh, { type: 'core', id, retro: true })).toThrow(/todavía no tuvo un turno/)
+  })
+})
