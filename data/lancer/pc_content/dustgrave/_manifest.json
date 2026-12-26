@@ -1,0 +1,10 @@
+{
+  "package": "@massif/dustgrave-data@1.4.0",
+  "name": "LANCER: Dustgrave",
+  "author": "Ralf Ziegler",
+  "version": "1.4.0",
+  "license": "GPL-3.0-or-later (paquete npm oficial de Massif Press)",
+  "website": "https://massif-press.itch.io/dustgrave",
+  "obtained": "2026-12-26",
+  "note": "Carga parcial: solo Armament Redundancy (pedido del usuario), contrastado con Dustgrave.pdf p. 72. El resto del paquete no está cargado."
+}

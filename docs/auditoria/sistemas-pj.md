@@ -17,6 +17,7 @@
 | GMS 0 | Ammo Case III | System | pasiva | Limited 7 | pasiva-texto | OK |  |
 | Lich 2 | Antilinear Time | Tech | quick tech |  | tech | corregido | Antes se cobraba todo como rápida; las acciones de tech no aparecían en Tech. |
 | Drake 1 | Argonaut Shield | System | rápida |  | activable | OK |  |
+| GMS 0 | Armament Redundancy | System | pasiva | Limited 1 | automatizada | OK |  |
 | Nelson 2 | Armor-Lock Plating | System | pasiva | Heat 2 self | pasiva-texto | corregido | Antes se cobraba todo como rápida y sin calor propio. |
 | Hydra 3 | Assassin Drone | Drone | rápida |  | activable | OK |  |
 | Genghis 2 | Auto-Cooler | System | protocolo |  | activable | corregido | Antes se cobraba todo como rápida. |

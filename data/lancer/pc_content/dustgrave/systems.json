@@ -1,0 +1,26 @@
+[
+  {
+    "id": "ms_armament_redundancy",
+    "name": "Armament Redundancy",
+    "sp": 1,
+    "tags": [
+      {
+        "id": "tg_unique"
+      },
+      {
+        "id": "tg_indestructible"
+      }
+    ],
+    "source": "GMS",
+    "license": "GMS",
+    "license_level": 0,
+    "effect": "You may choose to ignore weapon destruction as a result of the SYSTEM TRAUMA result when taking structure damage. This system can only be used once before each FULL REPAIR, and is not a valid target for system destruction.",
+    "description": "By installing additional armor plating, redundant firing circuits, and enhanced insulation to magazines the longevity of a frame’s armaments can be greatly enhanced.",
+    "license_id": "",
+    "_source": {
+      "file": "Dustgrave.pdf",
+      "page": 72,
+      "verified": "Texto, SP y tag Unique idénticos al PDF; el tag Indestructible lo agrega el LCP (equivale a \"is not a valid target for system destruction\")."
+    }
+  }
+]

@@ -16,6 +16,8 @@ import type { Combatant, CombatStats, SystemState, Tag, WeaponState } from './ty
 import { coreActions, coreDuration, corePassiveActions, heatSelfOf, npcFeatureActions, pcSystemActions, traitActions } from './abilities'
 
 const tagsOf = (item: any): Tag[] => [...(item?.tags ?? []), ...(item?.profiles?.[0]?.tags ?? [])].map((t: any) => ({ id: String(t.id), ...(t.val !== undefined ? { val: t.val } : {}) }))
+/** Sistema de Dustgrave (p. 72) que se usa una vez por FULL REPAIR; lo resuelve System Trauma (rules/damage.ts). */
+export const ARMAMENT_REDUNDANCY = 'ms_armament_redundancy'
 export const tagOf = (tags: Tag[], id: string) => tags.find(t => t.id === id)
 /** 'kinetic' -> 'Kinetic': parte de los datos de NPC viene en minúsculas y las reglas comparan por tipo. */
 export const normType = (t: any) => { const v = String(t ?? 'Kinetic').trim(); return v ? v[0].toUpperCase() + v.slice(1).toLowerCase() : 'Kinetic' }
@@ -77,7 +79,7 @@ export function buildPcCombatant(pilotId: string, p: PilotData, cat: PcCatalog, 
   const sysIds = [...mech.systems.map(id => ({ id, integrated: false })), ...d.integratedSystems.map((x: any) => ({ id: x.id, integrated: true }))]
   sysIds.forEach((s, i) => {
     const sd = cat.system(s.id); if (!sd) return
-    const tags = tagsOf(sd), lim = tagOf(tags, 'tg_limited'), maxUses = lim ? num(lim.val) + st.limited_bonus : null
+    const tags = tagsOf(sd), lim = tagOf(tags, 'tg_limited'), maxUses = lim ? num(lim.val) + st.limited_bonus : sd.id === ARMAMENT_REDUNDANCY ? 1 : null
     const heat = heatSelfOf(tags)
     systems.push({ key: `s${i}`, id: sd.id, name: sd.name, kind: 'system', effect: [sd.effect, ...(sd.actions ?? []).map((x: any) => `${x.name ? x.name + ': ' : ''}${x.detail ?? ''}`), ...(sd.deployables ?? []).map((x: any) => `${x.name ? x.name + ': ' : ''}${x.detail ?? ''}`)].filter(Boolean).join('\n'), tags, uses: maxUses, maxUses, recharge: null, charged: true, destroyed: false, integrated: s.integrated, actions: pcSystemActions(sd), ...(heat ? { heatSelf: heat } : {}) })
   })

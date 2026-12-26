@@ -9,6 +9,7 @@ Datos oficiales en formato LCP/COMP-CON, tomados de los paquetes npm publicados 
 | `wallflower/` | @massif/wallflower-data 2.1.0 | 5 | 6 | 11 | — | 1 | 7 equipo de piloto, 10 reservas |
 | `ktb/` | @massif/ktb-data 1.2.4 | 4 | 4 | 9 | — | 2 | 1 tag, 8 bonds |
 | `solstice_rain/` | solstice-rain-1.0.0.lcp (subido por el usuario) | 1 | 2 | 3 | — | 2 | 10 reservas |
+| `dustgrave/` | @massif/dustgrave-data 1.4.0 (**parcial**) | — | — | 1 | — | — | Solo Armament Redundancy (Dustgrave.pdf p. 72) |
 
 Los frames variantes de Enhanced Combat (sección 9) se convierten al formato de frame al importar (`variantToFrame`, en `packages/lancer/src/importer.ts`) y quedan en el rango II de la licencia del frame base.
 
@@ -27,4 +28,5 @@ El ejemplo de Taro Oda en LL3 (p. 37) no cuadra con el bloque del Raleigh (p. 14
 - **Comportamiento de COMP/CON (BondController), no verificado con el libro de KTB, que no está en la biblioteca:** poderes por LL (1 hasta LL4, 3 hasta LL9, 5 desde LL10, más las selecciones ganadas), XP 0–8 que se canjea por una selección, stress 0–máximo (8 por defecto) y burdens de 4, 6 y 10 segmentos (hasta tres). En la app solo avisan y todo se puede editar a mano.
 
 ## No incluido
+- Dustgrave: frames Störtebeker y Viceroy, 7 armas, otros 3 sistemas, talentos, core bonus, equipo exótico, reservas y entornos.
 - Statuses de KTB, organizaciones y sitreps de `lancer-data` (los de encuentro vienen de Enhanced Combat; los entornos del Core están en `core_rulebook/environmental_effects.json`).

@@ -1,0 +1,9 @@
+{
+ "_meta": {
+  "lang": "es",
+  "kind": "traduccion_propia",
+  "note": "Traducción propia del proyecto (no oficial). Original en inglés de Massif Press; ver data/lancer/i18n/GLOSARIO.md."
+ },
+ "You may choose to ignore weapon destruction as a result of the SYSTEM TRAUMA result when taking structure damage. This system can only be used once before each FULL REPAIR, and is not a valid target for system destruction.": "Podés elegir ignorar la destrucción de armas causada por el resultado SYSTEM TRAUMA al recibir daño de structure. Este sistema solo puede usarse una vez antes de cada FULL REPAIR, y no es un objetivo válido para la destrucción de sistemas.",
+ "By installing additional armor plating, redundant firing circuits, and enhanced insulation to magazines the longevity of a frame’s armaments can be greatly enhanced.": "Con la instalación de blindaje adicional, circuitos de disparo redundantes y un mejor aislamiento de los cargadores, la vida útil del armamento de un frame puede aumentar enormemente."
+}

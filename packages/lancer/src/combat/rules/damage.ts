@@ -1,10 +1,10 @@
 /** Motor de combate de Lancer — parte `damage` (separado de engine.ts; ver engine.ts para la API). */
 import type { CombatContext, CombatViewer } from '@vtt/core'
 import { d3, die, parseDice, rollAccuracy, rollCheck, rollDamage, diceBarrier, type Rng } from '../dice'
-import { buildDeployed, buildSection, tagOf } from '../build'
+import { ARMAMENT_REDUNDANCY, buildDeployed, buildSection, tagOf } from '../build'
 import { automationFor } from '../automations'
 import { Tactical, alive, cellOf, parse, type Cover } from '../geo'
-import { CONDITIONS, STATUSES, type Combatant, type CombatState, type ConditionId, type DamagePacket, type DamagePart, type DamageType, type Pending, type Side, type StatusId, type TurnState, type WeaponState } from '../types'
+import { CONDITIONS, STATUSES, type Combatant, type CombatState, type ConditionId, type DamagePacket, type DamagePart, type DamageType, type Pending, type Side, type StatusId, type SystemState, type TurnState, type WeaponState } from '../types'
 import { Run, addCond, addStatus, check, dangerZone, delStatus, hasCond, hasStatus, isMech, rooted } from './core'
 import { flyingNotice } from './grapple'
 import { prunePins } from './pins'
@@ -141,9 +141,13 @@ export function directHit(r: Run, c: Combatant, roll: string) {
   }
   destroy(r, c, `Direct Hit ${roll} con 1 STRUCTURE`)
 }
+/** ARMAMENT REDUNDANCY (Dustgrave p. 72): ignora la destrucción de armas de un System Trauma, una vez por FULL REPAIR. */
+export const armamentRedundancy = (c: Combatant) => c.systems.find(s => s.id === ARMAMENT_REDUNDANCY && !s.destroyed && s.uses !== 0)
+/** Sistemas que System Trauma puede destruir (p. 80); los Indestructible no son objetivo válido (tag del Core). */
+export const traumaSystem = (s: SystemState) => !s.destroyed && (s.kind === 'system' || s.kind === 'tech') && !s.integrated && !tagOf(s.tags, 'tg_indestructible')
 export function systemTrauma(r: Run, c: Combatant, roll: string) {
   const mounts = [...new Set(c.weapons.filter(w => !w.destroyed && !w.integrated && !(w.uses === 0)).map(w => w.mount))]
-  const systems = c.systems.filter(s => !s.destroyed && (s.kind === 'system' || s.kind === 'tech') && !s.integrated && !(s.uses === 0))
+  const systems = c.systems.filter(s => traumaSystem(s) && !(s.uses === 0))
   let kind: 'trauma_mount' | 'trauma_system' = d3Like(r) <= 3 ? 'trauma_mount' : 'trauma_system'
   if (kind === 'trauma_mount' && !mounts.length) kind = 'trauma_system'
   if (kind === 'trauma_system' && !systems.length) kind = 'trauma_mount'

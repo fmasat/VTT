@@ -28,7 +28,7 @@ let toastTimer
 function toast(msg, bad = false) { const t = $('#toast'); t.textContent = msg; t.style.background = bad ? 'var(--bad)' : ''; try { t.showPopover() } catch {} clearTimeout(toastTimer); toastTimer = setTimeout(() => { try { t.hidePopover() } catch {} }, 2200) }
 /** El contenido trae HTML simple (<br>, <ul>…): se convierte a texto plano, sin inyectar marcado. */
 const plain = (html) => { const d = document.createElement('div'); d.innerHTML = String(html ?? '').replace(/<br\s*\/?>/gi, '\n').replace(/<\/(p|li|ul|ol)>/gi, '\n').replace(/<li>/gi, '• ').replace(/<(ul|ol)>/gi, '\n'); return (d.textContent || '').replace(/\n{3,}/g, '\n\n').trim() }
-const SRC = { lancer_core: 'Core', long_rim: 'Long Rim', wallflower: 'Wallflower', ktb: 'KTB', pc_creation_content: 'Enhanced Combat' }
+const SRC = { lancer_core: 'Core', long_rim: 'Long Rim', wallflower: 'Wallflower', ktb: 'KTB', dustgrave: 'Dustgrave', pc_creation_content: 'Enhanced Combat' }
 const srcName = (s) => SRC[String(s ?? '').replace(/^pc_content\//, '')] ?? s
 const isCore = (s) => srcName(s) === 'Core'
 const roman = (n) => ['', 'I', 'II', 'III'][n] ?? String(n)

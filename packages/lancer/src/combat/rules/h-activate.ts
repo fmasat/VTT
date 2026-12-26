@@ -7,7 +7,7 @@ import { moveBy, respondInterrupt } from './talents'
 import { Tactical, alive, cellOf, parse, type Cover } from '../geo'
 import { CONDITIONS, STATUSES, type Combatant, type CombatState, type ConditionId, type DamagePacket, type DamagePart, type DamageType, type Pending, type Side, type StatusId, type TurnState, type WeaponState } from '../types'
 import { Cost, Handler, SKILL_NAMES, actor, addCond, addStatus, canReact, check, delStatus, fail, forbid, hasCond, hasStatus, onTurn, spend, useReaction } from './core'
-import { addHeat, applyPacket } from './damage'
+import { addHeat, applyPacket, armamentRedundancy, traumaSystem } from './damage'
 import { dangerousCheck } from './turns'
 import { chargeDistance, chargeReach, deliver, isCharacter, resolveWeaponAttack, templateCells, usable } from './attacks'
 import { dragGrappled, freeAdjacent } from './grapple'
@@ -171,13 +171,19 @@ export const H_ACTIVATE: Record<string, Handler> = {
   resolve_choice(r, act) {
     const a = r.get(act.id); if (!r.gm) r.control(a)
     const ch = a.pendingChoices.find(x => x.id === act.choiceId); if (!ch) fail('No hay esa elección pendiente')
-    if (ch!.kind === 'trauma_mount') {
+    if (act.redundancy) {
+      const ar = armamentRedundancy(a)
+      if (ch!.kind !== 'trauma_mount') fail('Armament Redundancy solo evita la destrucción de armas')
+      if (!ar) fail('Armament Redundancy no está disponible hasta la próxima FULL REPAIR')
+      ar!.uses = 0
+      r.log('structure', `${a.name}: Armament Redundancy evita la destrucción de armas (Dustgrave p. 72).`, { actorId: a.id })
+    } else if (ch!.kind === 'trauma_mount') {
       const ws = a.weapons.filter(w => w.mount === act.mount && !w.destroyed && !w.integrated)
       if (!ws.length) fail('Ese montaje no tiene armas destruibles')
       ws.forEach(w => { w.destroyed = true })
       r.log('structure', `${a.name}: System Trauma destruye ${ws.map(w => w.name).join(', ')}.`, { actorId: a.id })
     } else {
-      const s = a.systems.find(x => x.key === act.system && !x.destroyed && !x.integrated && (x.kind === 'system' || x.kind === 'tech'))
+      const s = a.systems.find(x => x.key === act.system && traumaSystem(x))
       if (!s) fail('Sistema inválido'); s!.destroyed = true
       r.log('structure', `${a.name}: System Trauma destruye ${s!.name}.`, { actorId: a.id })
     }

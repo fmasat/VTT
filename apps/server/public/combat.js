@@ -480,9 +480,10 @@ function choicePanel(c, ch) {
   if (!controls(c)) return h('div', { class: 'alert' }, ch.note)
   if (ch.kind === 'trauma_mount') {
     const mounts = [...new Set(c.weapons.filter(w => !w.destroyed && !w.integrated).map(w => w.mount))]
-    return h('div', { class: 'alert bad' }, h('strong', {}, 'System Trauma: '), ch.note, h('div', { class: 'actions' }, ...mounts.map(m => h('button', { class: 'mini', onclick: () => act({ type: 'resolve_choice', id: c.id, choiceId: ch.id, mount: m }) }, c.weapons.filter(w => w.mount === m).map(w => w.name).join(' + ')))))
+    return h('div', { class: 'alert bad' }, h('strong', {}, 'System Trauma: '), ch.note, h('div', { class: 'actions' }, ...mounts.map(m => h('button', { class: 'mini', onclick: () => act({ type: 'resolve_choice', id: c.id, choiceId: ch.id, mount: m }) }, c.weapons.filter(w => w.mount === m).map(w => w.name).join(' + '))),
+      c.systems.some(s => s.id === 'ms_armament_redundancy' && !s.destroyed && s.uses !== 0) ? h('button', { class: 'mini primary', title: 'Una vez por FULL REPAIR (Dustgrave p. 72)', onclick: () => act({ type: 'resolve_choice', id: c.id, choiceId: ch.id, redundancy: true }) }, 'Armament Redundancy: no perder armas') : null))
   }
-  const syss = c.systems.filter(s => !s.destroyed && !s.integrated && (s.kind === 'system' || s.kind === 'tech'))
+  const syss = c.systems.filter(s => !s.destroyed && !s.integrated && (s.kind === 'system' || s.kind === 'tech') && !s.tags.some(t => t.id === 'tg_indestructible'))
   return h('div', { class: 'alert bad' }, h('strong', {}, 'System Trauma: '), ch.note, h('div', { class: 'actions' }, ...syss.map(s => h('button', { class: 'mini', onclick: () => act({ type: 'resolve_choice', id: c.id, choiceId: ch.id, system: s.key }) }, s.name))))
 }
 

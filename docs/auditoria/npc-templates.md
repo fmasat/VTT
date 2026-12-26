@@ -14,6 +14,9 @@
 | ELITE | READY AND WAITING | Trait | pasiva |  | pasiva-motor | OK |  |
 | ELITE | CAREER SOLDIER | Trait | pasiva |  | pasiva-texto | OK |  |
 | ELITE | SPECIALIST KIT | Trait | pasiva |  | pasiva-texto | OK |  |
+| EXOESQUELETO | EXOESQUELETO | Trait | pasiva |  | pasiva-motor | OK |  |
+| EXOESQUELETO | TAMAÑO REDUCIDO (SIZE 1) | Trait (opcional) | pasiva |  | pasiva-motor | OK |  |
+| EXOESQUELETO | TAMAÑO REDUCIDO (SIZE 1/2) | Trait (opcional) | pasiva |  | pasiva-motor | OK |  |
 | EXOTIC | XENOTECH | Trait | pasiva |  | pasiva-texto | OK |  |
 | EXOTIC | HARDENED TARGET | Trait | pasiva |  | pasiva-texto | pendiente | Pasiva con efecto mecánico que el motor no aplica solo: la resuelve la mesa (GM/jugador). |
 | EXOTIC | EXOTIC SYSTEMS | Trait | pasiva |  | pasiva-texto | OK |  |
@@ -47,6 +50,10 @@
 | INDUSTRIAL | Wrecker | Weapon (opcional) | arma |  | arma | OK |  |
 | INDUSTRIAL | Industrial Clamps | Weapon (opcional) | arma |  | arma | OK |  |
 | INDUSTRIAL | Rock Drill: Terrain Damage | Trait (opcional) | rápida |  | activable | OK |  |
+| LINKED | MENTE ÚNICA | Trait | pasiva |  | pasiva-texto | OK |  |
+| LINKED | ECONOMÍA PARTIDA | Trait | pasiva |  | pasiva-texto | OK |  |
+| LINKED | FUEGO COORDINADO | Trait | pasiva |  | pasiva-texto | pendiente | Pasiva con efecto mecánico que el motor no aplica solo: la resuelve la mesa (GM/jugador). |
+| LINKED | ENLACE INESTABLE | Trait | pasiva |  | pasiva-texto | pendiente | Pasiva con efecto mecánico que el motor no aplica solo: la resuelve la mesa (GM/jugador). |
 | MARINE | Maneuverable | Trait | pasiva |  | pasiva-texto | OK |  |
 | MARINE | First On, Last Off | Trait | pasiva |  | pasiva-texto | pendiente | Pasiva con efecto mecánico que el motor no aplica solo: la resuelve la mesa (GM/jugador). |
 | MARINE | Marine Systems | Trait | pasiva |  | pasiva-texto | OK |  |
