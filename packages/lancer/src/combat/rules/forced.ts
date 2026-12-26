@@ -15,7 +15,7 @@ const NAME = 'PREDATORY LOGIC'
 export const isPredatoryLogic = (systemId: string) => systemId === 'npcf_predatory_logic_witch'
 
 /**
- * Armas que se pueden elegir. INFERENCIA: valen las reglas generales de cada arma, así que quedan afuera SUPERHEAVY
+ * Armas que se pueden elegir. Decisión de Franco (26/12): valen las reglas generales de cada arma, así que quedan afuera SUPERHEAVY
  * ("can only be fired as part of a BARRAGE", p. 70–71) y ORDNANCE (solo al inicio del turno propio, p. 105).
  */
 export const forcedWeapons = (x: Combatant): WeaponState[] => x.weapons.filter(w => usable(w) && w.size !== 'Superheavy' && !tagOf(w.tags, 'tg_ordnance'))
