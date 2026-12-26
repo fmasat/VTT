@@ -20,6 +20,7 @@ import { H_TURN } from './rules/h-turn'
 import { H_FIGHT } from './rules/h-fight'
 import { H_ACTIVATE } from './rules/h-activate'
 import { H_PINS } from './rules/pins'
+import { H_SUPPRESS, pruneSuppress } from './rules/suppress'
 import { H_WHITE_WITCH } from './rules/white-witch'
 import { H_TALENTS, bonusReach, talentsAfterAction } from './rules/talents'
 export { RuleError, dangerZone } from './rules/core'
@@ -36,7 +37,7 @@ export function newCombatState(input: { name: string; combatants: Combatant[]; e
 }
 
 
-export const H: Record<string, Handler> = { ...H_ADMIN, ...H_TURN, ...H_FIGHT, ...H_ACTIVATE, ...H_PINS, ...H_WHITE_WITCH, ...H_OBJECTIVE, ...H_TALENTS }
+export const H: Record<string, Handler> = { ...H_ADMIN, ...H_TURN, ...H_FIGHT, ...H_ACTIVATE, ...H_PINS, ...H_SUPPRESS, ...H_WHITE_WITCH, ...H_OBJECTIVE, ...H_TALENTS }
 
 // ============================================================ API del motor
 export function applyAction(state: CombatState, action: any, ctx: CombatContext) {
@@ -51,6 +52,7 @@ export function applyAction(state: CombatState, action: any, ctx: CombatContext)
   const hiddenBefore = new Set(s.combatants.filter(c => c.statuses.includes('hidden')).map(c => c.id))
   h(r, action)
   talentsAfterAction(r, hiddenBefore, type)
+  pruneSuppress(r)
   // áreas de desplegables (RAZOR SWARMS): siguen a su token si se lo reposiciona
   for (const tp of s.templates ?? []) {
     if (!tp.itemId) continue

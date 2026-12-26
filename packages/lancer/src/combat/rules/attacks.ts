@@ -19,7 +19,7 @@ export const threatOf = (w: WeaponState) => Number(rangeOf(w, 'Threat') ?? 1)
 export const patternOf = (w: WeaponState) => w.range.find(x => ['Blast', 'Burst', 'Cone', 'Line'].includes(x.type))
 
 interface AttackSpec { weapon: string; targets: string[]; center?: string; aim?: string; damageType?: string; aux?: boolean }
-interface AttackOpts { acc?: number; diff?: number; consumeLockOn?: boolean; bonusDamage?: { type: string; val: string | number }[]; ignoreRange?: boolean }
+interface AttackOpts { acc?: number; diff?: number; consumeLockOn?: boolean; bonusDamage?: { type: string; val: string | number }[]; ignoreRange?: boolean; /** Ataque hecho como reacción (SUPERIOR SENTINEL). */ reaction?: boolean }
 
 export function attackAccuracy(r: Run, a: Combatant, target: Combatant, w: WeaponState | null, kind: 'melee' | 'ranged' | 'tech', cover: Cover, opts: AttackOpts) {
   const why: string[] = [], parts: { label: string; v: number; auto: boolean }[] = []
@@ -32,6 +32,8 @@ export function attackAccuracy(r: Run, a: Combatant, target: Combatant, w: Weapo
     if (tagOf(w.tags, 'tg_accurate')) add(1, 'ACCURATE')
     if (tagOf(w.tags, 'tg_inaccurate')) add(-1, 'INACCURATE')
   }
+  // SUPERIOR SENTINEL (Archer, p. 288): "+1 Accuracy on all attacks made as reactions (e.g., Overwatch)"
+  if (opts.reaction && a.systems.some(s => s.id === 'npcf_superior_sentinel_archer' && !s.destroyed)) add(1, 'SUPERIOR SENTINEL')
   if (hasCond(a, 'impaired')) add(-1, 'IMPAIRED')
   if (kind === 'ranged' && r.t.engagedWith(a).length) add(-1, 'ENGAGED')
   if (kind === 'ranged' && !(w && tagOf(w.tags, 'tg_seeking'))) {
