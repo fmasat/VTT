@@ -223,6 +223,8 @@ export interface Grapple { id: string; attackerId: string; defenderId: string; l
 export type Pending =
   | { id: string; kind: 'overwatch'; moverId: string; action: any; opportunities: { combatantId: string; weaponKeys: string[] }[] }
   | { id: string; kind: 'brace'; targetId: string; attackerId: string; packet: DamagePacket; label: string }
+  /** PREDATORY LOGIC (Witch): quien controla a `actorId` elige el arma de `targetId` y a quién ataca. */
+  | { id: string; kind: 'forced_attack'; actorId: string; targetId: string }
   /** Battlefield Awareness (Mimic Mesh): quien protege puede moverse antes de que se resuelva el ataque. */
   | { id: string; kind: 'interrupt'; protectorId: string; targetId: string; attackerId: string; action: any }
 

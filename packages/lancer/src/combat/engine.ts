@@ -19,6 +19,7 @@ import { scoreboard } from './objectives'
 import { H_TURN } from './rules/h-turn'
 import { H_FIGHT } from './rules/h-fight'
 import { H_ACTIVATE } from './rules/h-activate'
+import { forcedWeapons } from './rules/forced'
 import { H_PINS } from './rules/pins'
 import { H_WHITE_WITCH } from './rules/white-witch'
 import { H_TALENTS, bonusReach, talentsAfterAction } from './rules/talents'
@@ -178,7 +179,10 @@ export function viewCombat(state: CombatState, viewer: CombatViewer) {
     objective: state.objective ? { ...state.objective, live: undefined } : state.objective,
     score: scoreboard(state.objective, gm ? undefined : (id) => !!combatants.find(c => c.id === id)?.cell),
     fog: state.settings.fog && state.fog ? { visible: state.fog.visible, explored: state.fog.explored } : null,
-    pending: state.pending.filter(p => gm || (p.kind === 'brace' ? ids.has(p.targetId) : true)).map(p => p.kind === 'overwatch' && !gm
+    pending: state.pending.filter(p => gm || (p.kind === 'brace' || p.kind === 'forced_attack' ? ids.has(p.targetId) : true)).map(p => p.kind === 'forced_attack'
+      // quien elige ve las armas usables del afectado aunque no lo haya escaneado (las necesita para decidir)
+      ? { ...p, weapons: gm || state.combatants.some(c => c.id === p.actorId && mine(c)) ? forcedWeapons(state.combatants.find(c => c.id === p.targetId)!) : null }
+      : p.kind === 'overwatch' && !gm
       ? { ...p, opportunities: p.opportunities.filter(o => state.combatants.some(c => c.id === o.combatantId && mine(c))) }
       : p),
     log: state.log.filter(e => gm || !e.gmOnly).slice(-400),

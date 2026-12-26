@@ -72,7 +72,7 @@ export const H_ADMIN: Record<string, Handler> = {
   /** Deshace una brecha (el GM corrigió un error): vuelve la estructura del mapa. */
   breach_remove(r, act) { if (!r.gm) forbid('Solo el GM'); r.s.breaches = (r.s.breaches ?? []).filter(b => b.id !== act.id) },
   reveal(r, act) { if (!r.gm) forbid('Solo el GM'); const c = r.get(act.id); c.revealed = !!act.revealed; if (c.revealed) r.log('place', `${c.name} aparece en el campo.`, { actorId: c.id }) },
-  remove(r, act) { const c = r.get(act.id); if (!r.gm && !((c.kind === 'drone' || c.kind === 'object') && controlledBy(c, r.ctx.viewer))) forbid('Solo el GM'); r.s.combatants = r.s.combatants.filter(x => x.id !== c.id); if (r.s.templates) r.s.templates = r.s.templates.filter(t => t.itemId !== c.id); r.s.pending = r.s.pending.filter(p => (p.kind === 'brace' ? p.targetId : p.kind === 'interrupt' ? p.protectorId : p.moverId) !== c.id); if (r.s.turn?.actorId === c.id) r.s.turn = null; r.log('info', `${c.name} sale del combate.`, { gmOnly: true }) },
+  remove(r, act) { const c = r.get(act.id); if (!r.gm && !((c.kind === 'drone' || c.kind === 'object') && controlledBy(c, r.ctx.viewer))) forbid('Solo el GM'); r.s.combatants = r.s.combatants.filter(x => x.id !== c.id); if (r.s.templates) r.s.templates = r.s.templates.filter(t => t.itemId !== c.id); r.s.pending = r.s.pending.filter(p => (p.kind === 'brace' ? p.targetId : p.kind === 'interrupt' ? p.protectorId : p.kind === 'forced_attack' ? p.targetId : p.moverId) !== c.id && (p.kind !== 'forced_attack' || p.actorId !== c.id)); if (r.s.turn?.actorId === c.id) r.s.turn = null; r.log('info', `${c.name} sale del combate.`, { gmOnly: true }) },
   add_combatant(r, act) {
     if (!r.gm) forbid('Solo el GM'); const c: Combatant = act.combatant
     if (!c?.id || r.s.combatants.some(x => x.id === c.id)) fail('Combatiente inválido')
@@ -177,7 +177,8 @@ export const H_ADMIN: Record<string, Handler> = {
     const p = r.s.pending[r.s.pending.length - 1]; if (!p) fail('No hay nada pendiente')
     r.log('gm', 'El GM resuelve lo pendiente sin reacción.')
     if (p!.kind === 'interrupt') { r.s.pending.pop(); return resumeInterrupted(r, p!) }
-    if (p!.kind === 'brace') { r.s.pending.pop(); applyPacket(r, r.get(p!.targetId), p!.packet) } else { p!.opportunities = [] }
+    if (p!.kind === 'forced_attack') r.s.pending.pop()
+    else if (p!.kind === 'brace') { r.s.pending.pop(); applyPacket(r, r.get(p!.targetId), p!.packet) } else { p!.opportunities = [] }
     resumeMoves(r)
   },
 
