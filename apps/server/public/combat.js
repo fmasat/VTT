@@ -557,26 +557,35 @@ function renderDock() {
         h('b', {}, ' · ACC '), h('span', { class: 'mono' }, t.fullUsed ? 'COMPLETA' : `${Math.max(0, 2 - t.quickUsed)}R`),
         t.overchargeFree ? h('span', { class: 'good mono' }, ` +${t.overchargeFree}`) : null, t.braceRestricted ? h('span', { class: 'warn' }, ' · BRACE') : null)
       : h('span', { class: 'dk-read muted' }, t?.actorId ? 'No es su turno' : view.phase === 'active' ? 'Esperando que empiece su turno' : ''),
+    view.phase === 'active' && !mine && dockTab !== 'status' ? h('span', { class: 'muted small' }, retroFor(c) ? 'Solo consulta, salvo los protocolos que se olvidaron: el efecto corre desde ahora.' : 'Solo consulta: las acciones se usan en su turno.') : null,
     h('span', { class: 'grow' }),
     mine && t.unitQueue?.length ? unitNext(t) : null,
     mine ? dbtn('Terminar turno', () => act({ type: 'end_turn', ...(unitPick && t.unitQueue.includes(unitPick) ? { next: unitPick } : {}) }), { primary: true }) : null)
   const tabs = h('div', { class: 'dk-tabs', role: 'tablist' }, ...DOCK_TABS.map(([k, l]) => h('button', { role: 'tab', 'aria-selected': String(dockTab === k), onclick: () => { dockTab = k; renderDock() } }, l)))
   let body
   if (view.phase === 'setup') body = [map ? dbtn(c.cell ? 'Reubicar' : 'Colocar en el mapa', () => setMode({ kind: 'place', id: c.id })) : h('span', { class: 'muted' }, 'Sin mapa')]
-  else if (!mine) body = [gm() && map ? dbtn('GM: reubicar token', () => setMode({ kind: 'place', id: c.id, force: true })) : null, ...(dockTab === 'status' ? statusTab(c) : dockTab === 'act' && retroFor(c) ? retroTab(c) : [h('span', { class: 'muted small' }, 'Las acciones se habilitan en su turno. Mirá Estados o la ficha.' + (retroFor(c) ? ' Los protocolos olvidados están en Activaciones.' : ''))])]
-  else body = ({ move: moveTab, attack: attackTab, tech: techTab, act: activationsTab, skill: skillTab, util: utilTab, status: statusTab }[dockTab] ?? moveTab)(c)
+  else if (!mine) body = [gm() && map ? dbtn('GM: reubicar token', () => setMode({ kind: 'place', id: c.id, force: true })) : null,
+    ...(dockTab === 'status' ? statusTab(c) : [gm() && map ? h('span', { class: 'dk-sep' }) : null, ...readOnly(c, tabBody(c))])]
+  else body = tabBody(c)
   box.replaceChildren(head, tabs, h('div', { class: 'dk-body' }, ...body.filter(Boolean)))
   requestAnimationFrame(() => stage.style.setProperty('--dock-h', (box.hidden ? 0 : box.offsetHeight) + 'px'))
 }
-const rootedBtn = (c) => c.ref?.frameId === 'mf_white_witch' ? dbtn('Rooted', () => act({ type: 'rooted', id: c.id }), { sub: protoLabel(c), title: 'ROOTED: IMMOBILIZED hasta el fin de tu próximo turno. Mientras estés IMMOBILIZED resistís KINETIC y no podés ser empujado ni quedar PRONE.' }) : null
-const pinEndBtns = (c) => (view.pins ?? []).filter(p => p.witchId === c.id).map(p => dbtn(`Soltar Pinning Spire (${byId(p.targetId)?.name ?? '?'})`, () => act({ type: 'pin_end', id: c.id, target: p.targetId }), { sub: protoLabel(c) }))
-/** GM, fuera del turno: solo los protocolos, para el que se olvidó de activarlos. */
-function retroTab(c) {
-  const out = [...activationsTab(c).filter(b => b?.dataset?.cost === 'protocol'), rootedBtn(c), ...pinEndBtns(c)].filter(Boolean)
-  return [h('span', { class: 'muted small' }, out.length ? 'GM: protocolos que se olvidaron en su último turno. El efecto corre desde ahora.' : 'No tiene protocolos.'), ...out]
+const tabBody = (c) => ({ move: moveTab, attack: attackTab, tech: techTab, act: activationsTab, skill: skillTab, util: utilTab, status: statusTab }[dockTab] ?? moveTab)(c)
+/** Fuera del turno: se ve todo (costos, usos, texto al pasar el mouse) pero no se puede usar. Lo que ya estaba deshabilitado (sin usos, destruido) queda más apagado.
+ *  Excepción: el GM puede activar los protocolos que se olvidaron en el último turno (`retroFor`). */
+function readOnly(c, nodes) {
+  const out = nodes.filter(Boolean)
+  for (const n of out) for (const el of [n, ...n.querySelectorAll('button, input, select')]) {
+    if (!('disabled' in el) || el.disabled || (retroFor(c) && el.dataset.cost === 'protocol')) continue
+    el.disabled = true; el.classList.add('ro'); el.classList.remove('primary', 'on')
+  }
+  return out
 }
+const rootedBtn = (c) => c.ref?.frameId === 'mf_white_witch' ? dbtn('Rooted', () => act({ type: 'rooted', id: c.id }), { cost: 'protocol', sub: protoLabel(c), title: 'ROOTED: IMMOBILIZED hasta el fin de tu próximo turno. Mientras estés IMMOBILIZED resistís KINETIC y no podés ser empujado ni quedar PRONE.' }) : null
+const pinEndBtns = (c) => (view.pins ?? []).filter(p => p.witchId === c.id).map(p => dbtn(`Soltar Pinning Spire (${byId(p.targetId)?.name ?? '?'})`, () => act({ type: 'pin_end', id: c.id, target: p.targetId }), { cost: 'protocol', sub: protoLabel(c) }))
 function moveTab(c) {
-  const t = turn(), pilot = c.kind === 'pc' && c.linkId ? byId(c.linkId) : null
+  // fuera de su turno no hay economía propia: `turn()` es la de otro combatiente (o no hay)
+  const t = myTurn(c) ? turn() : { standardLeft: 0, boostLeft: 0 }, pilot = c.kind === 'pc' && c.linkId ? byId(c.linkId) : null
   const alt = h('input', { id: 'fly-alt', type: 'number', min: '0', max: '99', value: String(c.altitude ?? 1), title: 'Altura en casillas' })
   const out = [
     dbtn('Mover', () => setMode({ kind: 'move', id: c.id }), { disabled: !(t.standardLeft + t.boostLeft), sub: 'o arrastrá', on: mode?.kind === 'move' }),
