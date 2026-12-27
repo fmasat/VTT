@@ -11,6 +11,7 @@ import { applyPacket } from './damage'
 import { guardPinnedCondition } from './pins'
 import { templateCells } from './attacks'
 import { resumeMoves } from './tech'
+import { cancelBrace } from './turns'
 
 /** Estadísticas que el GM corrige a mano en el combate: nombre visible, mínimo y máximo. SIZE va aparte (solo valores del libro). */
 const STAT_LIMITS: Record<Exclude<keyof CombatStats, 'size'>, [string, number, number]> = {
@@ -161,7 +162,7 @@ export const H_ADMIN: Record<string, Handler> = {
     const c = r.get(act.id); const id = act.status as StatusId
     if (!STATUSES.includes(id)) fail('Estado desconocido')
     if (!r.gm) forbid('Los estados los aplica el GM (o las reglas)')
-    if (act.on) addStatus(c, id); else delStatus(c, id)
+    if (act.on) addStatus(c, id); else if (id === 'braced') cancelBrace(r, c); else delStatus(c, id)
     if (id === 'destroyed' && !act.on && c.structure <= 0) { c.structure = 1; c.hp = c.stats.hp }
     r.log('status', `${c.name}: ${act.on ? '+' : '−'}${STATUS_NAMES[id]}.`, { actorId: c.id })
   },

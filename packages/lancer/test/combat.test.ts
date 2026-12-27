@@ -186,6 +186,44 @@ describe('Mapa: movimiento, línea de visión, cobertura y reacciones', () => {
     expect(by(s, t.id).cell).toBe('3,5')
     expect(() => act(s, { type: 'boost', id: t.id }, { map: m })).toThrow(/BRACE/) // una sola acción rápida
   })
+  describe('el GM quita un BRACE marcado por error', () => {
+    const braced = () => {
+      const t = mk({ stats: { hp: 40 }, cell: '2,5' }), a = mk({ kind: 'npc', side: 'hostile', controller: null, cell: '9,5', weapons: [weapon({ damage: [{ type: 'Kinetic', val: 9 }] })] })
+      const m = map()
+      let s = active([t, a], { map: m }); s.nextSide = 'hostile'
+      s = act(s, { type: 'start_turn', id: a.id, force: true }, { map: m })
+      s = act(s, { type: 'attack', id: a.id, mode: 'skirmish', attacks: [{ weapon: 'w1', targets: [t.id] }] }, { map: m, rng: fixed(0.5) })
+      s = act(s, { type: 'respond', pendingId: s.pending[0].id, choice: 'brace' }, { map: m })
+      return { s, t, m }
+    }
+    const off = (s: any, id: string, m: any) => act(s, { type: 'status', id, status: 'braced', on: false }, { map: m })
+    it('antes de su turno: devuelve la reacción y el turno siguiente es normal', () => {
+      const { s: s0, t, m } = braced()
+      let s = off(s0, t.id, m)
+      expect(by(s, t.id)).toMatchObject({ braceUntilTurn: null, reactionsUsed: [], lastReactionTurn: null })
+      s = act(s, { type: 'end_turn' }, { map: m })
+      s = act(s, { type: 'start_turn', id: t.id }, { map: m })
+      expect(s.turn).toMatchObject({ braceRestricted: false, standardLeft: by(s, t.id).stats.speed })
+    })
+    it('en su turno: devuelve movimiento y acciones, pero no la rápida que ya gastó', () => {
+      const { s: s0, t, m } = braced()
+      let s = act(s0, { type: 'end_turn' }, { map: m })
+      s = act(s, { type: 'start_turn', id: t.id }, { map: m })
+      s = act(s, { type: 'boost', id: t.id }, { map: m })
+      s = off(s, t.id, m)
+      expect(s.turn).toMatchObject({ braceRestricted: false, standardLeft: by(s, t.id).stats.speed, quickUsed: 1 })
+      expect(() => act(s, { type: 'stabilize', id: t.id, secondary: 'reload' }, { map: m })).toThrow(/acción completa/)
+    })
+    it('si la marca ya se había quitado sin devolver nada, ponerla y sacarla destraba el turno', () => {
+      const { s: s0, t, m } = braced()
+      let s = act(s0, { type: 'end_turn' }, { map: m })
+      s = act(s, { type: 'start_turn', id: t.id }, { map: m })
+      by(s, t.id).statuses = []
+      s = act(s, { type: 'status', id: t.id, status: 'braced', on: true }, { map: m })
+      s = off(s, t.id, m)
+      expect(() => act(s, { type: 'stabilize', id: t.id, secondary: 'reload' }, { map: m })).not.toThrow()
+    })
+  })
 })
 
 describe('Vista de jugador', () => {
