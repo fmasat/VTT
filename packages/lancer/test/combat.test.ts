@@ -226,6 +226,19 @@ describe('Mapa: movimiento, línea de visión, cobertura y reacciones', () => {
   })
 })
 
+describe('Giro del token (solo visual)', () => {
+  it('se guarda entre 0 y 359, no va al registro y el jugador solo gira lo suyo, también sin tener el turno', () => {
+    const p1 = mk(), e1 = mk({ kind: 'npc', side: 'hostile', controller: null })
+    const s = active([p1, e1]), u1 = { viewer: { userId: 'u1', role: 'player' as const } }
+    const t = act(s, { type: 'adjust', id: p1.id, patch: { rotation: -60 } }, u1)
+    expect(by(t, p1.id).rotation).toBe(300)
+    expect(t.log.length).toBe(s.log.length)
+    expect(by(act(t, { type: 'adjust', id: p1.id, patch: { rotation: 360 } }), p1.id).rotation).toBe(0)
+    expect(() => act(s, { type: 'adjust', id: e1.id, patch: { rotation: 60 } }, u1)).toThrow()
+    expect(() => act(s, { type: 'adjust', id: p1.id, patch: { rotation: 'x' } })).toThrow('Giro inválido')
+  })
+})
+
 describe('Vista de jugador', () => {
   it('sin SCAN no ve los números de los NPC ni los no revelados', () => {
     const p1 = mk(), e1 = mk({ kind: 'npc', side: 'hostile', controller: null, revealed: true }), e2 = mk({ kind: 'npc', side: 'hostile', controller: null, revealed: false })
