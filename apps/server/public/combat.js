@@ -503,19 +503,32 @@ function renderDock() {
         h('b', {}, ' · ACC '), h('span', { class: 'mono' }, t.fullUsed ? 'COMPLETA' : `${Math.max(0, 2 - t.quickUsed)}R`),
         t.overchargeFree ? h('span', { class: 'good mono' }, ` +${t.overchargeFree}`) : null, t.braceRestricted ? h('span', { class: 'warn' }, ' · BRACE') : null)
       : h('span', { class: 'dk-read muted' }, t?.actorId ? 'No es su turno' : view.phase === 'active' ? 'Esperando que empiece su turno' : ''),
+    view.phase === 'active' && !mine && dockTab !== 'status' ? h('span', { class: 'muted small' }, 'Solo consulta: las acciones se usan en su turno.') : null,
     h('span', { class: 'grow' }),
     mine && t.unitQueue?.length ? unitNext(t) : null,
     mine ? dbtn('Terminar turno', () => act({ type: 'end_turn', ...(unitPick && t.unitQueue.includes(unitPick) ? { next: unitPick } : {}) }), { primary: true }) : null)
   const tabs = h('div', { class: 'dk-tabs', role: 'tablist' }, ...DOCK_TABS.map(([k, l]) => h('button', { role: 'tab', 'aria-selected': String(dockTab === k), onclick: () => { dockTab = k; renderDock() } }, l)))
   let body
   if (view.phase === 'setup') body = [map ? dbtn(c.cell ? 'Reubicar' : 'Colocar en el mapa', () => setMode({ kind: 'place', id: c.id })) : h('span', { class: 'muted' }, 'Sin mapa')]
-  else if (!mine) body = [gm() && map ? dbtn('GM: reubicar token', () => setMode({ kind: 'place', id: c.id, force: true })) : null, ...(dockTab === 'status' ? statusTab(c) : [h('span', { class: 'muted small' }, 'Las acciones se habilitan en su turno. Mirá Estados o la ficha.')])]
-  else body = ({ move: moveTab, attack: attackTab, tech: techTab, act: activationsTab, skill: skillTab, util: utilTab, status: statusTab }[dockTab] ?? moveTab)(c)
+  else if (!mine) body = [gm() && map ? dbtn('GM: reubicar token', () => setMode({ kind: 'place', id: c.id, force: true })) : null,
+    ...(dockTab === 'status' ? statusTab(c) : [gm() && map ? h('span', { class: 'dk-sep' }) : null, ...readOnly(tabBody(c))])]
+  else body = tabBody(c)
   box.replaceChildren(head, tabs, h('div', { class: 'dk-body' }, ...body.filter(Boolean)))
   requestAnimationFrame(() => stage.style.setProperty('--dock-h', (box.hidden ? 0 : box.offsetHeight) + 'px'))
 }
+const tabBody = (c) => ({ move: moveTab, attack: attackTab, tech: techTab, act: activationsTab, skill: skillTab, util: utilTab, status: statusTab }[dockTab] ?? moveTab)(c)
+/** Fuera del turno: se ve todo (costos, usos, texto al pasar el mouse) pero no se puede usar. Lo que ya estaba deshabilitado (sin usos, destruido) queda más apagado. */
+function readOnly(nodes) {
+  const out = nodes.filter(Boolean)
+  for (const n of out) for (const el of [n, ...n.querySelectorAll('button, input, select')]) {
+    if (!('disabled' in el) || el.disabled) continue
+    el.disabled = true; el.classList.add('ro'); el.classList.remove('primary', 'on')
+  }
+  return out
+}
 function moveTab(c) {
-  const t = turn(), pilot = c.kind === 'pc' && c.linkId ? byId(c.linkId) : null
+  // fuera de su turno no hay economía propia: `turn()` es la de otro combatiente (o no hay)
+  const t = myTurn(c) ? turn() : { standardLeft: 0, boostLeft: 0 }, pilot = c.kind === 'pc' && c.linkId ? byId(c.linkId) : null
   const alt = h('input', { id: 'fly-alt', type: 'number', min: '0', max: '99', value: String(c.altitude ?? 1), title: 'Altura en casillas' })
   const out = [
     dbtn('Mover', () => setMode({ kind: 'move', id: c.id }), { disabled: !(t.standardLeft + t.boostLeft), sub: 'o arrastrá', on: mode?.kind === 'move' }),

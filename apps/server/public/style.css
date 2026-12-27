@@ -395,6 +395,7 @@ details { border-color:var(--line); background:var(--k0e1216) }
 .dk small { font:500 10px var(--mono); color:var(--muted); text-transform:none; letter-spacing:0 }
 .dk.primary small { color:var(--k3a1d05) } .dk.on { border-color:var(--cy); color:var(--cy); background:var(--k0b1a1e) }
 .dk.wpn { min-width:150px; max-width:240px } .dk.wpn strong { font-size:12px } .dk.wpn em { font:600 10px var(--mono); color:var(--bad); font-style:normal } .dk.wpn.off { opacity:.6 }
+.dk-body .ro:disabled { opacity:.85; cursor:help }
 .dk.mini { min-height:0; padding:3px 9px; font-size:11px }
 .dk-sep { width:1px; align-self:stretch; background:var(--line2); margin:0 4px }
 .dk-field { display:flex; align-items:center; gap:5px; font:600 11px var(--mono); color:var(--muted) } .dk-field input { width:56px }
