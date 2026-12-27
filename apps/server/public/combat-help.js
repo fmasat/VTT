@@ -3,7 +3,7 @@ import { h } from './session.js'
 
 export const SHORTCUTS = [
   ['V', 'Seleccionar y mover'], ['M', 'Regla (clic agrega tramos, clic derecho termina)'], ['T', 'Plantillas de área'],
-  ['S', 'Compartir o no mis marcas de objetivo'], ['0', 'Encuadrar el mapa'], ['+ / −', 'Acercar / alejar'], ['Flechas', 'Desplazar el mapa'],
+  ['S', 'Compartir o no mis marcas de objetivo'], ['R / Shift + R', 'Girar el token seleccionado'], ['0', 'Encuadrar el mapa'], ['+ / −', 'Acercar / alejar'], ['Flechas', 'Desplazar el mapa'],
   ['[ / ]', 'Mostrar u ocultar turnos / panel derecho'], ['Supr', 'Borrar regla y mis plantillas'], ['Esc', 'Cancelar la acción o cerrar el menú'],
   ['Clic derecho', 'Menú del token: marcar objetivo, ver ficha'], ['Shift + arrastrar', 'Desplazar el mapa'], ['Rueda / pinza', 'Zoom'], ['?', 'Esta ayuda']]
 export function showShortcuts() {

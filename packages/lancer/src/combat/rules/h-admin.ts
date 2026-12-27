@@ -95,7 +95,7 @@ export const H_ADMIN: Record<string, Handler> = {
   adjust(r, act) {
     const c = r.get(act.id); r.control(c)
     // el jugador anota a mano el estado de lo suyo (efectos que el sistema no aplica solo); el GM ajusta todo
-    const allowed = r.gm ? ['hp', 'heat', 'structure', 'stress', 'repairs', 'burn', 'overshield', 'overchargeCount', 'activations', 'name', 'side', 'controller', 'notes', 'altitude', 'art'] : ['hp', 'heat', 'structure', 'stress', 'repairs', 'burn', 'overshield', 'notes', 'art']
+    const allowed = r.gm ? ['hp', 'heat', 'structure', 'stress', 'repairs', 'burn', 'overshield', 'overchargeCount', 'activations', 'name', 'side', 'controller', 'notes', 'altitude', 'art', 'rotation'] : ['hp', 'heat', 'structure', 'stress', 'repairs', 'burn', 'overshield', 'notes', 'art', 'rotation']
     const changes: string[] = []
     for (const [k, v] of Object.entries(act.patch ?? {})) {
       if (!allowed.includes(k)) fail(`Campo no ajustable: ${k}`)
@@ -103,11 +103,13 @@ export const H_ADMIN: Record<string, Handler> = {
       else if (k === 'side') c.side = v === 'hostile' ? 'hostile' : 'player'
       else if (k === 'controller') c.controller = v ? String(v) : null
       else if (k === 'art') { const a = v ? String(v) : ''; if (a && !/^[a-z0-9_-]{1,40}$/i.test(a)) fail('Arte inválido'); (c as any).art = a || null }
+      else if (k === 'rotation') { const n = Number(v); if (!Number.isInteger(n)) fail('Giro inválido'); c.rotation = ((n % 360) + 360) % 360; continue }   // visual: no va al registro
       else { const n = Math.round(Number(v)); if (!Number.isFinite(n) || n < 0) fail(`${k}: valor inválido`); (c as any)[k] = n }
       changes.push(`${k} → ${v}`)
     }
     if (act.patch?.cp !== undefined) c.cp = !!act.patch.cp
     if (c.hp > 0 && hasStatus(c, 'destroyed') && act.patch?.structure > 0) delStatus(c, 'destroyed')
+    if (!changes.length && act.patch?.rotation !== undefined && act.patch?.cp === undefined) return
     r.log('gm', `${r.gm ? 'GM' : 'Jugador'} ajusta ${c.name}: ${changes.join(', ') || (act.patch?.cp !== undefined ? `CP ${c.cp ? 'disponible' : 'usado'}` : '—')}.`, { actorId: c.id })
   },
   condition(r, act) {

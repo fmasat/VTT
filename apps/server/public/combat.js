@@ -1313,6 +1313,7 @@ function paint() {
     if (c.kind === 'pilot') { ctx.beginPath(); ctx.arc(ctr.x, ctr.y, rad * 0.8, 0, Math.PI * 2) } else shape()
     ctx.fillStyle = dead ? '#2a2d33' : hexA(col, img ? 0.45 : 0.85); ctx.fill()
     if (img) { ctx.save(); if (c.kind === 'pilot') { ctx.beginPath(); ctx.arc(ctr.x, ctr.y, rad * 0.8, 0, Math.PI * 2) } else shape(); ctx.clip()
+      if (c.rotation) { ctx.translate(ctr.x, ctr.y); ctx.rotate(c.rotation * Math.PI / 180); ctx.translate(-ctr.x, -ctr.y) } // gira solo el arte; huella, nombre y barras quedan derechos
       if (c.kind === 'pc' || c.kind === 'npc' ? false : true) { const sz = rad * 2; ctx.drawImage(img, ctr.x - sz / 2, ctr.y - sz / 2, sz, sz) }
       else { // caja de la huella; el arte de PJ ya viene con la forma, el de NPC se encaja sin deformar
         const all = fp.flatMap(x => G.cellPolygon(g, x.c, x.r)).map(q => ({ x: ctr.x + (q.x - ctr.x) * small, y: ctr.y + (q.y - ctr.y) * small }))
@@ -1558,6 +1559,13 @@ canvas.addEventListener('contextmenu', (e) => {
 // ================================================================ menú contextual y fichas
 /** Mismo criterio que el servidor (canViewSheet): el GM ve todo; los jugadores, su bando y los hostiles escaneados. */
 const canSheet = (c) => gm() || c.kind === 'pc' || c.side === 'player' || !!c.scanned
+/** Se puede girar: lo propio (o todo, si es el GM) que esté en el mapa; las secciones de estructura no. */
+const canRotate = (c) => controls(c) && !c.section && !!c.cell && c.deployed && alive(c) && view.phase !== 'ended'
+/** Gira el arte un paso: 60°, o 120° en SIZE par, cuya huella es triangular y con 60° el arte se saldría. */
+function rotateToken(c, dir) {
+  const size = Math.ceil(c.stats.size ?? 1), step = c.kind !== 'pilot' && size % 2 === 0 ? 120 : 60
+  return act({ type: 'adjust', id: c.id, patch: { rotation: (c.rotation ?? 0) + dir * step } }, { quiet: true })
+}
 function closeMenu() { document.querySelector('.ctx-menu')?.remove() }
 function tokenMenu(c, x, y) {
   closeMenu()
@@ -1567,6 +1575,9 @@ function tokenMenu(c, x, y) {
     (() => { const a = turn() && byId(turn().actorId); return a && controls(a) && a.id !== c.id && alive(c) && view.phase === 'active'
       ? h('button', { role: 'menuitem', onclick: () => { closeMenu(); toggleMark(c) } }, marked.includes(c.id) ? 'Quitar marca de objetivo' : 'Marcar como objetivo', h('small', {}, `Para el próximo ataque o tech de ${a.name}`)) : null })(),
     h('button', { role: 'menuitem', disabled: !ok, onclick: () => { closeMenu(); openSheet(`/api/combats/${combatId}/sheet/${c.id}`, { toast }) } }, 'Ver ficha', ok ? null : h('small', {}, 'Requiere SCAN o que el GM lo marque')),
+    // el menú queda abierto para girar varios pasos seguidos
+    ...(canRotate(c) ? [['Girar a la derecha', 1, 'R'], ['Girar a la izquierda', -1, 'Shift + R']].map(([t, dir, key]) =>
+      h('button', { role: 'menuitem', onclick: () => { const now = byId(c.id); if (now) rotateToken(now, dir) } }, t, h('small', {}, key))) : []),
     gm() && c.kind === 'npc' && c.side === 'hostile'
       ? h('button', { role: 'menuitem', onclick: () => { closeMenu(); act({ type: 'scan_mark', id: c.id, scanned: !c.scanned }) } }, c.scanned ? 'Quitar escaneado' : 'Marcar como escaneado', h('small', {}, c.scanned ? 'Los jugadores dejan de ver su ficha' : 'Los jugadores podrán ver su ficha'))
       : null,
@@ -1643,6 +1654,7 @@ window.addEventListener('keydown', (e) => {
   const k = e.key.toLowerCase()
   if (k === 'v') setTool('select'); if (k === 'm') setTool('ruler'); if (k === 't') setTool('template')
   if (k === 's') toggleShare()
+  if (k === 'r') { const c = sel(); if (c && canRotate(c)) rotateToken(c, e.shiftKey ? -1 : 1) }
   if (e.key === '?') showShortcuts()
   if (e.key === '+' || e.key === '=') zoomBy(1.2); if (e.key === '-' || e.key === '_') zoomBy(1 / 1.2)
   if (e.key === '[') togglePanel('tracker'); if (e.key === ']') togglePanel('side')
