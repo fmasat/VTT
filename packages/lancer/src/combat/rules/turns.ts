@@ -18,6 +18,25 @@ export function nextSideAfter(s: CombatState, last: Side): Side {
   return sideHasTurns(s, other) ? other : last
 }
 
+/** Movimiento estándar con el que cuenta en su turno: SPEED, o 0 si no puede moverse. */
+const standardMove = (r: Run, c: Combatant) => hasCond(c, 'immobilized') || !canAct(c) || grappleHeld(r, c) ? 0 : c.stats.speed
+
+/**
+ * El GM quita un BRACE marcado por error: se va todo lo que trajo (p. 73), no solo la marca. Devuelve la reacción y, si ya está
+ * en el turno restringido, el movimiento estándar y las acciones (lo que ya gastó sigue gastado). El daño ya recibido no se recalcula.
+ */
+export function cancelBrace(r: Run, c: Combatant) {
+  c.braceUntilTurn = null; delStatus(c, 'braced')
+  if (c.reactionsUsed.includes('brace')) {
+    if (c.reactionsUsed.at(-1) === 'brace') c.lastReactionTurn = null
+    c.reactionsUsed = c.reactionsUsed.filter(x => x !== 'brace')
+  }
+  const t = r.s.turn
+  if (t?.actorId !== c.id || !t.braceRestricted) return
+  t.braceRestricted = false; t.standardLeft = standardMove(r, c)
+  r.log('gm', `${c.name} recupera su movimiento y sus acciones: ya no viene de BRACE.`, { actorId: c.id })
+}
+
 export function startTurn(r: Run, c: Combatant, force: boolean, unitQueue?: string[]) {
   const s = r.s
   if (s.phase !== 'active') fail('El combate no empezó')
@@ -36,9 +55,8 @@ export function startTurn(r: Run, c: Combatant, force: boolean, unitQueue?: stri
   if (extra) { s.specOpsExtraRound = s.round; r.log('turn', `${c.name}: turno extra de COORDINATED CARNAGE (SPEC OPS); no queda otro para el equipo esta ronda.`, { actorId: c.id }) }
   s.turnSeq++
   c.turnCount++; c.turnsThisRound++; c.reactionsUsed = []
-  const stuck = hasCond(c, 'immobilized') || !canAct(c) || grappleHeld(r, c)
   const turn: TurnState = {
-    actorId: c.id, seq: s.turnSeq, side: c.side, standardLeft: stuck ? 0 : c.stats.speed, boostLeft: 0, moved: false,
+    actorId: c.id, seq: s.turnSeq, side: c.side, standardLeft: standardMove(r, c), boostLeft: 0, moved: false,
     quickUsed: 0, fullUsed: false, actions: [], techOptions: [], overchargeFree: 0, overcharged: false, disengaged: false,
     braceRestricted: c.braceUntilTurn === c.turnCount, knockback: {}, ...(unitQueue ? { unitQueue } : {})
   }

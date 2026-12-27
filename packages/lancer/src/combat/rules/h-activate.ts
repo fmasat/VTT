@@ -4,6 +4,7 @@ import { d3, die, parseDice, rollAccuracy, rollCheck, rollDamage, type Rng } fro
 import { buildDeployed, buildSection, tagOf } from '../build'
 import { automationFor } from '../automations'
 import { moveBy, respondInterrupt } from './talents'
+import { respondForced } from './forced'
 import { Tactical, alive, cellOf, parse, type Cover } from '../geo'
 import { CONDITIONS, STATUSES, type Combatant, type CombatState, type ConditionId, type DamagePacket, type DamagePart, type DamageType, type Pending, type Side, type StatusId, type TurnState, type WeaponState } from '../types'
 import { Cost, Handler, SKILL_NAMES, actor, addCond, addStatus, canReact, check, delStatus, fail, forbid, hasCond, hasStatus, onTurn, spend, useReaction } from './core'
@@ -12,6 +13,7 @@ import { dangerousCheck } from './turns'
 import { chargeDistance, chargeReach, deliver, isCharacter, resolveWeaponAttack, templateCells, usable } from './attacks'
 import { dragGrappled, freeAdjacent } from './grapple'
 import { resumeMoves } from './tech'
+import { MOVING_TARGET, endSuppress } from './suppress'
 import { CONDITION_NAMES, Run } from './core'
 import type { ProposedEffect } from '../effects'
 import { isTechCost, spendOf, type AbilityAction } from '../abilities'
@@ -340,19 +342,28 @@ export const H_ACTIVATE: Record<string, Handler> = {
       return resumeMoves(r)
     }
     if (p!.kind === 'interrupt') return respondInterrupt(r, p!, act)
+    if (p!.kind === 'forced_attack') return respondForced(r, p!, act)
     // overwatch
     const ow = p as Extract<Pending, { kind: 'overwatch' }>
     const opp = ow.opportunities.find(o => o.combatantId === act.id); if (!opp) fail('Ese combatiente no tiene OVERWATCH disponible acá')
     const o = r.get(opp!.combatantId); if (!r.gm) r.control(o)
     ow.opportunities = ow.opportunities.filter(x => x !== opp)
-    if (act.choice === 'overwatch') {
+    if (act.choice === 'moving_target') {
+      if (!canReact(r, o, MOVING_TARGET)) fail(`${o.name} ya no puede reaccionar`)
+      if (!opp!.movingTarget?.includes(act.weapon)) fail('Esa arma no alcanza')
+      useReaction(r, o, MOVING_TARGET)
+      r.log('reaction', `${o.name}: MOVING TARGET contra ${r.get(ow.moverId).name}.`, { actorId: o.id })
+      const hits = resolveWeaponAttack(r, o, o.weapons.find(w => w.key === act.weapon)!, { weapon: act.weapon, targets: [ow.moverId], center: r.get(ow.moverId).cell ?? undefined }, { ...(act.options ?? {}), reaction: true }, 'free')
+      endSuppress(r, o.id, 'usó MOVING TARGET')
+      deliver(r, hits)
+    } else if (act.choice === 'overwatch') {
       if (!canReact(r, o, 'overwatch')) fail(`${o.name} ya no puede reaccionar`)
       if (!opp!.weaponKeys.includes(act.weapon)) fail('Esa arma no alcanza (THREAT)')
       useReaction(r, o, 'overwatch')
       r.log('reaction', `${o.name}: OVERWATCH contra ${r.get(ow.moverId).name} (p. 73).`, { actorId: o.id })
-      const hits = resolveWeaponAttack(r, o, o.weapons.find(w => w.key === act.weapon)!, { weapon: act.weapon, targets: [ow.moverId] }, act.options ?? {}, 'overwatch')
+      const hits = resolveWeaponAttack(r, o, o.weapons.find(w => w.key === act.weapon)!, { weapon: act.weapon, targets: [ow.moverId] }, { ...(act.options ?? {}), reaction: true }, 'overwatch')
       deliver(r, hits)
-    } else r.log('reaction', `${o.name} no hace OVERWATCH.`, { actorId: o.id, gmOnly: o.kind === 'npc' })
+    } else r.log('reaction', `${o.name} no ${opp!.movingTarget ? 'reacciona' : 'hace OVERWATCH'}.`, { actorId: o.id, gmOnly: o.kind === 'npc' })
     resumeMoves(r)
   }
 }

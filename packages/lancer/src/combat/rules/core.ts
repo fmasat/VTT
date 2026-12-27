@@ -21,6 +21,8 @@ export const SKILL_NAMES: Record<string, string> = { hull: 'HULL', agi: 'AGILITY
 export class Run {
   readonly t: Tactical
   readonly events: any[] = []
+  /** El GM pidió activar un protocolo fuera del inicio del turno (`retro` en la acción). Solo cambia el costo `protocol`. */
+  retro = false
   constructor(readonly s: CombatState, readonly ctx: CombatContext) { this.t = new Tactical(ctx.map, s) }
   get rng(): Rng { return this.ctx.rng }
   get gm() { return this.ctx.viewer.role === 'gm' }
@@ -103,9 +105,29 @@ export function useReaction(r: Run, c: Combatant, name: string) { c.reactionsUse
 
 // ============================================================ economía de acciones (p. 61, 68)
 export type Cost = 'quick' | 'full' | 'free' | 'protocol' | 'reaction' | 'none'
+const markProtocol = (c: Combatant, name: string) => {
+  const names = c.protocolsUsed?.turn === c.turnCount ? c.protocolsUsed.names : []
+  c.protocolsUsed = { turn: c.turnCount, names: [...names, name] }
+}
+/**
+ * Protocolo olvidado: el GM lo activa después del inicio del turno, o con el turno ya terminado y hasta que empiece el
+ * próximo. DECISIÓN DEL PROYECTO, no regla oficial (el libro: solo al inicio del turno). Se mantiene "each Protocol can
+ * only be taken once per turn". El efecto corre desde ahora: no recalcula lo que ya pasó.
+ */
+function spendRetro(r: Run, c: Combatant, name: string) {
+  const mine = onTurn(r, c)
+  if (!alive(c)) fail(`${c.name} está fuera de combate`)
+  if (!mine && c.turnCount < 1) fail(`${c.name} todavía no tuvo un turno`)
+  if (mine && r.s.turn!.braceRestricted) fail('Después de BRACE solo podés tomar una acción rápida (p. 73)')
+  if (c.protocolsUsed?.turn === c.turnCount && c.protocolsUsed.names.includes(name)) fail(`${c.name} ya usó ese protocolo en su turno`)
+  if (mine) r.s.turn!.actions.push(name)
+  markProtocol(c, name)
+  r.log('gm', `El GM le permite a ${c.name} un protocolo fuera del inicio del turno (retroactivo): el efecto corre desde ahora.`, { actorId: c.id })
+}
 export function spend(r: Run, c: Combatant, name: string, cost: Cost, force = false) {
   if (cost === 'none' || cost === 'reaction') return
   const turn = r.s.turn
+  if (cost === 'protocol' && r.retro) return spendRetro(r, c, name)
   if (force && r.gm) { if (turn && onTurn(r, c)) turn.actions.push(name); return }
   if (!turn || !onTurn(r, c)) fail(`No es el turno de ${c.name}`)
   if (c.kind === 'pc' && c.mounted === false) fail(`${c.name} no tiene a su piloto adentro (p. 74)`)
@@ -120,6 +142,7 @@ export function spend(r: Run, c: Combatant, name: string, cost: Cost, force = fa
   if (t.braceRestricted && cost !== 'quick') fail('Después de BRACE solo podés tomar una acción rápida (p. 73)')
   if (t.braceRestricted && (t.quickUsed >= 1)) fail('Después de BRACE solo podés tomar una acción rápida (p. 73)')
   if (cost === 'protocol' && (t.moved || t.quickUsed || t.fullUsed)) fail('Los protocolos se activan al inicio del turno (p. 73)')
+  if (cost === 'protocol') markProtocol(c, name)
   if (cost === 'free' || cost === 'protocol') { t.actions.push(name); return }
   const dup = t.actions.includes(name)
   if (cost === 'full') {

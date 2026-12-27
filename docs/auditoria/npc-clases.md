@@ -28,9 +28,9 @@
 | AMPLIFIER | Increase Output | System (opcional) | rápida | Recharge 5+ | activable | OK |  |
 | AMPLIFIER | Evasive Action | Reaction (opcional) | reacción 1/round |  | automatizada | OK |  |
 | ARCHER | LIGHT MACHINE GUN | Weapon | arma |  | arma | OK |  |
-| ARCHER | SUPPRESS | Trait | rápida + reacción |  | activable | OK |  |
-| ARCHER | MOVING TARGET | Reaction | reacción |  | activable | OK |  |
-| ARCHER | SUPERIOR SENTINEL | Trait | pasiva |  | pasiva-texto | pendiente | Pasiva con efecto mecánico que el motor no aplica solo: la resuelve la mesa (GM/jugador). |
+| ARCHER | SUPPRESS | Trait | rápida + reacción |  | automatizada | OK |  |
+| ARCHER | MOVING TARGET | Reaction | reacción |  | automatizada | OK |  |
+| ARCHER | SUPERIOR SENTINEL | Trait | pasiva |  | automatizada | OK |  |
 | ARCHER | BLINDING SHELLS | Trait (opcional) | pasiva 1/round |  | pasiva-texto | pendiente | Pasiva con efecto mecánico que el motor no aplica solo: la resuelve la mesa (GM/jugador). |
 | ARCHER | IMPENDING THREAT | Reaction (opcional) | reacción 1/round |  | activable | OK |  |
 | ARCHER | COVERING FIRE | Trait (opcional) | rápida + reacción | Recharge 4+ | activable | OK |  |

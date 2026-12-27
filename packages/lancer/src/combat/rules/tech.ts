@@ -11,6 +11,7 @@ import { attackAccuracy, deliver } from './attacks'
 import { addHeat } from './damage'
 import { isTechCost } from '../abilities'
 import { freqCheck, freqMark } from './core'
+import { isPredatoryLogic, offerForcedAttack } from './forced'
 import type { SystemState } from '../types'
 
 /** Sistema que se usa desde Tech: tech de NPC, tags de tech o alguna acción QUICK TECH / FULL TECH / INVADE en el dato. */
@@ -60,7 +61,8 @@ export function techOption(r: Run, a: Combatant, o: any) {
       // INVADE de un aliado dispuesto: éxito automático, sin calor (p. 70)
       if (A?.cost === 'invade' && x.side === a.side && !o.hostile) { r.log('action', `${a.name}: ${name} sobre ${x.name} (aliado dispuesto, éxito automático). ${text}`, { actorId: a.id }); return }
       const hit = techAttack(r, a, x, name, a.kind === 'npc' ? Number(s!.attackBonus ?? a.stats.sys) : a.stats.techAttack, s!.accuracy ?? 0, o)
-      r.log('info', `${name}${hit ? ' (impacta)' : ' (falla)'}: ${text}`, { actorId: a.id, ...(hit && text ? { ref: { effects: { actorId: a.id, key: s!.key, part: 'effect', targetIds: [x.id] } } } : {}) })
+      r.log('info', `${name}${hit ? ' (impacta)' : ' (falla)'}: ${text}`, { actorId: a.id, ...(hit && text && !isPredatoryLogic(s!.id) ? { ref: { effects: { actorId: a.id, key: s!.key, part: 'effect', targetIds: [x.id] } } } : {}) })
+      if (hit && isPredatoryLogic(s!.id)) offerForcedAttack(r, a, x)
       // INVADE (p. 70): al impactar, el objetivo recibe 2 de calor además del efecto de la opción
       if (hit && A?.cost === 'invade') deliver(r, [{ target: x, packet: { parts: [{ type: 'Heat', amount: 2, ap: true }], source: `${name} de ${a.name}`, attackerId: a.id } }])
     } else r.log('action', `${a.name}: ${name}. ${text}`, { actorId: a.id, ...(text ? { ref: { effects: { actorId: a.id, key: s!.key, part: 'effect', targetIds: o.target ? [String(o.target)] : [] } } } : {}) })
