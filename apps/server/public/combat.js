@@ -28,7 +28,8 @@ let shareMarks = (() => { try { return localStorage.getItem('vtt.shareMarks') !=
 let campaignVoice = null
 let dockTab = 'move', tool = 'select', ruler = null, tpl = { pattern: 'Blast', val: 1, origin: null, preview: null, key: '' }
 let tokDrag = null, chargeInfo = null
-const panels = { tracker: true, side: true }
+/** Paneles abiertos (turnos y ficha). Se recuerda en este navegador. */
+const panels = (() => { try { return { tracker: true, side: true, ...JSON.parse(localStorage.getItem('vtt.panels') ?? '{}') } } catch { return { tracker: true, side: true } } })()
 
 const gm = () => role === 'gm'
 const cs = () => view?.combatants ?? []
@@ -426,10 +427,12 @@ function select(id) { selectedId = id; if (mode?.kind !== 'target' && mode?.kind
 // ================================================================ panel lateral
 function renderSide() { renderSidePanel(); renderDock(); renderBuilder() }
 function renderSidePanel() {
+  if (sideTab === 'chat' && (panels.side || phone)) chatUnread = 0
+  applyPanels()
   const tabs = [['sheet', 'Ficha'], ['log', 'Registro'], ['chat', 'Chat' + (chatUnread ? ` (${chatUnread})` : '')], ...(gm() ? [['gm', 'GM']] : [])]
   $('#side-tabs').replaceChildren(...tabs.map(([k, l]) => h('button', { role: 'tab', 'aria-selected': String(k === sideTab), onclick: () => { sideTab = k; renderSide() } }, l)))
   const body = $('#side-body')
-  if (sideTab === 'chat') { chatUnread = 0; body.replaceChildren(chatPanel()) }
+  if (sideTab === 'chat') body.replaceChildren(chatPanel())
   else if (sideTab === 'log') body.replaceChildren(...logPanel().filter(Boolean))
   else if (sideTab === 'gm') body.replaceChildren(...gmPanel().filter(Boolean))
   else body.replaceChildren(...sheetPanel().filter(Boolean))
@@ -1189,7 +1192,16 @@ function zoomBy(f, cx = canvas.clientWidth / 2, cy = canvas.clientHeight / 2) {
 }
 function setTool(k) { tool = k; ruler = null; tpl.origin = null; tpl.preview = null; canvas.dataset.tool = k; renderTools(); draw() }
 function clearMarks() { ruler = null; tpl.origin = null; tpl.preview = null; if ((view.templates ?? []).some(t => gm() || t.ownerId === user.id)) act({ type: 'template_clear' }, { quiet: true }); draw() }
-function togglePanel(k) { panels[k] = !panels[k]; $('#layout').classList.toggle('no-' + k, !panels[k]); renderTools(); requestAnimationFrame(resize) }
+function togglePanel(k) { panels[k] = !panels[k]; try { localStorage.setItem('vtt.panels', JSON.stringify(panels)) } catch { /* */ } applyPanels(); renderTools(); renderSidePanel() }
+/** Paneles minimizados y pestañas del borde del mapa para minimizarlos o volver a abrirlos. */
+function applyPanels() {
+  for (const [k, label, open, closed] of [['tracker', 'Turnos', '‹', '›'], ['side', 'Ficha', '›', '‹']]) {
+    const on = panels[k], tab = $('#edge-' + k), title = `${on ? 'Minimizar' : 'Abrir'} ${k === 'tracker' ? 'turnos' : 'ficha'}`
+    $('#layout').classList.toggle('no-' + k, !on)
+    tab.onclick = () => togglePanel(k); tab.title = title; tab.setAttribute('aria-label', title); tab.setAttribute('aria-expanded', String(on))
+    tab.replaceChildren(h('span', {}, on ? open : closed), ...(on ? [] : [h('b', {}, label)]), ...(!on && k === 'side' && chatUnread ? [h('i', { title: 'Mensajes sin leer' }, String(chatUnread))] : []))
+  }
+}
 async function refreshTemplatePreview() {
   if (tool !== 'template' || !map || !hover) return
   const k = G.cellKey(hover.c, hover.r)
@@ -1201,17 +1213,25 @@ async function refreshTemplatePreview() {
 }
 
 // ================================================================ mapa
+/** Último encuadre automático y borde izquierdo del mapa: al cambiar el espacio se vuelve a encuadrar, o si el usuario movió la vista, el mapa queda quieto. */
+let fitted = null, stageLeft = null
 function resize() {
   const dpr = window.devicePixelRatio || 1, r = stage.getBoundingClientRect()
   canvas.width = Math.max(1, Math.round(r.width * dpr)); canvas.height = Math.max(1, Math.round(r.height * dpr))
-  canvas.style.width = r.width + 'px'; canvas.style.height = r.height + 'px'; draw()
+  canvas.style.width = r.width + 'px'; canvas.style.height = r.height + 'px'
+  const shift = stageLeft === null ? 0 : r.left - stageLeft; stageLeft = r.left
+  if (!phone && r.width) {
+    if (fitted && fitted.x === viewState.x && fitted.y === viewState.y && fitted.zoom === viewState.zoom) return fit()
+    viewState.x -= shift
+  }
+  draw()
 }
 function contentSize() { const s = G.gridPixelSize(map.grid); return { width: Math.max(s.width + (map.grid.offsetX || 0), map.background?.width ?? 0), height: Math.max(s.height + (map.grid.offsetY || 0), map.background?.height ?? 0) } }
 function fit() {
   if (!map) return
   const r = stage.getBoundingClientRect(), s = contentSize()
   viewState.zoom = Math.min(4, Math.max(0.05, Math.min((r.width - 40) / s.width, (r.height - 40) / s.height)))
-  viewState.x = (r.width - s.width * viewState.zoom) / 2; viewState.y = (r.height - s.height * viewState.zoom) / 2; draw()
+  viewState.x = (r.width - s.width * viewState.zoom) / 2; viewState.y = (r.height - s.height * viewState.zoom) / 2; fitted = { ...viewState }; draw()
 }
 const toMapXY = (ev) => { const r = canvas.getBoundingClientRect(); return { x: (ev.clientX - r.left - viewState.x) / viewState.zoom, y: (ev.clientY - r.top - viewState.y) / viewState.zoom } }
 const cellFromEvent = (ev) => { if (!map) return null; const p = toMapXY(ev), c = G.cellAt(map.grid, p.x, p.y); return G.inBounds(map.grid, c.c, c.r) ? c : null }
@@ -1729,7 +1749,7 @@ try {
   mountUserBadge(user)
   resize(); fit(); connect()
   if (rec) connectCampaign(rec.campaignId, {
-    chat: (m) => { if (chatCtl) chatCtl.push(m); if (sideTab !== 'chat' && m.userId !== user.id) { chatUnread++; renderSide() } },
+    chat: (m) => { if (chatCtl) chatCtl.push(m); if ((sideTab !== 'chat' || !(panels.side || phone)) && m.userId !== user.id) { chatUnread++; renderSide() } },
     handout: (x) => showEntry(x.id, { by: x.by })
   })
   document.fonts?.ready.then(() => draw())  // el canvas redibuja cuando llega la tipografía propia
