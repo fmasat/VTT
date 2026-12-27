@@ -303,6 +303,7 @@ function connect() {
     catch { load().catch(() => {}) }
   })
   es.addEventListener('marks', (ev) => { try { sharedMarks = JSON.parse(ev.data); draw() } catch { /* */ } })
+  es.addEventListener('ping', (ev) => { try { addPing(JSON.parse(ev.data)) } catch { /* */ } })
   es.addEventListener('update', (ev) => { const v = JSON.parse(ev.data).version; if (v === -1) { toast('El GM borró este combate', true); return } if (!busy && v > (rec?.version ?? 0)) load().catch(() => {}) })
   es.onerror = () => setStatus('Reconectando…')
   es.addEventListener('hello', () => setStatus(''))
@@ -1386,6 +1387,7 @@ function paint() {
     else if (markedByOthers(c).length) { ctx.setLineDash([5 * px, 4 * px]); brackets(ctr, rad + 12 * px, '#2ec4d6', px); ctx.setLineDash([]) }
   }
   if (ruler) drawRuler(px)
+  drawPings(px)
   hud()
 }
 /** Sección destructible: contorno sobre sus hexes, nombre y HP. */
@@ -1523,6 +1525,25 @@ function drawRuler(px) {
   }
   const e = cen[cen.length - 1]; if (pts.length > 1) label(e.x, e.y - map.grid.cellSize * 0.6, `${total} HEX`, '#2ec4d6', px)
 }
+/** Señales breves en el mapa (mantener el clic en una casilla): las ve toda la mesa y se borran solas. */
+const PING_MS = 3000
+let pings = []
+const stillMotion = matchMedia('(prefers-reduced-motion: reduce)')
+function addPing(p) { pings = [...pings.filter(x => x.userId !== p.userId), { ...p, at: performance.now() }]; draw() }
+function drawPings(px) {
+  const now = performance.now(); pings = pings.filter(p => now - p.at < PING_MS)
+  for (const p of pings) {
+    const cell = G.parseKey(p.cell); if (!cell) continue
+    const ctr = G.cellCenter(map.grid, cell.c, cell.r), t = now - p.at, color = p.gm ? '#f2a516' : '#2ec4d6', R = Math.max(map.grid.cellSize * 0.5, 16 * px)
+    ctx.save(); ctx.globalAlpha = Math.min(1, (PING_MS - t) / 500)
+    poly(cell.c, cell.r); ctx.fillStyle = hexA(color, 0.3); ctx.fill(); ctx.strokeStyle = color; ctx.lineWidth = 3 * px; ctx.stroke()
+    const alpha = ctx.globalAlpha
+    for (const off of stillMotion.matches ? [] : [0, 0.5]) { const f = (t / 1000 + off) % 1; ctx.globalAlpha = alpha * (1 - f); ctx.beginPath(); ctx.arc(ctr.x, ctr.y, R * (0.6 + f * 1.8), 0, Math.PI * 2); ctx.stroke() }
+    ctx.globalAlpha = alpha; label(ctr.x, ctr.y - R - 14 * px, p.name, color, px)
+    ctx.restore()
+  }
+  if (pings.length) draw()
+}
 const initials = (n) => { const w = n.split(/\s+/).filter(Boolean); return (w.length > 1 ? w.map(x => x[0]).join('') : (w[0] ?? '?').slice(0, 2)).slice(0, 3).toUpperCase() }
 function hud() {
   const parts = []
@@ -1543,11 +1564,22 @@ function hud() {
 // interacción con el mapa
 let drag = null
 const canDrag = (c) => !!c && !c.section && controls(c) && c.deployed && !!map && (view.phase === 'setup' || (gm() && !myTurn(c)) || (myTurn(c) && view.phase === 'active' && (!mode || mode.kind === 'move')))
-attachPinch(canvas, viewState, { onStart: () => { drag = null; tokDrag = null; canvas.classList.remove('grabbing') }, onChange: draw })
+/** Mantener el clic quieto en una casilla la señala a toda la mesa. En táctil espera más: en un token, el toque largo abre su menú. */
+let hold = null, pinged = false
+function cancelHold() { if (hold) clearTimeout(hold.timer); hold = null }
+function startHold(ev, cell) {
+  cancelHold(); pinged = false; if (!cell) return
+  hold = { x: ev.clientX, y: ev.clientY, timer: setTimeout(() => {
+    hold = null; pinged = true
+    api(`/api/combats/${combatId}/ping`, { method: 'POST', body: { cell: G.cellKey(cell.c, cell.r) } }).catch(e => toast(e.message, true))
+  }, ev.pointerType === 'touch' ? 700 : 500) }
+}
+attachPinch(canvas, viewState, { onStart: () => { cancelHold(); drag = null; tokDrag = null; canvas.classList.remove('grabbing') }, onChange: draw })
 canvas.addEventListener('pointerdown', (ev) => {
   if (ev.button === 2 && tool === 'ruler' && ruler && !ruler.done) { ruler.done = true; draw(); return }
   if (ev.button === 1 || ev.button === 2 || ev.shiftKey) { drag = { x: ev.clientX, y: ev.clientY, vx: viewState.x, vy: viewState.y, moved: false }; canvas.setPointerCapture(ev.pointerId); return }
-  const cell = cellFromEvent(ev), tok = cell && tool === 'select' && (!mode || mode.kind === 'move') ? tokenAt(G.cellKey(cell.c, cell.r)) : null
+  const cell = cellFromEvent(ev); startHold(ev, cell)
+  const tok = cell && tool === 'select' && (!mode || mode.kind === 'move') ? tokenAt(G.cellKey(cell.c, cell.r)) : null
   if (tok && canDrag(tok)) {
     tokDrag = { id: tok.id, x: ev.clientX, y: ev.clientY, moved: false, kind: view.phase === 'active' && myTurn(tok) ? 'move' : 'place' }
     if (tokDrag.kind === 'move') { selectedId = tok.id; loadReach() }
@@ -1558,14 +1590,17 @@ canvas.addEventListener('pointerdown', (ev) => {
 })
 canvas.addEventListener('pointermove', (ev) => {
   const c = cellFromEvent(ev); if ((c?.c !== hover?.c) || (c?.r !== hover?.r)) { hover = c; draw() }
+  if (hold && Math.abs(ev.clientX - hold.x) + Math.abs(ev.clientY - hold.y) > 4) cancelHold()
   if (tokDrag && !tokDrag.moved && Math.abs(ev.clientX - tokDrag.x) + Math.abs(ev.clientY - tokDrag.y) > 5) { tokDrag.moved = true; canvas.classList.add('grabbing'); draw() }
   if (drag && (Math.abs(ev.clientX - drag.x) + Math.abs(ev.clientY - drag.y) > 4)) { drag.moved = true; viewState.x = drag.vx + ev.clientX - drag.x; viewState.y = drag.vy + ev.clientY - drag.y; draw() }
 })
+canvas.addEventListener('pointercancel', cancelHold)
 canvas.addEventListener('pointerup', async (ev) => {
+  cancelHold(); const wasPing = pinged; pinged = false // si señaló, soltar no cuenta como clic
   canvas.classList.remove('grabbing')
   if (tokDrag) {
     const td = tokDrag; tokDrag = null; const cell = cellFromEvent(ev)
-    if (!td.moved) { select(td.id); return }
+    if (!td.moved) { if (!wasPing) select(td.id); return }
     draw(); if (!cell) return
     const k = G.cellKey(cell.c, cell.r), c = byId(td.id); if (!c || k === c.cell) return
     if (td.kind === 'move') {
@@ -1574,7 +1609,7 @@ canvas.addEventListener('pointerup', async (ev) => {
     } else await act({ type: 'place', id: c.id, cell: k, ...(gm() ? { force: true } : {}) }, { quiet: true })
     return
   }
-  const d = drag; drag = null; panMoved = !!d?.moved; if (d?.click && !d.moved) onCell(cellFromEvent(ev))
+  const d = drag; drag = null; panMoved = !!d?.moved; if (d?.click && !d.moved && !wasPing) onCell(cellFromEvent(ev))
 })
 canvas.addEventListener('dblclick', () => { if (tool === 'ruler' && ruler) { ruler.done = true; draw() } })
 let panMoved = false
@@ -1582,7 +1617,7 @@ canvas.addEventListener('contextmenu', (e) => {
   e.preventDefault()
   if (panMoved || drag?.moved || (tool === 'ruler' && ruler)) return
   const cell = cellFromEvent(e), tok = cell && tokenAt(G.cellKey(cell.c, cell.r))
-  if (tok) tokenMenu(tok, e.clientX, e.clientY)
+  if (tok) { cancelHold(); tokenMenu(tok, e.clientX, e.clientY) }
 })
 
 // ================================================================ menú contextual y fichas
