@@ -7,7 +7,7 @@
  */
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
 import { getRandomValues } from 'node:crypto'
-import { jsonPatch, playerView, type CombatRecord, type CombatViewer, type Ruleset, type Storage } from '@vtt/core'
+import { jsonPatch, mapGeometry, playerView, type CombatRecord, type CombatViewer, type Ruleset, type Storage } from '@vtt/core'
 import { buildNpcCombatants, buildPcCombatant, buildPilotCombatant, manualRng, mechCondition, newCombatState, newObjective, Tactical, type LancerCatalog, type PcCatalog, type Tier } from '@vtt/lancer'
 import { artIndex } from './token-art'
 import { mapProfile } from './maps'
@@ -240,6 +240,16 @@ export function registerCombat(app: FastifyInstance, deps: { storage: Storage; r
     else byUser.delete(req.user.id)
     pushMarks(combat)
     return { marks: marksFor(combat, viewer) }
+  })
+
+  /** Señal breve en una casilla para toda la mesa: no se guarda ni cambia el combate. */
+  app.post('/api/combats/:id/ping', { config: { rateLimit: { max: 60, timeWindow: '1 minute' } } }, async (req) => {
+    const { combat, role } = load(req)
+    const grid = mapOf(combat)?.data.grid, p = mapGeometry.parseKey(String((req.body as any)?.cell ?? ''))
+    if (!grid || !p || !mapGeometry.inBounds(grid, p.c, p.r)) throw httpError(400, 'Celda fuera del mapa')
+    const data = JSON.stringify({ cell: mapGeometry.cellKey(p.c, p.r), userId: req.user.id, name: req.user.displayName, gm: role === 'gm' })
+    for (const r of streams.get(combat.id) ?? []) { try { r.raw.write(`event: ping\ndata: ${data}\n\n`) } catch { /* cerrada */ } }
+    return { ok: true }
   })
 
   app.post('/api/combats/:id/query', async (req) => {

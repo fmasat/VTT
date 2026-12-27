@@ -5,12 +5,48 @@ import { d3, die, parseDice, rollAccuracy, rollCheck, rollDamage, type Rng } fro
 import { buildDeployed, buildSection, tagOf } from '../build'
 import { automationFor } from '../automations'
 import { Tactical, alive, cellOf, parse, type Cover } from '../geo'
-import { CONDITIONS, STATUSES, type Combatant, type CombatState, type ConditionId, type DamagePacket, type DamagePart, type DamageType, type Pending, type Side, type StatusId, type TurnState, type WeaponState } from '../types'
-import { CONDITION_NAMES, Handler, STATUS_NAMES, addCond, addStatus, clearShared, controlledBy, delCond, delStatus, fail, forbid, hasStatus, efficientRegain } from './core'
+import { CONDITIONS, STATUSES, type Combatant, type CombatState, type CombatStats, type ConditionId, type DamagePacket, type DamagePart, type DamageType, type Pending, type Side, type StatusId, type TurnState, type WeaponState } from '../types'
+import { CONDITION_NAMES, Handler, Run, STATUS_NAMES, addCond, addStatus, clearShared, controlledBy, delCond, delStatus, fail, forbid, hasStatus, efficientRegain } from './core'
 import { applyPacket } from './damage'
 import { guardPinnedCondition } from './pins'
 import { templateCells } from './attacks'
 import { resumeMoves } from './tech'
+import { cancelBrace } from './turns'
+
+/** Estadísticas que el GM corrige a mano en el combate: nombre visible, mínimo y máximo. SIZE va aparte (solo valores del libro). */
+const STAT_LIMITS: Record<Exclude<keyof CombatStats, 'size'>, [string, number, number]> = {
+  hp: ['HP máx.', 1, 999], heatcap: ['HEAT CAP', 0, 99], structure: ['STRUCTURE máx.', 1, 20], stress: ['STRESS máx.', 1, 20], repcap: ['REPAIR CAP', 0, 99],
+  armor: ['ARMOR', 0, 99], evasion: ['EVASION', 0, 99], edef: ['E-DEFENSE', 0, 99], speed: ['SPEED', 0, 99], sensors: ['SENSORS', 0, 99], save: ['SAVE TARGET', 0, 99],
+  attackBonus: ['ATTACK BONUS', -20, 20], techAttack: ['TECH ATTACK', -20, 20], tierBonus: ['BONUS DE TIER', 1, 20],
+  hull: ['HULL', -20, 20], agi: ['AGILITY', -20, 20], sys: ['SYSTEMS', -20, 20], eng: ['ENGINEERING', -20, 20]
+}
+const SIZES = [0.5, 1, 2, 3, 4]
+
+/** El GM cambia estadísticas por efectos que la app no aplica sola. Vale para este combate: no toca la ficha ni la clase NPC. */
+function setStats(r: Run, c: Combatant, patch: Record<string, unknown>): string[] {
+  const out: string[] = []
+  for (const [k, raw] of Object.entries(patch)) {
+    const n = raw === '' || raw === null ? NaN : Number(raw)
+    let label = 'SIZE'
+    if (k === 'size') { if (!SIZES.includes(n)) fail('SIZE: tiene que ser 1/2, 1, 2, 3 o 4') }
+    else {
+      if (!Object.hasOwn(STAT_LIMITS, k)) fail(`Campo no ajustable: ${k}`)
+      const [name, min, max] = STAT_LIMITS[k as keyof typeof STAT_LIMITS]; label = name
+      if (!Number.isInteger(n) || n < min || n > max) fail(`${name}: tiene que ser un número entero entre ${min} y ${max}`)
+    }
+    const key = k as keyof CombatStats, before = c.stats[key]
+    if (before === n) continue
+    c.stats[key] = n
+    if (key === 'sys' && c.kind === 'npc') c.stats.techAttack = n   // en los NPC el TECH ATTACK es su SYSTEMS
+    if (key === 'hp' || key === 'structure' || key === 'stress') c[key] = Math.min(c[key], n)
+    // en su propio turno, el SPEED nuevo cuenta para el movimiento estándar que le queda (si ya no le quedaba, no le devuelve)
+    const t = r.s.turn
+    if (key === 'speed' && t?.actorId === c.id && t.standardLeft > 0) t.standardLeft = Math.max(0, t.standardLeft + n - before)
+    out.push(`${label} ${before} → ${n}`)
+    if (key === 'size' && c.cell && r.t.hasMap && !r.t.fits(c, c.cell, { flying: !!c.flying })) out.push('no entra en su casilla, hay que reubicarlo')
+  }
+  return out
+}
 
 /** Acciones: GM: preparación, control y ajustes. */
 export const H_ADMIN: Record<string, Handler> = {
@@ -98,6 +134,8 @@ export const H_ADMIN: Record<string, Handler> = {
     const allowed = r.gm ? ['hp', 'heat', 'structure', 'stress', 'repairs', 'burn', 'overshield', 'overchargeCount', 'activations', 'name', 'side', 'controller', 'notes', 'altitude', 'art'] : ['hp', 'heat', 'structure', 'stress', 'repairs', 'burn', 'overshield', 'notes', 'art']
     const changes: string[] = []
     for (const [k, v] of Object.entries(act.patch ?? {})) {
+      if (k === 'stats' && r.gm) { changes.push(...setStats(r, c, (v ?? {}) as Record<string, unknown>)); continue }
+      if (k === 'cp' && r.gm) continue   // se aplica abajo
       if (!allowed.includes(k)) fail(`Campo no ajustable: ${k}`)
       if (k === 'name' || k === 'notes') (c as any)[k] = String(v).slice(0, k === 'name' ? 60 : 2000)
       else if (k === 'side') c.side = v === 'hostile' ? 'hostile' : 'player'
@@ -124,7 +162,7 @@ export const H_ADMIN: Record<string, Handler> = {
     const c = r.get(act.id); const id = act.status as StatusId
     if (!STATUSES.includes(id)) fail('Estado desconocido')
     if (!r.gm) forbid('Los estados los aplica el GM (o las reglas)')
-    if (act.on) addStatus(c, id); else delStatus(c, id)
+    if (act.on) addStatus(c, id); else if (id === 'braced') cancelBrace(r, c); else delStatus(c, id)
     if (id === 'destroyed' && !act.on && c.structure <= 0) { c.structure = 1; c.hp = c.stats.hp }
     r.log('status', `${c.name}: ${act.on ? '+' : '−'}${STATUS_NAMES[id]}.`, { actorId: c.id })
   },

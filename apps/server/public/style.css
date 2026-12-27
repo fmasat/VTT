@@ -343,12 +343,17 @@ details { border-color:var(--line); background:var(--k0e1216) }
 .tac-top { padding:6px 14px; gap:14px } .tac-top .bar { gap:6px } .tac-top button { padding:5px 12px }
 .round-chip { font:600 12px var(--mono); color:var(--cy); border:1px solid var(--k1d4a52); background:var(--k0b1a1e); padding:4px 10px; clip-path:var(--notch-s); text-transform:uppercase }
 .round-chip:empty { display:none } .score-chip.final { border-color:var(--bad) } .side-p { color:var(--cy) } .side-h { color:var(--bad) }
-.combat-layout { flex:1; min-height:0; display:grid; grid-template-columns:52px 250px minmax(0,1fr) 370px; transition:grid-template-columns .15s }
-.combat-layout.no-tracker { grid-template-columns:52px 0 minmax(0,1fr) 370px } .combat-layout.no-side { grid-template-columns:52px 250px minmax(0,1fr) 0 }
-.combat-layout.no-tracker.no-side { grid-template-columns:52px 0 minmax(0,1fr) 0 }
+.combat-layout { --tw:250px; --sw:370px; flex:1; min-height:0; display:grid; grid-template-columns:52px var(--tw) minmax(0,1fr) var(--sw) }
+.combat-layout.no-tracker { --tw:0px } .combat-layout.no-side { --sw:0px }
+/* columna fija: con un panel oculto (display:none) el mapa no debe correrse a la columna de 0 */
+.combat-layout > .tool-rail { grid-column:1 } .combat-layout > .tracker { grid-column:2 } .combat-layout > .map-stage { grid-column:3 } .combat-layout > .combat-side { grid-column:4 } .combat-layout > * { grid-row:1 }
 .combat-layout.no-tracker .tracker, .combat-layout.no-side .combat-side { display:none }
-@media (max-width:1100px) { .combat-layout { grid-template-columns:52px 210px minmax(0,1fr) 320px } }
-@media (max-width:900px) { .combat-layout { grid-template-columns:44px minmax(0,1fr); grid-template-rows:minmax(420px,1fr) auto auto } .tracker { grid-column:1 / -1; grid-row:2 } .combat-side { grid-column:1 / -1; grid-row:3 } .tool-rail { grid-row:1 } }
+@media (max-width:1100px) { .combat-layout { --tw:210px; --sw:320px } }
+@media (max-width:900px) { .combat-layout { grid-template-columns:44px minmax(0,1fr); grid-template-rows:minmax(420px,1fr) auto auto } .combat-layout > .map-stage { grid-column:2 } .combat-layout > .tracker { grid-column:1 / -1; grid-row:2 } .combat-layout > .combat-side { grid-column:1 / -1; grid-row:3 } }
+.edge-tab { position:absolute; top:50%; transform:translateY(-50%); z-index:3; display:flex; flex-direction:column; align-items:center; gap:6px; min-width:18px; min-height:56px; padding:8px 3px; justify-content:center; background:var(--k0f1317f2); border:1px solid var(--line2); color:var(--cy); clip-path:none }
+.edge-tab.left { left:0; border-left:0 } .edge-tab.right { right:0; border-right:0 } .edge-tab:hover { border-color:var(--cy) }
+.edge-tab span { font-size:16px; line-height:1 } .edge-tab b { writing-mode:vertical-rl; font:600 12px var(--display); letter-spacing:.12em; text-transform:uppercase } .edge-tab i { font:700 11px var(--mono); color:var(--acc) }
+body.phone .edge-tab { display:none }
 
 /* barra de herramientas izquierda */
 .tool-rail { display:flex; flex-direction:column; align-items:center; gap:4px; padding:8px 0; background:linear-gradient(90deg, var(--k0e1216), var(--k0b0e11)); border-right:1px solid var(--line2) }
