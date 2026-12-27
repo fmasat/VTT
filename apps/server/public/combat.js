@@ -95,6 +95,12 @@ const hurt = (c) => c.hp !== null && c.hp !== undefined ? c.stats.hp && c.hp <= 
 /** Pilotos a pie: arte de humano (alterna entre dos por id). */
 const pilotArt = (c) => npcImg(c.art ? `npcc_human__${c.art}` : [...String(c.id)].reduce((a, ch) => a + ch.charCodeAt(0), 0) % 2 ? 'npcc_human__v2' : 'npcc_human')
 const npcArt = (c) => { if (hurt(c)) { const v = npcImg(`${c.ref?.classId}__half`); if (v) return v } if (c.art) { const v = npcImg(`${c.ref?.classId}__${c.art}`); if (v) return v } for (const t of c.ref?.templateIds ?? []) { const v = npcImg(`${c.ref.classId}__${t}`); if (v) return v } return npcImg(c.ref?.classId) }
+/** Color del marco por template de NPC: ULTRA lila, ELITE amarillo (null = color del bando). El Behemoth ya incluye ULTRA (Enhanced Combat). */
+const rankColor = (c) => {
+  if (c.kind !== 'npc') return null
+  const t = c.ref?.templateIds ?? []
+  return t.includes('npct_ultra') || c.ref?.classId === 'encombat_special_npcc_behemoth' ? '#c58cff' : t.includes('npct_elite') ? '#ffd829' : null
+}
 const memberName = (uid) => members.find(m => m.userId === uid)?.displayName ?? '—'
 
 // ================================================================ datos
@@ -1001,7 +1007,7 @@ function scoreChip() {
   chip.title = presence ? 'Presencia en la zona de control (King of the Hill: cuenta al final de la ronda límite)' : sc.now ? 'Victory Points (+ lo que sumaría cada bando si la ronda terminara ahora)' : 'Victory Points'
   return [h('span', {}, 'PF ', h('strong', { class: 'side-p' }, String(val('player'))), gain('player')), ' | ',
     h('span', {}, 'EF ', h('strong', { class: 'side-h' }, String(val('hostile'))), gain('hostile')),
-    last && view.phase === 'active' ? h('small', {}, ' · ronda final') : null]
+    ...(last && view.phase === 'active' ? [h('small', {}, ' · ronda final')] : [])]
 }
 
 /** Objetivo del sitrep: ronda/límite, Victory Points por bando (el GM corrige con −/+) y aviso de fin con confirmación del GM. */
@@ -1322,9 +1328,13 @@ function paint() {
       }
       ctx.restore() }
     if (c.kind === 'pilot') { ctx.beginPath(); ctx.arc(ctr.x, ctr.y, rad * 0.8, 0, Math.PI * 2) } else shape()
-    ctx.lineWidth = 1.5 * px; ctx.strokeStyle = hexA(col, 0.9)
+    // ULTRA / ELITE: marco grueso recortado a la huella, para que no lo tape el token vecino
+    const rank = dead ? null : rankColor(c)
+    if (rank) { ctx.save(); ctx.clip() }
+    ctx.lineWidth = rank ? Math.max(7 * px, g.cellSize * 0.12) : 1.5 * px; ctx.strokeStyle = rank ?? hexA(col, 0.9)
     if (c.statuses.includes('hidden')) ctx.setLineDash([5 * px, 4 * px])
     ctx.stroke(); ctx.setLineDash([])
+    if (rank) ctx.restore()
     // bando con forma además de color (daltonismo): ▲ hostil, ◆ aliado NPC; los PJ no llevan marca
     if (!dead && g.cellSize * viewState.zoom > 22 && (c.side === 'hostile' || (c.side === 'player' && c.kind === 'npc'))) {
       const bx = ctr.x - rad * 0.78, by = ctr.y + rad * 0.62, r2 = Math.max(3.5 * px, rad * 0.16)
