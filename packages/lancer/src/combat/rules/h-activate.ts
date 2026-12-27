@@ -4,6 +4,7 @@ import { d3, die, parseDice, rollAccuracy, rollCheck, rollDamage, type Rng } fro
 import { buildDeployed, buildSection, tagOf } from '../build'
 import { automationFor } from '../automations'
 import { moveBy, respondInterrupt } from './talents'
+import { respondForced } from './forced'
 import { Tactical, alive, cellOf, parse, type Cover } from '../geo'
 import { CONDITIONS, STATUSES, type Combatant, type CombatState, type ConditionId, type DamagePacket, type DamagePart, type DamageType, type Pending, type Side, type StatusId, type TurnState, type WeaponState } from '../types'
 import { Cost, Handler, SKILL_NAMES, actor, addCond, addStatus, canReact, check, delStatus, fail, forbid, hasCond, hasStatus, onTurn, spend, useReaction } from './core'
@@ -340,6 +341,7 @@ export const H_ACTIVATE: Record<string, Handler> = {
       return resumeMoves(r)
     }
     if (p!.kind === 'interrupt') return respondInterrupt(r, p!, act)
+    if (p!.kind === 'forced_attack') return respondForced(r, p!, act)
     // overwatch
     const ow = p as Extract<Pending, { kind: 'overwatch' }>
     const opp = ow.opportunities.find(o => o.combatantId === act.id); if (!opp) fail('Ese combatiente no tiene OVERWATCH disponible acá')

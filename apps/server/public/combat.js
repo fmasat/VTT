@@ -20,6 +20,8 @@ let selectedId = null, sideTab = 'sheet', mode = null, reach = null, targetInfo 
 let busy = false, lastTurnSeq = 0
 const viewState = { x: 0, y: 0, zoom: 1 }
 let ab = null  // constructor de ataque
+/** Elección en curso de PREDATORY LOGIC: arma del afectado y tipo de daño. */
+let forced = null
 let areaPreview = null, areaKey = ''
 let tb = null  // constructor de tech
 let marked = [] // objetivos marcados con clic derecho para el próximo ataque o tech del que tiene el turno (se borran al cambiar de turno)
@@ -378,6 +380,8 @@ function renderPending() {
       items.push(h('div', { class: 'pend' }, h('strong', {}, `${c.name}: ¿BRACE?`), h('span', { class: 'muted small' }, p.label),
         h('span', { class: 'muted small' }, `Daño: ${p.packet.parts.map(x => `${x.amount} ${x.type}${x.ap ? ' AP' : ''}`).join(' + ')}`),
         mine ? h('div', { class: 'actions' }, h('button', { class: 'primary', onclick: () => act({ type: 'respond', pendingId: p.id, choice: 'brace' }) }, 'BRACE (mitad, p. 73)'), h('button', { onclick: () => act({ type: 'respond', pendingId: p.id, choice: 'take' }) }, 'Recibir')) : h('span', { class: 'muted small' }, 'Esperando la respuesta…')))
+    } else if (p.kind === 'forced_attack') {
+      const card = forcedCard(p); if (card) items.push(card)
     } else if (p.kind === 'interrupt') {
       const pr = byId(p.protectorId), tg = byId(p.targetId), at = byId(p.attackerId); if (!pr) continue
       const mine = controls(pr)
@@ -397,6 +401,37 @@ function renderPending() {
   box.replaceChildren(...items.filter(Boolean)); box.hidden = !items.length
 }
 
+/** PREDATORY LOGIC (Witch): quien la controla elige un arma del afectado y a quién ataca. */
+function forcedCard(p) {
+  const x = byId(p.targetId); if (!x) return null
+  const title = h('strong', {}, `PREDATORY LOGIC: ${x.name} ataca como reacción`)
+  if (!p.weapons) return h('div', { class: 'pend' }, title, h('span', { class: 'muted small' }, 'Esperando la respuesta…'))
+  if (forced?.id !== p.id) forced = { id: p.id, attackerId: x.id, weapon: p.weapons[0], damageType: null }
+  const w = p.weapons.find(y => y.key === forced.weapon?.key) ?? p.weapons[0]
+  forced.weapon = w
+  const reset = () => { if (mode?.forced) cancelMode() }
+  return h('div', { class: 'pend forced' }, title, h('span', { class: 'muted small' }, 'Elegí el arma y después a quién ataca.'),
+    h('select', { 'aria-label': 'Arma', onchange: (e) => { forced.weapon = p.weapons.find(y => y.key === e.target.value); forced.damageType = null; reset(); renderPending() } }, ...p.weapons.map(y => h('option', { value: y.key, selected: y.key === w.key }, y.name))),
+    h('span', { class: 'small' }, `${rangeTxt(w)} · ${dmgTxt(w)}`), tagTxt(w) ? h('span', { class: 'muted small' }, tagTxt(w)) : null,
+    w.damageTypeOptions ? h('select', { 'aria-label': 'Tipo de daño', onchange: (e) => { forced.damageType = e.target.value } }, ...w.damageTypeOptions.map(o => h('option', { value: o, selected: o === forced.damageType }, o))) : null,
+    h('div', { class: 'actions' }, h('button', { class: 'primary', onclick: () => forcedAim(p, w) }, 'Elegir objetivo'),
+      h('button', { onclick: () => { reset(); act({ type: 'respond', pendingId: p.id, choice: 'pass' }) } }, 'Sin ataque')))
+}
+async function forcedAim(p, w) {
+  const x = byId(p.targetId), pat = map && x?.cell ? areaOf(w) : null
+  const send = (targets, aim) => act({ type: 'respond', pendingId: p.id, choice: 'attack', weapon: w.key, targets, ...(aim ? { aim } : {}), ...(forced?.damageType ? { damageType: forced.damageType } : {}) })
+  const area = async (aim) => {
+    let r; try { r = await query({ type: 'area', id: x.id, weapon: w.key, aim }) } catch (e) { toast(e.message, true); return }
+    if (!r.targets.length) { toast('No hay nadie dentro del área', true); return }
+    return send(r.targets, aim)
+  }
+  ab = null; tb = null
+  if (pat?.type === 'Burst') { await area(null); return }
+  if (pat) { setMode({ kind: 'cell', forced: true, label: `${w.name}: elegí ${pat.type === 'Blast' ? 'el centro' : 'la dirección'} del área`, then: area }); return }
+  setMode({ kind: 'pick', forced: true, label: `${w.name}: elegí a quién ataca ${x.name}`, then: async (id) => { targetInfo = null; await send([id]) } })
+  try { const list = await query({ type: 'targets', id: x.id, weapon: w.key }); if (mode?.forced) { targetInfo = new Map(list.map(y => [y.id, y])); draw() } } catch { targetInfo = null }
+}
+
 function renderModeBar() {
   const bar2 = $('#modebar')
   if (!mode) { bar2.hidden = true; return }
@@ -412,17 +447,17 @@ function renderModeBar() {
   if (mode.kind === 'charge' && chargeInfo) {
     const ci = chargeInfo, d = ci.distance
     const txt = ci.kind === 'charge' ? `${ci.name}: elegí hasta dónde carga (casillas resaltadas)` : `${ci.name}: elegí a dónde ${ci.reposition ? 'se reposiciona (cualquier casilla libre)' : `${ci.teleport ? 'se teletransporta' : ci.fly ? 'vuela' : 'se mueve'} (hasta ${d}; no gasta el movimiento estándar)`}`
-    bar2.replaceChildren(h('span', {}, txt), ci.note ? h('span', { class: 'muted small' }, ci.note) : null,
+    bar2.replaceChildren(...[h('span', {}, txt), ci.note ? h('span', { class: 'muted small' }, ci.note) : null,
       ci.optional && !ci.ally && !ci.bonus ? h('button', { class: 'mini', onclick: skipChargeMove }, 'Omitir movimiento') : null,
       ci.bonus && ci.send ? h('button', { class: 'mini', onclick: () => { const c = byId(ci.ownerId); ci.send(c?.cell ?? null).then(r => { if (r) cancelMode() }) } }, 'Quedarse donde está') : null,
       ci.ally && ci.mover ? h('button', { class: 'mini', onclick: () => { ci.moves.push({ target: ci.mover }); const c = byId(ci.ownerId), s = c?.systems.find(x => x.key === ci.system); s ? allyNext(c, s, ci) : allyDone(ci) } }, 'Se queda donde está') : null,
       ci.ally && ci.moves?.length ? h('button', { class: 'mini primary', onclick: () => allyDone(ci) }, `Listo (${ci.moves.length})`) : null,
-      h('button', { class: 'mini', onclick: cancelMode }, 'Cancelar (Esc)'))
+      h('button', { class: 'mini', onclick: cancelMode }, 'Cancelar (Esc)')].filter(Boolean))
     bar2.hidden = false; return
   }
-  const text = { charge: 'Elegí hasta dónde carga (casillas resaltadas)', move: 'Elegí la casilla de destino (o arrastrá el token)', place: 'Elegí la celda donde colocarlo', target: 'Clic en los objetivos (o en el centro del BLAST)', pick: mode.label ?? 'Elegí un objetivo', push: 'Elegí la casilla a la que lo empujás' }[mode.kind]
+  const text = { charge: 'Elegí hasta dónde carga (casillas resaltadas)', move: 'Elegí la casilla de destino (o arrastrá el token)', place: 'Elegí la celda donde colocarlo', target: 'Clic en los objetivos (o en el centro del BLAST)', pick: mode.label ?? 'Elegí un objetivo', push: 'Elegí la casilla a la que lo empujás', cell: mode.label ?? 'Elegí una casilla' }[mode.kind]
   const ci = mode.kind === 'pick' && chargeInfo?.ally ? chargeInfo : null
-  bar2.replaceChildren(h('span', {}, text), ci?.moves.length ? h('button', { class: 'mini primary', onclick: () => allyDone(ci) }, `Listo (${ci.moves.length})`) : null, h('button', { class: 'mini', onclick: cancelMode }, 'Cancelar (Esc)'))
+  bar2.replaceChildren(...[h('span', {}, text), ci?.moves.length ? h('button', { class: 'mini primary', onclick: () => allyDone(ci) }, `Listo (${ci.moves.length})`) : null, h('button', { class: 'mini', onclick: cancelMode }, 'Cancelar (Esc)')].filter(Boolean))
   bar2.hidden = false
 }
 function setMode(m) { mode = m; reach = null; if (m?.kind !== 'charge') chargeInfo = null; if (m?.kind === 'move') loadReach(); renderModeBar(); draw() }
@@ -1266,9 +1301,10 @@ let raf = 0
 function draw() { if (!raf) raf = requestAnimationFrame(() => { raf = 0; paint() }); refreshArea(); refreshTemplatePreview() }
 const areaOf = (w) => w?.range.find(r => ['Blast', 'Burst', 'Cone', 'Line'].includes(r.type))
 async function refreshArea() {
-  const c = sel(), w = ab?.active ? c?.weapons.find(x => x.key === ab.active) : null, pat = areaOf(w)
+  const fc = mode?.kind === 'cell' && mode.forced ? forced : null
+  const c = fc ? byId(fc.attackerId) : sel(), w = fc ? fc.weapon : ab?.active ? c?.weapons.find(x => x.key === ab.active) : null, pat = areaOf(w)
   if (!pat || !map || !c?.cell) { if (areaPreview) { areaPreview = null; draw() } areaKey = ''; return }
-  const aim = ab.center[ab.active] ?? (pat.type === 'Burst' ? null : hover && G.cellKey(hover.c, hover.r))
+  const aim = (fc ? null : ab.center[ab.active]) ?? (pat.type === 'Burst' ? null : hover && G.cellKey(hover.c, hover.r))
   const key = `${c.id}|${w.key}|${aim}`; if (key === areaKey) return; areaKey = key
   if (pat.type !== 'Burst' && !aim) { areaPreview = null; return }
   try { const r = await query({ type: 'area', id: c.id, weapon: w.key, aim }); if (areaKey === key) { areaPreview = r; draw() } } catch { /* fuera del mapa */ }
@@ -1407,7 +1443,7 @@ function paint() {
     ctx.globalAlpha = 1
     // marcadores de objetivo
     const ti = targetInfo?.get(c.id)
-    if (mode?.kind === 'target' && ti) { ctx.beginPath(); ctx.arc(ctr.x, ctr.y, rad + 8 * px, 0, Math.PI * 2); ctx.strokeStyle = !ti.los ? '#e5484d' : !ti.inRange ? '#6b7380' : ti.cover === 'hard' ? '#f08a24' : ti.cover === 'soft' ? '#e8c547' : '#46c17a'; ctx.lineWidth = 1.5 * px; ctx.setLineDash([4 * px, 3 * px]); ctx.stroke(); ctx.setLineDash([]) }
+    if ((mode?.kind === 'target' || mode?.forced) && ti) { ctx.beginPath(); ctx.arc(ctr.x, ctr.y, rad + 8 * px, 0, Math.PI * 2); ctx.strokeStyle = !ti.los ? '#e5484d' : !ti.inRange ? '#6b7380' : ti.cover === 'hard' ? '#f08a24' : ti.cover === 'soft' ? '#e8c547' : '#46c17a'; ctx.lineWidth = 1.5 * px; ctx.setLineDash([4 * px, 3 * px]); ctx.stroke(); ctx.setLineDash([]) }
     const targeted = Object.values(ab?.targets ?? {}).some(L => L.includes(c.id)) || (tb?.options ?? []).some(o => o.target === c.id) || marked.includes(c.id)
     if (targeted) { brackets(ctr, rad + 12 * px, '#e5484d', px); reticle(ctr, rad, px) }
     else if (markedByOthers(c).length) { ctx.setLineDash([5 * px, 4 * px]); brackets(ctr, rad + 12 * px, '#2ec4d6', px); ctx.setLineDash([]) }
@@ -1428,7 +1464,7 @@ function drawSection(c, px) {
   const pct = c.stats.hp ? Math.max(0, c.hp) / c.stats.hp : 0; ctx.fillStyle = '#46c17a'; ctx.fillRect(an.x - w / 2, an.y + 5 * px, w * pct, 2 * px)
   ctx.fillStyle = '#e8ecf0'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(txt, an.x, an.y)
   const ti = targetInfo?.get(c.id), targeted = Object.values(ab?.targets ?? {}).some(L => L.includes(c.id)) || marked.includes(c.id)
-  if ((mode?.kind === 'target' && ti) || targeted) { const r = g.cellSize * 0.6; if (targeted) reticle(an, r, px); else brackets(an, r, !ti.los ? '#e5484d' : !ti.inRange ? '#6b7380' : '#46c17a', px) }
+  if (((mode?.kind === 'target' || mode?.forced) && ti) || targeted) { const r = g.cellSize * 0.6; if (targeted) reticle(an, r, px); else brackets(an, r, !ti.los ? '#e5484d' : !ti.inRange ? '#6b7380' : '#46c17a', px) }
 }
 let regionCache = null
 /** Agrupa las celdas de terreno y zonas en piezas contiguas (estructuras por altura, cada marca, cada desnivel, cada zona). */

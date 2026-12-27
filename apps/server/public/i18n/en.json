@@ -7,6 +7,12 @@
 "same": "Textos que quedan igual en inglés (palabras clave del juego, nombres) o que no son texto visible."
 },
 "strings": {
+"Elegí el arma y después a quién ataca.": "Choose the weapon, then who it attacks.",
+"Elegir objetivo": "Choose target",
+"Sin ataque": "No attack",
+"No hay nadie dentro del área": "There is nobody inside the area",
+"Elegí una casilla": "Choose a space",
+"Esa arma no se puede usar": "That weapon can't be used",
 "VTT · Cuenta": "VTT · Account",
 "Tu cuenta": "Your account",
 "← Inicio": "← Home",
@@ -1473,6 +1479,16 @@
 "Victory Points (+ lo que sumaría cada bando si la ronda terminara ahora)": "Victory Points (+ what each side would score if the round ended now)"
 },
 "templates": {
+"PREDATORY LOGIC: {0} ataca como reacción": "PREDATORY LOGIC: {0} attacks as a reaction",
+"PREDATORY LOGIC: {0} no puede usar reacciones ahora, así que no ataca.": "PREDATORY LOGIC: {0} can't take reactions right now, so it doesn't attack.",
+"PREDATORY LOGIC: {0} no tiene un arma que se pueda usar.": "PREDATORY LOGIC: {0} has no usable weapon.",
+"PREDATORY LOGIC: {0} elige con qué arma ataca {1} y a quién.": "PREDATORY LOGIC: {0} chooses which weapon {1} attacks with, and whom.",
+"PREDATORY LOGIC: {0} no ataca.": "PREDATORY LOGIC: {0} doesn't attack.",
+"PREDATORY LOGIC: {0} ataca con {1} como reacción.": "PREDATORY LOGIC: {0} attacks with {1} as a reaction.",
+"PREDATORY LOGIC: el objetivo tiene que ser un personaje": "PREDATORY LOGIC: the target must be a character",
+"{0}: elegí a quién ataca {1}": "{0}: choose who {1} attacks",
+"{0}: elegí el centro del área": "{0}: choose the center of the area",
+"{0}: elegí la dirección del área": "{0}: choose the direction of the area",
 "· quedan {0} códigos de recuperación": "· {0} recovery codes left",
 "Error {0}": "Error {0}",
 "Prec. {0}": "Acc. {0}",
