@@ -334,4 +334,15 @@ describe('Combat Manager: marcas de objetivo compartidas', () => {
     expect((await outsider.inject({ method: 'POST', url: `/api/combats/${id}/marks`, payload: { ids: [] } })).statusCode).toBe(404)
     await done()
   })
+  it('ping en el mapa: solo miembros y dentro de la grilla, sin cambiar el combate', async () => {
+    const { gm, player, outsider, c, enc, map, done } = await setup()
+    const id = (await gm.inject({ method: 'POST', url: `/api/campaigns/${c.id}/combats`, payload: { encounterId: enc.id, mapId: map.id } })).json().id
+    const version = (await gm.inject(`/api/combats/${id}`)).json().combat.version
+    const ping = (who: typeof gm, cell: unknown) => who.inject({ method: 'POST', url: `/api/combats/${id}/ping`, payload: { cell } })
+    expect((await ping(player, '3,3')).statusCode).toBe(200)
+    for (const bad of ['999,3', 'x', null]) expect((await ping(player, bad)).statusCode).toBe(400)
+    expect((await ping(outsider, '3,3')).statusCode).toBe(404)
+    expect((await gm.inject(`/api/combats/${id}`)).json().combat.version).toBe(version)
+    await done()
+  })
 })
