@@ -131,6 +131,8 @@ export interface Combatant {
   turnsThisRound: number
   /** Turnos propios empezados en todo el combate (para condiciones "hasta el fin de su próximo turno"). */
   turnCount: number
+  /** Protocolos usados en su turno número `turn` (para no repetirlos al activarlos retroactivamente). */
+  protocolsUsed?: { turn: number; names: string[] }
   /** Reacciones usadas desde el inicio de su último turno, y turno global en que reaccionó por última vez. */
   reactionsUsed: string[]
   lastReactionTurn: number | null
@@ -226,6 +228,8 @@ export interface OverwatchOpportunity { combatantId: string; weaponKeys: string[
 export type Pending =
   | { id: string; kind: 'overwatch'; moverId: string; action: any; opportunities: OverwatchOpportunity[] }
   | { id: string; kind: 'brace'; targetId: string; attackerId: string; packet: DamagePacket; label: string }
+  /** PREDATORY LOGIC (Witch): quien controla a `actorId` elige el arma de `targetId` y a quién ataca. */
+  | { id: string; kind: 'forced_attack'; actorId: string; targetId: string }
   /** Battlefield Awareness (Mimic Mesh): quien protege puede moverse antes de que se resuelva el ataque. */
   | { id: string; kind: 'interrupt'; protectorId: string; targetId: string; attackerId: string; action: any }
 

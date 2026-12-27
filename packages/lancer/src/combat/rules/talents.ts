@@ -9,7 +9,8 @@ import type { Combatant, Pending } from '../types'
 import { Handler, Run, actor, canReact, fail, hasCond, onTurn, spend, useReaction } from './core'
 import { addHeat } from './damage'
 import { dangerousCheck } from './turns'
-import { attackAction, chargeDistance, chargeReach, offerMoves } from './attacks'
+import { chargeDistance, chargeReach, offerMoves } from './attacks'
+import { resumeAttack } from './forced'
 import { dragGrappled } from './grapple'
 
 type Auto = NonNullable<ReturnType<typeof automationFor>>
@@ -209,7 +210,7 @@ export function respondInterrupt(r: Run, p: Extract<Pending, { kind: 'interrupt'
 export function resumeInterrupted(r: Run, p: Extract<Pending, { kind: 'interrupt' }>) {
   const a = r.get(p.attackerId)
   if (!alive(a)) return
-  attackAction(r, a, p.action)
+  resumeAttack(r, a, p.action)
 }
 
 /** Inicio de turno: la nominación de Supersonic dura hasta tu próximo turno. */
