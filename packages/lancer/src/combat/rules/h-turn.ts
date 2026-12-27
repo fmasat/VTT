@@ -11,7 +11,7 @@ import { CONDITIONS, STATUSES, type Combatant, type CombatState, type ConditionI
 import { H } from '../engine'
 import { Handler, remainingIn, actor, canAct, delStatus, fail, forbid, grappling, hasCond, hasStatus, onTurn, spend } from './core'
 import { endTurn, nextSideAfter, startTurn } from './turns'
-import { doMove, overwatchOpportunities } from './movement'
+import { doMove, moveReactions } from './movement'
 import { dragGrappled, grappleHeld, pruneGrapples } from './grapple'
 import { pinned } from './pins'
 
@@ -32,10 +32,13 @@ export const H_TURN: Record<string, Handler> = {
     // BRACE (p. 73) prohíbe el movimiento normal (estándar), no el de un BOOST, que es la acción rápida permitida
     if (t!.braceRestricted && t!.boostLeft <= 0) fail('Después de BRACE no podés moverte normalmente; usá tu acción rápida para BOOST (p. 73)')
     if (r.s.pending.length) fail('Hay reacciones pendientes')
-    const opps = overwatchOpportunities(r, c)
+    const opps = moveReactions(r, c)
     if (opps.length) {
       r.s.pending.push({ id: `p${r.s.logSeq + 1}`, kind: 'overwatch', moverId: c.id, action: { to: act.to, kind: 'standard', altitude: act.altitude }, opportunities: opps })
-      r.log('pending', `${c.name} empieza a moverse dentro de la THREAT de ${opps.map(o => r.get(o.combatantId).name).join(', ')}: pueden hacer OVERWATCH (p. 73).`, { actorId: c.id })
+      const names = (xs: typeof opps) => xs.map(o => r.get(o.combatantId).name).join(', ')
+      const ow = opps.filter(o => o.weaponKeys.length), mt = opps.filter(o => o.movingTarget)
+      if (ow.length) r.log('pending', `${c.name} empieza a moverse dentro de la THREAT de ${names(ow)}: pueden hacer OVERWATCH (p. 73).`, { actorId: c.id })
+      if (mt.length) r.log('pending', `${c.name} empieza a moverse suprimido por ${names(mt)}: puede usar MOVING TARGET.`, { actorId: c.id })
       return
     }
     doMove(r, c, String(act.to ?? c.cell), 'standard', undefined, act.altitude)

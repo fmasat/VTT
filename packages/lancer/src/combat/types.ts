@@ -222,8 +222,11 @@ export interface Pin { id: string; witchId: string; targetId: string; sinceTurn:
 
 export interface Grapple { id: string; attackerId: string; defenderId: string; larger: string | null }
 
+/** Reacciones al empezar a moverse: OVERWATCH (`weaponKeys`) y MOVING TARGET del Archer (`movingTarget`). */
+export interface OverwatchOpportunity { combatantId: string; weaponKeys: string[]; movingTarget?: string[] }
+
 export type Pending =
-  | { id: string; kind: 'overwatch'; moverId: string; action: any; opportunities: { combatantId: string; weaponKeys: string[] }[] }
+  | { id: string; kind: 'overwatch'; moverId: string; action: any; opportunities: OverwatchOpportunity[] }
   | { id: string; kind: 'brace'; targetId: string; attackerId: string; packet: DamagePacket; label: string }
   /** PREDATORY LOGIC (Witch): quien controla a `actorId` elige el arma de `targetId` y a quién ataca. */
   | { id: string; kind: 'forced_attack'; actorId: string; targetId: string }
@@ -277,6 +280,8 @@ export interface CombatState {
   pending: Pending[]
   grapples?: Grapple[]
   pins?: Pin[]
+  /** SUPPRESS (Archer): a quién tiene suprimido cada uno. */
+  suppress?: { archerId: string; targetId: string }[]
   /** Plantillas de área puestas en el mapa (compartidas). */
   templates?: MapTemplate[]
   log: LogEntry[]

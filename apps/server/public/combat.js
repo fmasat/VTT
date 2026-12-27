@@ -178,6 +178,9 @@ function askDice(need, prev, autoFill = false) {
         h('button', { onclick: manualOk }, 'Usar mis resultados'),
         h('button', { onclick: () => close(null) }, 'Cancelar')),
       h('p', { class: 'muted small' }, 'Podés cambiar el modo en Registro: preguntar siempre, tirar siempre en la app o cargar siempre a mano.'))
+    // Esc cierra el diálogo sin pasar por los botones: vale como Cancelar (si no, la acción queda colgada y la mesa deja de
+    // responder). Con los dados ya tirados no cancela: sigue con ese resultado.
+    dlg.addEventListener('close', () => { if (result.hidden) { dlg.remove(); resolve(null) } })
     document.body.append(dlg); dlg.showModal(); (diceMode() === 'manual' ? inputs[0] : dlg.querySelector('button.primary'))?.focus()
     if (autoFill) rollHere()   // la misma acción pidió más dados después de "Tirar en la app": se siguen tirando en la app
   })
@@ -391,9 +394,11 @@ function renderPending() {
     } else {
       const mover = byId(p.moverId)
       const opps = p.opportunities.filter(o => controls(byId(o.combatantId) ?? { mine: false }))
-      items.push(h('div', { class: 'pend' }, h('strong', {}, `${mover?.name ?? 'Alguien'} empieza a moverse: OVERWATCH`),
-        ...opps.map(o => { const c = byId(o.combatantId), sel2 = h('select', {}, ...o.weaponKeys.map(k => h('option', { value: k }, c?.weapons.find(w => w.key === k)?.name ?? k)))
-          return h('div', { class: 'line' }, h('span', { class: 'grow' }, c?.name ?? '?'), sel2, h('button', { class: 'primary mini', onclick: () => act({ type: 'respond', pendingId: p.id, id: o.combatantId, choice: 'overwatch', weapon: sel2.value }) }, 'Overwatch'), h('button', { class: 'mini', onclick: () => act({ type: 'respond', pendingId: p.id, id: o.combatantId, choice: 'pass' }) }, 'Pasar')) }),
+      items.push(h('div', { class: 'pend' }, h('strong', {}, `${mover?.name ?? 'Alguien'} empieza a moverse`),
+        ...opps.map(o => { const c = byId(o.combatantId)
+          const react = (keys, choice, label) => { if (!keys?.length) return []; const s = h('select', { 'aria-label': 'Arma' }, ...keys.map(k => h('option', { value: k }, c?.weapons.find(w => w.key === k)?.name ?? k)))
+            return [s, h('button', { class: 'primary mini', onclick: () => act({ type: 'respond', pendingId: p.id, id: o.combatantId, choice, weapon: s.value }) }, label)] }
+          return h('div', { class: 'line' }, h('span', { class: 'grow' }, c?.name ?? '?'), ...react(o.movingTarget, 'moving_target', 'Moving Target'), ...react(o.weaponKeys, 'overwatch', 'Overwatch'), h('button', { class: 'mini', onclick: () => act({ type: 'respond', pendingId: p.id, id: o.combatantId, choice: 'pass' }) }, 'Pasar')) }),
         !opps.length ? h('span', { class: 'muted small' }, 'Esperando a quienes pueden reaccionar…') : null))
     }
   }
@@ -656,6 +661,13 @@ function activationsTab(c) {
   const out = []
   for (const s of c.systems) {
     if (s.kind === 'core' || s.destroyed) continue
+    if (s.id === 'npcf_suppress_archer') {
+      const cur = (view.suppress ?? []).find(x => x.archerId === c.id)
+      out.push(dbtn(s.name, () => pickThen('Suppress (RANGE 10, línea de visión)', (id) => act({ type: 'suppress', id: c.id, target: id })), { sub: cur ? `→ ${byId(cur.targetId)?.name ?? '?'}` : 'rápida', title: s.effect }))
+      if (cur) out.push(dbtn('Terminar Suppress', () => act({ type: 'suppress_end', id: c.id }), { sub: 'libre' }))
+      continue
+    }
+    if (s.id === 'npcf_moving_target_archer') { out.push(dbtn(s.name, () => toast('Se ofrece sola cuando el objetivo de Suppress empieza a moverse'), { sub: 'reacción', title: s.effect })); continue }
     const state = !s.charged ? `R${s.recharge}+` : s.uses === 0 ? 'SIN USOS' : s.uses !== null ? `${s.uses}/${s.maxUses}` : ''
     const cost = s.tags.some(t => t.id === 'tg_full_action') ? 'full' : s.tags.some(t => t.id === 'tg_protocol') ? 'protocol' : s.tags.some(t => t.id === 'tg_reaction') ? 'reaction' : (s.kind === 'trait' && /free action/i.test(s.effect ?? '')) || s.tags.some(t => t.id === 'tg_free_action') ? 'free' : s.tags.some(t => t.id === 'tg_quick_action') ? 'quick' : (s.kind === 'trait' ? 'none' : 'quick')
     const label = { quick: 'rápida', full: 'completa', free: 'libre', protocol: 'protocolo', reaction: 'reacción', none: 'pasivo' }[cost]

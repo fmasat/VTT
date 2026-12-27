@@ -9,7 +9,7 @@ Generado con `npx tsx tools/audit-habilidades.ts`. Fuente de comparación: los p
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | Frame | 49 | 210 | 210 | 56 | 59 | 19 | 76 | 12 | 7 | 0 | 62 | 16 | 113 | 12 |
 | Sistema PJ | 105 | 173 | 173 | 73 | 78 | 0 | 22 | 6 | 0 | 37 | 98 | 0 | 32 | 21 |
-| Clase NPC | 61 | 569 | 569 | 356 | 21 | 0 | 192 | 52 | 96 | 26 | 157 | 12 | 226 | 10 |
+| Clase NPC | 61 | 569 | 569 | 357 | 21 | 0 | 191 | 55 | 96 | 26 | 155 | 12 | 225 | 10 |
 | Template NPC | 18 | 167 | 167 | 101 | 12 | 0 | 54 | 7 | 15 | 0 | 26 | 24 | 95 | 1 |
 
 Detalle por grupo: [frames](frames.md) · [sistemas de PJ](sistemas-pj.md) · [clases NPC](npc-clases.md) · [templates NPC](npc-templates.md) · [CSV completo](cobertura.csv).
