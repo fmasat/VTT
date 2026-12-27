@@ -93,6 +93,8 @@ export interface CombatStats {
 export interface Combatant {
   /** Variante de arte del token elegida por el GM (sufijo de tokens/npcs/<classId>__<art>.png). */
   art?: string | null
+  /** Giro del arte del token en grados (0–359, sentido horario). Solo visual: no cambia la huella ni las reglas. */
+  rotation?: number
   id: string
   /** pc = mecha de un jugador; pilot = el piloto a pie (p. 74); drone y object = desplegados (p. 105). */
   kind: 'pc' | 'npc' | 'pilot' | 'drone' | 'object'
@@ -131,6 +133,8 @@ export interface Combatant {
   turnsThisRound: number
   /** Turnos propios empezados en todo el combate (para condiciones "hasta el fin de su próximo turno"). */
   turnCount: number
+  /** Protocolos usados en su turno número `turn` (para no repetirlos al activarlos retroactivamente). */
+  protocolsUsed?: { turn: number; names: string[] }
   /** Reacciones usadas desde el inicio de su último turno, y turno global en que reaccionó por última vez. */
   reactionsUsed: string[]
   lastReactionTurn: number | null
@@ -220,9 +224,14 @@ export interface Pin { id: string; witchId: string; targetId: string; sinceTurn:
 
 export interface Grapple { id: string; attackerId: string; defenderId: string; larger: string | null }
 
+/** Reacciones al empezar a moverse: OVERWATCH (`weaponKeys`) y MOVING TARGET del Archer (`movingTarget`). */
+export interface OverwatchOpportunity { combatantId: string; weaponKeys: string[]; movingTarget?: string[] }
+
 export type Pending =
-  | { id: string; kind: 'overwatch'; moverId: string; action: any; opportunities: { combatantId: string; weaponKeys: string[] }[] }
+  | { id: string; kind: 'overwatch'; moverId: string; action: any; opportunities: OverwatchOpportunity[] }
   | { id: string; kind: 'brace'; targetId: string; attackerId: string; packet: DamagePacket; label: string }
+  /** PREDATORY LOGIC (Witch): quien controla a `actorId` elige el arma de `targetId` y a quién ataca. */
+  | { id: string; kind: 'forced_attack'; actorId: string; targetId: string }
   /** Battlefield Awareness (Mimic Mesh): quien protege puede moverse antes de que se resuelva el ataque. */
   | { id: string; kind: 'interrupt'; protectorId: string; targetId: string; attackerId: string; action: any }
 
@@ -273,6 +282,8 @@ export interface CombatState {
   pending: Pending[]
   grapples?: Grapple[]
   pins?: Pin[]
+  /** SUPPRESS (Archer): a quién tiene suprimido cada uno. */
+  suppress?: { archerId: string; targetId: string }[]
   /** Plantillas de área puestas en el mapa (compartidas). */
   templates?: MapTemplate[]
   log: LogEntry[]

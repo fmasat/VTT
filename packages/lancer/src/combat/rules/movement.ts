@@ -4,11 +4,12 @@ import { d3, die, parseDice, rollAccuracy, rollCheck, rollDamage, type Rng } fro
 import { buildDeployed, buildSection, tagOf } from '../build'
 import { automationFor } from '../automations'
 import { Tactical, alive, cellOf, parse, type Cover } from '../geo'
-import { CONDITIONS, STATUSES, type Combatant, type CombatState, type ConditionId, type DamagePacket, type DamagePart, type DamageType, type Pending, type Side, type StatusId, type TurnState, type WeaponState } from '../types'
+import { CONDITIONS, STATUSES, type Combatant, type CombatState, type ConditionId, type DamagePacket, type DamagePart, type DamageType, type OverwatchOpportunity, type Pending, type Side, type StatusId, type TurnState, type WeaponState } from '../types'
 import { Run, canReact, fail, hasStatus } from './core'
 import { dangerousCheck } from './turns'
 import { threatOf, usable } from './attacks'
 import { dragGrappled } from './grapple'
+import { movingTargetWeapons } from './suppress'
 
 // ============================================================ movimiento (p. 62–63, 69)
 export function doMove(r: Run, c: Combatant, to: string, kind: 'standard' | 'boost', path?: string[], altitude?: number) {
@@ -39,6 +40,17 @@ export function doMove(r: Run, c: Combatant, to: string, kind: 'standard' | 'boo
   if (!c.flying) for (const k of route.slice(1)) if (r.t.marks(k).includes('dangerous')) { dangerousCheck(r, c); break }
   dragGrappled(r, c, prevCell!)
   if (node!.stop) { t.standardLeft = 0; t.boostLeft = 0 }
+}
+
+/** Reacciones a que alguien empiece a moverse: OVERWATCH y MOVING TARGET, una entrada por personaje. */
+export function moveReactions(r: Run, mover: Combatant): OverwatchOpportunity[] {
+  const out: OverwatchOpportunity[] = overwatchOpportunities(r, mover)
+  for (const o of r.s.combatants) {
+    const movingTarget = movingTargetWeapons(r, o, mover); if (!movingTarget.length) continue
+    const cur = out.find(x => x.combatantId === o.id)
+    if (cur) cur.movingTarget = movingTarget; else out.push({ combatantId: o.id, weaponKeys: [], movingTarget })
+  }
+  return out
 }
 
 /** Oportunidades de OVERWATCH al empezar a moverse dentro de la THREAT de un hostil (p. 73). */

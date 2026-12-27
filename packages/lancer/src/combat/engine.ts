@@ -19,7 +19,9 @@ import { scoreboard } from './objectives'
 import { H_TURN } from './rules/h-turn'
 import { H_FIGHT } from './rules/h-fight'
 import { H_ACTIVATE } from './rules/h-activate'
+import { forcedWeapons } from './rules/forced'
 import { H_PINS } from './rules/pins'
+import { H_SUPPRESS, pruneSuppress } from './rules/suppress'
 import { H_WHITE_WITCH } from './rules/white-witch'
 import { H_TALENTS, bonusReach, talentsAfterAction } from './rules/talents'
 export { RuleError, dangerZone } from './rules/core'
@@ -36,12 +38,13 @@ export function newCombatState(input: { name: string; combatants: Combatant[]; e
 }
 
 
-export const H: Record<string, Handler> = { ...H_ADMIN, ...H_TURN, ...H_FIGHT, ...H_ACTIVATE, ...H_PINS, ...H_WHITE_WITCH, ...H_OBJECTIVE, ...H_TALENTS }
+export const H: Record<string, Handler> = { ...H_ADMIN, ...H_TURN, ...H_FIGHT, ...H_ACTIVATE, ...H_PINS, ...H_SUPPRESS, ...H_WHITE_WITCH, ...H_OBJECTIVE, ...H_TALENTS }
 
 // ============================================================ API del motor
 export function applyAction(state: CombatState, action: any, ctx: CombatContext) {
   const s: CombatState = structuredClone(state)
   const r = new Run(s, ctx)
+  r.retro = r.gm && action?.retro === true
   const type = String(action?.type ?? '')
   const h = H[type]; if (!h) fail(`Acción desconocida: ${type}`)
   if (s.phase === 'ended' && !['reopen', 'note', 'roll'].includes(type)) fail('El combate terminó')
@@ -51,6 +54,7 @@ export function applyAction(state: CombatState, action: any, ctx: CombatContext)
   const hiddenBefore = new Set(s.combatants.filter(c => c.statuses.includes('hidden')).map(c => c.id))
   h(r, action)
   talentsAfterAction(r, hiddenBefore, type)
+  pruneSuppress(r)
   // áreas de desplegables (RAZOR SWARMS): siguen a su token si se lo reposiciona
   for (const tp of s.templates ?? []) {
     if (!tp.itemId) continue
@@ -145,6 +149,9 @@ export { fail as ruleFail }
 export const combatStatus = (s: CombatState) => s.phase
 
 // ============================================================ vista por espectador
+/** Templates que se reconocen a la vista, sin SCAN (decisión del usuario): el marco del token los distingue. */
+const VISIBLE_TEMPLATES = ['npct_ultra', 'npct_elite']
+
 export function viewCombat(state: CombatState, viewer: CombatViewer) {
   const gm = viewer.role === 'gm'
   const fogged = !gm && !!state.settings.fog && !!state.fog
@@ -166,7 +173,7 @@ export function viewCombat(state: CombatState, viewer: CombatViewer) {
     const pct = c.stats.hp ? c.hp / c.stats.hp : 0
     return {
       ...base, stats: { size: c.stats.size } as any, hp: null, heat: null, structure: null, stress: null, repairs: null, burn: c.burn > 0 ? -1 : 0, overshield: null,
-      weapons: [], systems: [], notes: '', ref: { classId: c.ref.classId, tier: c.ref.tier }, resist: [], immune: [],
+      weapons: [], systems: [], notes: '', ref: { classId: c.ref.classId, tier: c.ref.tier, templateIds: (c.ref.templateIds ?? []).filter(t => VISIBLE_TEMPLATES.includes(t)) }, resist: [], immune: [],
       health: c.statuses.includes('destroyed') ? 'destroyed' : pct > 0.66 ? 'healthy' : pct > 0.33 ? 'damaged' : 'critical'
     }
   })
@@ -178,7 +185,10 @@ export function viewCombat(state: CombatState, viewer: CombatViewer) {
     objective: state.objective ? { ...state.objective, live: undefined } : state.objective,
     score: scoreboard(state.objective, gm ? undefined : (id) => !!combatants.find(c => c.id === id)?.cell),
     fog: state.settings.fog && state.fog ? { visible: state.fog.visible, explored: state.fog.explored } : null,
-    pending: state.pending.filter(p => gm || (p.kind === 'brace' ? ids.has(p.targetId) : true)).map(p => p.kind === 'overwatch' && !gm
+    pending: state.pending.filter(p => gm || (p.kind === 'brace' || p.kind === 'forced_attack' ? ids.has(p.targetId) : true)).map(p => p.kind === 'forced_attack'
+      // quien elige ve las armas usables del afectado aunque no lo haya escaneado (las necesita para decidir)
+      ? { ...p, weapons: gm || state.combatants.some(c => c.id === p.actorId && mine(c)) ? forcedWeapons(state.combatants.find(c => c.id === p.targetId)!) : null }
+      : p.kind === 'overwatch' && !gm
       ? { ...p, opportunities: p.opportunities.filter(o => state.combatants.some(c => c.id === o.combatantId && mine(c))) }
       : p),
     log: state.log.filter(e => gm || !e.gmOnly).slice(-400),

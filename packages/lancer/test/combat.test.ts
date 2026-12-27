@@ -186,6 +186,57 @@ describe('Mapa: movimiento, línea de visión, cobertura y reacciones', () => {
     expect(by(s, t.id).cell).toBe('3,5')
     expect(() => act(s, { type: 'boost', id: t.id }, { map: m })).toThrow(/BRACE/) // una sola acción rápida
   })
+  describe('el GM quita un BRACE marcado por error', () => {
+    const braced = () => {
+      const t = mk({ stats: { hp: 40 }, cell: '2,5' }), a = mk({ kind: 'npc', side: 'hostile', controller: null, cell: '9,5', weapons: [weapon({ damage: [{ type: 'Kinetic', val: 9 }] })] })
+      const m = map()
+      let s = active([t, a], { map: m }); s.nextSide = 'hostile'
+      s = act(s, { type: 'start_turn', id: a.id, force: true }, { map: m })
+      s = act(s, { type: 'attack', id: a.id, mode: 'skirmish', attacks: [{ weapon: 'w1', targets: [t.id] }] }, { map: m, rng: fixed(0.5) })
+      s = act(s, { type: 'respond', pendingId: s.pending[0].id, choice: 'brace' }, { map: m })
+      return { s, t, m }
+    }
+    const off = (s: any, id: string, m: any) => act(s, { type: 'status', id, status: 'braced', on: false }, { map: m })
+    it('antes de su turno: devuelve la reacción y el turno siguiente es normal', () => {
+      const { s: s0, t, m } = braced()
+      let s = off(s0, t.id, m)
+      expect(by(s, t.id)).toMatchObject({ braceUntilTurn: null, reactionsUsed: [], lastReactionTurn: null })
+      s = act(s, { type: 'end_turn' }, { map: m })
+      s = act(s, { type: 'start_turn', id: t.id }, { map: m })
+      expect(s.turn).toMatchObject({ braceRestricted: false, standardLeft: by(s, t.id).stats.speed })
+    })
+    it('en su turno: devuelve movimiento y acciones, pero no la rápida que ya gastó', () => {
+      const { s: s0, t, m } = braced()
+      let s = act(s0, { type: 'end_turn' }, { map: m })
+      s = act(s, { type: 'start_turn', id: t.id }, { map: m })
+      s = act(s, { type: 'boost', id: t.id }, { map: m })
+      s = off(s, t.id, m)
+      expect(s.turn).toMatchObject({ braceRestricted: false, standardLeft: by(s, t.id).stats.speed, quickUsed: 1 })
+      expect(() => act(s, { type: 'stabilize', id: t.id, secondary: 'reload' }, { map: m })).toThrow(/acción completa/)
+    })
+    it('si la marca ya se había quitado sin devolver nada, ponerla y sacarla destraba el turno', () => {
+      const { s: s0, t, m } = braced()
+      let s = act(s0, { type: 'end_turn' }, { map: m })
+      s = act(s, { type: 'start_turn', id: t.id }, { map: m })
+      by(s, t.id).statuses = []
+      s = act(s, { type: 'status', id: t.id, status: 'braced', on: true }, { map: m })
+      s = off(s, t.id, m)
+      expect(() => act(s, { type: 'stabilize', id: t.id, secondary: 'reload' }, { map: m })).not.toThrow()
+    })
+  })
+})
+
+describe('Giro del token (solo visual)', () => {
+  it('se guarda entre 0 y 359, no va al registro y el jugador solo gira lo suyo, también sin tener el turno', () => {
+    const p1 = mk(), e1 = mk({ kind: 'npc', side: 'hostile', controller: null })
+    const s = active([p1, e1]), u1 = { viewer: { userId: 'u1', role: 'player' as const } }
+    const t = act(s, { type: 'adjust', id: p1.id, patch: { rotation: -60 } }, u1)
+    expect(by(t, p1.id).rotation).toBe(300)
+    expect(t.log.length).toBe(s.log.length)
+    expect(by(act(t, { type: 'adjust', id: p1.id, patch: { rotation: 360 } }), p1.id).rotation).toBe(0)
+    expect(() => act(s, { type: 'adjust', id: e1.id, patch: { rotation: 60 } }, u1)).toThrow()
+    expect(() => act(s, { type: 'adjust', id: p1.id, patch: { rotation: 'x' } })).toThrow('Giro inválido')
+  })
 })
 
 describe('Vista de jugador', () => {
@@ -813,5 +864,58 @@ describe('Desplegables con área (RAZOR SWARMS)', () => {
     expect(s.templates!.some(x => x.itemId === sw.id)).toBe(true)
     s = act(s, { type: 'remove', id: sw.id }, { map: m })
     expect(s.templates!.some(x => x.itemId === sw.id)).toBe(false)
+  })
+})
+
+describe('El GM corrige estadísticas a mano (adjust con stats)', () => {
+  it('cambia los números que usan las reglas y deja el valor anterior en el registro', () => {
+    const t = mk({ stats: { armor: 0, evasion: 8 } })
+    let s = active([t])
+    s = act(s, { type: 'adjust', id: t.id, patch: { stats: { armor: 2, evasion: 12, hull: -1 } } })
+    expect(by(s, t.id).stats).toMatchObject({ armor: 2, evasion: 12, hull: -1, speed: 4 })
+    expect(s.log.at(-1)!.text).toContain('ARMOR 0 → 2, EVASION 8 → 12, HULL 0 → -1')
+    s = act(s, { type: 'damage', id: t.id, parts: [{ type: 'Kinetic', amount: 5 }] })
+    expect(by(s, t.id).hp).toBe(12)
+  })
+  it('bajar el máximo recorta el valor actual; subirlo no cura', () => {
+    const t = mk()
+    let s = active([t])
+    s = act(s, { type: 'adjust', id: t.id, patch: { stats: { hp: 10, structure: 2 } } })
+    expect(by(s, t.id)).toMatchObject({ hp: 10, structure: 2 })
+    s = act(s, { type: 'adjust', id: t.id, patch: { stats: { hp: 20 } } })
+    expect(by(s, t.id).hp).toBe(10)
+  })
+  it('SPEED en su turno ajusta el movimiento que le queda', () => {
+    const t = mk()
+    let s = act(active([t]), { type: 'start_turn', id: t.id })
+    s = act(s, { type: 'adjust', id: t.id, patch: { stats: { speed: 6 } } })
+    expect(s.turn!.standardLeft).toBe(6)
+    s = act(s, { type: 'adjust', id: t.id, patch: { stats: { speed: 1 } } })
+    expect(s.turn!.standardLeft).toBe(1)
+  })
+  it('SYSTEMS de un NPC cambia también su TECH ATTACK', () => {
+    const t = mk({ kind: 'npc', side: 'hostile', controller: null })
+    expect(by(act(active([t]), { type: 'adjust', id: t.id, patch: { stats: { sys: 3 } } }), t.id).stats.techAttack).toBe(3)
+  })
+  it('rechaza valores inválidos y a los jugadores', () => {
+    const t = mk(), s = active([t]), p = (stats: any, c?: any) => () => act(s, { type: 'adjust', id: t.id, patch: { stats } }, c)
+    expect(p({ size: 1.5 })).toThrow(/SIZE/)
+    expect(p({ hp: 0 })).toThrow(/HP máx/)
+    expect(p({ armor: null })).toThrow(/ARMOR/)
+    expect(p({ toString: 1 })).toThrow(/no ajustable/)
+    expect(p({ armor: 2 }, { viewer: { userId: 'u1', role: 'player' } })).toThrow(/no ajustable/)
+  })
+  it('SIZE que no entra en su lugar: lo cambia y avisa que hay que reubicarlo', () => {
+    const t = mk({ cell: '5,5' }), o = mk({ cell: '6,5' }), c = { map: map() }
+    const s = act(active([t, o], c), { type: 'adjust', id: t.id, patch: { stats: { size: 3 } } }, c)
+    expect(by(s, t.id).stats.size).toBe(3)
+    expect(s.log.at(-1)!.text).toContain('reubicarlo')
+  })
+  it('el GM quita y devuelve el CORE POWER', () => {
+    const t = mk()
+    let s = act(active([t]), { type: 'adjust', id: t.id, patch: { cp: false } })
+    expect(by(s, t.id).cp).toBe(false)
+    s = act(s, { type: 'adjust', id: t.id, patch: { cp: true } })
+    expect(by(s, t.id).cp).toBe(true)
   })
 })

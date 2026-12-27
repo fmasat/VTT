@@ -8,6 +8,7 @@ import { CONDITIONS, STATUSES, type Combatant, type CombatState, type ConditionI
 import { Run, addCond, addStatus, check, dangerZone, delStatus, hasCond, hasStatus, isMech, rooted } from './core'
 import { flyingNotice } from './grapple'
 import { prunePins } from './pins'
+import { suppressDamaged } from './suppress'
 import { ferroreactive } from './white-witch'
 
 // ============================================================ daño, calor, structure y stress (p. 67, 80–81)
@@ -51,7 +52,7 @@ export function applyPacket(r: Run, c: Combatant, packet: DamagePacket, opts: { 
   const desc = parts.filter(p => p.amount > 0).map(p => `${p.amount} ${p.type}${p.ap ? ' AP' : ''}`).join(' + ') || '0'
   r.log('damage', `${c.name} recibe ${desc}${notes.length ? ` (${[...new Set(notes)].join(', ')})` : ''} — ${packet.source}`, { actorId: c.id })
   if (burn > 0 && !opts.noMark) { c.burn += burn; r.log('status', `${c.name} marca ${burn} de burn (total ${c.burn}).`, { actorId: c.id }) }
-  if (hpDmg > 0) takeHp(r, c, hpDmg)
+  if (hpDmg > 0) { takeHp(r, c, hpDmg); suppressDamaged(r, c, packet.attackerId) }
   if (heat > 0 && alive(c)) addHeat(r, c, heat, packet.source)
   ferroreactive(r, c, packet)
   return { hp: hpDmg, heat, burn }

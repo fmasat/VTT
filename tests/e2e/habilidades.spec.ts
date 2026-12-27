@@ -139,3 +139,29 @@ for (const cls of classes) {
     }
   })
 }
+
+test('protocolo olvidado: el GM lo activa después de actuar y con el turno terminado', async () => {
+  const p = await api(`/api/pilots/${pilotId}`)
+  const data = p.body.data ?? p.body
+  const mech = data.mechs.find((m: any) => m.id === data.activeMechId) ?? data.mechs[0]
+  Object.assign(mech, { frameId: 'mf_standard_pattern_i_everest', weapons: [], systems: ['ms_type_3_projected_shield'], condition: undefined })
+  data.licenseLevel = 12
+  expect((await api(`/api/pilots/${pilotId}`, 'PUT', data)).status).toBe(200)
+  const { id, c } = await openCombat({ name: 'Protocolo olvidado', pilotIds: [pilotId] }, (x: any) => x.kind === 'pc')
+  expect((await combatAction(id, { type: 'boost', id: c.id })).status).toBe(200)
+  await page.reload()
+  await page.locator('.trow', { hasText: c.name }).first().click()
+  const dock = page.locator('#dock')
+  await dock.getByRole('tab', { name: 'Activaciones' }).click()
+  await dock.locator('button', { hasText: 'protocolo · retroactivo' }).filter({ hasNotText: 'CORE POWER' }).first().click()
+  await expect.poll(async () => (await api(`/api/combats/${id}`)).body.view.combatants.find((x: any) => x.id === c.id).heat).toBeGreaterThan(0)
+  await dock.getByRole('button', { name: 'Terminar turno' }).click()
+  await expect(dock.getByRole('button', { name: 'Terminar turno' })).toHaveCount(0)
+  await dock.getByRole('tab', { name: 'Activaciones' }).click()
+  // fuera del turno solo quedan habilitados los protocolos retroactivos (y la reubicación del GM)
+  const enabled = await dock.locator('.dk-body button:enabled').filter({ hasNotText: 'GM: reubicar token' }).allTextContents()
+  expect(enabled.length).toBeGreaterThan(0)
+  for (const l of enabled) expect(l).toContain('protocolo · retroactivo')
+  await dock.locator('button', { hasText: 'CORE POWER · protocolo · retroactivo' }).click()
+  await expect.poll(async () => !!(await api(`/api/combats/${id}`)).body.view.combatants.find((x: any) => x.id === c.id).coreActive).toBe(true)
+})
