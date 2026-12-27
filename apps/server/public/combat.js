@@ -28,7 +28,8 @@ let shareMarks = (() => { try { return localStorage.getItem('vtt.shareMarks') !=
 let campaignVoice = null
 let dockTab = 'move', tool = 'select', ruler = null, tpl = { pattern: 'Blast', val: 1, origin: null, preview: null, key: '' }
 let tokDrag = null, chargeInfo = null
-const panels = { tracker: true, side: true }
+/** Paneles abiertos (turnos y ficha). Se recuerda en este navegador. */
+const panels = (() => { try { return { tracker: true, side: true, ...JSON.parse(localStorage.getItem('vtt.panels') ?? '{}') } } catch { return { tracker: true, side: true } } })()
 
 const gm = () => role === 'gm'
 const cs = () => view?.combatants ?? []
@@ -37,6 +38,9 @@ const sel = () => byId(selectedId)
 const turn = () => view?.turn
 const myTurn = (c) => !!c && turn()?.actorId === c.id
 const own = (c) => c.controller === user.id // `mine` incluye los PJ que el GM le cedió
+/** GM: un protocolo de este combatiente ya sería retroactivo (actuó en su turno, o su turno terminó). Ver `spendRetro` en el motor. */
+const retroFor = (c) => gm() && view?.phase === 'active' && !!c && (myTurn(c) ? !!(turn().moved || turn().quickUsed || turn().fullUsed) : c.turnCount > 0)
+const protoLabel = (c) => retroFor(c) ? 'protocolo · retroactivo' : 'protocolo'
 const controls = (c) => !!c && (gm() || c.mine)
 const alive = (c) => c.deployed && !c.statuses.includes('destroyed')
 let toastTimer = 0
@@ -95,6 +99,12 @@ const hurt = (c) => c.hp !== null && c.hp !== undefined ? c.stats.hp && c.hp <= 
 /** Pilotos a pie: arte de humano (alterna entre dos por id). */
 const pilotArt = (c) => npcImg(c.art ? `npcc_human__${c.art}` : [...String(c.id)].reduce((a, ch) => a + ch.charCodeAt(0), 0) % 2 ? 'npcc_human__v2' : 'npcc_human')
 const npcArt = (c) => { if (hurt(c)) { const v = npcImg(`${c.ref?.classId}__half`); if (v) return v } if (c.art) { const v = npcImg(`${c.ref?.classId}__${c.art}`); if (v) return v } for (const t of c.ref?.templateIds ?? []) { const v = npcImg(`${c.ref.classId}__${t}`); if (v) return v } return npcImg(c.ref?.classId) }
+/** Color del marco por template de NPC: ULTRA lila, ELITE amarillo (null = color del bando). El Behemoth ya incluye ULTRA (Enhanced Combat). */
+const rankColor = (c) => {
+  if (c.kind !== 'npc') return null
+  const t = c.ref?.templateIds ?? []
+  return t.includes('npct_ultra') || c.ref?.classId === 'encombat_special_npcc_behemoth' ? '#c58cff' : t.includes('npct_elite') ? '#ffd829' : null
+}
 const memberName = (uid) => members.find(m => m.userId === uid)?.displayName ?? '—'
 
 // ================================================================ datos
@@ -173,6 +183,7 @@ function askDice(need, prev, autoFill = false) {
 /** @param {any} action @param {{ quiet?: boolean }} [opts] */
 async function act(action, { quiet = false } = {}) {
   if (busy) return
+  if (action.id && retroFor(byId(action.id))) action = { ...action, retro: true }   // solo afecta a los protocolos
   busy = true; setStatus('…')
   try {
     let dice = [], r, rolledHere = false
@@ -296,6 +307,7 @@ function connect() {
     catch { load().catch(() => {}) }
   })
   es.addEventListener('marks', (ev) => { try { sharedMarks = JSON.parse(ev.data); draw() } catch { /* */ } })
+  es.addEventListener('ping', (ev) => { try { addPing(JSON.parse(ev.data)) } catch { /* */ } })
   es.addEventListener('update', (ev) => { const v = JSON.parse(ev.data).version; if (v === -1) { toast('El GM borró este combate', true); return } if (!busy && v > (rec?.version ?? 0)) load().catch(() => {}) })
   es.onerror = () => setStatus('Reconectando…')
   es.addEventListener('hello', () => setStatus(''))
@@ -420,10 +432,12 @@ function select(id) { selectedId = id; if (mode?.kind !== 'target' && mode?.kind
 // ================================================================ panel lateral
 function renderSide() { renderSidePanel(); renderDock(); renderBuilder() }
 function renderSidePanel() {
+  if (sideTab === 'chat' && (panels.side || phone)) chatUnread = 0
+  applyPanels()
   const tabs = [['sheet', 'Ficha'], ['log', 'Registro'], ['chat', 'Chat' + (chatUnread ? ` (${chatUnread})` : '')], ...(gm() ? [['gm', 'GM']] : [])]
   $('#side-tabs').replaceChildren(...tabs.map(([k, l]) => h('button', { role: 'tab', 'aria-selected': String(k === sideTab), onclick: () => { sideTab = k; renderSide() } }, l)))
   const body = $('#side-body')
-  if (sideTab === 'chat') { chatUnread = 0; body.replaceChildren(chatPanel()) }
+  if (sideTab === 'chat') body.replaceChildren(chatPanel())
   else if (sideTab === 'log') body.replaceChildren(...logPanel().filter(Boolean))
   else if (sideTab === 'gm') body.replaceChildren(...gmPanel().filter(Boolean))
   else body.replaceChildren(...sheetPanel().filter(Boolean))
@@ -489,7 +503,7 @@ function choicePanel(c, ch) {
 
 // ================================================================ dock de acciones (abajo)
 const DOCK_TABS = [['move', 'Movimiento'], ['attack', 'Ataques'], ['tech', 'Tech'], ['act', 'Activaciones'], ['skill', 'Skills'], ['util', 'Utilidad'], ['status', 'Estados']]
-const dbtn = (label, onclick, o = {}) => h('button', { class: 'dk' + (o.primary ? ' primary' : '') + (o.danger ? ' danger' : '') + (o.on ? ' on' : ''), onclick, disabled: !!o.disabled, title: o.title ?? '' }, o.k ? h('kbd', {}, o.k) : null, label, o.sub ? h('small', {}, o.sub) : null)
+const dbtn = (label, onclick, o = {}) => h('button', { class: 'dk' + (o.primary ? ' primary' : '') + (o.danger ? ' danger' : '') + (o.on ? ' on' : ''), onclick, disabled: !!o.disabled, title: o.title ?? '', ...(o.cost ? { 'data-cost': o.cost } : {}) }, o.k ? h('kbd', {}, o.k) : null, label, o.sub ? h('small', {}, o.sub) : null)
 function renderDock() {
   const box = $('#dock'), c = sel()
   if (!c || !controls(c) || view.phase === 'ended') { box.hidden = true; stage.style.setProperty('--dock-h', '0px'); return }
@@ -509,10 +523,17 @@ function renderDock() {
   const tabs = h('div', { class: 'dk-tabs', role: 'tablist' }, ...DOCK_TABS.map(([k, l]) => h('button', { role: 'tab', 'aria-selected': String(dockTab === k), onclick: () => { dockTab = k; renderDock() } }, l)))
   let body
   if (view.phase === 'setup') body = [map ? dbtn(c.cell ? 'Reubicar' : 'Colocar en el mapa', () => setMode({ kind: 'place', id: c.id })) : h('span', { class: 'muted' }, 'Sin mapa')]
-  else if (!mine) body = [gm() && map ? dbtn('GM: reubicar token', () => setMode({ kind: 'place', id: c.id, force: true })) : null, ...(dockTab === 'status' ? statusTab(c) : [h('span', { class: 'muted small' }, 'Las acciones se habilitan en su turno. Mirá Estados o la ficha.')])]
+  else if (!mine) body = [gm() && map ? dbtn('GM: reubicar token', () => setMode({ kind: 'place', id: c.id, force: true })) : null, ...(dockTab === 'status' ? statusTab(c) : dockTab === 'act' && retroFor(c) ? retroTab(c) : [h('span', { class: 'muted small' }, 'Las acciones se habilitan en su turno. Mirá Estados o la ficha.' + (retroFor(c) ? ' Los protocolos olvidados están en Activaciones.' : ''))])]
   else body = ({ move: moveTab, attack: attackTab, tech: techTab, act: activationsTab, skill: skillTab, util: utilTab, status: statusTab }[dockTab] ?? moveTab)(c)
   box.replaceChildren(head, tabs, h('div', { class: 'dk-body' }, ...body.filter(Boolean)))
   requestAnimationFrame(() => stage.style.setProperty('--dock-h', (box.hidden ? 0 : box.offsetHeight) + 'px'))
+}
+const rootedBtn = (c) => c.ref?.frameId === 'mf_white_witch' ? dbtn('Rooted', () => act({ type: 'rooted', id: c.id }), { sub: protoLabel(c), title: 'ROOTED: IMMOBILIZED hasta el fin de tu próximo turno. Mientras estés IMMOBILIZED resistís KINETIC y no podés ser empujado ni quedar PRONE.' }) : null
+const pinEndBtns = (c) => (view.pins ?? []).filter(p => p.witchId === c.id).map(p => dbtn(`Soltar Pinning Spire (${byId(p.targetId)?.name ?? '?'})`, () => act({ type: 'pin_end', id: c.id, target: p.targetId }), { sub: protoLabel(c) }))
+/** GM, fuera del turno: solo los protocolos, para el que se olvidó de activarlos. */
+function retroTab(c) {
+  const out = [...activationsTab(c).filter(b => b?.dataset?.cost === 'protocol'), rootedBtn(c), ...pinEndBtns(c)].filter(Boolean)
+  return [h('span', { class: 'muted small' }, out.length ? 'GM: protocolos que se olvidaron en su último turno. El efecto corre desde ahora.' : 'No tiene protocolos.'), ...out]
 }
 function moveTab(c) {
   const t = turn(), pilot = c.kind === 'pc' && c.linkId ? byId(c.linkId) : null
@@ -522,7 +543,7 @@ function moveTab(c) {
     dbtn('Boost', () => act({ type: 'boost', id: c.id }), { sub: 'rápida' }),
     dbtn('Disengage', () => act({ type: 'disengage', id: c.id }), { sub: 'rápida' }),
     c.statuses.includes('prone') ? dbtn('Pararse', () => act({ type: 'stand', id: c.id })) : null,
-    c.ref?.frameId === 'mf_white_witch' ? dbtn('Rooted', () => act({ type: 'rooted', id: c.id }), { sub: 'protocolo', title: 'ROOTED: IMMOBILIZED hasta el fin de tu próximo turno. Mientras estés IMMOBILIZED resistís KINETIC y no podés ser empujado ni quedar PRONE.' }) : null,
+    rootedBtn(c),
     h('span', { class: 'dk-sep' }),
     c.flying ? dbtn('Aterrizar', () => act({ type: 'fly', id: c.id, on: false }), { on: true }) : dbtn('Volar', () => act({ type: 'fly', id: c.id, on: true, altitude: Number(alt.value) || 1 })),
     h('label', { class: 'dk-field' }, 'ALT', alt),
@@ -563,7 +584,7 @@ function attackTab(c) {
     out.push(gp.attackerId === c.id ? dbtn(`Soltar a ${other?.name}`, () => act({ type: 'grapple_end', id: c.id, target: other?.id })) : dbtn('Romper GRAPPLE', () => act({ type: 'grapple_break', id: c.id }), { sub: 'HULL' }),
       dbtn('Disputar control', () => act({ type: 'grapple_contest', id: c.id })))
   }
-  for (const p of view.pins ?? []) if (p.witchId === c.id) out.push(dbtn(`Soltar Pinning Spire (${byId(p.targetId)?.name ?? '?'})`, () => act({ type: 'pin_end', id: c.id, target: p.targetId }), { sub: 'protocolo' }))
+  out.push(...pinEndBtns(c))
   if (c.kind === 'pilot') out.push(c.jockeyOn ? dbtn('Jockey', () => act({ type: 'jockey', id: c.id, option: 'distract' })) : dbtn('Jockey', () => pickThen('Jockey', (id) => act({ type: 'jockey', id: c.id, target: id, option: 'distract' }))))
   return out
 }
@@ -605,18 +626,18 @@ function activationsTab(c) {
     const label = { quick: 'rápida', full: 'completa', free: 'libre', protocol: 'protocolo', reaction: 'reacción', none: 'pasivo' }[cost]
     if (s.id === 'ms_mimic_mesh') { out.push(dbtn(s.name, () => pickThen('Mimic Mesh: elegí al aliado', (id) => act({ type: 'nominate', id: c.id, key: 'mimic', target: id })), { disabled: !s.charged || s.uses === 0, sub: c.marks?.mimic ? `→ ${byId(c.marks.mimic)?.name ?? '?'}` : 'rápida · aliado', title: s.effect })); continue }
     if (s.id === 'ms_pinning_spire') { out.push(dbtn(s.name, () => pickThen('Pinning Spire (RANGE 3, línea de visión)', (id) => act({ type: 'pinning_spire', id: c.id, system: s.key, target: id })), { disabled: !s.charged || s.uses === 0, sub: [label, state].filter(Boolean).join(' · ') || 'rápida', title: s.effect })); continue }
-    if (s.auto && !s.auto.onDestroyed) { out.push(dbtn(s.name, () => startCharge(c, s), { primary: s.charged, disabled: !s.charged || s.uses === 0, sub: `${s.auto.cost ? ({ quick: 'rápida', full: 'completa', free: 'libre', protocol: 'protocolo', reaction: 'reacción', none: 'al dispararse' })[s.auto.cost] : label} · ${autoLabel(s.auto)}`, title: s.effect })); continue }
+    if (s.auto && !s.auto.onDestroyed) { out.push(dbtn(s.name, () => startCharge(c, s), { primary: s.charged, disabled: !s.charged || s.uses === 0, cost: s.auto.cost ?? cost, sub: `${(s.auto.cost ?? cost) === 'protocol' ? protoLabel(c) : s.auto.cost ? ({ quick: 'rápida', full: 'completa', free: 'libre', protocol: 'protocolo', reaction: 'reacción', none: 'al dispararse' })[s.auto.cost] : label} · ${autoLabel(s.auto)}`, title: s.effect })); continue }
     if (s.actions?.length) {
       // Una botonera por acción del dato oficial; las de tech se usan desde la pestaña Tech
       s.actions.forEach((a, i) => {
         if (TECH_COSTS.includes(a.cost)) return
         const name = a.name === s.name ? s.name : `${s.name}: ${a.name}`
-        const b = dbtn(name, () => act({ type: 'activate', id: c.id, system: s.key, action: i, grantQuick: /quick action as a free action/i.test(a.detail || s.effect || '') }), { disabled: !s.charged || (s.uses === 0 && !/^deactivate/i.test(a.name)), sub: [COST_LABEL[a.cost], freqLabel(a.freq), state].filter(Boolean).join(' · '), title: (a.cost === 'none' ? 'Pasivo: siempre en efecto; usarlo solo lo anota en el registro.\n\n' : '') + (a.detail || s.effect || '') })
+        const b = dbtn(name, () => act({ type: 'activate', id: c.id, system: s.key, action: i, grantQuick: /quick action as a free action/i.test(a.detail || s.effect || '') }), { disabled: !s.charged || (s.uses === 0 && !/^deactivate/i.test(a.name)), cost: a.cost, sub: [a.cost === 'protocol' ? protoLabel(c) : COST_LABEL[a.cost], freqLabel(a.freq), state].filter(Boolean).join(' · '), title: (a.cost === 'none' ? 'Pasivo: siempre en efecto; usarlo solo lo anota en el registro.\n\n' : '') + (a.detail || s.effect || '') })
         if (a.cost === 'none') b.classList.add('passive')
         out.push(b)
       })
     } else {
-      const b = dbtn(s.name, () => act({ type: 'activate', id: c.id, system: s.key, cost: cost === 'none' ? 'free' : cost, grantQuick: /quick action as a free action/i.test(s.effect ?? '') }), { disabled: !s.charged || s.uses === 0, sub: [label, state].filter(Boolean).join(' · '), title: (cost === 'none' ? 'Rasgo pasivo: activarlo solo lo anota en el registro.\n\n' : '') + (s.effect ?? '') })
+      const b = dbtn(s.name, () => act({ type: 'activate', id: c.id, system: s.key, cost: cost === 'none' ? 'free' : cost, grantQuick: /quick action as a free action/i.test(s.effect ?? '') }), { disabled: !s.charged || s.uses === 0, cost, sub: [cost === 'protocol' ? protoLabel(c) : label, state].filter(Boolean).join(' · '), title: (cost === 'none' ? 'Rasgo pasivo: activarlo solo lo anota en el registro.\n\n' : '') + (s.effect ?? '') })
       if (cost === 'none') b.classList.add('passive')
       out.push(b)
     }
@@ -624,8 +645,8 @@ function activationsTab(c) {
   }
   if (c.kind === 'pc') {
     const core = c.systems.find(s => s.kind === 'core'), ca = core?.actions?.[0]
-    out.push(h('span', { class: 'dk-sep' }), dbtn('Core System', () => act({ type: 'core', id: c.id }), { disabled: !c.cp, primary: c.cp, sub: c.cp ? `CORE POWER${ca ? ' · ' + COST_LABEL[ca.cost] : ''}` : c.coreActive ? 'activo' : 'usado', title: core?.effect }))
-    if (c.coreActive) (core?.actions ?? []).forEach((a, i) => { if (a.coreActive) out.push(dbtn(a.name, () => act({ type: 'activate', id: c.id, system: core.key, action: i }), { sub: [COST_LABEL[a.cost], freqLabel(a.freq)].filter(Boolean).join(' · '), title: a.detail || core.effect })) })
+    out.push(h('span', { class: 'dk-sep' }), dbtn('Core System', () => act({ type: 'core', id: c.id }), { disabled: !c.cp, primary: c.cp, cost: c.cp ? ca?.cost : '', sub: c.cp ? `CORE POWER${ca ? ' · ' + (ca.cost === 'protocol' ? protoLabel(c) : COST_LABEL[ca.cost]) : ''}` : c.coreActive ? 'activo' : 'usado', title: core?.effect }))
+    if (c.coreActive) (core?.actions ?? []).forEach((a, i) => { if (a.coreActive) out.push(dbtn(a.name, () => act({ type: 'activate', id: c.id, system: core.key, action: i }), { cost: a.cost, sub: [a.cost === 'protocol' ? protoLabel(c) : COST_LABEL[a.cost], freqLabel(a.freq)].filter(Boolean).join(' · '), title: a.detail || core.effect })) })
   }
   out.push(dbtn('Desplegar dron u objeto…', () => deployDialog(c)))
   if (!out.length) out.push(h('span', { class: 'muted small' }, 'Sin sistemas activables'))
@@ -1001,7 +1022,7 @@ function scoreChip() {
   chip.title = presence ? 'Presencia en la zona de control (King of the Hill: cuenta al final de la ronda límite)' : sc.now ? 'Victory Points (+ lo que sumaría cada bando si la ronda terminara ahora)' : 'Victory Points'
   return [h('span', {}, 'PF ', h('strong', { class: 'side-p' }, String(val('player'))), gain('player')), ' | ',
     h('span', {}, 'EF ', h('strong', { class: 'side-h' }, String(val('hostile'))), gain('hostile')),
-    last && view.phase === 'active' ? h('small', {}, ' · ronda final') : null]
+    ...(last && view.phase === 'active' ? [h('small', {}, ' · ronda final')] : [])]
 }
 
 /** Objetivo del sitrep: ronda/límite, Victory Points por bando (el GM corrige con −/+) y aviso de fin con confirmación del GM. */
@@ -1183,7 +1204,16 @@ function zoomBy(f, cx = canvas.clientWidth / 2, cy = canvas.clientHeight / 2) {
 }
 function setTool(k) { tool = k; ruler = null; tpl.origin = null; tpl.preview = null; canvas.dataset.tool = k; renderTools(); draw() }
 function clearMarks() { ruler = null; tpl.origin = null; tpl.preview = null; if ((view.templates ?? []).some(t => gm() || t.ownerId === user.id)) act({ type: 'template_clear' }, { quiet: true }); draw() }
-function togglePanel(k) { panels[k] = !panels[k]; $('#layout').classList.toggle('no-' + k, !panels[k]); renderTools(); requestAnimationFrame(resize) }
+function togglePanel(k) { panels[k] = !panels[k]; try { localStorage.setItem('vtt.panels', JSON.stringify(panels)) } catch { /* */ } applyPanels(); renderTools(); renderSidePanel() }
+/** Paneles minimizados y pestañas del borde del mapa para minimizarlos o volver a abrirlos. */
+function applyPanels() {
+  for (const [k, label, open, closed] of [['tracker', 'Turnos', '‹', '›'], ['side', 'Ficha', '›', '‹']]) {
+    const on = panels[k], tab = $('#edge-' + k), title = `${on ? 'Minimizar' : 'Abrir'} ${k === 'tracker' ? 'turnos' : 'ficha'}`
+    $('#layout').classList.toggle('no-' + k, !on)
+    tab.onclick = () => togglePanel(k); tab.title = title; tab.setAttribute('aria-label', title); tab.setAttribute('aria-expanded', String(on))
+    tab.replaceChildren(h('span', {}, on ? open : closed), ...(on ? [] : [h('b', {}, label)]), ...(!on && k === 'side' && chatUnread ? [h('i', { title: 'Mensajes sin leer' }, String(chatUnread))] : []))
+  }
+}
 async function refreshTemplatePreview() {
   if (tool !== 'template' || !map || !hover) return
   const k = G.cellKey(hover.c, hover.r)
@@ -1195,17 +1225,25 @@ async function refreshTemplatePreview() {
 }
 
 // ================================================================ mapa
+/** Último encuadre automático y borde izquierdo del mapa: al cambiar el espacio se vuelve a encuadrar, o si el usuario movió la vista, el mapa queda quieto. */
+let fitted = null, stageLeft = null
 function resize() {
   const dpr = window.devicePixelRatio || 1, r = stage.getBoundingClientRect()
   canvas.width = Math.max(1, Math.round(r.width * dpr)); canvas.height = Math.max(1, Math.round(r.height * dpr))
-  canvas.style.width = r.width + 'px'; canvas.style.height = r.height + 'px'; draw()
+  canvas.style.width = r.width + 'px'; canvas.style.height = r.height + 'px'
+  const shift = stageLeft === null ? 0 : r.left - stageLeft; stageLeft = r.left
+  if (!phone && r.width) {
+    if (fitted && fitted.x === viewState.x && fitted.y === viewState.y && fitted.zoom === viewState.zoom) return fit()
+    viewState.x -= shift
+  }
+  draw()
 }
 function contentSize() { const s = G.gridPixelSize(map.grid); return { width: Math.max(s.width + (map.grid.offsetX || 0), map.background?.width ?? 0), height: Math.max(s.height + (map.grid.offsetY || 0), map.background?.height ?? 0) } }
 function fit() {
   if (!map) return
   const r = stage.getBoundingClientRect(), s = contentSize()
   viewState.zoom = Math.min(4, Math.max(0.05, Math.min((r.width - 40) / s.width, (r.height - 40) / s.height)))
-  viewState.x = (r.width - s.width * viewState.zoom) / 2; viewState.y = (r.height - s.height * viewState.zoom) / 2; draw()
+  viewState.x = (r.width - s.width * viewState.zoom) / 2; viewState.y = (r.height - s.height * viewState.zoom) / 2; fitted = { ...viewState }; draw()
 }
 const toMapXY = (ev) => { const r = canvas.getBoundingClientRect(); return { x: (ev.clientX - r.left - viewState.x) / viewState.zoom, y: (ev.clientY - r.top - viewState.y) / viewState.zoom } }
 const cellFromEvent = (ev) => { if (!map) return null; const p = toMapXY(ev), c = G.cellAt(map.grid, p.x, p.y); return G.inBounds(map.grid, c.c, c.r) ? c : null }
@@ -1322,9 +1360,13 @@ function paint() {
       }
       ctx.restore() }
     if (c.kind === 'pilot') { ctx.beginPath(); ctx.arc(ctr.x, ctr.y, rad * 0.8, 0, Math.PI * 2) } else shape()
-    ctx.lineWidth = 1.5 * px; ctx.strokeStyle = hexA(col, 0.9)
+    // ULTRA / ELITE: marco grueso recortado a la huella, para que no lo tape el token vecino
+    const rank = dead ? null : rankColor(c)
+    if (rank) { ctx.save(); ctx.clip() }
+    ctx.lineWidth = rank ? Math.max(7 * px, g.cellSize * 0.12) : 1.5 * px; ctx.strokeStyle = rank ?? hexA(col, 0.9)
     if (c.statuses.includes('hidden')) ctx.setLineDash([5 * px, 4 * px])
     ctx.stroke(); ctx.setLineDash([])
+    if (rank) ctx.restore()
     // bando con forma además de color (daltonismo): ▲ hostil, ◆ aliado NPC; los PJ no llevan marca
     if (!dead && g.cellSize * viewState.zoom > 22 && (c.side === 'hostile' || (c.side === 'player' && c.kind === 'npc'))) {
       const bx = ctr.x - rad * 0.78, by = ctr.y + rad * 0.62, r2 = Math.max(3.5 * px, rad * 0.16)
@@ -1356,6 +1398,7 @@ function paint() {
     else if (markedByOthers(c).length) { ctx.setLineDash([5 * px, 4 * px]); brackets(ctr, rad + 12 * px, '#2ec4d6', px); ctx.setLineDash([]) }
   }
   if (ruler) drawRuler(px)
+  drawPings(px)
   hud()
 }
 /** Sección destructible: contorno sobre sus hexes, nombre y HP. */
@@ -1493,6 +1536,25 @@ function drawRuler(px) {
   }
   const e = cen[cen.length - 1]; if (pts.length > 1) label(e.x, e.y - map.grid.cellSize * 0.6, `${total} HEX`, '#2ec4d6', px)
 }
+/** Señales breves en el mapa (mantener el clic en una casilla): las ve toda la mesa y se borran solas. */
+const PING_MS = 3000
+let pings = []
+const stillMotion = matchMedia('(prefers-reduced-motion: reduce)')
+function addPing(p) { pings = [...pings.filter(x => x.userId !== p.userId), { ...p, at: performance.now() }]; draw() }
+function drawPings(px) {
+  const now = performance.now(); pings = pings.filter(p => now - p.at < PING_MS)
+  for (const p of pings) {
+    const cell = G.parseKey(p.cell); if (!cell) continue
+    const ctr = G.cellCenter(map.grid, cell.c, cell.r), t = now - p.at, color = p.gm ? '#f2a516' : '#2ec4d6', R = Math.max(map.grid.cellSize * 0.5, 16 * px)
+    ctx.save(); ctx.globalAlpha = Math.min(1, (PING_MS - t) / 500)
+    poly(cell.c, cell.r); ctx.fillStyle = hexA(color, 0.3); ctx.fill(); ctx.strokeStyle = color; ctx.lineWidth = 3 * px; ctx.stroke()
+    const alpha = ctx.globalAlpha
+    for (const off of stillMotion.matches ? [] : [0, 0.5]) { const f = (t / 1000 + off) % 1; ctx.globalAlpha = alpha * (1 - f); ctx.beginPath(); ctx.arc(ctr.x, ctr.y, R * (0.6 + f * 1.8), 0, Math.PI * 2); ctx.stroke() }
+    ctx.globalAlpha = alpha; label(ctr.x, ctr.y - R - 14 * px, p.name, color, px)
+    ctx.restore()
+  }
+  if (pings.length) draw()
+}
 const initials = (n) => { const w = n.split(/\s+/).filter(Boolean); return (w.length > 1 ? w.map(x => x[0]).join('') : (w[0] ?? '?').slice(0, 2)).slice(0, 3).toUpperCase() }
 function hud() {
   const parts = []
@@ -1513,11 +1575,22 @@ function hud() {
 // interacción con el mapa
 let drag = null
 const canDrag = (c) => !!c && !c.section && controls(c) && c.deployed && !!map && (view.phase === 'setup' || (gm() && !myTurn(c)) || (myTurn(c) && view.phase === 'active' && (!mode || mode.kind === 'move')))
-attachPinch(canvas, viewState, { onStart: () => { drag = null; tokDrag = null; canvas.classList.remove('grabbing') }, onChange: draw })
+/** Mantener el clic quieto en una casilla la señala a toda la mesa. En táctil espera más: en un token, el toque largo abre su menú. */
+let hold = null, pinged = false
+function cancelHold() { if (hold) clearTimeout(hold.timer); hold = null }
+function startHold(ev, cell) {
+  cancelHold(); pinged = false; if (!cell) return
+  hold = { x: ev.clientX, y: ev.clientY, timer: setTimeout(() => {
+    hold = null; pinged = true
+    api(`/api/combats/${combatId}/ping`, { method: 'POST', body: { cell: G.cellKey(cell.c, cell.r) } }).catch(e => toast(e.message, true))
+  }, ev.pointerType === 'touch' ? 700 : 500) }
+}
+attachPinch(canvas, viewState, { onStart: () => { cancelHold(); drag = null; tokDrag = null; canvas.classList.remove('grabbing') }, onChange: draw })
 canvas.addEventListener('pointerdown', (ev) => {
   if (ev.button === 2 && tool === 'ruler' && ruler && !ruler.done) { ruler.done = true; draw(); return }
   if (ev.button === 1 || ev.button === 2 || ev.shiftKey) { drag = { x: ev.clientX, y: ev.clientY, vx: viewState.x, vy: viewState.y, moved: false }; canvas.setPointerCapture(ev.pointerId); return }
-  const cell = cellFromEvent(ev), tok = cell && tool === 'select' && (!mode || mode.kind === 'move') ? tokenAt(G.cellKey(cell.c, cell.r)) : null
+  const cell = cellFromEvent(ev); startHold(ev, cell)
+  const tok = cell && tool === 'select' && (!mode || mode.kind === 'move') ? tokenAt(G.cellKey(cell.c, cell.r)) : null
   if (tok && canDrag(tok)) {
     tokDrag = { id: tok.id, x: ev.clientX, y: ev.clientY, moved: false, kind: view.phase === 'active' && myTurn(tok) ? 'move' : 'place' }
     if (tokDrag.kind === 'move') { selectedId = tok.id; loadReach() }
@@ -1528,14 +1601,17 @@ canvas.addEventListener('pointerdown', (ev) => {
 })
 canvas.addEventListener('pointermove', (ev) => {
   const c = cellFromEvent(ev); if ((c?.c !== hover?.c) || (c?.r !== hover?.r)) { hover = c; draw() }
+  if (hold && Math.abs(ev.clientX - hold.x) + Math.abs(ev.clientY - hold.y) > 4) cancelHold()
   if (tokDrag && !tokDrag.moved && Math.abs(ev.clientX - tokDrag.x) + Math.abs(ev.clientY - tokDrag.y) > 5) { tokDrag.moved = true; canvas.classList.add('grabbing'); draw() }
   if (drag && (Math.abs(ev.clientX - drag.x) + Math.abs(ev.clientY - drag.y) > 4)) { drag.moved = true; viewState.x = drag.vx + ev.clientX - drag.x; viewState.y = drag.vy + ev.clientY - drag.y; draw() }
 })
+canvas.addEventListener('pointercancel', cancelHold)
 canvas.addEventListener('pointerup', async (ev) => {
+  cancelHold(); const wasPing = pinged; pinged = false // si señaló, soltar no cuenta como clic
   canvas.classList.remove('grabbing')
   if (tokDrag) {
     const td = tokDrag; tokDrag = null; const cell = cellFromEvent(ev)
-    if (!td.moved) { select(td.id); return }
+    if (!td.moved) { if (!wasPing) select(td.id); return }
     draw(); if (!cell) return
     const k = G.cellKey(cell.c, cell.r), c = byId(td.id); if (!c || k === c.cell) return
     if (td.kind === 'move') {
@@ -1544,7 +1620,7 @@ canvas.addEventListener('pointerup', async (ev) => {
     } else await act({ type: 'place', id: c.id, cell: k, ...(gm() ? { force: true } : {}) }, { quiet: true })
     return
   }
-  const d = drag; drag = null; panMoved = !!d?.moved; if (d?.click && !d.moved) onCell(cellFromEvent(ev))
+  const d = drag; drag = null; panMoved = !!d?.moved; if (d?.click && !d.moved && !wasPing) onCell(cellFromEvent(ev))
 })
 canvas.addEventListener('dblclick', () => { if (tool === 'ruler' && ruler) { ruler.done = true; draw() } })
 let panMoved = false
@@ -1552,7 +1628,7 @@ canvas.addEventListener('contextmenu', (e) => {
   e.preventDefault()
   if (panMoved || drag?.moved || (tool === 'ruler' && ruler)) return
   const cell = cellFromEvent(e), tok = cell && tokenAt(G.cellKey(cell.c, cell.r))
-  if (tok) tokenMenu(tok, e.clientX, e.clientY)
+  if (tok) { cancelHold(); tokenMenu(tok, e.clientX, e.clientY) }
 })
 
 // ================================================================ menú contextual y fichas
@@ -1719,7 +1795,7 @@ try {
   mountUserBadge(user)
   resize(); fit(); connect()
   if (rec) connectCampaign(rec.campaignId, {
-    chat: (m) => { if (chatCtl) chatCtl.push(m); if (sideTab !== 'chat' && m.userId !== user.id) { chatUnread++; renderSide() } },
+    chat: (m) => { if (chatCtl) chatCtl.push(m); if ((sideTab !== 'chat' || !(panels.side || phone)) && m.userId !== user.id) { chatUnread++; renderSide() } },
     handout: (x) => showEntry(x.id, { by: x.by })
   })
   document.fonts?.ready.then(() => draw())  // el canvas redibuja cuando llega la tipografía propia
